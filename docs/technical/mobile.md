@@ -30,6 +30,11 @@ The choosers of the system give no paths, so `Copies.kt` copies what is chosen i
 `cache/in`, and Rust moves it to its place. To take a show out, `portable` writes it
 in `cache/out` and Kotlin copies it to the folder that the operator chooses.
 
+## The network
+
+The permission `INTERNET` is only for [the control from another device](remote.md). The
+application opens no connection until the operator asks for it.
+
 ## The sound
 
 The default device of AAudio follows the system and is not listed: the engine opens it

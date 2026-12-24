@@ -76,6 +76,13 @@ impl Screen {
             });
         };
         match &self.view.link {
+            Link::Lost if self.view.controls.is_some() => add(
+                Gravity::Danger,
+                self.tr.t("remote-lost"),
+                self.tr.t("remote-lost-more"),
+                Vec::new(),
+                None,
+            ),
             Link::Lost => add(
                 Gravity::Danger,
                 self.tr.t("link-lost"),
@@ -273,6 +280,19 @@ impl Screen {
             LinkNotice::OscRefused(why) => {
                 Some((Gravity::Warning, self.tr.t("osc-refused"), why.clone()))
             }
+            LinkNotice::Device { name, lost } => {
+                let key = if *lost {
+                    "device-left"
+                } else {
+                    "device-entered"
+                };
+                answer(self.tr.ta(key, &[("name", name)]))
+            }
+            LinkNotice::TooLate => Some((
+                Gravity::Warning,
+                self.tr.t("too-late"),
+                self.tr.t("too-late-more"),
+            )),
             LinkNotice::SoundTaken => Some((
                 Gravity::Warning,
                 self.tr.t("sound-taken"),

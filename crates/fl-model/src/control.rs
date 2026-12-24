@@ -77,3 +77,24 @@ impl ControlConfig {
         self.bindings.extend(new);
     }
 }
+
+/// Other devices of the local network (R66). The code is not here: it is
+/// secret, and the configuration is written in the log.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct RemoteConfig {
+    pub on: bool,
+    pub port: u32,
+    /// How many at once.
+    pub devices: u32,
+}
+
+impl Default for RemoteConfig {
+    fn default() -> Self {
+        Self {
+            on: false,
+            port: 9727,
+            devices: 4,
+        }
+    }
+}

@@ -10,8 +10,9 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
 use fc_decode::priority::{Priority, set_current};
 use fl_engine::wave::{self, Wave, Whole};
-use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface};
-use fl_model::{CueId, Show};
+use fl_link::remote::{Computer, RemoteClient, RemoteError};
+use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface, asked};
+use fl_model::{CueId, RemoteConfig, Show};
 use fl_store::{
     CopyError, EXTENSION as SHOW, Paths, Portable, Shelved, ShowDoc, delete_show, file_name,
     load_audio_folder, save_audio_folder, save_portable, shelf,
@@ -24,12 +25,16 @@ use super::theme;
 use super::view::Link;
 use crate::launch::{self, Failure, Missing};
 use crate::logging;
+use crate::remotes::device_name;
 
 /// How long an engine may take to be there before the window opens without it.
 const FIRST: Duration = Duration::from_secs(2);
 /// An engine that does not answer in this time does not stop the window from
 /// closing.
 const CLOSE: Duration = Duration::from_secs(3);
+
+/// How often a lost computer is looked for.
+const AGAIN: Duration = Duration::from_secs(1);
 
 /// How often the progress of a copy is told.
 const TOLD: Duration = Duration::from_millis(100);
@@ -52,6 +57,8 @@ enum Done {
     CopyTo(PathBuf),
     Copying(u64, u64),
     Copied(Result<Portable, CopyError>),
+    /// Another computer was reached, or not.
+    Reached(Computer, Result<RemoteClient, RemoteError>),
     /// A folder was shown.
     Shown,
     /// Those that the application keeps, and which one is open.
@@ -60,6 +67,18 @@ enum Done {
     Refused(String),
     /// A dialog was closed without an answer.
     Nothing,
+}
+
+/// Another computer that this device controls (R70). It has a screen of its
+/// own, and that of this device waits under it with its engine.
+struct Other {
+    place: Computer,
+    screen: Screen,
+    client: Option<RemoteClient>,
+    /// It is being reached.
+    reaching: bool,
+    /// When it is tried again.
+    again: Option<Instant>,
 }
 
 /// Wakes the window up, once there is one.
@@ -114,6 +133,7 @@ pub fn run_on(
         system,
         screen: Screen::new(),
         client: None,
+        other: None,
         waker: Waker::default(),
         done,
         results,
@@ -127,6 +147,20 @@ pub fn run_on(
     window.screen.library_notices = notices;
     window.screen.touch = window.system.is_touched();
     window.screen.keeps_shows = paths.has_shelf();
+    // The device goes on as it was: controlling another one.
+    if let Some(place) = Computer::load(&paths.data) {
+        window.screen.remember(&place);
+        if place.active {
+            let screen = window.screen_of(&place.address);
+            window.other = Some(Other {
+                place,
+                screen,
+                client: None,
+                reaching: false,
+                again: None,
+            });
+        }
+    }
     window.connect(if restarted {
         Missing::StartIfItDied
     } else {
@@ -215,6 +249,7 @@ struct Window {
     system: Arc<dyn System>,
     screen: Screen,
     client: Option<Client>,
+    other: Option<Other>,
     waker: Waker,
     done: Sender<Done>,
     results: Receiver<Done>,
@@ -292,6 +327,7 @@ impl Window {
                     | Done::Copying(..)
                     | Done::Copied(_)
                     | Done::Shown
+                    | Done::Reached(..)
                     | Done::Shows(..)
             );
             if of_dialog {
@@ -317,6 +353,7 @@ impl Window {
                     let now = ctx.input(|i| i.time);
                     self.screen.receive(ToInterface::Notice(notice), now);
                 }
+                Done::Reached(place, reached) => self.reached(place, reached),
                 Done::Wave(_, Ok(None)) | Done::Shown | Done::Nothing => {}
             }
         }
@@ -364,9 +401,171 @@ impl Window {
         }
     }
 
+    /// Looks for another computer, away from here.
+    fn reach(&self, place: Computer) {
+        let waker = self.waker.clone();
+        let port = u16::try_from(RemoteConfig::default().port).unwrap_or_default();
+        self.away("fl-reach", move || {
+            let wake = move || waker.wake();
+            let name = device_name();
+            let reached = RemoteClient::connect(&place.address, port, &place.code, &name, wake);
+            Done::Reached(place, reached)
+        });
+    }
+
+    /// Its screen, before anything arrives.
+    fn screen_of(&self, name: &str) -> Screen {
+        let mut screen = Screen::new();
+        screen.touch = self.screen.touch;
+        screen
+            .library_notices
+            .clone_from(&self.screen.library_notices);
+        screen.view.controls = Some(name.to_owned());
+        screen
+    }
+
+    fn reached(&mut self, place: Computer, reached: Result<RemoteClient, RemoteError>) {
+        match reached {
+            Ok(client) => {
+                // The operator went back in the meantime.
+                if self.other.is_none() && place.active {
+                    return;
+                }
+                tracing::info!("another computer is controlled");
+                let place = Computer {
+                    active: true,
+                    ..place
+                };
+                if let Err(error) = place.save(&self.paths.data) {
+                    tracing::warn!(%error, "the other computer is not remembered");
+                }
+                self.screen.set_reached(None);
+                let screen = match self.other.take() {
+                    Some(other) => other.screen,
+                    None => self.screen_of(&client.name),
+                };
+                let name = client.name.clone();
+                let mut other = Other {
+                    place,
+                    screen,
+                    client: Some(client),
+                    reaching: false,
+                    again: None,
+                };
+                other.screen.view.controls = Some(name);
+                other.screen.set_link(Link::Ready);
+                self.other = Some(other);
+            }
+            Err(error) => {
+                if let Some(other) = &mut self.other
+                    && !error.is_final()
+                {
+                    other.reaching = false;
+                    other.again = Some(Instant::now() + AGAIN);
+                    return;
+                }
+                // Only the operator can solve it.
+                tracing::warn!(?error, "the other computer is not reached");
+                self.play_here();
+                self.screen.set_reached(Some(error));
+            }
+        }
+    }
+
+    /// Takes what the other computer says, and looks for it when it is lost.
+    fn attend_other(&mut self, ctx: &egui::Context) {
+        let Some(other) = &mut self.other else { return };
+        let now = ctx.input(|i| i.time);
+        if let Some(client) = &mut other.client {
+            for message in client.poll() {
+                other.screen.receive(message, now);
+            }
+            if !client.is_connected() {
+                tracing::warn!("the other computer is lost");
+                other.client = None;
+                other.screen.set_link(Link::Lost);
+            }
+        }
+        // The language and the keys are those of this device.
+        let interface = &self.screen.view.config.interface;
+        if other.screen.view.config.interface != *interface {
+            let mut config = Box::new(other.screen.view.config.clone());
+            config.interface = interface.clone();
+            other.screen.receive(ToInterface::Config(config), now);
+        }
+        if other.client.is_some() || other.reaching {
+            return;
+        }
+        let left = other
+            .again
+            .map(|at| at.saturating_duration_since(Instant::now()));
+        if let Some(left) = left.filter(|left| !left.is_zero()) {
+            // It may be drawn before for something else, so it is asked again.
+            ctx.request_repaint_after(left);
+        } else {
+            other.reaching = true;
+            let place = other.place.clone();
+            self.reach(place);
+        }
+    }
+
+    /// Back to the show of this device (R70).
+    fn play_here(&mut self) {
+        if let Some(mut other) = self.other.take() {
+            other.place.active = false;
+            if let Err(error) = other.place.save(&self.paths.data) {
+                tracing::warn!(%error, "it is not remembered");
+            }
+        }
+    }
+
+    /// What is asked for on the screen of the other computer. Nothing of this
+    /// device is touched.
+    fn other_requests(&mut self, ctx: &egui::Context) {
+        let Some(other) = &mut self.other else { return };
+        let mut leaves = false;
+        for request in other.screen.take_requests() {
+            match request {
+                Request::Engine(ToEngine::Command { command, age_us }) => {
+                    // Without a connection it is lost, and never done later.
+                    if let Some(client) = &other.client {
+                        client.order(command, asked(age_us));
+                    }
+                }
+                Request::PlayHere => leaves = true,
+                Request::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
+                Request::OpenNotices(file) => {
+                    self.screen.ask(Request::OpenNotices(file));
+                }
+                _ => {}
+            }
+        }
+        if leaves {
+            self.play_here();
+        }
+    }
+
+    /// The one that is seen.
+    fn seen(&mut self) -> &mut Screen {
+        match &mut self.other {
+            Some(other) => &mut other.screen,
+            None => &mut self.screen,
+        }
+    }
+
     fn requests(&mut self, ctx: &egui::Context) {
+        self.other_requests(ctx);
         for request in self.screen.take_requests() {
             match request {
+                Request::Control(address, code) => match code.parse() {
+                    Ok(code) => self.reach(Computer {
+                        address,
+                        code,
+                        active: false,
+                    }),
+                    Err(_) => self.screen.set_reached(Some(RemoteError::Code)),
+                },
+                Request::PlayHere => self.play_here(),
                 Request::Engine(message) => self.send(message),
                 Request::Add(paths) => {
                     self.away("fl-files", move || {
@@ -542,8 +741,8 @@ impl Window {
 
     /// One step back; from the list, out of the application (N8).
     fn go_back(&mut self, ctx: &egui::Context) {
-        if self.screen.back() {
-        } else if self.screen.view.is_active() {
+        if self.seen().back() {
+        } else if self.seen().view.is_active() {
             self.system.hide();
         } else {
             ctx.send_viewport_cmd(ViewportCommand::Close);
@@ -563,10 +762,12 @@ impl eframe::App for Window {
     /// Also when the window is hidden: the engine must know that it lives.
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.attend(ctx);
+        self.attend_other(ctx);
         if self.system.goes_back() {
             self.go_back(ctx);
         }
-        self.system.keep_on(self.screen.view.is_active());
+        let active = self.screen.view.is_active() || self.seen().view.is_active();
+        self.system.keep_on(active);
         if ctx.input(|i| i.viewport().close_requested()) {
             self.screen.finish();
             self.requests(ctx);
@@ -589,11 +790,11 @@ impl eframe::App for Window {
         let screen = ui.max_rect();
         let room = self.system.room(screen, ui.ctx().pixels_per_point());
         if room == screen {
-            self.screen.ui(ui);
+            self.seen().ui(ui);
         } else {
             ui.painter().rect_filled(screen, 0.0, theme::BG);
             let room = egui::UiBuilder::new().max_rect(room);
-            ui.scope_builder(room, |ui| self.screen.ui(ui));
+            ui.scope_builder(room, |ui| self.seen().ui(ui));
         }
         let ctx = ui.ctx().clone();
         self.requests(&ctx);

@@ -8,6 +8,8 @@ use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show, Trigger};
 use fl_store::{OpenError, SaveEvent};
 use serde::{Deserialize, Serialize};
 
+use crate::remote::Code;
+
 /// Both processes are the same program (P8).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -62,6 +64,8 @@ pub enum ToEngine {
     SetConfig(Box<Config>),
     /// The next press of a controller is only told (R62), or no longer.
     Learn(bool),
+    /// Another code for the devices that control this one (R66).
+    RenewCode,
     /// Asks for the devices of the computer.
     Devices,
     /// Ends both processes. Without `stop`, only when nothing sounds (P5).
@@ -101,6 +105,8 @@ pub enum ToInterface {
     Learnt(Trigger),
     /// What is heard from outside (R61).
     Control(Status),
+    /// How another device can control this one.
+    Remote(RemoteStatus),
     /// What is known of the files of the show. The others are being looked at.
     Files(Vec<FileInfo>),
     /// Somebody started the application again: come to the front.
@@ -152,12 +158,31 @@ pub enum LinkNotice {
     },
     /// Why OSC is not heard.
     OscRefused(String),
+    /// A device controls this one, or no longer (R69).
+    Device {
+        name: String,
+        lost: bool,
+    },
+    /// The order took too long to arrive and was not done (R68).
+    TooLate,
     /// The engine fell and another one started (P6). It is said by the
     /// interface itself.
     AnotherEngine,
     /// What the operator chose is of no use, and why. It is said by the
     /// interface itself.
     Refused(String),
+}
+
+/// What the operator needs to know to control this one from another device.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteStatus {
+    pub addresses: Vec<String>,
+    /// `None`: it is off, or it cannot be on.
+    pub code: Option<Code>,
+    /// Why nobody can enter, when it is on.
+    pub error: Option<String>,
+    /// Those that are connected.
+    pub devices: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

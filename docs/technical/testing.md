@@ -11,8 +11,9 @@
 | Files of the show | `fl-store/tests` | Backups, damage, newer versions, folders that refuse |
 | Processes | `fl-app/tests/processes.rs` | Real processes that are killed and frozen. `FAUSTE_LIVE_BACKEND=null` has no sound card; `record` also writes what is played to the file in `FAUSTE_LIVE_RECORD`, so that a test compares every sample |
 | Service | `fl-app/tests/outside.rs` | The engine inside a service: it stays, it says what it does, its output does not jump (N1 to N7) |
+| Network | `fl-link/tests/it/remote.rs` | Real sockets, with a wire in the middle that holds what a device says; wrong codes, captured greetings, a device that does not read |
 | Window | `fl-app/tests/screen.rs` | The whole screen, by the names of its controls |
-| Untrusted data | `fuzz/` | Show files, messages of the link, and OSC |
+| Untrusted data | `fuzz/` | Show files, messages of the link and of other devices, and OSC |
 
 ## On demand
 
@@ -31,7 +32,8 @@ cd fuzz && mkdir -p corpus/show_file && cargo +nightly fuzz run show_file corpus
 
 ## What is not proved
 
-- Two real hours on a real device, which each release needs.
+- Two real hours on a real device, which each release needs. The last ones, on 2026-12-24 on
+  one Linux computer: 1667 GOs, no xruns, no blocks without file, memory stable.
 - Android on a real phone. On an emulator it was tried by hand ([Android](mobile.md#trying-it)).
 - Load and latency on Windows, macOS and small computers.
 - A full disk. It takes the path of any error of writing, which is tested with

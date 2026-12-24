@@ -8,6 +8,7 @@
 - [The panel](panel.md)
 - [Outputs](outputs.md)
 - [Pedals, pads and other programs](control.md)
+- [From another device](remote.md)
 - [The day of the show](show.md)
 - [On a phone or a tablet](phone.md)
 - [When something fails](failures.md)

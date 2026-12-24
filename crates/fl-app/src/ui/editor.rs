@@ -198,7 +198,9 @@ impl Screen {
         let silent = self.view.voice(id).is_none();
         let change = egui::Button::new(self.tr.t("file-change"));
         ui.horizontal_wrapped(|ui| {
-            if ui.button(self.tr.t("part-open")).clicked() {
+            // Its file is in the other computer.
+            let own = self.view.controls.is_none();
+            if own && ui.button(self.tr.t("part-open")).clicked() {
                 self.open_part(id);
             }
             if ui.add_enabled(silent, change).clicked() {

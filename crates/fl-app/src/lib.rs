@@ -10,5 +10,6 @@ pub mod launch;
 pub mod logging;
 pub mod outside;
 mod record;
+mod remotes;
 mod report;
 pub mod ui;

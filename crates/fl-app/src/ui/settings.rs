@@ -81,6 +81,7 @@ impl Screen {
         if !self.touch {
             self.control(ui);
         }
+        self.remote_settings(ui);
         widgets::subheading(ui, &self.tr.t("settings-show"));
         self.numbers(ui, &SHOW);
         widgets::subheading(ui, &self.tr.t("settings-files"));
@@ -151,7 +152,7 @@ impl Screen {
         self.change_config(|config| config.control = control);
     }
 
-    fn warning(&self, ui: &mut Ui, text: &str) {
+    pub(super) fn warning(&self, ui: &mut Ui, text: &str) {
         let text = format!("{} {text}", icon::WARNING);
         let text = egui::RichText::new(text).color(super::theme::AMBER_TEXT);
         ui.add(egui::Label::new(text).wrap());
@@ -252,7 +253,7 @@ impl Screen {
 }
 
 /// A text, and its control at the right.
-fn row(ui: &mut Ui, text: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
+pub(super) fn row(ui: &mut Ui, text: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
     ui.horizontal(|ui| {
         let label = ui.label(text).id;
         let layout = egui::Layout::right_to_left(egui::Align::Center);

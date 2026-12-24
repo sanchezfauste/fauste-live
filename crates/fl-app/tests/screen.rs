@@ -15,7 +15,8 @@ use fl_control::Status;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
 use fl_engine::listen::{ListenNotice, ListenState};
 use fl_engine::wave::Whole;
-use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
+use fl_link::remote::{Code, RemoteError};
+use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Command, Config, ControlAction, CueId, CueKind, DeviceRef, Duck, Edit,
     Event, Live, Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, Trigger,
@@ -2233,4 +2234,111 @@ fn n8_back_goes_one_step_at_a_time() {
         assert!(s.sees(seen));
     }
     assert!(!s.h.state_mut().back());
+}
+
+/// The show of another computer, on this device.
+fn controlling(touch: bool) -> Stage {
+    let mut s = match touch {
+        true => Stage::phone(vec2(400.0, 860.0)),
+        false => Stage::new(),
+    };
+    s.h.state_mut().view.controls = Some("Desk".into());
+    s.settle();
+    s
+}
+
+#[test]
+fn r70_the_other_computer_is_chosen_when_nothing_sounds_here() {
+    let mut s = Stage::new();
+    s.click("Show: Winter");
+    s.click("Control another computer…");
+    assert!(s.h.get_by_label("Connect").accesskit_node().is_disabled());
+    for (field, text) in [("Address", "10.0.0.2"), ("Code", "abcd efgh jkmn pqrs")] {
+        s.field(field).click();
+        s.settle();
+        s.field(field).type_text(text);
+        s.settle();
+    }
+    s.click("Connect");
+    let asked = Request::Control("10.0.0.2".into(), "abcd efgh jkmn pqrs".into());
+    assert!(s.asked.contains(&asked), "{:?}", s.asked);
+    assert!(s.sees("Looking for it…"));
+    s.h.state_mut().set_reached(Some(RemoteError::Code));
+    s.settle();
+    assert!(s.sees("The code is not that one."));
+    // Something sounds.
+    s.commands();
+    s.click("GO");
+    assert!(s.sees("Something sounds here."));
+    assert!(s.h.get_by_label("Connect").accesskit_node().is_disabled());
+}
+
+#[test]
+fn r67_the_show_of_another_computer_is_fired_and_not_edited() {
+    for touch in [false, true] {
+        let mut s = controlling(touch);
+        for hidden in ["Settings", "Outputs", "Add", "Show mode", "Rehearsal mode"] {
+            assert!(s.h.query_by_label(hidden).is_none(), "{hidden}");
+        }
+        s.commands();
+        s.click("GO");
+        assert_eq!(s.commands(), [GO]);
+        // It is locked, though the other one is in rehearsal.
+        s.click_row("1.2 Rain");
+        s.commands();
+        s.key(Key::Delete);
+        assert_eq!(s.commands(), []);
+        if touch {
+            s.click("Menu");
+            assert!(s.sees("Controlling Desk"));
+            s.key(Key::Escape);
+        }
+        s.click("Play here");
+        assert!(s.asked.contains(&Request::PlayHere));
+    }
+}
+
+#[test]
+fn r69_a_lost_computer_is_told_until_it_is_back() {
+    let mut s = controlling(false);
+    s.h.state_mut().set_link(Link::Lost);
+    s.settle();
+    assert!(s.sees("No connection with the other computer"));
+    // It may be sounding there.
+    assert!(!s.sees("NOTHING IS SOUNDING"));
+    assert!(s.sees("WHAT SOUNDS THERE IS NOT KNOWN"));
+    s.h.state_mut().set_link(Link::Ready);
+    s.settle();
+    assert!(!s.sees("No connection"));
+    assert!(!s.sees("another one started"), "it is not the engine here");
+}
+
+#[test]
+fn r66_the_settings_show_how_to_enter() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    s.reach("Let a phone or another computer control this show");
+    assert!(s.config.remote.on);
+    let code: Code = "ABCD-EFGH-JKMN-PQRS".parse().unwrap();
+    let status = RemoteStatus {
+        addresses: vec!["10.0.0.2".into()],
+        code: Some(code),
+        error: None,
+        devices: vec!["Phone".into()],
+    };
+    s.send(ToInterface::Remote(status));
+    s.settle();
+    for text in ["10.0.0.2", "ABCD-EFGH-JKMN-PQRS", "Connected: Phone"] {
+        assert!(s.sees(text), "{text}");
+    }
+    s.reach("New code");
+    let renew = Request::Engine(ToEngine::RenewCode);
+    assert!(s.asked.contains(&renew));
+}
+
+#[test]
+fn r68_an_order_that_came_too_late_is_told() {
+    let mut s = controlling(false);
+    s.notice(LinkNotice::TooLate);
+    assert!(s.sees("Your order arrived too late and was not done"));
 }

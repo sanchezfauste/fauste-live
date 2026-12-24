@@ -267,6 +267,14 @@ Each rule has at least one test with its number.
 - **R64** An order that could not be attended to within a second is discarded, because a late GO is worse than none. The two that stop are always done.
 - **R65** Nothing outside holds the show: an input that is unplugged is told and is taken again when it returns, a port that is busy is told, and what cannot be understood is ignored.
 
+### 4.18 Control from another device (Phase 6)
+
+- **R66** Another device with this application, such as a phone, can control the show over the local network, once the operator turns it on. It shows a code, and only who types it enters. What goes through the network is encrypted with a standard protocol. There are no accounts and nothing goes to the internet. A new code leaves everybody out.
+- **R67** The other device sees the show, what sounds and the notices, and does what fires, moves and stops, under the same rules as the operator. It cannot edit, change the mode or the settings, or reach the files, whatever it sends.
+- **R68** The age of an order is known without comparing clocks, and R64 holds for it: a GO that the network held for more than a second is not done, and the one who pressed it is told. One that was not sent when the connection fell is never sent later.
+- **R69** A device that is slow, frozen or gone never holds the show or the others. After three seconds of silence both sides take the connection for lost and say so. The device comes back by itself, and nothing sounds because of it.
+- **R70** On the device, the operator chooses to play here or to control another one. While it controls another one it plays nothing itself, and it goes back to its own show when the operator says so.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.

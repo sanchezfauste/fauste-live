@@ -13,7 +13,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use fl_link::{Client, Kind, ToEngine};
+use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface};
 
 /// No machine needs this long.
 const LONG: Duration = Duration::from_secs(40);
@@ -761,6 +761,79 @@ fn r61_osc_fires_the_show_also_without_a_window() {
     assert_eq!(home.log("engine").matches("starts voice=").count(), 1);
     send("/fauste/panic");
     second.until(&["sounding=[]"]);
+}
+
+#[test]
+fn r66_another_device_controls_the_show_also_without_a_window() {
+    use fl_link::remote::{Code, RemoteClient};
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = socket.local_addr().unwrap().port();
+    drop(socket);
+    let config = format!(r#"{{ "remote": {{ "on": true, "port": {port} }} }}"#);
+    let home = Home::with_config(&config);
+    let first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 30));
+    first.say("leave");
+    first.ends();
+    let code = Code::of(&home.path().join("data")).unwrap();
+    let enter = || RemoteClient::connect("127.0.0.1", port, &code, "Phone", || {});
+    let mut phone = wait("the port", || enter().ok());
+    // The notice that it is there is for the operator of the computer.
+    let about_it =
+        |message: &ToInterface| matches!(message, ToInterface::Notice(LinkNotice::Device { .. }));
+    let mut state = None;
+    let mut show = None;
+    let mut see = |phone: &mut RemoteClient| {
+        for message in phone.poll() {
+            assert!(!about_it(&message));
+            match message {
+                ToInterface::State(new) => state = Some(new),
+                ToInterface::Show(new) => show = Some(new),
+                _ => {}
+            }
+        }
+        (state.clone(), show.clone())
+    };
+    // It sees the show, and cannot change it.
+    let seen = wait("the show", || see(&mut phone).1);
+    assert_eq!(seen.show.cues.len(), 1);
+    let now = Instant::now;
+    phone.order(fl_model::Command::SetMode(fl_model::Mode::Show), now());
+    phone.order(fl_model::Command::Undo, now());
+    // A GO that was pressed long ago does nothing, and it is told.
+    let old = now().checked_sub(Duration::from_secs(5)).unwrap();
+    phone.order(fl_model::Command::Go { repeat: false }, old);
+    wait("it is told", || {
+        phone
+            .poll()
+            .contains(&ToInterface::Notice(LinkNotice::TooLate))
+            .then_some(())
+    });
+    assert_eq!(home.log("engine").matches("starts voice=").count(), 0);
+    phone.order(fl_model::Command::Go { repeat: false }, now());
+    let voices = |state: &fl_engine::director::State| state.voices.len();
+    let sounds = wait("it sounds", || {
+        see(&mut phone).0.filter(|state| voices(state) == 1)
+    });
+    assert_eq!(sounds.mode, fl_model::Mode::Rehearsal);
+    // The sound does not depend on it.
+    drop(phone);
+    wait("it is gone", || {
+        home.log("engine")
+            .contains("a device is gone")
+            .then_some(())
+    });
+    let mut phone = enter().unwrap();
+    // A stop is done however late it is.
+    let sounding = wait("it still sounds", || see(&mut phone).0);
+    assert_eq!(voices(&sounding), 1);
+    phone.order(fl_model::Command::Panic, old);
+    wait("silence", || {
+        see(&mut phone).0.filter(|state| voices(state) == 0)
+    });
+    assert_eq!(home.log("engine").matches("starts voice=").count(), 1);
+    assert!(!home.log("engine").contains(&code.to_string()));
 }
 
 #[test]
