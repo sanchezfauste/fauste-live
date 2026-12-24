@@ -71,7 +71,7 @@ fn main() {
     let setup = Setup {
         live: Live::new(show, None),
         patch: Patch::default(),
-        readers: Readers::spawn(config.engine.feeders as usize).expect("threads"),
+        readers: Readers::spawn().expect("threads"),
         config,
         backends,
         default_device: Some(device),

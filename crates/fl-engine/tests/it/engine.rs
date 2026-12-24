@@ -36,7 +36,7 @@ fn spawn(show: Show, mut config: Config) -> Engine {
             backend: id,
             device: device.0,
         }),
-        readers: Readers::spawn(2).unwrap(),
+        readers: Readers::spawn().unwrap(),
         threads: true,
     };
     Engine::spawn(Director::new(setup, Instant::now())).unwrap()

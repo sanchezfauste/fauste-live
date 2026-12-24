@@ -8,6 +8,7 @@
 
 mod director;
 mod engine;
+mod files;
 mod lost;
 mod mixer;
 mod reader;
