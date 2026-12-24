@@ -107,10 +107,24 @@ impl Screen {
                 self.edit(Edit::RemoveOutput(output.id));
             }
         });
-        let state = self.view.state.outputs.iter();
-        if state.clone().any(|s| s.output == output.id && s.lost) {
-            let text = format!("{} {}", icon::WARNING, self.tr.t("output-lost"));
-            ui.label(RichText::new(text).color(theme::AMBER_TEXT));
+        let mut states = self.view.state.outputs.iter();
+        let Some(state) = states.find(|state| state.output == output.id) else {
+            return;
+        };
+        let warning = |ui: &mut Ui, text: &str| {
+            let text = format!("{} {text}", icon::WARNING);
+            ui.add(egui::Label::new(RichText::new(text).color(theme::AMBER_TEXT)).wrap());
+        };
+        if state.lost {
+            warning(ui, &self.tr.t("output-lost"));
+        } else if let Some(ms) = state.delay_ms {
+            let limit = self.view.config.output.warn_delay_ms;
+            let text = self.tr.ta("output-delay", &[("ms", &ms.to_string())]);
+            if limit > 0 && ms > limit {
+                warning(ui, &format!("{text}. {}", self.tr.t("output-delay-much")));
+            } else {
+                widgets::note(ui, &text);
+            }
         }
     }
 

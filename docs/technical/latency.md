@@ -49,6 +49,22 @@ The engine adds 5 to 8 ms at the 99th percentile. The rest is the sound
 server, which keeps its own buffer whatever is asked. A shared output is
 outside the objective (L3).
 
+### What the sound server decides
+
+Later the same day, on the same computer and with nothing changed in the engine:
+
+| Buffer asked | | p50 | p95 | p99 | max |
+|---|---|---|---|---|---|
+| 256 frames | Key to first block | 10.47 | 17.33 | 19.09 | 20.98 |
+| | Added by the device | 64.98 | 65.60 | 65.60 | 65.60 |
+| | **Key to sound** | **75.55** | **82.38** | **84.17** | **86.58** |
+
+The server was working in blocks of 1024 frames, the least that its configuration in
+this distribution allows (`default.clock.min-quantum`), whatever is asked. The earlier
+figures correspond to smaller blocks; why it used them then is not known. So with a
+shared output the delay may more than double from one day to another, and *Outputs*
+tells the one of each device, in amber above `output.warn_delay_ms` (L2, L3).
+
 ## Pending
 
 The objective is **neither met nor missed yet**: it is about direct outputs,

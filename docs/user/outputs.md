@@ -23,5 +23,6 @@ long sounds may drift apart. What must stay together should use one device.
 ## Which device to choose
 
 The sound system of the computer adds a delay to its shared devices, and Bluetooth
-adds much more. For GO to answer at once, use a sound card with a cable and, if
-the list offers it, its direct or exclusive entry.
+adds much more. **Outputs** tells what each one adds to GO, in amber if it is
+much. For GO to answer at once, use a sound card with a cable and, if the list
+offers it, its direct or exclusive entry.

@@ -299,8 +299,8 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 ## 8. Latency of GO
 
 - **L1** Objective: **under 30 ms at the 99th percentile** from the key press received by the interface to the sound leaving the device, with the cue ready, at 48 kHz with 256 frames, on a direct output.
-- **L2** The engine measures each GO: key to engine, engine to first sample rendered, and the delay the device reports. The log keeps them, and Settings shows the current estimate for each device.
-- **L3** Shared outputs (a sound server or a system mixer) and Bluetooth add a delay outside our control. The screen shows it and warns when it is above the objective; the objective does not apply to them.
+- **L2** The engine measures each GO: key to engine, engine to first sample rendered, and the delay the device reports. The log keeps them, and the page of the outputs shows what each device adds.
+- **L3** Shared outputs (a sound server or a system mixer) and Bluetooth add a delay outside our control. The screen shows it and warns when it is above `output.warn_delay_ms` (30; 0–1000, 0 turns it off); the objective does not apply to them.
 - **L4** The first engine plan ends with a real measurement, recorded in `docs/technical/latency.md`: at least 1000 GOs per system on real computers, plus a loop-back recording through a cable to check what the device reports. If the objective is not met, the design is reviewed before the interface is built.
 
 ## 9. Errors and log

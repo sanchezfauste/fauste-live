@@ -125,6 +125,8 @@ pub struct OutputConfig {
     pub retry_ms: u32,
     /// A device that asks for no sound in this time is lost. 0 turns it off.
     pub stall_ms: u32,
+    /// A device that adds more than this to each GO is marked. 0 turns it off.
+    pub warn_delay_ms: u32,
 }
 
 /// What is kept ready so that GO is immediate (spec §5).
@@ -150,6 +152,7 @@ impl Default for OutputConfig {
             buffer_frames: 256,
             retry_ms: 1000,
             stall_ms: 1000,
+            warn_delay_ms: 30,
         }
     }
 }
@@ -234,7 +237,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 22] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 23] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -253,6 +256,11 @@ impl Config {
             ),
             ("output.retry_ms", &mut self.output.retry_ms, 100..=60_000),
             ("output.stall_ms", &mut self.output.stall_ms, 0..=60_000),
+            (
+                "output.warn_delay_ms",
+                &mut self.output.warn_delay_ms,
+                0..=1000,
+            ),
             (
                 "store.save_debounce_ms",
                 &mut self.store.save_debounce_ms,

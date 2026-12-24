@@ -27,6 +27,7 @@ struct Stage {
     patch: Patch,
     now: Duration,
     lost: bool,
+    delay_ms: Option<u32>,
     looping: Looping,
     /// All that the screen asked for.
     asked: Vec<Request>,
@@ -85,6 +86,7 @@ impl Stage {
             patch: Patch::default(),
             now: Duration::ZERO,
             lost: false,
+            delay_ms: None,
             looping: Looping::No,
             asked: Vec::new(),
         };
@@ -186,6 +188,7 @@ impl Stage {
                     device_name: "Desk".into(),
                     assigned: self.patch.route(output.id).is_some(),
                     lost: self.lost,
+                    delay_ms: self.delay_ms,
                     peaks: vec![0.0, 0.0],
                 })
                 .collect(),
@@ -876,6 +879,31 @@ fn a_change_that_the_engine_refuses_is_undone_on_the_screen() {
         Notice::CueSounding(cue),
     ))));
     assert_eq!(file(&s), Some("/Overture.wav".into()));
+}
+
+/// What `Outputs` says of the delay, and in which colour, is for the eyes: the
+/// sign goes with the text.
+#[test]
+fn l3_the_delay_of_a_device_is_told_and_warned_of() {
+    let says = |delay_ms, limit| {
+        let mut s = Stage::new();
+        s.delay_ms = delay_ms;
+        s.config.output.warn_delay_ms = limit;
+        s.send(ToInterface::Config(s.config.clone()));
+        s.tell();
+        s.click("Outputs");
+        let mut all = s.h.root().children_recursive();
+        all.find_map(|node| {
+            let text = node.accesskit_node().value()?;
+            text.contains("to each GO").then_some(text)
+        })
+    };
+    assert_eq!(says(None, 30), None);
+    let good = says(Some(12), 30).unwrap();
+    assert!(good.starts_with("The device adds about 12 ms"), "{good}");
+    let much = says(Some(65), 30).unwrap();
+    assert!(much.contains("65 ms") && much.contains("direct"), "{much}");
+    assert!(!says(Some(65), 0).unwrap().contains("direct"));
 }
 
 #[test]
