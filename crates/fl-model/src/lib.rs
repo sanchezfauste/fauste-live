@@ -5,7 +5,7 @@
 
 mod config;
 mod edit;
-mod file_name;
+pub mod file_name;
 mod level;
 mod live;
 mod patch;

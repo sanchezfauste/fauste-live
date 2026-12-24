@@ -31,6 +31,28 @@ pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<PathBuf
     })
 }
 
+/// The same for a file that may not be there.
+pub mod option {
+    use super::{Deserialize, Deserializer, Path, PathBuf, Serialize, Serializer};
+
+    #[derive(Serialize, Deserialize)]
+    struct Wrapped(#[serde(with = "super")] PathBuf);
+
+    pub fn serialize<S: Serializer>(
+        path: &Option<PathBuf>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let wrapped = path.as_deref().map(|path: &Path| Wrapped(path.to_owned()));
+        wrapped.serialize(serializer)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<PathBuf>, D::Error> {
+        Ok(Option::<Wrapped>::deserialize(deserializer)?.map(|wrapped| wrapped.0))
+    }
+}
+
 #[cfg(windows)]
 fn units(path: &Path) -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;

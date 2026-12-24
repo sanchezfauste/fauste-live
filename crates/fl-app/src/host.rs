@@ -1,0 +1,645 @@
+//! The engine process. The host joins the engine, the saver and the link. It
+//! does no slow work itself: files and devices are looked at on threads of
+//! their own.
+
+use std::collections::VecDeque;
+use std::fs::{File, TryLockError};
+use std::path::PathBuf;
+use std::process::Child;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{Receiver, Sender, select, unbounded};
+use fc_backends::AudioBackend;
+use fl_engine::director::{Director, Setup, State};
+use fl_engine::engine::{Engine, Message, View};
+use fl_engine::reader::Readers;
+use fl_link::{LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
+use fl_model::{Command, Config, DeviceRef, Live, Patch, Show};
+use fl_store::{
+    OpenError, Opened, Paths, SaveEvent, Saver, Session, ShowDoc, load_config, load_patch,
+    load_session, load_show,
+};
+
+use crate::{audio, launch, logging};
+
+/// How often the interface gets the state while something moves.
+const FRAME: Duration = Duration::from_millis(33);
+const IDLE: Duration = Duration::from_millis(250);
+/// How long the end waits for the sound to fade and for the interface.
+const END: Duration = Duration::from_secs(1);
+/// Notices kept for an interface that is not there.
+const NOTICES: usize = 64;
+
+/// Runs the engine until it is told to close. It ends at once when another
+/// one runs.
+pub fn run(paths: &Paths) -> Result<(), String> {
+    let text = |error: std::io::Error| error.to_string();
+    std::fs::create_dir_all(&paths.data).map_err(text)?;
+    // The system releases it however this process ends.
+    let lock = File::create(paths.lock_file()).map_err(text)?;
+    match lock.try_lock() {
+        Ok(()) => {}
+        Err(TryLockError::WouldBlock) => return Ok(()),
+        Err(TryLockError::Error(error)) => return Err(text(error)),
+    }
+    let _log = logging::start(&paths.logs, "engine");
+    tracing::info!(version = fl_link::VERSION, "the engine starts");
+    let (config, warnings) = load_config(&paths.config_file());
+    for warning in warnings {
+        tracing::warn!(warning, "configuration");
+    }
+    let unresponsive = Duration::from_millis(config.interface.unresponsive_ms.into());
+    let server = Server::start(&paths.data, unresponsive).map_err(text)?;
+    let saver = Saver::spawn(paths.clone(), &config).map_err(text)?;
+    let (done, results) = unbounded();
+    let host = Host {
+        paths: paths.clone(),
+        config,
+        backends: audio::backends(),
+        server,
+        saver,
+        done,
+        open: None,
+        notices: VecDeque::new(),
+        interface: Supervisor::default(),
+    };
+    let result = host.run(&results);
+    tracing::info!("the engine ends");
+    result
+}
+
+/// What a thread did for the host.
+enum Done {
+    Loaded(Box<Loaded>),
+    Devices(Vec<fl_link::Device>),
+}
+
+struct Loaded {
+    wanted: Wanted,
+    result: Result<Opened, OpenError>,
+    patch: Patch,
+    default_device: Option<DeviceRef>,
+}
+
+#[derive(Clone)]
+enum Wanted {
+    New(String),
+    File {
+        path: PathBuf,
+        /// The show of the last session: it goes on where it was.
+        resume: Option<Session>,
+    },
+}
+
+/// The show that is open.
+struct Open {
+    engine: Engine,
+    id: String,
+    /// Where it is saved.
+    file: PathBuf,
+    /// It has no place of its own yet.
+    draft: bool,
+    seen: View,
+    /// What the interface was sent last.
+    sent: Option<Arc<State>>,
+}
+
+struct Host {
+    paths: Paths,
+    config: Config,
+    backends: Vec<Arc<dyn AudioBackend>>,
+    server: Server,
+    saver: Saver,
+    done: Sender<Done>,
+    open: Option<Open>,
+    notices: VecDeque<LinkNotice>,
+    interface: Supervisor,
+}
+
+impl Host {
+    fn run(mut self, results: &Receiver<Done>) -> Result<(), String> {
+        let session = load_session(&self.paths);
+        self.load(match session.show.clone() {
+            Some(path) => Wanted::File {
+                path,
+                resume: Some(session),
+            },
+            None => Wanted::New(String::new()),
+        });
+        loop {
+            let wait = if self.is_busy() { FRAME } else { IDLE };
+            let saved = self.saver.events().clone();
+            select! {
+                recv(self.server.events()) -> event => match event {
+                    Ok(event) => {
+                        if self.link(event) {
+                            self.close();
+                            return Ok(());
+                        }
+                    }
+                    Err(_) => {
+                        self.close();
+                        return Err("the link ended".to_owned());
+                    }
+                },
+                recv(results) -> done => match done {
+                    Ok(Done::Loaded(loaded)) => self.loaded(*loaded),
+                    Ok(Done::Devices(devices)) => {
+                        self.server.send(ToInterface::Devices(devices));
+                    }
+                    Err(_) => {}
+                },
+                recv(saved) -> event => match event {
+                    Ok(event) => self.saved(event),
+                    Err(_) => self.restart_saver(),
+                },
+                default(wait) => {}
+            }
+            self.follow();
+            if self
+                .open
+                .as_ref()
+                .is_some_and(|open| !open.engine.is_running())
+            {
+                // Without the director there is no show. The interface starts
+                // another engine, which opens it again (P6).
+                self.saver.finish();
+                return Err("the director fell".to_owned());
+            }
+            let connected = self.server.is_connected();
+            if self.interface.look(connected, &self.config, Instant::now()) {
+                self.start_interface();
+            }
+        }
+    }
+
+    /// The saver fell. The show that is open is written again, whole.
+    fn restart_saver(&mut self) {
+        tracing::error!("the saver fell and is started again");
+        match Saver::spawn(self.paths.clone(), &self.config) {
+            Ok(saver) => {
+                self.saver = saver;
+                self.save();
+            }
+            Err(error) => {
+                tracing::error!(%error, "nothing is saved");
+                std::thread::sleep(FRAME);
+            }
+        }
+    }
+
+    fn is_busy(&self) -> bool {
+        self.server.is_connected()
+            || self
+                .open
+                .as_ref()
+                .is_some_and(|open| !open.seen.state.voices.is_empty())
+    }
+
+    /// Whether something sounds, asking the engine itself.
+    fn sounds(&self) -> bool {
+        let sounding = |open: &Open| !open.engine.view().state.voices.is_empty();
+        self.open.as_ref().is_some_and(sounding)
+    }
+
+    /// Returns whether the application must close.
+    fn link(&mut self, event: ServerEvent) -> bool {
+        match event {
+            ServerEvent::Connected => {
+                tracing::info!("an interface is connected");
+                self.interface.connected();
+                if let Some(open) = &mut self.open {
+                    open.sent = None;
+                }
+                self.send_show();
+                for notice in self.notices.drain(..) {
+                    self.server.send(ToInterface::Notice(notice));
+                }
+            }
+            ServerEvent::Gone { goodbye } => {
+                tracing::info!(goodbye, "the interface is gone");
+                if !goodbye {
+                    self.interface.fell();
+                }
+            }
+            ServerEvent::Message(message) => return self.message(message),
+        }
+        false
+    }
+
+    fn message(&mut self, message: ToEngine) -> bool {
+        match message {
+            ToEngine::Command { command, age_us } => self.engine(Message::Command {
+                command,
+                asked: asked(age_us),
+            }),
+            ToEngine::Select(cue) => self.engine(Message::Select(cue)),
+            ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
+            ToEngine::SendElsewhere { lost, to, channels } => {
+                self.engine(Message::SendElsewhere { lost, to, channels });
+            }
+            ToEngine::NewShow { name } => self.load(Wanted::New(name)),
+            ToEngine::Open(path) => self.load(Wanted::File { path, resume: None }),
+            ToEngine::SaveAs(path) => self.save_as(path),
+            ToEngine::Devices => {
+                let (backends, done) = (self.backends.clone(), self.done.clone());
+                away("fl-devices", move || {
+                    let _ = done.send(Done::Devices(audio::devices(&backends)));
+                });
+            }
+            ToEngine::Close { stop } => {
+                if stop || !self.sounds() {
+                    return true;
+                }
+                self.server.send(ToInterface::ConfirmClose);
+            }
+            // The link attends to these.
+            ToEngine::Hello { .. } | ToEngine::Pong(_) | ToEngine::Leave => {}
+        }
+        false
+    }
+
+    fn engine(&self, message: Message) {
+        if let Some(open) = &self.open {
+            open.engine.send(message);
+        }
+    }
+
+    fn notice(&mut self, notice: LinkNotice) {
+        if self.server.is_connected() {
+            self.server.send(ToInterface::Notice(notice));
+            return;
+        }
+        if self.notices.len() == NOTICES {
+            self.notices.pop_front();
+        }
+        self.notices.push_back(notice);
+    }
+
+    /// Reads a show away from here.
+    fn load(&mut self, wanted: Wanted) {
+        if self.sounds() {
+            self.notice(LinkNotice::StillSounding);
+            return;
+        }
+        let (paths, backups) = (self.paths.clone(), self.config.store.backups);
+        let (backends, done) = (self.backends.clone(), self.done.clone());
+        // It may be the show that is open, with edits to be written.
+        let flusher = self.saver.flusher();
+        away("fl-loader", move || {
+            if let Some(flusher) = flusher {
+                flusher.flush();
+            }
+            let result = match &wanted {
+                Wanted::New(name) => Ok(Opened {
+                    doc: ShowDoc::new(Show::new(name)),
+                    warnings: Vec::new(),
+                    backup: None,
+                }),
+                Wanted::File { path, .. } => load_show(path, backups),
+            };
+            let patch = match &result {
+                Ok(opened) => load_patch(&paths, &opened.doc.id),
+                Err(_) => Patch::default(),
+            };
+            let loaded = Loaded {
+                wanted,
+                result,
+                patch,
+                default_device: audio::default_device(&backends),
+            };
+            let _ = done.send(Done::Loaded(Box::new(loaded)));
+        });
+    }
+
+    fn loaded(&mut self, loaded: Loaded) {
+        let Loaded {
+            wanted,
+            result,
+            patch,
+            default_device,
+        } = loaded;
+        // A GO may have come meanwhile.
+        if self.sounds() {
+            self.notice(LinkNotice::StillSounding);
+            return;
+        }
+        let opened = match (result, &wanted) {
+            (Ok(opened), _) => opened,
+            (Err(error), Wanted::File { path, .. }) => {
+                tracing::error!(path = %path.display(), %error, "a show was not opened");
+                self.notice(LinkNotice::NotOpened {
+                    path: path.clone(),
+                    error,
+                });
+                if self.open.is_none() {
+                    self.load(Wanted::New(String::new()));
+                }
+                return;
+            }
+            (Err(_), Wanted::New(_)) => return,
+        };
+        let id = opened.doc.id.clone();
+        let draft = self.paths.draft_file(&id).unwrap_or_default();
+        let (file, resume) = match wanted {
+            Wanted::New(_) => (draft.clone(), None),
+            Wanted::File { path, resume } => (path, resume),
+        };
+        let show = opened.doc.show.clone();
+        let live = match resume {
+            Some(session) => Live::resume(show, session.standby),
+            None => Live::new(show, None),
+        };
+        let engine = self.start_engine(live, patch, default_device);
+        let Some(engine) = engine else { return };
+        tracing::info!(file = %file.display(), "a show is open");
+        if let Some(n) = opened.backup {
+            self.notice(LinkNotice::FromBackup(n));
+        }
+        if !opened.warnings.is_empty() {
+            self.notice(LinkNotice::Repaired(opened.warnings));
+        }
+        let seen = engine.view();
+        self.saver.session(Session {
+            show: Some(file.clone()),
+            standby: seen.state.standby,
+        });
+        let is_draft = file == draft;
+        self.open = Some(Open {
+            engine,
+            id,
+            draft: is_draft,
+            file,
+            seen,
+            sent: None,
+        });
+        if is_draft || opened.backup.is_some() {
+            self.save();
+        }
+        self.send_show();
+    }
+
+    fn start_engine(
+        &mut self,
+        live: Live,
+        patch: Patch,
+        default_device: Option<DeviceRef>,
+    ) -> Option<Engine> {
+        let readers = Readers::spawn(self.config.engine.feeders as usize);
+        let engine = readers.and_then(|readers| {
+            // The show before leaves the devices free.
+            self.open = None;
+            let setup = Setup {
+                live,
+                patch,
+                config: self.config.clone(),
+                backends: self.backends.clone(),
+                default_device,
+                readers,
+                threads: true,
+            };
+            Engine::spawn(Director::new(setup, Instant::now()))
+        });
+        engine
+            .inspect_err(|error| tracing::error!(%error, "the show does not start"))
+            .ok()
+    }
+
+    /// Saves the show as it was last seen.
+    fn save(&self) {
+        if let Some(open) = &self.open {
+            let doc = ShowDoc {
+                id: open.id.clone(),
+                show: Show::clone(&open.seen.show),
+            };
+            self.saver.show(open.file.clone(), doc);
+        }
+    }
+
+    fn save_as(&mut self, path: PathBuf) {
+        self.follow();
+        let Some(open) = &mut self.open else { return };
+        open.file = path;
+        open.draft = false;
+        let session = Session {
+            show: Some(open.file.clone()),
+            standby: open.seen.state.standby,
+        };
+        self.save();
+        self.saver.session(session);
+        self.send_show();
+    }
+
+    fn saved(&mut self, event: SaveEvent) {
+        self.notice(LinkNotice::Save(event));
+    }
+
+    /// Takes what is new in the engine to the disk and to the interface.
+    fn follow(&mut self) {
+        let Some(open) = &mut self.open else { return };
+        let notices = open.engine.notices();
+        let new = open.engine.view();
+        let before = std::mem::replace(&mut open.seen, new);
+        let new = &open.seen;
+        let show = !Arc::ptr_eq(&before.show, &new.show);
+        let patch = !Arc::ptr_eq(&before.patch, &new.patch);
+        if patch {
+            self.saver.patch(open.id.clone(), Patch::clone(&new.patch));
+        }
+        if before.state.standby != new.state.standby {
+            self.saver.session(Session {
+                show: Some(open.file.clone()),
+                standby: new.state.standby,
+            });
+        }
+        if show {
+            self.save();
+        }
+        // The show goes first: the state may name a new cue.
+        if show || patch {
+            self.send_show();
+        } else {
+            self.send_state();
+        }
+        for notice in notices {
+            self.notice(LinkNotice::Engine(notice));
+        }
+    }
+
+    fn send_show(&mut self) {
+        if let Some(open) = &self.open {
+            self.server.send(ToInterface::Show(ShowView {
+                show: open.seen.show.clone(),
+                patch: open.seen.patch.clone(),
+                path: (!open.draft).then(|| open.file.clone()),
+            }));
+        }
+        self.send_state();
+    }
+
+    fn send_state(&mut self) {
+        if let Some(open) = &mut self.open
+            && open.sent.as_ref() != Some(&open.seen.state)
+        {
+            open.sent = Some(open.seen.state.clone());
+            self.server
+                .send(ToInterface::State(open.seen.state.clone()));
+        }
+    }
+
+    fn start_interface(&mut self) {
+        let started = launch::process(&["console", "--no-input"]).and_then(|mut c| c.spawn());
+        match started {
+            Ok(child) => {
+                tracing::warn!(pid = child.id(), "the interface is started again");
+                self.interface.started(child);
+            }
+            Err(error) => tracing::error!(%error, "the interface does not start"),
+        }
+    }
+
+    /// Ends in order: silence, everything saved, and goodbye (P5).
+    fn close(mut self) {
+        self.interface.stop();
+        self.engine(Message::Command {
+            command: Command::Panic,
+            asked: Instant::now(),
+        });
+        let until = Instant::now() + END;
+        // The director first takes the order, and then the sound goes down.
+        std::thread::sleep(Duration::from_millis(20));
+        while self.sounds() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        self.follow();
+        self.open = None;
+        // From now on nobody finds this engine.
+        let _ = std::fs::remove_file(fl_link::endpoint_file(&self.paths.data));
+        for event in self.saver.finish() {
+            self.server
+                .send(ToInterface::Notice(LinkNotice::Save(event)));
+        }
+        self.server.close(END);
+    }
+}
+
+fn away(name: &str, work: impl FnOnce() + Send + 'static) {
+    let spawned = std::thread::Builder::new()
+        .name(name.to_owned())
+        .spawn(work);
+    if let Err(error) = spawned {
+        tracing::error!(%error, name, "no thread");
+    }
+}
+
+/// Decides when the interface is started again (P3).
+#[derive(Default)]
+struct Supervisor {
+    /// The one this process started, until it connects.
+    coming: Option<Child>,
+    /// Those that connected, to know when they end.
+    others: Vec<Child>,
+    falls: VecDeque<Instant>,
+    needed: bool,
+    gave_up: bool,
+}
+
+impl Supervisor {
+    fn connected(&mut self) {
+        self.needed = false;
+        self.gave_up = false;
+        self.others.extend(self.coming.take());
+    }
+
+    fn fell(&mut self) {
+        self.needed = true;
+    }
+
+    /// An interface on its way would find no engine and start another.
+    fn stop(&mut self) {
+        if let Some(mut child) = self.coming.take() {
+            let _ = child.kill();
+            let _ = child.wait();
+        }
+    }
+
+    fn started(&mut self, child: Child) {
+        self.coming = Some(child);
+    }
+
+    /// Whether to start an interface now.
+    fn look(&mut self, connected: bool, config: &Config, now: Instant) -> bool {
+        self.others
+            .retain_mut(|child| matches!(child.try_wait(), Ok(None)));
+        if let Some(child) = &mut self.coming
+            && !matches!(child.try_wait(), Ok(None))
+        {
+            // It ended before it connected.
+            self.coming = None;
+            self.needed = true;
+        }
+        if !self.needed || connected {
+            self.needed = false;
+            return false;
+        }
+        self.needed = false;
+        let window = Duration::from_secs(config.interface.restart_window_secs.into());
+        self.falls
+            .retain(|at| now.saturating_duration_since(*at) < window);
+        if self.falls.len() >= config.interface.max_restarts as usize {
+            if !self.gave_up {
+                self.gave_up = true;
+                tracing::error!("the interface keeps falling and is not started again");
+            }
+            return false;
+        }
+        self.falls.push_back(now);
+        true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    /// A process that ends at once.
+    fn falls(supervisor: &mut Supervisor) {
+        let program = std::env::current_exe().unwrap();
+        let mut command = std::process::Command::new(program);
+        command.arg("--list").stdout(std::process::Stdio::null());
+        supervisor.started(command.spawn().unwrap());
+        while matches!(supervisor.coming.as_mut().unwrap().try_wait(), Ok(None)) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    #[test]
+    fn p3_one_that_falls_before_it_connects_counts() {
+        let (config, now) = (Config::default(), Instant::now());
+        let mut supervisor = Supervisor::default();
+        assert!(!supervisor.look(false, &config, now), "nobody fell");
+        supervisor.fell();
+        for _ in 0..config.interface.max_restarts {
+            assert!(supervisor.look(false, &config, now));
+            falls(&mut supervisor);
+        }
+        assert!(!supervisor.look(false, &config, now));
+        // Later it counts from the start.
+        let window = config.interface.restart_window_secs;
+        let later = now + Duration::from_secs(window.into());
+        supervisor.fell();
+        assert!(supervisor.look(false, &config, later));
+    }
+
+    #[test]
+    fn p3_nobody_is_started_while_one_is_connected() {
+        let (config, now) = (Config::default(), Instant::now());
+        let mut supervisor = Supervisor::default();
+        falls(&mut supervisor);
+        assert!(!supervisor.look(true, &config, now));
+        assert!(!supervisor.look(false, &config, now));
+    }
+}

@@ -5,21 +5,27 @@ use std::path::PathBuf;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, bounded, unbounded};
 use fl_model::{Config, Patch};
+use serde::{Deserialize, Serialize};
 
 use crate::{Paths, Session, ShowDoc, save_patch, save_session, save_show};
 
 /// How long after a failure a file is tried again.
 const RETRY: Duration = Duration::from_secs(5);
+/// Later than anything pending.
+const ALL: Duration = Duration::from_secs(3600 * 24);
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum SaveEvent {
-    Saved(PathBuf),
+    Saved(#[serde(with = "fl_model::file_name")] PathBuf),
     /// The show goes on, and `copy` has it (S4). It is tried again.
     Failed {
+        #[serde(with = "fl_model::file_name")]
         path: PathBuf,
         error: String,
+        #[serde(with = "fl_model::file_name::option")]
         copy: Option<PathBuf>,
     },
 }
@@ -28,6 +34,21 @@ enum Work {
     Show(PathBuf, Box<ShowDoc>),
     Patch(String, Patch),
     Session(Session),
+    Flush(Sender<()>),
+}
+
+/// Asks a saver to write now what is pending, from any thread.
+#[derive(Clone)]
+pub struct Flusher(Sender<Work>);
+
+impl Flusher {
+    /// Waits for the disk.
+    pub fn flush(&self) {
+        let (done, written) = bounded(1);
+        if self.0.send(Work::Flush(done)).is_ok() {
+            let _ = written.recv();
+        }
+    }
 }
 
 pub struct Saver {
@@ -75,6 +96,11 @@ impl Saver {
         if self.work.as_ref().is_none_or(|w| w.send(work).is_err()) {
             tracing::error!("the saver does not run");
         }
+    }
+
+    /// It must be dropped before the saver ends.
+    pub fn flusher(&self) -> Option<Flusher> {
+        self.work.clone().map(Flusher)
     }
 
     pub fn events(&self) -> &Receiver<SaveEvent> {
@@ -130,8 +156,7 @@ impl Desk {
                 Ok(work) => self.note(work),
                 Err(RecvTimeoutError::Timeout) => self.write(Instant::now()),
                 Err(RecvTimeoutError::Disconnected) => {
-                    let far = Duration::from_secs(3600 * 24);
-                    self.write(Instant::now() + far);
+                    self.write(Instant::now() + ALL);
                     return;
                 }
             }
@@ -157,6 +182,10 @@ impl Desk {
             Work::Patch(show, value) => {
                 let at = self.patches.get(&show).map_or(at, |due| due.at.min(at));
                 self.patches.insert(show, Due { value, at });
+            }
+            Work::Flush(done) => {
+                self.write(Instant::now() + ALL);
+                let _ = done.send(());
             }
             Work::Session(value) => {
                 let at = self.session.as_ref().map_or(at, |due| due.at.min(at));

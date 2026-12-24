@@ -1,0 +1,63 @@
+//! Starting the other process.
+
+use std::io;
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use fl_link::{Client, ConnectError};
+use fl_store::Paths;
+
+/// How long an engine may take to listen.
+const START: Duration = Duration::from_secs(20);
+/// How long an engine may take to answer. It is longer than the most that it
+/// gives to a frozen interface before it drops it.
+const ANSWER: Duration = Duration::from_secs(70);
+
+/// Connects to the engine of this user, and starts one if none runs (P1).
+pub fn connect(paths: &Paths, wake: impl Fn() + Clone + Send + 'static) -> Result<Client, String> {
+    let until = Instant::now() + START;
+    let mut engine: Option<Child> = None;
+    loop {
+        match Client::connect(&paths.data, ANSWER, wake.clone()) {
+            Ok(client) => return Ok(client),
+            Err(ConnectError::NotRunning) => {}
+            Err(error) => return Err(error.to_string()),
+        }
+        if Instant::now() > until {
+            return Err("the engine does not start: its log says why".to_owned());
+        }
+        // One that ended may have met another that was closing.
+        let ended = match &mut engine {
+            Some(engine) => !matches!(engine.try_wait(), Ok(None)),
+            None => true,
+        };
+        if ended {
+            let started = process(&["engine"]).and_then(|mut command| command.spawn());
+            engine = Some(started.map_err(|error| format!("no engine: {error}"))?);
+        }
+        std::thread::sleep(Duration::from_millis(30));
+    }
+}
+
+/// This program again, on its own: what ends one process, such as the key
+/// that interrupts a terminal, does not reach the other.
+pub fn process(args: &[&str]) -> io::Result<Command> {
+    let mut command = Command::new(std::env::current_exe()?);
+    command
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    #[cfg(windows)]
+    {
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::os::windows::process::CommandExt::creation_flags(
+            &mut command,
+            CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
+        );
+    }
+    Ok(command)
+}

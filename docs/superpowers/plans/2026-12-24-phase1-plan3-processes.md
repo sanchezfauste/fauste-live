@@ -37,13 +37,13 @@
 - `load_config`, `load_patch(id)`, `save_patch`, `load_session`, `save_session`; `Session { show: Option<PathBuf>, standby: Option<CueId> }`.
 - In `fl-model`: `Show::check() -> Result<(), String>` (an output at least, no repeated ids); a file name that is not Unicode is written as its raw units; `Config.store { save_debounce_ms: 1000 (0–60000), backups: 10 (0–100) }`, `Config.interface { max_restarts: 3 (0–100), restart_window_secs: 60 (1–3600), unresponsive_ms: 3000 (500–60000) }`.
 
-- [ ] Tests: `s1_a_newer_version_is_refused`, `s2_paths_under_the_folder_travel_with_it`, `s2_other_paths_are_absolute`, `s3_the_last_versions_are_kept`, `s5_a_damaged_file_opens_the_newest_good_backup`, `s5_a_damaged_value_takes_its_default`, `a_damaged_file_is_kept_aside_before_it_is_replaced`, `a_name_that_is_not_unicode_survives`, `a_show_with_repeated_ids_is_damaged`, `s6_the_home_moves_everything`, `a_show_id_never_leaves_its_folder`.
+- [x] Tests: `s1_a_newer_version_is_refused`, `s2_paths_under_the_folder_travel_with_it`, `s2_other_paths_are_absolute`, `s3_the_last_versions_are_kept`, `s5_a_damaged_file_opens_the_newest_good_backup`, `s5_a_damaged_value_takes_its_default`, `a_damaged_file_is_kept_aside_before_it_is_replaced`, `a_name_that_is_not_unicode_survives`, `a_show_with_repeated_ids_is_damaged`, `s6_the_home_moves_everything`, `a_show_id_never_leaves_its_folder`.
 
 ### Task 2: The saver
 
 **Interfaces — produces:** `Saver::spawn(paths, &Config)`; `show(path, ShowDoc)`, `patch(id, Patch)`, `session(Session)` return at once and only the last of each is written; `events() -> Vec<SaveEvent>`, `SaveEvent::{Saved(PathBuf), Failed { path, error, copy: Option<PathBuf> }}`; `finish()` writes what is pending.
 
-- [ ] Tests: `many_edits_are_one_write`, `finish_writes_what_is_pending`, `s4_a_file_that_cannot_be_written_leaves_a_copy_and_is_tried_again`.
+- [x] Tests: `many_edits_are_one_write`, `finish_writes_what_is_pending`, `s4_a_file_that_cannot_be_written_leaves_a_copy_and_is_tried_again`.
 
 ### Task 3: The link
 
@@ -57,7 +57,7 @@
 
 A slow interface receives the last `Show` and the last `State`, and up to 256 notices.
 
-- [ ] Tests: `a_message_goes_and_comes_back`, `p8_another_version_is_refused`, `p8_a_wrong_token_is_refused`, `a_frame_that_is_too_long_ends_the_connection`, `garbage_ends_the_connection_and_the_server_goes_on`, `p7_a_frozen_interface_does_not_hold_the_engine`, `p7_only_the_last_state_is_kept`, `p4_a_live_interface_is_raised_and_the_second_refused`, `p4_a_frozen_interface_is_replaced_and_its_commands_ignored`.
+- [x] Tests: `a_message_goes_and_comes_back`, `p8_another_version_is_refused`, `p8_a_wrong_token_is_refused`, `a_frame_that_is_too_long_ends_the_connection`, `garbage_ends_the_connection_and_the_server_goes_on`, `p7_a_frozen_interface_does_not_hold_the_engine`, `p7_only_the_last_state_is_kept`, `p4_a_live_interface_is_raised_and_the_second_refused`, `p4_a_frozen_interface_is_replaced_and_its_commands_ignored`.
 
 ### Task 4: The processes
 
@@ -65,9 +65,17 @@ A slow interface receives the last `Show` and the last `State`, and up to 256 no
 
 `fauste-live engine` holds a lock file while it runs; a second engine leaves. `fauste-live console` connects, starting an engine if there is none (P1), prints what changes, and reads commands: `go`, `next`, `previous`, `stop`, `panic`, `add <file>`, `undo`, `redo`, `open <file>`, `save <file>`, `close`, `close!`. `--no-input` only shows.
 
-- [ ] Tests, with real processes and a device with no sound card (`FAUSTE_LIVE_BACKEND=null`): `p1_the_engine_starts_by_itself_and_only_once`, `p2_a_second_interface_sees_the_same_show`, `p3_a_killed_interface_is_started_again_and_the_sound_goes_on`, `p3_an_interface_that_keeps_falling_is_not_started_for_ever`, `p5_closing_while_it_sounds_asks`, `p5_closing_saves`, `p6_after_the_engine_dies_the_show_is_as_it_was_and_silent`.
+- [x] Tests, with real processes and a device with no sound card (`FAUSTE_LIVE_BACKEND=null`): `p1_the_engine_starts_by_itself_and_only_once`, `p2_a_second_interface_sees_the_same_show`, `p3_a_killed_interface_is_started_again_and_the_sound_goes_on`, `p3_an_interface_that_keeps_falling_is_not_started_for_ever`, `p5_closing_while_it_sounds_asks`, `p5_closing_saves`, `p6_after_the_engine_dies_the_show_is_as_it_was_and_silent`.
 
 ### Task 5: Documentation, review, pull request
 
-- [ ] `docs/technical/{store,processes}.md`, README, `CLAUDE.md`, CI (Android: `fl-store`).
-- [ ] Whole suite, review, CI green, merge.
+- [x] `docs/technical/{store,processes}.md`, README, `CLAUDE.md`, CI (Android: `fl-store`).
+- [x] Whole suite, review, CI green, merge.
+
+## Rulings during the work
+
+- **A show that had ended comes back ended** (`Live::resume`). Opening it with the first cue on standby, as the plan implied, would start the show again if the operator insists on GO after a failure in the last cue. Cost if wrong: after such a failure the operator chooses the cue by hand.
+- **The interface is pinged only when another one arrives**, not all the time. Nothing else needs to know that it is frozen.
+- **If the director falls, the engine process ends** and P6 applies, instead of a second way to recover inside the process that no test could reach.
+- **Writing files atomically is written again here**, simpler than in Fauste Player. It can move to Fauste Core when the player uses it (rule 12). Cost: two versions meanwhile.
+- **Drafts are not deleted** when a show is given a place. Cost: small files that stay in the data folder.

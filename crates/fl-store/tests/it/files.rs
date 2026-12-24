@@ -186,6 +186,13 @@ fn a_name_that_is_not_unicode_survives() {
     let path = dir.path().join("show");
     save_show(&path, &doc, 0).unwrap();
     assert_eq!(load_show(&path, 0).unwrap().doc, doc);
+    let paths = Paths::under(dir.path());
+    let session = Session {
+        show: Some(dir.path().join(&name)),
+        standby: None,
+    };
+    save_session(&paths, &session).unwrap();
+    assert_eq!(load_session(&paths), session);
 }
 
 #[test]

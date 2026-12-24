@@ -60,6 +60,15 @@ cargo deny check                                       # licences, advisories, s
 git config core.hooksPath .githooks                    # enable the hooks (see CONTRIBUTING.md)
 ```
 
+There is no window yet. A text interface runs the whole engine:
+
+```sh
+cargo run --release -p fl-app -- console    # `help` lists its commands
+```
+
+It keeps its files in the folders of the system, or in the one that
+`FAUSTE_LIVE_HOME` names.
+
 ## How it is built
 
 The [design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) is

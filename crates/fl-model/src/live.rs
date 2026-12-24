@@ -144,6 +144,16 @@ impl Live {
         }
     }
 
+    /// Opens a show again after a failure, with the standby where it was:
+    /// `None` is the end of the list. Nothing sounds (R14).
+    pub fn resume(show: Show, standby: Option<CueId>) -> Self {
+        let mut live = Self::new(show, standby);
+        if standby.is_none() {
+            live.standby = None;
+        }
+        live
+    }
+
     pub fn show(&self) -> &Show {
         &self.show
     }

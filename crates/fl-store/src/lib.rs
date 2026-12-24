@@ -11,7 +11,7 @@ mod show_file;
 
 pub use atomic::backup_path;
 pub use config::load_config;
-pub use paths::Paths;
-pub use saver::{SaveEvent, Saver};
+pub use paths::{EXTENSION, Paths};
+pub use saver::{Flusher, SaveEvent, Saver};
 pub use session::{Session, load_patch, load_session, save_patch, save_session};
 pub use show_file::{OpenError, Opened, ShowDoc, load_show, save_show};

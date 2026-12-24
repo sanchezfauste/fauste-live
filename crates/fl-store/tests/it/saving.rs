@@ -44,6 +44,16 @@ fn edits_that_never_stop_are_saved_too() {
 }
 
 #[test]
+fn a_flush_writes_at_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("show");
+    let saver = Saver::spawn(Paths::under(dir.path()), &config(60_000)).unwrap();
+    saver.show(path.clone(), doc(&[]));
+    saver.flusher().unwrap().flush();
+    assert!(path.exists());
+}
+
+#[test]
 fn finish_writes_what_is_pending() {
     let dir = tempfile::tempdir().unwrap();
     let paths = Paths::under(dir.path());

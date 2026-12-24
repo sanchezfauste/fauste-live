@@ -13,6 +13,7 @@ use crate::{Paths, atomic};
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Session {
+    #[serde(with = "fl_model::file_name::option")]
     pub show: Option<PathBuf>,
     pub standby: Option<CueId>,
 }
