@@ -110,7 +110,7 @@ impl Screen {
         });
         self.waveform(ui, id, &audio.part, &shown, length);
         self.part_buttons(ui, id);
-        self.part_fields(ui, id, &shown, length);
+        self.when_open(ui, |s, ui| s.part_fields(ui, id, &shown, length));
         if shown.valid(known.map(|secs| (secs * 1000.0).ceil() as u32)) != shown {
             widgets::note(ui, &self.tr.t("part-invalid"));
         }
@@ -226,7 +226,11 @@ impl Screen {
             let hand = ui.interact(
                 tab.expand2(vec2(4.0, 0.0)),
                 ui.scope_id().with(("mark", mark)),
-                Sense::drag(),
+                if self.view.is_locked() {
+                    Sense::hover()
+                } else {
+                    Sense::drag()
+                },
             );
             let says = format!("{}: {:.3} s", self.tr.t(key), at(place));
             hand.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, &says));

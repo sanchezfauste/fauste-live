@@ -173,7 +173,7 @@ impl Screen {
             self.command(Command::Undo);
         }
         if open {
-            self.ask(Request::OpenShow);
+            self.open_show();
         }
         if new {
             self.new_show();

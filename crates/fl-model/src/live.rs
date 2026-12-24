@@ -22,7 +22,7 @@ pub enum Mode {
     /// Any cue can be played, and moved to any moment.
     #[default]
     Rehearsal,
-    /// Only GO.
+    /// Only GO and the panel, and the show is not changed (R51).
     Show,
 }
 
@@ -121,6 +121,8 @@ pub enum Notice {
     /// The edit was refused: this cue is sounding.
     CueSounding(CueId),
     LastOutput,
+    /// The show is not changed in Show (R51).
+    Locked,
 }
 
 /// Whether a cue can sound at once.
@@ -333,6 +335,9 @@ impl Live {
             }
             Command::LeaveLoop(id) => self.leave_loop(id),
             Command::Panic => self.panic(),
+            Command::Edit(_) | Command::Undo | Command::Redo if self.mode == Mode::Show => {
+                vec![Action::Notice(Notice::Locked)]
+            }
             Command::Edit(edit) => self.edit(edit, now, config),
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),

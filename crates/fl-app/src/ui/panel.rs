@@ -63,7 +63,8 @@ impl Screen {
                     }
                     let add = ui.button(icon::PLUS);
                     super::controls::named(&add, &self.tr.t("panel-add"));
-                    Popup::menu(&add).show(|ui| self.add_kinds(ui, Place::Panel));
+                    Popup::menu(&add)
+                        .show(|ui| self.when_open(ui, |s, ui| s.add_kinds(ui, Place::Panel)));
                 });
             });
             ui.add_space(4.0);
@@ -210,6 +211,9 @@ impl Screen {
         Popup::context_menu(&response).show(|ui| {
             if ui.button(self.tr.t("panel-details")).clicked() {
                 self.select(ui, Selected::Cue(id));
+            }
+            if self.view.is_locked() {
+                return;
             }
             for (key, up) in [("panel-earlier", true), ("panel-later", false)] {
                 if ui.button(self.tr.t(key)).clicked() {

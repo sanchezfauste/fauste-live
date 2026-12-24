@@ -12,6 +12,7 @@ use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
+use fl_engine::wave::Whole;
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media,
@@ -1456,4 +1457,130 @@ fn files_are_added_to_the_panel_from_the_panel() {
     s.settle();
     assert_eq!(s.cues(), list);
     assert_eq!(s.live.show().panel[1].cue.name, "Bell");
+}
+
+fn locked(command: &Command) -> bool {
+    matches!(command, Command::Edit(_) | Command::Undo | Command::Redo)
+}
+
+#[test]
+fn r51_nothing_edits_the_show_in_show() {
+    let mut s = Stage::new();
+    s.click("Show mode");
+    s.click_row("1.2");
+    assert!(
+        s.h.query_by_label("Remove")
+            .is_none_or(|n| n.accesskit_node().is_disabled())
+    );
+    let before = s.live.show().clone();
+    s.commands();
+    s.key(Key::Delete);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    s.settle();
+    assert!(s.commands().iter().all(locked), "only what is refused");
+    assert_eq!(*s.live.show(), before);
+    s.h.get_by_label_contains("The show is locked. Change to Rehearsal to edit it. ");
+    // The dialog to open another show does not appear.
+    s.asked.clear();
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::O);
+    s.settle();
+    assert!(!s.asked.contains(&Request::OpenShow));
+    // The standby is not an edit.
+    s.click("Put on standby");
+    assert_eq!(s.commands(), [Command::Standby(s.cues()[1])]);
+}
+
+#[test]
+fn r51_what_is_being_typed_is_kept_when_the_show_is_locked() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.h.get_by_role_and_label(Role::TextInput, "Name").focus();
+    s.settle();
+    s.h.get_by_role_and_label(Role::TextInput, "Name")
+        .type_text("Heavy ");
+    s.settle();
+    s.click("Show mode");
+    assert_eq!(s.live.mode(), Mode::Show);
+    let name = s.live.show().cues[1].name.clone();
+    assert!(name.contains("Heavy"), "{name}");
+}
+
+#[test]
+fn r52_the_check_leads_to_what_fails() {
+    let mut s = Stage::new();
+    let cue = s.cues()[2];
+    s.click("Check");
+    s.h.get_by_label_contains("Nothing would fail");
+    s.click("Main: not assigned, it goes to the default device");
+    s.h.get_by_label("Add an output");
+    s.live.on_event(Event::MediaBroken(cue), s.now, &s.config);
+    s.tell();
+    s.settle();
+    s.click("Check. 1 thing would fail in this show");
+    s.click("2.1 Thunder1: its file is missing or cannot be read");
+    s.h.get_by_label("Close the details");
+}
+
+#[test]
+fn r54_going_to_show_says_what_would_fail_and_goes_on() {
+    let mut s = Stage::new();
+    let cue = s.cues()[2];
+    s.live.on_event(Event::MediaBroken(cue), s.now, &s.config);
+    s.tell();
+    s.settle();
+    let go = s.h.get_by_label_contains("GO").rect();
+    assert!(s.h.query_by_label("See them").is_none());
+    s.click("Show mode");
+    assert_eq!(s.live.mode(), Mode::Show);
+    assert_eq!(s.h.get_by_label_contains("GO").rect(), go);
+    s.click("See them");
+    s.h.get_by_label("Check before the show");
+    assert!(s.h.query_by_label("See them").is_none(), "it was seen");
+    s.click("Rehearsal mode");
+    s.click("Show mode");
+    s.h.get_by_label("See them");
+}
+
+#[test]
+fn r53_every_file_is_read_to_its_end_and_can_be_stopped() {
+    let mut s = Stage::new();
+    s.click("Check");
+    s.click("Read every file to its end");
+    let files: Vec<_> = s
+        .asked
+        .iter()
+        .filter_map(|request| match request {
+            Request::ReadWhole(files) => Some(files.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].len(), 4);
+    let screen = s.h.state_mut();
+    screen.set_whole(&files[0][0], Ok(Whole::Yes));
+    let short = Whole::Short {
+        secs: 61.0,
+        says: 200.0,
+    };
+    screen.set_whole(&files[0][1], Ok(short));
+    screen.set_whole(&files[0][2], Err("bad data".into()));
+    s.settle();
+    s.h.get_by_label("Reading: 3 of 4");
+    s.h.get_by_label("1.2 Rain: its file is cut: it ends at 61.0 s and should reach 200.0 s");
+    s.h.get_by_label("2.1 Thunder1: its file is damaged");
+    s.click("Stop reading");
+    assert!(s.asked.contains(&Request::StopReading));
+    s.h.state_mut().end_reading();
+    s.settle();
+    s.h.get_by_label("3 files were read");
+}
+
+#[test]
+fn r51_nothing_is_added_to_the_panel_in_show() {
+    let mut s = Stage::new();
+    s.click("Show or hide the panel");
+    s.click("Show mode");
+    s.click("Add to the panel");
+    let add = s.h.get_by_label("Audio files…");
+    assert!(add.accesskit_node().is_disabled());
 }

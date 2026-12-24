@@ -4,6 +4,7 @@
 #![deny(clippy::indexing_slicing)]
 
 mod chain;
+mod check;
 mod config;
 mod edit;
 pub mod file_name;
@@ -15,6 +16,7 @@ mod scene;
 mod show;
 
 pub use chain::Waiting;
+pub use check::{Problem, Seen, check};
 pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, OutputConfig,
     PreloadConfig, StopConfig, StoreConfig,

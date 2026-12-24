@@ -314,3 +314,19 @@ fn the_shape_of_a_file_has_its_length_and_its_peaks() {
     assert_eq!(fl_engine::wave::read(&file, || false).unwrap(), None);
     assert!(fl_engine::wave::read(&dir.path().join("none"), || true).is_err());
 }
+
+#[test]
+fn r53_a_file_that_is_cut_is_found() {
+    use fl_engine::wave::{Whole, read_whole};
+    let dir = tempfile::tempdir().unwrap();
+    let file = indexed_wav(dir.path(), "a.wav", 8000, 16_000);
+    assert_eq!(read_whole(&file, || true), Ok(Whole::Yes));
+    assert_eq!(read_whole(&file, || false), Ok(Whole::Stopped));
+    let bytes = std::fs::read(&file).unwrap();
+    std::fs::write(&file, &bytes[..bytes.len() / 2]).unwrap();
+    let whole = read_whole(&file, || true);
+    let is_found = matches!(whole, Ok(Whole::Short { secs, says }) if secs < 1.1 && says == 2.0);
+    assert!(is_found || whole.is_err(), "{whole:?}");
+    std::fs::write(&file, b"nothing").unwrap();
+    assert!(read_whole(&file, || true).is_err());
+}

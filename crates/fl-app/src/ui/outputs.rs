@@ -36,7 +36,9 @@ impl Screen {
         ui.add_space(12.0);
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.button(self.tr.t("output-add")).clicked() {
+            let open = !self.view.is_locked();
+            let add = egui::Button::new(self.tr.t("output-add"));
+            if ui.add_enabled(open, add).clicked() {
                 let n = (show.outputs.len() + 1).to_string();
                 let name = self.tr.ta("output-named", &[("n", &n)]);
                 let layout = Layout::Stereo;
@@ -60,7 +62,10 @@ impl Screen {
 
     fn output(&mut self, ui: &mut Ui, output: &Output, removable: bool) {
         let label = self.tr.t("field-output-name");
-        self.text_field(ui, Field::OutputName(output.id), &label, &output.name, 1);
+        let open = !self.view.is_locked();
+        ui.add_enabled_ui(open, |ui| {
+            self.text_field(ui, Field::OutputName(output.id), &label, &output.name, 1);
+        });
         let route = self.view.patch.route(output.id).cloned();
         ui.horizontal_wrapped(|ui| {
             let mut layout = output.layout;
@@ -68,14 +73,16 @@ impl Screen {
                 Layout::Mono => self.tr.t("layout-mono"),
                 Layout::Stereo => self.tr.t("layout-stereo"),
             };
-            let choice = ComboBox::from_id_salt("layout")
-                .selected_text(name(layout))
-                .show_ui(ui, |ui| {
-                    for each in [Layout::Stereo, Layout::Mono] {
-                        ui.selectable_value(&mut layout, each, name(each));
-                    }
-                });
-            combo_name(&choice.response, &self.tr.t("field-layout"), &name(layout));
+            ui.add_enabled_ui(open, |ui| {
+                let choice = ComboBox::from_id_salt("layout")
+                    .selected_text(name(layout))
+                    .show_ui(ui, |ui| {
+                        for each in [Layout::Stereo, Layout::Mono] {
+                            ui.selectable_value(&mut layout, each, name(each));
+                        }
+                    });
+                combo_name(&choice.response, &self.tr.t("field-layout"), &name(layout));
+            });
             if layout != output.layout {
                 self.edit(Edit::UpdateOutput(Output {
                     layout,
@@ -96,7 +103,7 @@ impl Screen {
                 self.channels(ui, output, route);
             }
             let remove = egui::Button::new(self.tr.t("output-remove"));
-            if ui.add_enabled(removable, remove).clicked() {
+            if ui.add_enabled(removable && open, remove).clicked() {
                 self.edit(Edit::RemoveOutput(output.id));
             }
         });

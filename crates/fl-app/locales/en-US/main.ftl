@@ -301,3 +301,38 @@ closing-title = Something is sounding
 closing-text = Closing stops the sound.
 closing-cancel = Cancel
 closing-stop = Stop and close
+
+## The check
+bar-check = Check
+check-title = Check before the show
+check-good = Everything is ready
+check-look = { $n ->
+    [one] Nothing would fail, and { $n } thing is to be looked at
+   *[other] Nothing would fail, and { $n } things are to be looked at
+}
+check-fails = { $n ->
+    [one] { $n } thing would fail in this show
+   *[other] { $n } things would fail in this show
+}
+check-fails-more = The show goes on without them
+check-to-look = TO BE LOOKED AT
+check-read = Read every file to its end
+check-read-help = It finds damage that the start of a file does not show. It may take some minutes
+check-read-done = { $n ->
+    [one] { $n } file was read
+   *[other] { $n } files were read
+}
+check-reading = Reading: { $done } of { $total }
+check-stop = Stop reading
+check-lost = its device is not there
+check-unassigned = not assigned, it goes to the default device
+check-broken = its file is missing or cannot be read
+check-damaged = its file is damaged
+check-short = its file is cut: it ends at { $secs } and should reach { $says }
+check-no-target = it acts on a cue that is not there
+check-empty-group = the group has nothing to fire
+check-no-output = it has no output
+check-part = some moments of its part do not fit in the file and are ignored
+check-outside = its file is not in the folder of the show
+action-check = See them
+locked = The show is locked. Change to Rehearsal to edit it

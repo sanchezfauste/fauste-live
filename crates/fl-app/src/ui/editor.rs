@@ -3,8 +3,8 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, GroupCue, LeaveCue,
-    Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
+    AudioCue, Button, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, GroupCue,
+    LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -53,7 +53,7 @@ impl Screen {
             }
             Selected::Scene(id) => {
                 if let Some(scene) = self.view.show.scene(id).cloned() {
-                    self.scene_editor(ui, &scene);
+                    self.when_open(ui, |s, ui| s.scene_editor(ui, &scene));
                 }
             }
         });
@@ -67,6 +67,9 @@ impl Screen {
             if !in_panel && ui.button(self.tr.t("cue-to-standby")).clicked() {
                 self.command(Command::Standby(id));
             }
+            if self.view.is_locked() {
+                ui.disable();
+            }
             self.move_buttons(ui, Selected::Cue(id));
             // A cue that sounds stays (R15).
             let silent = self.view.voice(id).is_none();
@@ -75,6 +78,11 @@ impl Screen {
                 self.remove_cue(id);
             }
         });
+        self.when_open(ui, |s, ui| s.cue_fields(ui, cue, button.as_ref()));
+    }
+
+    fn cue_fields(&mut self, ui: &mut Ui, cue: &Cue, button: Option<&Button>) {
+        let id = cue.id;
         ui.add_space(4.0);
         let number = (Field::CueNumber(id), &*cue.number);
         self.title_fields(ui, number, (Field::CueName(id), &cue.name));
@@ -95,10 +103,10 @@ impl Screen {
             }
             CueKind::Group(group) => self.group_editor(ui, id, group),
         }
-        if let Some(button) = &button {
+        if let Some(button) = button {
             self.button_editor(ui, button);
         }
-        self.chain_editor(ui, cue, in_panel);
+        self.chain_editor(ui, cue, button.is_some());
     }
 
     /// The number and the name, side by side.

@@ -11,11 +11,11 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, bounded, select, unbounded};
 use fc_backends::AudioBackend;
-use fl_engine::director::{Director, Setup, State};
+use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
-use fl_model::{Command, Config, DeviceRef, Live, Mode, Patch, Show};
+use fl_model::{Command, Config, DeviceRef, Live, Mode, Notice, Patch, Show};
 use fl_store::{
     OpenError, Opened, Paths, SaveEvent, Saver, Session, ShowDoc, load_config, load_patch,
     load_session, load_show, save_config,
@@ -327,6 +327,10 @@ impl Host {
                 self.engine(Message::SendElsewhere { lost, to, channels });
             }
             ToEngine::SetConfig(config) => self.set_config(*config),
+            ToEngine::NewShow { .. } | ToEngine::Open(_) if self.mode == Mode::Show => {
+                let locked = EngineNotice::Show(Notice::Locked);
+                self.notice(LinkNotice::Engine(locked));
+            }
             ToEngine::NewShow { name } => self.load(Wanted::New(name)),
             ToEngine::Open(path) => self.load(Wanted::File { path, resume: None }),
             ToEngine::SaveAs(path) => self.save_as(path),

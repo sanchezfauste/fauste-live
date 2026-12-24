@@ -45,6 +45,17 @@ chain.
 - `timers()` is what the operator sees; `coming()`, all that may be needed.
 - `Show::following` and `Show::after_chain` pass over what a group fires.
 
+## The locked show and the check
+
+In Show, `Live` refuses edits, undo and redo with `Notice::Locked` (R51). The
+interface also switches them off, but the rule is here, so that nothing else can
+break it. The engine process refuses to open another show.
+
+`check` takes the show, the patch and what is known from outside (`Seen`: broken
+files, lengths, lost outputs, the folder of the show) and returns a list of
+`Problem`, those that would fail first (R52). It is called when any of that
+changes, not on every frame.
+
 ## The panel
 
 `Show::panel` holds buttons: a cue, its key and what another press does (spec

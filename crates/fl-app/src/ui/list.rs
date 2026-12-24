@@ -460,7 +460,7 @@ impl Screen {
         let on_sign = Columns::of(rect).sign.expand2(vec2(6.0, 0.0));
         let pointer = response.interact_pointer_pos();
         let at_sign = pointer.is_some_and(|at| on_sign.contains(at));
-        if response.drag_started() {
+        if response.drag_started() && !self.view.is_locked() {
             self.dragging = Some(line.selected);
         }
         if let Selected::Scene(scene) = line.selected
@@ -547,9 +547,20 @@ impl Screen {
                 asked.push(what);
             }
         };
+        if let Selected::Cue(cue) = line.selected {
+            item("cue-to-standby", MenuItem::Standby(cue));
+        }
+        if self.view.is_locked() {
+            widgets::note(ui, &self.tr.t("locked"));
+            return;
+        }
+        let mut item = |key: &str, what: MenuItem| {
+            if ui.button(self.tr.t(key)).clicked() {
+                asked.push(what);
+            }
+        };
         match line.selected {
-            Selected::Cue(cue) => {
-                item("cue-to-standby", MenuItem::Standby(cue));
+            Selected::Cue(_) => {
                 item("move-up", MenuItem::Move(line.selected, true));
                 item("move-down", MenuItem::Move(line.selected, false));
                 item("cue-remove", MenuItem::Remove(line.selected, false));
