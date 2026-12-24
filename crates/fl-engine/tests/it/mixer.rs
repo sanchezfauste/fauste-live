@@ -370,3 +370,24 @@ fn a_full_return_queue_frees_nothing_on_the_callback() {
         }
     }
 }
+
+#[test]
+fn a_voice_that_is_let_go_ends_by_itself_and_its_place_is_taken_smoothly() {
+    let mut desk = Desk::new(2, 4);
+    let old = desk.start(1, ones(1000));
+    desk.render(50);
+    desk.send(Mix::Release { voice: VoiceId(1) });
+    let (new, shared) = Voice::new(VoiceId(1), ones(1000), 1.0, stereo());
+    desk.send(Mix::Start(new.rising(DECLICK)));
+    let out = channel(&desk.render(50), 0, 2);
+    // One falls while the other rises.
+    assert!(out.iter().all(|s| (*s - 1.0).abs() < 0.11), "{out:?}");
+    assert!(old.ended() && !shared.ended());
+    // What comes next is for the new one.
+    desk.send(Mix::Stop {
+        voice: VoiceId(1),
+        frames: 0,
+    });
+    desk.render(50);
+    assert!(shared.ended());
+}

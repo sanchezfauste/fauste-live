@@ -29,6 +29,15 @@ operator must see.
 - With `engine.max_voices` voices, GO gives a notice and the cue stays.
 - An audio cue is `Loading` until the engine reports on it.
 
+## Rehearsal and show
+
+`Live::mode` is one of the two modes of spec §4.8. `Command::Play` does what a
+cue says, as GO does, and leaves the standby and the interval of R5 alone. A
+cue that is not loaded waits in `asked()`, apart from the one that a GO waits
+for: if both are the same, it sounds once and the standby moves on.
+`Command::Seek` answers with an action that keeps the voice. In Show both
+answer with nothing, whatever the interface sends.
+
 ## Voices
 
 The model keeps the voices it started, with the level each one has or fades
@@ -76,6 +85,6 @@ to another one; nothing else does.
 ## Tests
 
 `tests/it` has at least one test per rule, with its number. `invariants.rs`
-runs random commands and events and checks that only a GO makes a sound, that
+runs random commands and events and checks that only a GO, or a play in Rehearsal, makes a sound, that
 one GO fires one cue at most, that nothing is left after a panic, and that the
 standby and the voices always belong to the show.

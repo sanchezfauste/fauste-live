@@ -23,6 +23,8 @@ struct Playing {
     name: String,
     /// What is played, from 0 to 1.
     done: Option<f32>,
+    /// In seconds, when it is known.
+    length: Option<f64>,
     time: String,
     stopping: bool,
 }
@@ -89,6 +91,7 @@ impl Screen {
                 number: cue.number.clone(),
                 name: name_of(cue),
                 done: length.map(|length| (voice.position_secs / length).clamp(0.0, 1.0) as f32),
+                length,
                 time: match length {
                     Some(length) => widgets::remaining(length, voice.position_secs),
                     None => widgets::time(voice.position_secs),
@@ -150,6 +153,11 @@ impl Screen {
             let done = bar.with_max_x(bar.left() + bar.width() * done);
             painter.rect_filled(done, 0.0, colour);
         }
+        let length = voice.length.filter(|_| !voice.stopping);
+        if let Some(length) = length.filter(|_| self.view.rehearses()) {
+            self.seek(ui, bar, voice, length);
+        }
+        let painter = ui.painter();
         let font = theme::semibold(18.0);
         let right = Align2::RIGHT_CENTER;
         widgets::line(painter, time, right, &voice.time, font, theme::TEXT);
@@ -170,6 +178,36 @@ impl Screen {
         super::controls::named(&response, &says);
         if widgets::pressed(ui, &response) {
             self.command(Command::StopCue(voice.cue));
+        }
+    }
+
+    /// A click on the progress takes the cue there; a drag does not (U13).
+    fn seek(&mut self, ui: &Ui, bar: Rect, voice: &Playing, length: f64) {
+        let id = ui.scope_id().with(("seek", voice.voice));
+        let response = ui.interact(bar.expand2(vec2(0.0, 8.0)), id, Sense::click());
+        let who = format!("{} {}", voice.number, voice.name);
+        let says = self.tr.ta("voice-position", &[("cue", who.trim())]);
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &says));
+        let secs = |x: f32| f64::from((x - bar.left()) / bar.width().max(1.0)) * length;
+        if let Some(at) = response
+            .hover_pos()
+            .filter(|at| bar.x_range().contains(at.x))
+        {
+            let line = bar.expand2(vec2(0.0, 4.0)).y_range();
+            ui.painter()
+                .vline(at.x, line, Stroke::new(2.0, theme::ACCENT_300));
+            let text = widgets::time(secs(at.x));
+            response.clone().on_hover_text_at_pointer(text);
+        }
+        let at = response
+            .interact_pointer_pos()
+            .filter(|_| response.clicked());
+        if let Some(at) = at {
+            let secs = secs(at.x).clamp(0.0, length);
+            self.command(Command::Seek {
+                cue: voice.cue,
+                secs,
+            });
         }
     }
 

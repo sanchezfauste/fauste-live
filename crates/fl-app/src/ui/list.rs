@@ -27,12 +27,15 @@ struct Line {
     standby: bool,
     sounding: bool,
     broken: bool,
+    /// A play asked for it, and it is loading.
+    asked: bool,
     /// Of a scene: whether it is folded, and what it hides.
     scene: Option<Option<Folded>>,
 }
 
 /// Where each column is.
 struct Columns {
+    button: Rect,
     number: Rect,
     sign: Rect,
     name: Rect,
@@ -61,9 +64,10 @@ impl Columns {
         let times = targets - 20.0 - time;
         let kinds = times - 10.0 - kind;
         Self {
-            number: column(10.0, 74.0),
-            sign: column(74.0, 100.0),
-            name: column(108.0, kinds - 10.0),
+            button: column(6.0, 34.0),
+            number: column(42.0, 104.0),
+            sign: column(104.0, 130.0),
+            name: column(136.0, kinds - 10.0),
             kind: column(kinds, kinds + kind),
             time: column(times, times + time),
             target: column(targets, width - 10.0),
@@ -180,6 +184,7 @@ impl Screen {
                 let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
                 self.draw(ui, rect, line);
                 self.attend(ui, rect, &response, line, &mut asked);
+                self.row_button(ui, rect, line);
             }
             (first, ui.min_rect(), asked)
         });
@@ -234,6 +239,7 @@ impl Screen {
             standby: self.view.state.standby == Some(cue.id),
             sounding: self.view.voice(cue.id).is_some(),
             broken: self.view.broken(cue.id).is_some(),
+            asked: self.view.state.asked == Some(cue.id),
             scene: None,
         }
     }
@@ -308,7 +314,7 @@ impl Screen {
             Some(Some(_)) => icon::CARET_RIGHT,
             Some(None) => icon::CARET_DOWN,
             None if line.broken => icon::WARNING,
-            None if line.standby => icon::PLAY,
+            None if line.standby => icon::ARROW_FAT_RIGHT,
             None if line.sounding => icon::SPEAKER_HIGH,
             None => "",
         };
@@ -373,7 +379,7 @@ impl Screen {
             put(&text, theme::ON_AIR_TEXT);
         }
         if folded.standby {
-            let text = format!("{} {}", icon::PLAY, self.tr.t("row-standby"));
+            let text = format!("{} {}", icon::ARROW_FAT_RIGHT, self.tr.t("row-standby"));
             put(&text, theme::STANDBY_LIGHT);
         }
     }
@@ -409,6 +415,68 @@ impl Screen {
             self.select(ui, line.selected);
         }
         Popup::context_menu(response).show(|ui| self.row_menu(ui, line, asked));
+    }
+
+    /// Play or stop, apart from where the row is selected (U12).
+    fn row_button(&mut self, ui: &Ui, row: Rect, line: &Line) {
+        let Selected::Cue(cue) = line.selected else {
+            return;
+        };
+        let (sign, says) = if line.sounding {
+            (icon::STOP, "row-stop")
+        } else if line.asked {
+            (icon::HOURGLASS, "row-loading")
+        } else if self.view.rehearses() && !line.broken {
+            (icon::PLAY, "row-play")
+        } else {
+            return;
+        };
+        let rect = Columns::of(row).button.shrink2(vec2(0.0, 3.0));
+        // The same for the three, so that a press is not lost between two.
+        let id = ui.scope_id().with(("row-button", cue));
+        let response = ui.interact(rect, id, Sense::click());
+        let painter = ui.painter();
+        let edge = if response.has_focus() {
+            theme::ACCENT_300
+        } else {
+            theme::NEUTRAL_500
+        };
+        let fill = if response.hovered() {
+            theme::NEUTRAL_800
+        } else {
+            theme::PANEL
+        };
+        painter.rect_filled(rect, 0.0, fill);
+        painter.rect_stroke(rect, 0.0, Stroke::new(1.0, edge), StrokeKind::Inside);
+        let font = theme::font(15.0);
+        widgets::line(
+            painter,
+            rect,
+            Align2::CENTER_CENTER,
+            sign,
+            font,
+            theme::TEXT,
+        );
+        let name = format!("{} {}", line.number, line.name);
+        let says = self.tr.ta(says, &[("cue", name.trim())]);
+        super::controls::named(&response, &says);
+
+        let now = ui.input(|i| i.time);
+        if line.sounding || line.asked {
+            // The second click of two on play is not for the stop that took
+            // its place.
+            let two_clicks = ui.ctx().options(|o| o.input_options.max_double_click_delay);
+            let interval = f64::from(self.view.config.go.min_interval_ms) / 1000.0;
+            let hurried = self
+                .played
+                .is_some_and(|(played, at)| played == cue && now - at < interval.max(two_clicks));
+            if widgets::pressed(ui, &response) && !hurried {
+                self.command(Command::StopCue(cue));
+            }
+        } else if response.clicked() {
+            self.played = Some((cue, now));
+            self.command(Command::Play(cue));
+        }
     }
 
     fn row_menu(&self, ui: &mut Ui, line: &Line, asked: &mut Vec<MenuItem>) {
@@ -627,6 +695,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         standby: hides.standby,
         sounding: hides.sounding,
         broken: false,
+        asked: false,
         scene: Some(folded),
     }
 }

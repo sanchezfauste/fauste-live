@@ -41,6 +41,8 @@ fn receive(client: &mut Client, done: impl Fn(&[ToInterface]) -> bool) -> Vec<To
 
 fn state(starved: u64) -> ToInterface {
     ToInterface::State(Arc::new(State {
+        mode: fl_model::Mode::Show,
+        asked: Some(fl_model::CueId(2)),
         standby: None,
         waiting: None,
         media: vec![],

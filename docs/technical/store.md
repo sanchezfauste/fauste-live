@@ -8,7 +8,7 @@ crash; a test changes a show file byte by byte to check it.
 | The show, `.fauste-live` | where the operator wants, or `data/drafts` | `schema_version`, an `id` and the show |
 | `<show>.bak1`… | next to it | The `store.backups` versions before, 1 the newest |
 | `patches/<id>.json` | data | The patch of that show on this computer (R18) |
-| `session.json` | data | The open show and its standby cue (P6) |
+| `session.json` | data | The open show, its standby cue (P6) and the mode (R32) |
 | `audio-folder.json` | data | Where audio files were chosen the last time |
 | `rescued/<id>.fauste-live` | data | A show whose own file could not be written (S4) |
 | `config.json` | configuration | Only the values that differ from the defaults need to be there |

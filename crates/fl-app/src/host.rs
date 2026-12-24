@@ -15,7 +15,7 @@ use fl_engine::director::{Director, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
-use fl_model::{Command, Config, DeviceRef, Live, Patch, Show};
+use fl_model::{Command, Config, DeviceRef, Live, Mode, Patch, Show};
 use fl_store::{
     OpenError, Opened, Paths, SaveEvent, Saver, Session, ShowDoc, load_config, load_patch,
     load_session, load_show, save_config,
@@ -78,6 +78,7 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         kind: Kind::default(),
         done,
         open: None,
+        mode: Mode::default(),
         notices: VecDeque::new(),
         interface: Supervisor::default(),
     };
@@ -137,6 +138,8 @@ struct Host {
     kind: Kind,
     done: Sender<Done>,
     open: Option<Open>,
+    /// It stays when another show is opened (R32).
+    mode: Mode,
     notices: VecDeque<LinkNotice>,
     interface: Supervisor,
 }
@@ -144,6 +147,7 @@ struct Host {
 impl Host {
     fn run(mut self, results: &Receiver<Done>) -> Result<(), String> {
         let session = load_session(&self.paths);
+        self.mode = session.mode;
         self.load(match session.show.clone() {
             Some(path) => Wanted::File {
                 path,
@@ -431,6 +435,7 @@ impl Host {
             Some(session) => Live::resume(show, session.standby),
             None => Live::new(show, None),
         };
+        let live = live.in_mode(self.mode);
         let engine = self.start_engine(live, patch, default_device);
         let Some(engine) = engine else { return };
         tracing::info!(file = %file.display(), "a show is open");
@@ -444,6 +449,7 @@ impl Host {
         self.saver.session(Session {
             show: Some(file.clone()),
             standby: seen.state.standby,
+            mode: seen.state.mode,
         });
         let is_draft = file == draft;
         self.open = Some(Open {
@@ -506,6 +512,7 @@ impl Host {
         let session = Session {
             show: Some(open.file.clone()),
             standby: open.seen.state.standby,
+            mode: open.seen.state.mode,
         };
         self.save();
         self.saver.session(session);
@@ -528,10 +535,13 @@ impl Host {
         if patch {
             self.saver.patch(open.id.clone(), Patch::clone(&new.patch));
         }
-        if before.state.standby != new.state.standby {
+        self.mode = new.state.mode;
+        let kept = |state: &State| (state.standby, state.mode);
+        if kept(&before.state) != kept(&new.state) {
             self.saver.session(Session {
                 show: Some(open.file.clone()),
                 standby: new.state.standby,
+                mode: new.state.mode,
             });
         }
         if show {

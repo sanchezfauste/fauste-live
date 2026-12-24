@@ -100,6 +100,8 @@ pub struct Screen {
     /// The level shown of each output, which falls slowly.
     pub(super) meters: HashMap<OutputId, Vec<f32>>,
     pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
+    /// The last cue that was played from its row, and when.
+    pub(super) played: Option<(CueId, f64)>,
 }
 
 impl Default for Screen {
@@ -128,6 +130,7 @@ impl Screen {
             adding: false,
             meters: HashMap::new(),
             voice_meters: HashMap::new(),
+            played: None,
         }
     }
 

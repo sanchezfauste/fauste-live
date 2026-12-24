@@ -187,6 +187,13 @@ Each rule has at least one test with its number.
 - **R29** A new cue is offered the next number of its scene: after `2.6`, `2.7`. The operator can change it.
 - **R30** The numbers that exist never change by themselves, because they may be written in the script. **Renumber** changes them on request, for one scene or for the whole show, and can be undone.
 
+### 4.8 Rehearsal and show
+
+- **R32** The application is in one of two modes, **Rehearsal** or **Show**, and the operator changes it at any moment. The change alters nothing that sounds and is not part of undo. The mode is kept on the computer: it comes back after a failure and stays when another show is opened. The first time it is Rehearsal. The engine enforces it, not only the interface.
+- **R33** In Rehearsal any cue can be played from its row. The standby does not move, so the next GO is still the one that was due. A cue that is not loaded plays as soon as it can; meanwhile another play takes its place, and a stop, a panic or the change to Show abandons it. Another play of the same cue within `go.min_interval_ms` of its last play or stop is ignored.
+- **R34** In Rehearsal a sounding cue can be taken to any moment of its file. It goes on with the level and the fades it had, with a de-click. A cue that is stopping cannot be moved.
+- **R35** In Show neither is possible: only GO starts a sound. GO, the standby, the stops and stopping one cue (R31) are the same in both modes. What else Show locks is Phase 3.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -244,6 +251,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U8** With a broken cue on standby, GO looks switched off.
 - **U9** Each cue that sounds has its own meter, after its level and its fades and before its sends, besides those of the outputs.
 - **U10** Choosing audio files starts in the folder of the last time, if it is still there. It is kept on the computer, not in the show.
+- **U11** The mode is always seen in the bar and changes with one click. Going from one mode to the other moves no control.
+- **U12** Each row has one small button at its left, apart from where the row is selected: stop on a cue that sounds, in both modes, and play on the others, only in Rehearsal. The press that follows a play does not stop it by accident.
+- **U13** In Rehearsal a click on the progress of a sounding cue takes it there (R34); a drag does nothing. In Show the progress only informs.
 
 ## 8. Latency of GO
 
@@ -260,7 +270,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 
 ## 10. Testing
 
-- **Rules:** one test per rule of §4, on the pure model, plus random sequences that check invariants (nothing sounds without a GO; one GO never fires two cues; after a panic everything is silent).
+- **Rules:** one test per rule of §4, on the pure model, plus random sequences that check invariants (nothing sounds without a GO, or a play in Rehearsal; one GO never fires two cues; after a panic everything is silent).
 - **Engine:** the Offline backend, with time driven by the test. Sample-exact starts, fades, stops and de-clicks. `assert_no_alloc` around the render.
 - **Provoked failures**, on the three systems in CI where possible:
   - the interface killed, frozen and restarted while something sounds, with the rendered audio compared to a run without the failure;
@@ -287,7 +297,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 0. Fauste Core | The shared audio crates, in their own repository |
 | 1. A simple show, end to end | This document, §3–§10 |
 | 2. Building a show | Trimming on the waveform, fades in and out, loops and leaving a loop on request, waits before and after, auto-continue and auto-follow, wait and group cues, free-fire panel for effects, files with more than two channels |
-| 3. Safety of the show | Show mode with editing locked, check before the show (missing files, absent outputs, broken cues), portable project with its media, blocking of the computer's sleep, show report |
+| 3. Safety of the show | Editing locked in Show (R35), check before the show (missing files, absent outputs, broken cues), portable project with its media, blocking of the computer's sleep, show report |
 | 4. Release 1.0 | Long and load tests on real computers, packages for the three systems, guide, website |
 | 5. Android | The show plays on the phone or tablet, through its output, as Fauste Player does |
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
@@ -304,6 +314,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 3. Store and link; the two processes and their failures.
 4. Interface.
 5. Provoked failures, load, long run and documentation.
+6. Rehearsal and Show, asked for by the maintainer after using the window (§4.8, U9–U13).
 
 ## 13. Risks
 

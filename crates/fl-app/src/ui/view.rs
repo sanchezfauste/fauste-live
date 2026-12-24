@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fl_engine::director::{EngineNotice, State, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
-use fl_model::{Config, Cue, CueId, Media, Notice, Patch, Row, SceneId, Show};
+use fl_model::{Config, Cue, CueId, Media, Mode, Notice, Patch, Row, SceneId, Show};
 use fl_store::SaveEvent;
 
 /// How long an answer to the operator is shown, in seconds.
@@ -198,6 +198,7 @@ impl View {
         self.link = link;
         self.state = Arc::new(State {
             standby: self.state.standby,
+            mode: self.state.mode,
             ..State::default()
         });
         self.show = self.confirmed.clone();
@@ -215,6 +216,11 @@ impl View {
 
     pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {
         self.state.voices.iter().find(|voice| voice.cue == cue)
+    }
+
+    /// Whether a cue can be played from its row, and moved (R32).
+    pub fn rehearses(&self) -> bool {
+        self.link == Link::Ready && self.state.mode == Mode::Rehearsal
     }
 
     /// How long its file is, when it is known.

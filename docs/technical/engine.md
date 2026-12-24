@@ -42,6 +42,12 @@ loads or is lost, and every 250 ms otherwise.
 tests render under `assert_no_alloc`. What it no longer needs goes back to the
 director through a second queue.
 
+A seek (R34) prepares the clip of the new moment on every device while the
+voice goes on. When all are ready, `Mix::Release` ends the old part with a
+de-click and frees its identity, and the new part rises in the same block with
+the level and the fade of that moment. Only the last seek asked for counts, and
+if the file cannot be read the voice stays where it is.
+
 A voice has three gains, multiplied: its level, a stop that only goes down,
 and its pan (left and right into each channel of the device). Every change
 is a ramp of at least `engine.declick_ms`. A voice whose file is late plays

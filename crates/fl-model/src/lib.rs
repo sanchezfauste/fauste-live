@@ -18,7 +18,7 @@ pub use config::{
 };
 pub use edit::Edit;
 pub use level::Level;
-pub use live::{Action, Command, Event, Live, Media, Notice, Voice, VoiceId};
+pub use live::{Action, Command, Event, Live, Media, Mode, Notice, Voice, VoiceId};
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{

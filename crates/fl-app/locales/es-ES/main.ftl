@@ -21,6 +21,12 @@ bar-settings = Ajustes
 saved-at = Guardado { $time }
 saved-failed = Sin guardar
 page-back = Volver a la lista
+mode-rehearsal = Ensayo
+mode-show = Función
+mode-rehearsal-name = Modo ensayo
+mode-show-name = Modo función
+mode-rehearsal-hint = Cualquier cue se puede reproducir desde su fila, y mover con un clic en su barra
+mode-show-hint = Solo GO lanza sonidos
 
 ## The controls
 standby = PREPARADO
@@ -53,6 +59,9 @@ target-no-output = sin salida
 row-standby = preparado
 row-sounding = sonando
 row-broken = no puede sonar
+row-play = Reproducir { $cue }
+row-stop = Parar { $cue } en la lista
+row-loading = Cargando { $cue }, no reproducirlo
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -114,6 +123,7 @@ voice-stop = Parar
 voice-cut = Cortar
 voice-stop-cue = Parar { $cue }
 voice-cut-cue = Cortar { $cue }
+voice-position = Posición de { $cue }
 output-lost = sin sonido
 
 ## Notices
