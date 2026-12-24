@@ -12,7 +12,7 @@
 | Processes | `fl-app/tests/processes.rs` | Real processes that are killed and frozen. `FAUSTE_LIVE_BACKEND=null` has no sound card; `record` also writes what is played to the file in `FAUSTE_LIVE_RECORD`, so that a test compares every sample |
 | Service | `fl-app/tests/outside.rs` | The engine inside a service: it stays, it says what it does, its output does not jump (N1 to N7) |
 | Window | `fl-app/tests/screen.rs` | The whole screen, by the names of its controls |
-| Untrusted data | `fuzz/` | Show files and messages of the link |
+| Untrusted data | `fuzz/` | Show files, messages of the link, and OSC |
 
 ## On demand
 

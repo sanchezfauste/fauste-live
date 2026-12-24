@@ -6,6 +6,7 @@
 mod chain;
 mod check;
 mod config;
+mod control;
 mod edit;
 pub mod file_name;
 mod level;
@@ -21,6 +22,7 @@ pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, ListenConfig,
     OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
+pub use control::{Binding, ControlAction, ControlConfig, Trigger};
 pub use edit::Edit;
 pub use level::Level;
 pub use live::{Action, Command, Event, Live, Media, Mode, Notice, Voice, VoiceId};

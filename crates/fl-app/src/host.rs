@@ -11,11 +11,12 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, bounded, select, unbounded};
 use fc_backends::AudioBackend;
+use fl_control::{Control, Event as Heard, Order, Status, SystemInputs};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
-use fl_model::{Command, Config, DeviceRef, Live, Mode, Notice, Patch, Show};
+use fl_model::{Command, Config, ControlAction, DeviceRef, Live, Mode, Notice, Patch, Show};
 use fl_store::{
     OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
     load_patch, load_session, load_show, save_config,
@@ -32,6 +33,8 @@ const FRAME: Duration = Duration::from_millis(33);
 const IDLE: Duration = Duration::from_millis(250);
 /// How long the end waits for the sound to fade and for the interface.
 const END: Duration = Duration::from_secs(1);
+/// An order from outside that waited longer is of no use (R64).
+const STALE: Duration = Duration::from_secs(1);
 /// Notices kept for an interface that is not there.
 const NOTICES: usize = 64;
 
@@ -91,6 +94,7 @@ pub fn run_with(
         Some(_) => None,
         None => Some(Awake::spawn().map_err(text)?),
     };
+    let control = Control::spawn(&config.control, Box::new(SystemInputs)).map_err(text)?;
     let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
     let host = Host {
@@ -110,6 +114,8 @@ pub fn run_with(
         interface: Supervisor::default(),
         awake,
         outside: outside.clone(),
+        control,
+        heard: Status::default(),
         report,
     };
     let result = host.run(&results);
@@ -178,11 +184,41 @@ struct Host {
     /// `None`: the service does it.
     awake: Option<Awake>,
     outside: Option<Arc<Outside>>,
+    control: Control,
+    /// What is heard from outside.
+    heard: Status,
     report: Report,
 }
 
 pub(crate) fn is_active(state: &State) -> bool {
     !state.voices.is_empty() || !state.timers.is_empty()
+}
+
+/// What an order means in this show, if it does something after having waited
+/// so long.
+fn command_of(order: &Order, waited: Duration, show: &Show) -> Option<Command> {
+    let stops = matches!(
+        order,
+        Order::Do(ControlAction::FadeStopAll | ControlAction::Panic)
+    );
+    if waited > STALE && !stops {
+        return None;
+    }
+    Some(match order {
+        Order::Standby(number) => {
+            let mut cues = show.cues.iter();
+            Command::Standby(cues.find(|cue| cue.number == *number)?.id)
+        }
+        Order::Do(ControlAction::Go) => Command::Go { repeat: false },
+        Order::Do(ControlAction::FadeStopAll) => Command::FadeStopAll,
+        Order::Do(ControlAction::Panic) => Command::Panic,
+        Order::Do(ControlAction::Next) => Command::StandbyNext,
+        Order::Do(ControlAction::Previous) => Command::StandbyPrevious,
+        Order::Do(ControlAction::Panel(place)) => {
+            let index = usize::try_from(*place).ok()?.checked_sub(1)?;
+            Command::Press(show.panel.get(index)?.cue.id)
+        }
+    })
 }
 
 impl Host {
@@ -199,6 +235,7 @@ impl Host {
         loop {
             let wait = if self.is_busy() { FRAME } else { IDLE };
             let saved = self.saver.events().clone();
+            let orders = self.control.events().clone();
             select! {
                 recv(self.server.events()) -> event => match event {
                     Ok(event) => {
@@ -229,6 +266,10 @@ impl Host {
                         self.send_files();
                     }
                     Err(_) => self.restart_files(),
+                },
+                recv(orders) -> event => match event {
+                    Ok(event) => self.controlled(event),
+                    Err(_) => self.restart_control(),
                 },
                 recv(saved) -> event => match event {
                     Ok(event) => self.saved(event),
@@ -270,6 +311,42 @@ impl Host {
         }
     }
 
+    fn restart_control(&mut self) {
+        tracing::error!("the control from outside fell and is started again");
+        match Control::spawn(&self.config.control, Box::new(SystemInputs)) {
+            Ok(control) => self.control = control,
+            Err(_) => std::thread::sleep(FRAME),
+        }
+    }
+
+    /// Something from a controller or from another program (R61).
+    fn controlled(&mut self, event: Heard) {
+        match event {
+            Heard::Order { order, at } => {
+                let waited = at.elapsed();
+                let show = self.open.as_ref().map(|open| &open.seen.show);
+                match show.and_then(|show| command_of(&order, waited, show)) {
+                    Some(command) => {
+                        tracing::info!(?order, "from outside");
+                        self.engine(Message::Command { command, asked: at });
+                    }
+                    None => tracing::warn!(?order, ?waited, "an order that does nothing"),
+                }
+            }
+            Heard::Learnt(trigger) => self.server.send(ToInterface::Learnt(trigger)),
+            Heard::Status(status) => {
+                if let Some(error) = &status.osc_error
+                    && self.heard.osc_error.is_none()
+                {
+                    self.notice(LinkNotice::OscRefused(error.clone()));
+                }
+                self.heard = status.clone();
+                self.server.send(ToInterface::Control(status));
+            }
+            Heard::Input { name, lost } => self.notice(LinkNotice::Input { name, lost }),
+        }
+    }
+
     fn restart_files(&mut self) {
         tracing::error!("the thread of the files fell and is started again");
         match Files::spawn() {
@@ -306,10 +383,12 @@ impl Host {
         self.engine(Message::SetConfig(config.clone()));
         if config != self.config {
             tracing::info!(?config, "the configuration changes");
+            self.control.set_config(&config.control);
             self.config = config;
             let _ = self.configs.send(self.config.clone());
         }
-        self.server.send(ToInterface::Config(self.config.clone()));
+        self.server
+            .send(ToInterface::Config(Box::new(self.config.clone())));
     }
 
     fn is_busy(&self) -> bool {
@@ -332,8 +411,10 @@ impl Host {
             ServerEvent::Connected(kind) => {
                 tracing::info!("an interface is connected");
                 self.kind = kind;
-                self.server.send(ToInterface::Config(self.config.clone()));
+                self.server
+                    .send(ToInterface::Config(Box::new(self.config.clone())));
                 self.interface.connected();
+                self.server.send(ToInterface::Control(self.heard.clone()));
                 if let Some(open) = &mut self.open {
                     open.sent = None;
                 }
@@ -344,6 +425,7 @@ impl Host {
             }
             ServerEvent::Gone { goodbye } => {
                 tracing::info!(goodbye, "the interface is gone");
+                self.control.learn(false);
                 if !goodbye {
                     self.interface.fell();
                 }
@@ -362,6 +444,7 @@ impl Host {
             ToEngine::Listen { cue, from_secs } => {
                 self.engine(Message::Listen { cue, from_secs });
             }
+            ToEngine::Learn(on) => self.control.learn(on),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
             // The default device goes on through what the system chose now.
@@ -791,7 +874,7 @@ impl Supervisor {
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used)]
+    #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
     use super::*;
 
@@ -803,6 +886,63 @@ mod tests {
         supervisor.started(command.spawn().unwrap());
         while matches!(supervisor.coming.as_mut().unwrap().try_wait(), Ok(None)) {
             std::thread::sleep(Duration::from_millis(1));
+        }
+    }
+
+    /// Two cues with the numbers 1 and 2, and a button in the panel.
+    fn show() -> Show {
+        let mut show = Show::new("Winter");
+        let cue = |show: &Show, number: &str| {
+            let audio = fl_model::AudioCue::new("/a.wav".into(), show);
+            let mut cue = fl_model::NewCue::new("A", fl_model::CueKind::Audio(audio));
+            cue.number = number.into();
+            cue
+        };
+        for number in ["1", "2"] {
+            show.push(cue(&show, number));
+        }
+        show.insert_button(0, cue(&show, ""));
+        show
+    }
+
+    #[test]
+    fn r61_an_order_is_a_command_of_the_operator() {
+        let show = show();
+        let of = |order| command_of(&order, Duration::ZERO, &show);
+        let act = |action| of(Order::Do(action));
+        let go = Command::Go { repeat: false };
+        assert_eq!(act(ControlAction::Go), Some(go));
+        assert_eq!(act(ControlAction::FadeStopAll), Some(Command::FadeStopAll));
+        assert_eq!(act(ControlAction::Panic), Some(Command::Panic));
+        assert_eq!(act(ControlAction::Next), Some(Command::StandbyNext));
+        assert_eq!(act(ControlAction::Previous), Some(Command::StandbyPrevious));
+        let button = show.panel[0].cue.id;
+        assert_eq!(act(ControlAction::Panel(1)), Some(Command::Press(button)));
+        for place in [0, 2, u32::MAX] {
+            assert_eq!(act(ControlAction::Panel(place)), None);
+        }
+        let standby = Command::Standby(show.cues[1].id);
+        assert_eq!(of(Order::Standby("2".into())), Some(standby));
+        assert_eq!(of(Order::Standby("3".into())), None);
+    }
+
+    #[test]
+    fn r64_a_late_order_does_nothing_unless_it_stops() {
+        let show = show();
+        let after = |action, waited| command_of(&Order::Do(action), waited, &show);
+        let late = STALE + Duration::from_millis(1);
+        for action in [
+            ControlAction::Go,
+            ControlAction::Next,
+            ControlAction::Previous,
+            ControlAction::Panel(1),
+        ] {
+            assert!(after(action, STALE).is_some());
+            assert_eq!(after(action, late), None);
+        }
+        assert_eq!(command_of(&Order::Standby("2".into()), late, &show), None);
+        for action in [ControlAction::FadeStopAll, ControlAction::Panic] {
+            assert!(after(action, late).is_some());
         }
     }
 

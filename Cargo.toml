@@ -17,6 +17,7 @@ fc-decode = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.
 fc-dsp = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
 fl-engine = { path = "crates/fl-engine" }
 fl-app = { path = "crates/fl-app" }
+fl-control = { path = "crates/fl-control" }
 fl-link = { path = "crates/fl-link" }
 fl-model = { path = "crates/fl-model" }
 fl-store = { path = "crates/fl-store" }
@@ -35,10 +36,12 @@ interprocess = "2.4.11"
 jni = "0.21.1"
 jiff = "0.2.46"
 keepawake = "0.6.1"
+midir = "0.11.2"
 ndk-context = "0.1.1"
 pollster = "1.0.3"
 proptest = "1.11.0"
 rfd = "0.18.0"
+rosc = "0.11.4"
 rtrb = "0.4.0"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.151"

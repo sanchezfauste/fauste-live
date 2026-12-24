@@ -9,6 +9,7 @@ license.workspace = true
 
 [dependencies]
 crossbeam-channel.workspace = true
+fl-control.workspace = true
 fl-engine.workspace = true
 fl-model.workspace = true
 fl-store.workspace = true

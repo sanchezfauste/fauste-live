@@ -8,8 +8,8 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    AudioCue, Command, Config, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice, OutputId,
-    Patch, Row, SceneId, VoiceId,
+    AudioCue, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice,
+    OutputId, Patch, Row, SceneId, VoiceId,
 };
 
 use super::compact::Size;
@@ -72,7 +72,13 @@ pub enum Place {
 pub(super) enum Capturing {
     Show(Action),
     Button(CueId),
+    /// A message of a controller (R62). The keys do what they always do.
+    Control(ControlAction),
 }
+
+/// The engine stops waiting for a message a little later than this, so that
+/// no press meant to be learnt ever fires.
+const LEARN_SECS: f64 = 25.0;
 
 /// What is under the controls and the notices, which are always there (U3).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,6 +137,8 @@ pub struct Screen {
     /// Whether a text field had the focus in the last frame.
     pub(super) typing: bool,
     pub(super) capturing: Option<Capturing>,
+    /// Since when the engine waits for a message to learn.
+    learning: Option<f64>,
     /// Whether the panel was opened or closed by hand.
     pub(super) panel: Option<bool>,
     pub(super) dragging: Option<Selected>,
@@ -194,6 +202,7 @@ impl Screen {
             draft: None,
             typing: false,
             capturing: None,
+            learning: None,
             panel: None,
             dragging: None,
             reveal: None,
@@ -222,6 +231,14 @@ impl Screen {
         if message == ToInterface::ConfirmClose {
             self.page = Page::Closing;
             self.capturing = None;
+            return;
+        }
+        if let ToInterface::Learnt(trigger) = message {
+            self.learning = None;
+            if let Some(Capturing::Control(action)) = self.capturing {
+                self.capturing = None;
+                self.change_config(|config| config.control.bind(action, Some(trigger)));
+            }
             return;
         }
         let language = self.view.config.interface.language.clone();
@@ -290,6 +307,11 @@ impl Screen {
             }
         } else {
             self.view.lose(link);
+            // Another engine would do what this press says.
+            self.learning = None;
+            if matches!(self.capturing, Some(Capturing::Control(_))) {
+                self.capturing = None;
+            }
         }
         if self.page == Page::Closing {
             self.page = Page::List;
@@ -630,6 +652,30 @@ impl Screen {
             self.finish_draft();
         }
         self.typing = ctx.text_edit_focused();
+        self.learn(&ctx, now);
+    }
+
+    /// Tells the engine whether the next press is to be learnt (R62).
+    fn learn(&mut self, ctx: &egui::Context, now: f64) {
+        let wanted = matches!(self.capturing, Some(Capturing::Control(_)));
+        match self.learning {
+            None if wanted => {
+                self.learning = Some(now);
+                self.ask(Request::Engine(ToEngine::Learn(true)));
+            }
+            Some(since) if wanted && now - since < LEARN_SECS => {
+                let left = LEARN_SECS - (now - since);
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            }
+            Some(_) => {
+                self.learning = None;
+                self.ask(Request::Engine(ToEngine::Learn(false)));
+                if wanted {
+                    self.capturing = None;
+                }
+            }
+            None => {}
+        }
     }
 
     fn wide(&mut self, ui: &mut egui::Ui) {

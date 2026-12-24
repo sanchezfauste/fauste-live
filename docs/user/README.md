@@ -21,6 +21,7 @@ GO, the stops and the notices never move and nothing covers them.
 | [The part of a sound](sound.md) | Start, end, fades and loops on the waveform |
 | [The panel](panel.md) | Effects fired at any moment |
 | [Outputs](outputs.md) | Which sound leaves through which channel |
+| [Pedals, pads and other programs](control.md) | Control by MIDI and OSC |
 | [The day of the show](show.md) | Rehearsal and Show, the check, taking it to another computer, the report |
 | [On a phone or a tablet](phone.md) | What changes on Android |
 | [When something fails](failures.md) | What the program does, and what to do |

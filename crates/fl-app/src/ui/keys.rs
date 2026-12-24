@@ -64,7 +64,8 @@ impl Screen {
     /// Takes the keys of the show before any control sees them, so that Space
     /// never presses a button too.
     pub(super) fn keys(&mut self, ctx: &egui::Context) {
-        if let Some(what) = self.capturing {
+        let of_a_key = |what: &Capturing| !matches!(what, Capturing::Control(_));
+        if let Some(what) = self.capturing.filter(of_a_key) {
             let key = ctx.input_mut(|i| {
                 let mut found = None;
                 i.events.retain(|event| match event {
@@ -147,6 +148,7 @@ impl Screen {
             // The keys of the show are of the show: they only leave it as it was.
             Capturing::Button(_) if Action::of(key, &self.view.config.interface.keys).is_some() => {
             }
+            Capturing::Control(_) => {}
             Capturing::Button(cue) => {
                 if let Some(button) = self.view.show.button(cue) {
                     let (key, again) = (key.name().to_owned(), button.again);

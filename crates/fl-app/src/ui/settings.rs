@@ -1,11 +1,13 @@
 //! The settings of this computer.
 
 use egui::{ComboBox, DragValue, Ui};
-use fl_model::Config;
+use egui_phosphor::regular as icon;
+use fl_model::{Config, ControlAction, ControlConfig, Trigger};
 
 use super::i18n::LOCALES;
 use super::keys::Action;
 use super::screen::{Capturing, Screen};
+use super::view::name_of;
 use super::widgets;
 
 /// A number: its text, its place, its range and its unit. `Config::clamp`
@@ -75,6 +77,10 @@ impl Screen {
         for action in Action::ALL {
             self.key(ui, action);
         }
+        // A phone is not controlled from outside.
+        if !self.touch {
+            self.control(ui);
+        }
         widgets::subheading(ui, &self.tr.t("settings-show"));
         self.numbers(ui, &SHOW);
         widgets::subheading(ui, &self.tr.t("settings-files"));
@@ -105,6 +111,127 @@ impl Screen {
                 self.capturing = (!waiting).then_some(Capturing::Show(action));
             }
         });
+    }
+
+    /// MIDI and OSC (R61 to R63).
+    fn control(&mut self, ui: &mut Ui) {
+        widgets::subheading(ui, &self.tr.t("settings-control"));
+        let mut control = self.view.config.control.clone();
+        ui.checkbox(&mut control.midi, self.tr.t("control-midi"));
+        if control.midi {
+            let inputs = &self.view.control.inputs;
+            let text = match inputs.is_empty() {
+                true => self.tr.t("control-no-input"),
+                false => self
+                    .tr
+                    .ta("control-inputs", &[("names", &inputs.join(", "))]),
+            };
+            widgets::note(ui, &text);
+            for (action, name) in self.control_actions() {
+                self.binding(ui, &mut control, action, &name);
+            }
+        }
+        ui.checkbox(&mut control.osc, self.tr.t("control-osc"));
+        if control.osc {
+            widgets::note(ui, &self.tr.t("control-osc-more"));
+            row(ui, &self.tr.t("control-port"), |ui, label| {
+                let port = DragValue::new(&mut control.osc_port)
+                    .range(1024..=65_535)
+                    .update_while_editing(false);
+                ui.add(port).labelled_by(label);
+            });
+            ui.checkbox(&mut control.osc_network, self.tr.t("control-network"));
+            if control.osc_network {
+                self.warning(ui, &self.tr.t("control-network-more"));
+            }
+            if let Some(error) = self.view.control.osc_error.clone() {
+                self.warning(ui, &format!("{} {error}", self.tr.t("osc-refused")));
+            }
+        }
+        self.change_config(|config| config.control = control);
+    }
+
+    fn warning(&self, ui: &mut Ui, text: &str) {
+        let text = format!("{} {text}", icon::WARNING);
+        let text = egui::RichText::new(text).color(super::theme::AMBER_TEXT);
+        ui.add(egui::Label::new(text).wrap());
+    }
+
+    /// Those of the show, and one for each button of its panel. One that was
+    /// taught for a longer panel can still be removed.
+    fn control_actions(&self) -> Vec<(ControlAction, String)> {
+        let mut actions = vec![
+            (ControlAction::Go, self.tr.t("key-go")),
+            (ControlAction::FadeStopAll, self.tr.t("fade-stop")),
+            (ControlAction::Panic, self.tr.t("panic")),
+            (ControlAction::Next, self.tr.t("key-next")),
+            (ControlAction::Previous, self.tr.t("key-previous")),
+        ];
+        let panel = &self.view.show.panel;
+        let bound = self.view.config.control.bindings.iter();
+        let bound = bound.filter_map(|binding| match binding.action {
+            ControlAction::Panel(place) => Some(place),
+            _ => None,
+        });
+        let mut places: Vec<u32> = (1..).take(panel.len()).chain(bound).collect();
+        places.sort_unstable();
+        places.dedup();
+        for place in places {
+            let index = usize::try_from(place).unwrap_or(usize::MAX).wrapping_sub(1);
+            let name = panel.get(index).map(|button| name_of(&button.cue));
+            let name = name.unwrap_or_default();
+            let place_text = place.to_string();
+            let texts = [("place", place_text.as_str()), ("name", name.as_str())];
+            let name = self.tr.ta("control-panel", &texts);
+            actions.push((ControlAction::Panel(place), name.trim_end().to_owned()));
+        }
+        actions
+    }
+
+    fn binding(
+        &mut self,
+        ui: &mut Ui,
+        control: &mut ControlConfig,
+        action: ControlAction,
+        name: &str,
+    ) {
+        let trigger = control.trigger_of(action);
+        let waiting = self.capturing == Some(Capturing::Control(action));
+        let now = trigger.map_or_else(|| self.tr.t("control-nothing"), |t| self.trigger(t));
+        let text = match waiting {
+            true => self.tr.t("control-press"),
+            false => now,
+        };
+        row(ui, name, |ui, _| {
+            if trigger.is_some() {
+                let forget = ui.button(icon::X);
+                let says = self.tr.ta("control-forget", &[("name", name)]);
+                super::controls::named(&forget, &says);
+                if forget.clicked() {
+                    control.bind(action, None);
+                }
+            }
+            let learn = ui.button(&text);
+            super::controls::named(&learn, &format!("{name}: {text}"));
+            if learn.clicked() {
+                self.capturing = (!waiting).then_some(Capturing::Control(action));
+            }
+        });
+    }
+
+    /// As controllers write it: channels count from 1.
+    fn trigger(&self, trigger: Trigger) -> String {
+        let (key, channel, number) = match trigger {
+            Trigger::Note { channel, note } => ("trigger-note", channel, note),
+            Trigger::Controller {
+                channel,
+                controller,
+            } => ("trigger-controller", channel, controller),
+            Trigger::Program { channel, program } => ("trigger-program", channel, program),
+        };
+        let (number, channel) = (number.to_string(), (u32::from(channel) + 1).to_string());
+        self.tr
+            .ta(key, &[("number", &number), ("channel", &channel)])
     }
 
     fn numbers(&mut self, ui: &mut Ui, numbers: &[Number]) {

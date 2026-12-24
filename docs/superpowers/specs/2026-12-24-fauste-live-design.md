@@ -94,6 +94,7 @@ The technology is Rust and egui, as in Fauste Player. Its real-time path is alre
 | `fl-engine` | Director thread, preloading, voices, mixer, device loss, latency measurement |
 | `fl-store` | Show files, patches, configuration, backups, migrations |
 | `fl-link` | The messages between the processes and the local connection |
+| `fl-control` | What arrives by MIDI and OSC (Phase 6), as orders for the engine |
 | `fl-app` | The `fauste-live` binary: the interface, and the engine when started as `fauste-live engine` |
 | `fl-mobile` | Android (Phase 5): the activity, the service of the engine and their calls |
 
@@ -257,6 +258,14 @@ Each rule has at least one test with its number.
 - **R58** The operator can listen to an audio cue in their headphones, in both modes and from any moment of its file. It plays as the cue says, at its level, once at a time; another one takes its place. It is not a voice of the show: it moves no standby, fires nothing, is not in the report, lowers nothing and is lowered by nothing.
 - **R59** The headphones are a device and its channels, chosen on the computer for every show, and with none chosen there is no pre-listen. **It never reaches the audience by mistake:** it is refused on a channel that an output of the show uses, it ends if an output takes its channel, and it never goes to another device or to the one of the system.
 - **R60** The show goes first: its files are prepared before, and a pre-listen that fails, loses its device or ends changes nothing of what sounds. **Fade stop all** leaves it, and **panic** silences it too.
+
+### 4.17 Control from outside (Phase 6)
+
+- **R61** The show can be controlled by MIDI and by OSC, each of them off until the operator turns it on. What arrives does the same as the operator: GO, fade and stop all, panic, the next and the previous cue on standby, and a button of the panel. Every rule holds for it, first of all R5 and those of the mode, and it can never edit.
+- **R62** The operator teaches each message by sending it: a note, a controller or a program of any MIDI input. Meanwhile it does nothing to the show. A message does one thing. One press is one message, however the device sends it: the release does nothing, and a pedal that sweeps its values counts once until it goes back below the middle.
+- **R63** OSC has its own addresses, under `/fauste`. A number 0 or a false as first argument is a release and does nothing. It listens to this computer only, unless the operator opens it to the network, which the application says is not protected.
+- **R64** An order that could not be attended to within a second is discarded, because a late GO is worse than none. The two that stop are always done.
+- **R65** Nothing outside holds the show: an input that is unplugged is told and is taken again when it returns, a port that is busy is told, and what cannot be understood is ignored.
 
 ## 5. Playing without delay
 

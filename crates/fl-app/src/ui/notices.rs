@@ -262,6 +262,17 @@ impl Screen {
                 self.tr.t("from-backup-more"),
             )),
             LinkNotice::Refused(why) => Some((Gravity::Warning, self.tr.t("refused"), why.clone())),
+            LinkNotice::Input { name, lost: false } => {
+                answer(self.tr.ta("input-back", &[("name", name)]))
+            }
+            LinkNotice::Input { name, lost: true } => Some((
+                Gravity::Warning,
+                self.tr.ta("input-lost", &[("name", name)]),
+                self.tr.t("input-lost-more"),
+            )),
+            LinkNotice::OscRefused(why) => {
+                Some((Gravity::Warning, self.tr.t("osc-refused"), why.clone()))
+            }
             LinkNotice::SoundTaken => Some((
                 Gravity::Warning,
                 self.tr.t("sound-taken"),
