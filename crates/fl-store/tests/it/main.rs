@@ -10,6 +10,7 @@ mod files;
 mod portable;
 mod report;
 mod saving;
+mod shelf;
 
 use std::path::Path;
 

@@ -10,15 +10,16 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
 use fc_decode::priority::{Priority, set_current};
 use fl_engine::wave::{self, Wave, Whole};
-use fl_link::{Client, Kind, ToEngine, ToInterface};
+use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface};
 use fl_model::{CueId, Show};
 use fl_store::{
-    CopyError, EXTENSION as SHOW, Paths, Portable, ShowDoc, file_name, load_audio_folder,
-    save_audio_folder, save_portable,
+    CopyError, EXTENSION as SHOW, Paths, Portable, Shelved, ShowDoc, delete_show, file_name,
+    load_audio_folder, save_audio_folder, save_portable, shelf,
 };
 
-use super::media::{EXTENSIONS, audio_files};
+use super::media::audio_files;
 use super::screen::{Place, Request, Screen};
+use super::system::{System, Wanted};
 use super::theme;
 use super::view::Link;
 use crate::launch::{self, Failure, Missing};
@@ -53,6 +54,10 @@ enum Done {
     Copied(Result<Portable, CopyError>),
     /// A folder was shown.
     Shown,
+    /// Those that the application keeps, and which one is open.
+    Shows(Vec<Shelved>, Option<PathBuf>),
+    /// What was chosen is of no use, and why.
+    Refused(String),
     /// A dialog was closed without an answer.
     Nothing,
 }
@@ -70,11 +75,43 @@ impl Waker {
 }
 
 /// `restarted`: the engine started it.
+#[cfg(not(target_os = "android"))]
 pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
+    let icon = include_bytes!("../../../../packaging/icons/fauste-live-256.png");
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_app_id("com.sanchezfauste.FausteLive")
+        .with_title("Fauste Live")
+        .with_inner_size([1440.0, 860.0])
+        .with_min_inner_size([960.0, 620.0]);
+    if let Ok(icon) = eframe::icon_data::from_png_bytes(icon) {
+        viewport = viewport.with_icon(icon);
+    }
+    let options = eframe::NativeOptions {
+        viewport,
+        event_loop_builder: event_loop(),
+        persist_window: true,
+        persistence_path: Some(paths.data.join("window.ron")),
+        ..Default::default()
+    };
+    let program = std::env::current_exe().ok();
+    let notices = program.and_then(|program| super::about::find_notices(&program));
+    let system = Arc::new(super::system::Desktop);
+    run_on(paths, system, options, notices, restarted)
+}
+
+/// `notices`: those of the libraries.
+pub fn run_on(
+    paths: &Paths,
+    system: Arc<dyn System>,
+    mut options: eframe::NativeOptions,
+    notices: Option<PathBuf>,
+    restarted: bool,
+) -> Result<(), String> {
     let _log = logging::start(&paths.logs, "window");
     let (done, results) = unbounded();
     let mut window = Window {
         paths: paths.clone(),
+        system,
         screen: Screen::new(),
         client: None,
         waker: Waker::default(),
@@ -87,9 +124,9 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         closing: Closing::default(),
         drawn: false,
     };
-    if let Ok(program) = std::env::current_exe() {
-        window.screen.library_notices = super::about::find_notices(&program);
-    }
+    window.screen.library_notices = notices;
+    window.screen.touch = window.system.is_touched();
+    window.screen.keeps_shows = paths.has_shelf();
     window.connect(if restarted {
         Missing::StartIfItDied
     } else {
@@ -104,22 +141,6 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         Some(_) | None => {}
     }
 
-    let icon = include_bytes!("../../../../packaging/icons/fauste-live-256.png");
-    let mut viewport = egui::ViewportBuilder::default()
-        .with_app_id("com.sanchezfauste.FausteLive")
-        .with_title("Fauste Live")
-        .with_inner_size([1440.0, 860.0])
-        .with_min_inner_size([960.0, 620.0]);
-    if let Ok(icon) = eframe::icon_data::from_png_bytes(icon) {
-        viewport = viewport.with_icon(icon);
-    }
-    let mut options = eframe::NativeOptions {
-        viewport,
-        event_loop_builder: event_loop(),
-        persist_window: true,
-        persistence_path: Some(paths.data.join("window.ron")),
-        ..Default::default()
-    };
     // Drawing never waits for the screen, so that a key is attended to at
     // once. The window only draws when something changes.
     options.glow_options.vsync = false;
@@ -128,6 +149,9 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         options,
         Box::new(move |cc| {
             theme::apply(&cc.egui_ctx);
+            if window.screen.touch {
+                theme::for_fingers(&cc.egui_ctx);
+            }
             let _ = window.waker.0.set(cc.egui_ctx.clone());
             Ok(Box::new(window))
         }),
@@ -146,7 +170,7 @@ fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
     })
 }
 
-#[cfg(not(target_os = "linux"))]
+#[cfg(not(any(target_os = "linux", target_os = "android")))]
 fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
     None
 }
@@ -188,6 +212,7 @@ impl Closing {
 
 struct Window {
     paths: Paths,
+    system: Arc<dyn System>,
     screen: Screen,
     client: Option<Client>,
     waker: Waker,
@@ -267,6 +292,7 @@ impl Window {
                     | Done::Copying(..)
                     | Done::Copied(_)
                     | Done::Shown
+                    | Done::Shows(..)
             );
             if of_dialog {
                 self.dialog = false;
@@ -284,6 +310,13 @@ impl Window {
                 Done::CopyTo(folder) => self.copy_to(folder),
                 Done::Copying(done, total) => self.screen.set_copying(done, total),
                 Done::Copied(end) => self.screen.end_copying(end),
+                Done::Shows(shows, open) => self.screen.set_shows(shows, open),
+                Done::Refused(why) => {
+                    tracing::warn!(why, "what was chosen is of no use");
+                    let notice = LinkNotice::Refused(why);
+                    let now = ctx.input(|i| i.time);
+                    self.screen.receive(ToInterface::Notice(notice), now);
+                }
                 Done::Wave(_, Ok(None)) | Done::Shown | Done::Nothing => {}
             }
         }
@@ -306,7 +339,7 @@ impl Window {
                     ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(attention));
                 }
                 ToInterface::ConfirmClose => self.closing.answered(),
-                ToInterface::Notice(fl_link::LinkNotice::Engine(
+                ToInterface::Notice(LinkNotice::Engine(
                     fl_engine::director::EngineNotice::DeviceLost { .. }
                     | fl_engine::director::EngineNotice::DeviceBack { .. },
                 )) => self.send(ToEngine::Devices),
@@ -369,21 +402,26 @@ impl Window {
                     });
                 }
                 Request::OpenReports => {
-                    let folder = self.paths.reports();
+                    let (folder, system) = (self.paths.reports(), self.system.clone());
                     self.away("fl-reports", move || {
                         let made = std::fs::create_dir_all(&folder);
-                        if let Err(error) = made.and_then(|()| open(&folder)) {
+                        if let Err(error) = made.and_then(|()| system.open(&folder)) {
                             tracing::warn!(%error, "the reports cannot be shown");
                         }
                         Done::Shown
                     });
                 }
-                Request::OpenNotices(file) => self.away("fl-notices", move || {
-                    if let Err(error) = open(&file) {
-                        tracing::warn!(%error, "the notices cannot be shown");
-                    }
-                    Done::Shown
-                }),
+                Request::OpenNotices(file) => {
+                    let system = self.system.clone();
+                    self.away("fl-notices", move || {
+                        if let Err(error) = system.open(&file) {
+                            tracing::warn!(%error, "the notices cannot be shown");
+                        }
+                        Done::Shown
+                    });
+                }
+                Request::OpenShow if self.paths.has_shelf() => self.read_shows(None),
+                Request::DeleteShow(show) => self.read_shows(Some(show)),
                 Request::StopCopying => {
                     self.copies.fetch_add(1, Ordering::Relaxed);
                 }
@@ -398,6 +436,7 @@ impl Window {
                 Request::PickAudio(_)
                 | Request::PickFileFor(_)
                 | Request::OpenShow
+                | Request::BringShow
                 | Request::SaveShowAs
                 | Request::SavePortable => self.dialog(request),
             }
@@ -414,10 +453,11 @@ impl Window {
             show: Show::clone(&self.screen.view.show),
         };
         self.screen.start_copying();
+        let system = self.system.clone();
         self.away("fl-copy", move || {
             set_current(Priority::Low, "copy with media");
             let told = std::cell::Cell::new(None::<Instant>);
-            Done::Copied(save_portable(&doc, &place, |bytes, total| {
+            let made = save_portable(&doc, &place, |bytes, total| {
                 let is_time = told.get().is_none_or(|at| at.elapsed() > TOLD);
                 if is_time {
                     told.set(Some(Instant::now()));
@@ -425,79 +465,90 @@ impl Window {
                     waker.wake();
                 }
                 copies.load(Ordering::Relaxed) == copy
+            });
+            Done::Copied(made.and_then(|made| {
+                let folder = made.show.parent().unwrap_or(&made.show);
+                let show = system
+                    .deliver(folder)?
+                    .join(made.show.file_name().unwrap_or_default());
+                Ok(Portable { show, ..made })
             }))
         });
     }
 
-    /// Opens a dialog of the system, one at a time.
+    /// Asks the operator with what the system has, one thing at a time.
     fn dialog(&mut self, request: Request) {
+        let view = &self.screen.view;
+        let wanted = match &request {
+            Request::PickAudio(_) | Request::PickFileFor(_) => Wanted::Audio {
+                many: matches!(request, Request::PickAudio(_)),
+                media: self.paths.media(&view.id, view.path.as_deref()),
+            },
+            Request::OpenShow | Request::BringShow => Wanted::Show,
+            Request::SaveShowAs => {
+                Wanted::ShowPlace(format!("{}.{SHOW}", file_name(&view.show.name, "show")))
+            }
+            Request::SavePortable => Wanted::Folder,
+            _ => return,
+        };
         if std::mem::replace(&mut self.dialog, true) {
             return;
         }
-        let folder = self.screen.view.path.as_deref().and_then(|p| p.parent());
+        let folder = view.path.as_deref().and_then(|p| p.parent());
         let folder = folder.map(std::path::Path::to_path_buf);
-        let paths = self.paths.clone();
-        let name = self.screen.view.show.name.clone();
+        let (paths, system) = (self.paths.clone(), self.system.clone());
         self.away("fl-dialog", move || {
-            use pollster::block_on as wait;
             // Audio opens where it was chosen the last time.
-            let is_audio = matches!(request, Request::PickAudio(_) | Request::PickFileFor(_));
+            let is_audio = matches!(wanted, Wanted::Audio { .. });
             let last = is_audio.then(|| load_audio_folder(&paths)).flatten();
-            let mut dialog = rfd::AsyncFileDialog::new();
-            if let Some(folder) = last.or(folder) {
-                dialog = dialog.set_directory(folder);
-            }
-            let path = |file: rfd::FileHandle| file.path().to_path_buf();
-            let audio = |dialog: rfd::AsyncFileDialog| dialog.add_filter("Audio", EXTENSIONS);
-            let done = match request {
-                Request::PickAudio(place) => wait(audio(dialog).pick_files())
-                    .map(|files| Done::Add(files.into_iter().map(path).collect(), place)),
-                Request::PickFileFor(cue) => {
-                    wait(audio(dialog).pick_file()).map(|file| Done::File(cue, path(file)))
-                }
-                Request::OpenShow => {
-                    let dialog = dialog.add_filter("Fauste Live", &[SHOW]);
-                    wait(dialog.pick_file()).map(|file| Done::Open(path(file)))
-                }
-                Request::SaveShowAs => {
-                    let dialog = dialog
-                        .add_filter("Fauste Live", &[SHOW])
-                        .set_file_name(format!("{}.{SHOW}", file_name(&name, "show")));
-                    wait(dialog.save_file()).map(|file| Done::SaveAs(with_extension(path(file))))
-                }
-                Request::SavePortable => {
-                    wait(dialog.pick_folder()).map(|folder| Done::CopyTo(path(folder)))
-                }
-                _ => None,
+            let files = match system.choose(&wanted, last.or(folder)) {
+                Ok(files) => files,
+                Err(why) => return Done::Refused(why),
             };
-            let chosen = match &done {
-                Some(Done::Add(files, _)) => files.first(),
-                Some(Done::File(_, file)) => Some(file),
-                _ => None,
+            let Some(first) = files.first().cloned() else {
+                return Done::Nothing;
             };
-            if let Some(folder) = chosen.and_then(|file| file.parent())
+            if is_audio
+                && let Some(folder) = first.parent()
                 && let Err(error) = save_audio_folder(&paths, folder)
             {
                 tracing::warn!(%error, "the folder is not remembered");
             }
-            done.unwrap_or(Done::Nothing)
+            match request {
+                Request::PickAudio(place) => Done::Add(files, place),
+                Request::PickFileFor(cue) => Done::File(cue, first),
+                Request::OpenShow | Request::BringShow => Done::Open(first),
+                Request::SaveShowAs => Done::SaveAs(with_extension(first)),
+                Request::SavePortable => Done::CopyTo(first),
+                _ => Done::Nothing,
+            }
         });
     }
-}
 
-/// Shows a folder or a file with the application that the system has for it.
-fn open(path: &std::path::Path) -> std::io::Result<()> {
-    let opener = if cfg!(target_os = "windows") {
-        "explorer"
-    } else if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    };
-    std::process::Command::new(opener)
-        .arg(path)
-        .status()
-        .map(drop)
+    /// The shows that the application keeps, read away from here.
+    fn read_shows(&self, delete: Option<PathBuf>) {
+        let paths = self.paths.clone();
+        let view = &self.screen.view;
+        let open = view.path.clone().or_else(|| paths.draft_file(&view.id));
+        self.away("fl-shows", move || {
+            if let Some(show) = delete.filter(|show| Some(show) != open.as_ref())
+                && let Err(error) = delete_show(&show, &paths)
+            {
+                tracing::error!(%error, "a show is not deleted");
+            }
+            Done::Shows(shelf(&paths), open)
+        });
+    }
+
+    /// One step back; from the list, out of the application (N8).
+    fn go_back(&mut self, ctx: &egui::Context) {
+        if self.screen.back() {
+        } else if self.screen.view.is_active() {
+            self.system.hide();
+        } else {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
+    }
 }
 
 /// Some systems give the name as it was typed.
@@ -512,27 +563,44 @@ impl eframe::App for Window {
     /// Also when the window is hidden: the engine must know that it lives.
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.attend(ctx);
+        if self.system.goes_back() {
+            self.go_back(ctx);
+        }
+        self.system.keep_on(self.screen.view.is_active());
         if ctx.input(|i| i.viewport().close_requested()) {
             self.screen.finish();
             self.requests(ctx);
             let connected = self.client.is_some();
             match self.closing.wanted(connected, Instant::now()) {
-                Step::Close => {}
+                Step::Close => self.system.leave(),
                 Step::Ask => {
                     ctx.send_viewport_cmd(ViewportCommand::CancelClose);
                     self.send(ToEngine::Close { stop: false });
                 }
             }
         } else if self.closing.ended {
+            self.system.leave();
             ctx.send_viewport_cmd(ViewportCommand::Close);
         }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         self.drawn = true;
-        self.screen.ui(ui);
+        let screen = ui.max_rect();
+        let room = self.system.room(screen, ui.ctx().pixels_per_point());
+        if room == screen {
+            self.screen.ui(ui);
+        } else {
+            ui.painter().rect_filled(screen, 0.0, theme::BG);
+            let room = egui::UiBuilder::new().max_rect(room);
+            ui.scope_builder(room, |ui| self.screen.ui(ui));
+        }
         let ctx = ui.ctx().clone();
         self.requests(&ctx);
+    }
+
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.system.input(ctx, raw);
     }
 
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {

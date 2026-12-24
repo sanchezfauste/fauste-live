@@ -13,8 +13,9 @@ const HEIGHT: f32 = 66.0;
 /// The narrowest button.
 const WIDTH: f32 = 160.0;
 const GAP: f32 = 8.0;
-/// The side of the control that opens the details.
+/// The side of the control that opens the details, and the same for a finger.
 const EDIT: f32 = 28.0;
+const TOUCH_EDIT: f32 = 44.0;
 
 /// The least width of the list and of the panel, side by side.
 const LIST: f32 = 560.0;
@@ -127,12 +128,13 @@ impl Screen {
         };
         painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
 
+        let side = if self.touch { TOUCH_EDIT } else { EDIT };
         let inside = rect.shrink2(vec2(14.0, 8.0));
         let above = inside.with_max_y(inside.center().y);
         let below = inside.with_min_y(inside.center().y);
         let edits = self.view.rehearses();
         let name_place = if edits {
-            above.with_max_x(rect.right() - EDIT - 6.0)
+            above.with_max_x(rect.right() - side - 6.0)
         } else {
             above
         };
@@ -174,8 +176,8 @@ impl Screen {
         spoken.retain(|part| !part.is_empty());
         super::controls::named(&response, &spoken.join(", "));
 
-        let corner = pos2(rect.right() - EDIT, rect.top());
-        let corner = Rect::from_min_size(corner, vec2(EDIT, EDIT));
+        let corner = pos2(rect.right() - side, rect.top());
+        let corner = Rect::from_min_size(corner, vec2(side, side));
         if edits {
             let place = ui.scope_id().with(("button-edit", id));
             let edit = ui.interact(corner, place, Sense::click());
@@ -197,6 +199,7 @@ impl Screen {
                 colour,
             );
             if edit.clicked() {
+                self.details = true;
                 self.select(ui, Selected::Cue(id));
             }
         }
@@ -205,11 +208,12 @@ impl Screen {
                 .interact_pointer_pos()
                 .or(response.hover_pos())
                 .is_some_and(|at| corner.contains(at));
-        if widgets::pressed(ui, &response) && !on_edit {
+        if self.used(ui, &response) && !on_edit {
             self.command(Command::Press(id));
         }
         Popup::context_menu(&response).show(|ui| {
             if ui.button(self.tr.t("panel-details")).clicked() {
+                self.details = true;
                 self.select(ui, Selected::Cue(id));
             }
             if self.view.is_locked() {

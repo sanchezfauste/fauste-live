@@ -130,6 +130,14 @@ pub enum LinkNotice {
     StillSounding,
     /// The system refused to keep the computer awake (A1).
     MaySleep,
+    /// Another application took the sound of the device (N4).
+    SoundTaken,
+    /// The engine fell and another one started (P6). It is said by the
+    /// interface itself.
+    AnotherEngine,
+    /// What the operator chose is of no use, and why. It is said by the
+    /// interface itself.
+    Refused(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

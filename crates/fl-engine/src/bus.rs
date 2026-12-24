@@ -368,16 +368,22 @@ fn open_device(
     output: &fl_model::OutputConfig,
     ends: impl Fn() -> (Box<BusRenderer>, Arc<Errors>),
 ) -> Opened {
-    let info = backend
-        .enumerate_devices()?
-        .into_iter()
-        .find(|info| info.id == *device)
-        .ok_or_else(|| BackendError::DeviceNotFound(device.clone()))?;
+    let listed = backend.enumerate_devices()?;
+    let listed = listed.into_iter().find(|info| info.id == *device);
+    let (name, most, rates) = match listed {
+        Some(info) => (info.name, info.channels, info.sample_rates),
+        // Android has one that follows what the system chooses, and does not
+        // list it.
+        None if backend.default_device().as_ref() == Some(device) => {
+            (String::new(), LEAST_CHANNELS, Vec::new())
+        }
+        None => return Err(BackendError::DeviceNotFound(device.clone())),
+    };
     let mut last = BackendError::DeviceNotFound(device.clone());
     // Some systems announce more channels than they open.
-    for channels in [info.channels.max(1), info.channels.clamp(1, LEAST_CHANNELS)] {
+    for channels in [most.max(1), most.clamp(1, LEAST_CHANNELS)] {
         let config = StreamConfig {
-            sample_rate: nearest_rate(&info.sample_rates, output.sample_rate),
+            sample_rate: nearest_rate(&rates, output.sample_rate),
             buffer_frames: output.buffer_frames,
             channels,
             exclusive: false,
@@ -390,7 +396,7 @@ fn open_device(
             Ok(stream) => {
                 return Ok(Open {
                     stream,
-                    name: info.name,
+                    name,
                     channels,
                 });
             }

@@ -48,3 +48,9 @@ thread and with every row on the disk before the next one (I1). It keeps the las
 `report.kept` (I2) and only removes files whose name has the shape of a report.
 The director makes the records with their moment, and `fl-app/src/report.rs`
 puts them in words.
+
+## The shows that the application keeps
+
+With `Paths::with_shelf` (Android) each show is in `data/shows/<id>/`, with its audio in
+`media/`. `shelf` lists them, `adopt_show` moves a whole folder in, `keep_media` a file, and
+`delete_show` deletes only what is inside that place (N5, N6).

@@ -8,6 +8,7 @@ mod files;
 pub mod host;
 pub mod launch;
 pub mod logging;
+pub mod outside;
 mod record;
 mod report;
 pub mod ui;

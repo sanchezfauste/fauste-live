@@ -8,5 +8,6 @@
 - [The panel](panel.md)
 - [Outputs](outputs.md)
 - [The day of the show](show.md)
+- [On a phone or a tablet](phone.md)
 - [When something fails](failures.md)
 - [Files and settings](files.md)

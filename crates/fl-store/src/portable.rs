@@ -167,7 +167,7 @@ fn new_folder(place: &Path, name: &str) -> io::Result<PathBuf> {
 
 /// The name of a file for the copy, unlike the others even where capitals do
 /// not count.
-fn free_name(file: &Path, taken: &mut HashSet<String>) -> String {
+pub(crate) fn free_name(file: &Path, taken: &mut HashSet<String>) -> String {
     let name = file.file_name().unwrap_or_default().to_string_lossy();
     let name = file_name(&name, "audio");
     let (stem, extension) = match name.rsplit_once('.') {

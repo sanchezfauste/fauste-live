@@ -13,7 +13,7 @@ use super::{theme, widgets};
 impl Screen {
     pub(super) fn outputs(&mut self, ui: &mut Ui) {
         let title = self.tr.t("outputs-title");
-        ui.set_max_width(760.0);
+        ui.set_max_width(ui.available_width().min(760.0));
         self.page_title(ui, &title);
         let (label, name) = (self.tr.t("field-show-name"), self.view.show.name.clone());
         self.text_field(ui, Field::ShowName, &label, &name, 1);
@@ -150,8 +150,8 @@ impl Screen {
             }
             for device in &self.view.devices {
                 let text = match &device.detail {
-                    Some(detail) => format!("{} ({detail})", device.name),
-                    None => device.name.clone(),
+                    Some(detail) => format!("{} ({detail})", self.listed_name(device)),
+                    None => self.listed_name(device),
                 };
                 if ui
                     .selectable_label(now == Some(&device.device), text)

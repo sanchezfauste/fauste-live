@@ -139,10 +139,23 @@ pub fn apply(ctx: &egui::Context) {
         widgets.active.bg_fill = NEUTRAL_700;
         widgets.active.weak_bg_fill = NEUTRAL_700;
         widgets.active.fg_stroke = Stroke::new(1.0, NEUTRAL_100);
+        // A list that bounces moves its rows away from where they are touched.
+        style.spacing.scroll.kinetic.rubber_band = false;
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         style.spacing.button_padding = egui::vec2(12.0, 5.0);
         style.spacing.interact_size.y = 26.0;
         // Nothing moves slowly: what is drawn is what there is.
         style.animation_time = 0.0;
+    });
+}
+
+/// Larger controls, for a screen that is touched. After [`apply`].
+pub fn for_fingers(ctx: &egui::Context) {
+    ctx.style_mut_of(Theme::Dark, |style| {
+        style.spacing.interact_size.y = 40.0;
+        style.spacing.button_padding = egui::vec2(12.0, 9.0);
+        style.spacing.slider_rail_height = 10.0;
+        style.spacing.icon_width = 22.0;
+        style.interaction.interact_radius = 8.0;
     });
 }

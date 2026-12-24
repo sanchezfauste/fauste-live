@@ -15,6 +15,9 @@ menu-fold = Fold every scene
 menu-unfold = Unfold every scene
 menu-about = About Fauste Live
 menu-close = Close
+bar-menu = Menu
+row-edit = Edit
+row-leave = Leave the selection
 bar-add = Add
 bar-outputs = Outputs
 bar-panel = Panel
@@ -48,6 +51,7 @@ column-cue = CUE
 column-kind = KIND
 column-time = TIME
 column-target = OUTPUT
+list-empty-touch = Add audio files with the + button
 list-empty = Add audio files with the button, or drop them here
 kind-audio = audio
 kind-fade = fade
@@ -199,6 +203,10 @@ output-lost = no sound
 
 ## Notices
 no-notices = No notices
+notices-all = { $n ->
+    [one] See it
+   *[other] See { $n }
+}
 notices-more = { $n ->
     [one] { $n } more notice
    *[other] { $n } more notices
@@ -209,6 +217,7 @@ output-unassigned = { $output } (not assigned)
 link-starting = Starting…
 link-lost = The sound engine ended and another one is starting
 link-lost-more = What was sounding has stopped. The show opens again where it was, and nothing plays by itself.
+link-back = The sound engine ended and another one started
 link-failed = The sound engine does not start
 device-lost = “{ $device }” is not there
 device-lost-more = Without sound: { $outputs }. The show goes on and the sound returns with the device.
@@ -258,6 +267,7 @@ field-layout = Channels
 layout-mono = Mono
 layout-stereo = Stereo
 field-device = Device
+device-system = Output of the system
 device-default = Not assigned: device of the system
 devices-refresh = Look for devices again
 devices-drift = There are outputs on several devices. Each one has its own clock: two long sounds can drift apart. What must stay together should use a single device.
@@ -381,5 +391,17 @@ report-too-many = Did not start: too many are sounding
 report-lost = Device lost
 report-back = Device back
 report-file = Its file failed
+refused = What you chose cannot be used
+shows-title = Shows
+shows-bring = Bring a show…
+shows-bring-more = Choose the folder that “Save with its media” made on another computer. It is copied here, whole.
+shows-open = Open
+shows-open-show = Open { $show }
+shows-open-now = open now
+shows-delete = Delete
+shows-delete-show = Delete { $show }
+shows-delete-sure = The show and its audio files are deleted for ever.
+sound-taken = Another application took the sound of the device
+sound-taken-more = The show goes on, but both may be heard
 may-sleep = The computer may go to sleep by itself
 may-sleep-more = The system does not let the application prevent it. Turn off the sleep in its settings.

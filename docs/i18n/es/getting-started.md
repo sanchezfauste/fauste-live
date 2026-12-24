@@ -12,6 +12,7 @@ Los archivos están en la
 | Otros Linux | AppImage | Permite que se ejecute como programa y ábrelo. Necesita FUSE |
 | Windows 10 y 11 | `.msi` | Ábrelo |
 | macOS 11 o posterior | `.dmg` | Arrastra la aplicación a *Aplicaciones* |
+| Android 10 o posterior | `.apk`, si la versión lo tiene | Ábrelo en el móvil y permite la instalación. Lee [En un móvil o una tableta](phone.md) |
 
 Para una función, en Linux es mejor el `.deb` o el `.rpm` que el AppImage: hay menos
 piezas que puedan fallar.

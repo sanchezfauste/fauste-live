@@ -209,6 +209,9 @@ impl View {
             | LinkNotice::NotOpened { .. }
             | LinkNotice::FromBackup(_)
             | LinkNotice::MaySleep
+            | LinkNotice::SoundTaken
+            | LinkNotice::AnotherEngine
+            | LinkNotice::Refused(_)
             | LinkNotice::Repaired(_) => None,
         };
         self.news.retain(|news| news.what != what);
@@ -296,6 +299,11 @@ impl View {
     /// Whether the show cannot be changed (R51).
     pub fn is_locked(&self) -> bool {
         self.state.mode == Mode::Show
+    }
+
+    /// Whether the show runs, or may at any moment.
+    pub fn is_active(&self) -> bool {
+        self.is_locked() || !self.state.voices.is_empty() || !self.state.timers.is_empty()
     }
 
     pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {

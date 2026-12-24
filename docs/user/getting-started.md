@@ -12,6 +12,7 @@ The files are on the
 | Other Linux | AppImage | Allow it to run as a program and open it. It needs FUSE |
 | Windows 10 and 11 | `.msi` | Open it |
 | macOS 11 or later | `.dmg` | Drag the application to *Applications* |
+| Android 10 or later | `.apk`, when the release has it | Open it on the phone and allow the installation. See [On a phone or a tablet](phone.md) |
 
 For a show, on Linux prefer the `.deb` or the `.rpm` to the AppImage: there are
 fewer parts that can fail.

@@ -12,6 +12,7 @@ use fl_model::{
     Patch, Row, SceneId, VoiceId,
 };
 
+use super::compact::Size;
 use super::i18n::I18n;
 use super::keys::Action;
 use super::panel::Middle;
@@ -34,7 +35,11 @@ pub enum Request {
     StopReading,
     /// Files or folders that were dropped.
     Add(Vec<PathBuf>),
+    /// With a dialog, or with the page of the shows.
     OpenShow,
+    /// Copies into the application a show with its media (N6).
+    BringShow,
+    DeleteShow(PathBuf),
     SaveShowAs,
     /// Asks for a folder, to save the show there with its media.
     SavePortable,
@@ -81,6 +86,8 @@ pub(super) enum Page {
     Check,
     /// The copy of the show with its media.
     Portable,
+    /// Those of a device that keeps them itself (N5).
+    Shows,
     About,
     /// Closing while something sounds (P5).
     Closing,
@@ -145,8 +152,26 @@ pub struct Screen {
     /// Whether the notice of what would fail was closed, since the last
     /// change to Show.
     pub(super) check_closed: bool,
+    /// Fingers, not a mouse: the rows are taller and a drag scrolls (U19).
+    pub touch: bool,
+    /// The application keeps the shows itself (N5): there is no other place
+    /// to save them.
+    pub keeps_shows: bool,
+    pub(super) shows: super::shows::Shelf,
+    pub(super) size: Size,
+    /// Where the list and the pages were in the last frame.
+    pub(super) middle_seen: egui::Rect,
+    /// Whether the details take the place of the list, on a small screen.
+    pub(super) details: bool,
     /// The time of the window library, in seconds.
     now: f64,
+}
+
+/// The frame of a part with no box of its own.
+pub(super) fn plain(x: i8, y: i8) -> Frame {
+    Frame::new()
+        .fill(theme::BG)
+        .inner_margin(Margin::symmetric(x, y))
 }
 
 impl Default for Screen {
@@ -182,6 +207,12 @@ impl Screen {
             copying: None,
             reading: None,
             check_closed: false,
+            touch: false,
+            keeps_shows: false,
+            shows: super::shows::Shelf::default(),
+            size: Size::Wide,
+            middle_seen: egui::Rect::NOTHING,
+            details: false,
             now: 0.0,
         }
     }
@@ -196,6 +227,13 @@ impl Screen {
         let language = self.view.config.interface.language.clone();
         let before = self.view.show.clone();
         let was_locked = self.view.is_locked();
+        // Another one was opened: it is what the operator wants to see.
+        if let ToInterface::Show(show) = &message
+            && show.id != self.view.id
+            && self.page == Page::Shows
+        {
+            self.page = Page::List;
+        }
         self.view.receive(message, now, &widgets::clock());
         if self.view.config.interface.language != language {
             self.tr = I18n::new(&self.view.config.interface.language);
@@ -244,7 +282,12 @@ impl Screen {
     /// The engine is there, or is not. A question that it asked goes with it.
     pub fn set_link(&mut self, link: Link) {
         if link == Link::Ready {
+            let was_lost = self.view.link == Link::Lost;
             self.view.link = link;
+            if was_lost {
+                let notice = ToInterface::Notice(LinkNotice::AnotherEngine);
+                self.view.receive(notice, self.now, &widgets::clock());
+            }
         } else {
             self.view.lose(link);
         }
@@ -554,19 +597,29 @@ impl Screen {
             self.ask(Request::Add(dropped));
         }
 
+        self.size = Size::of(ui.max_rect().size());
+        self.details &= self.selected.is_some();
+        if self.size == Size::Wide {
+            self.wide(ui);
+        } else {
+            self.compact(ui);
+        }
+
+        if self.draft.as_ref().is_some_and(|draft| !draft.alive) {
+            self.finish_draft();
+        }
+        self.typing = ctx.text_edit_focused();
+    }
+
+    fn wide(&mut self, ui: &mut egui::Ui) {
         let line = Stroke::new(1.0, theme::NEUTRAL_800);
         let bar = Frame::new()
             .fill(theme::SURFACE)
             .inner_margin(Margin::symmetric(12, 0));
         Panel::top("bar")
-            .exact_size(38.0)
+            .exact_size(if self.touch { 48.0 } else { 38.0 })
             .frame(bar)
             .show(ui, |ui| self.bar(ui));
-        let plain = |x, y| {
-            Frame::new()
-                .fill(theme::BG)
-                .inner_margin(Margin::symmetric(x, y))
-        };
         Panel::top("controls")
             .exact_size(176.0)
             .show_separator_line(false)
@@ -583,7 +636,7 @@ impl Screen {
             .frame(plain(12, 10))
             .show(ui, |ui| self.sounding(ui));
         let boxed = Frame::new().fill(theme::PANEL).stroke(line);
-        if self.page == Page::List && self.selected.is_some() && now >= self.opens {
+        if self.page == Page::List && self.selected.is_some() && self.now >= self.opens {
             Panel::right("editor")
                 .exact_size(352.0)
                 .resizable(false)
@@ -623,25 +676,29 @@ impl Screen {
             })
             .show(ui, |ui| match self.page {
                 Page::List if only_panel => self.panel(ui),
-                Page::List => self.list(ui),
-                Page::Part(cue) => {
-                    egui::ScrollArea::vertical()
-                        .id_salt("part")
-                        .auto_shrink(false)
-                        .show(ui, |ui| self.part_page(ui, cue));
-                }
-                Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
-                Page::Settings => self.scroll(ui, "settings", Self::settings),
-                Page::Check => self.scroll(ui, "check", Self::check_page),
-                Page::Portable => self.scroll(ui, "portable", Self::portable_page),
-                Page::About => self.scroll(ui, "about", Self::about),
-                Page::Closing => self.closing(ui),
+                _ => self.page(ui),
             });
+    }
 
-        if self.draft.as_ref().is_some_and(|draft| !draft.alive) {
-            self.finish_draft();
+    /// What is in the middle: the list, or what takes its place.
+    pub(super) fn page(&mut self, ui: &mut egui::Ui) {
+        self.middle_seen = ui.max_rect();
+        match self.page {
+            Page::List => self.list(ui),
+            Page::Part(cue) => {
+                egui::ScrollArea::vertical()
+                    .id_salt("part")
+                    .auto_shrink(false)
+                    .show(ui, |ui| self.part_page(ui, cue));
+            }
+            Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
+            Page::Settings => self.scroll(ui, "settings", Self::settings),
+            Page::Check => self.scroll(ui, "check", Self::check_page),
+            Page::Portable => self.scroll(ui, "portable", Self::portable_page),
+            Page::Shows => self.scroll(ui, "shows", Self::shows_page),
+            Page::About => self.scroll(ui, "about", Self::about),
+            Page::Closing => self.closing(ui),
         }
-        self.typing = ctx.text_edit_focused();
     }
 
     fn scroll(&mut self, ui: &mut egui::Ui, name: &str, page: fn(&mut Self, &mut egui::Ui)) {

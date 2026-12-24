@@ -9,6 +9,7 @@ mod portable;
 mod report;
 mod saver;
 mod session;
+mod shelf;
 mod show_file;
 
 pub use atomic::backup_path;
@@ -21,4 +22,5 @@ pub use session::{
     Session, load_audio_folder, load_patch, load_session, save_audio_folder, save_patch,
     save_session,
 };
+pub use shelf::{Shelved, adopt_show, delete_show, keep_media, shelf};
 pub use show_file::{OpenError, Opened, ShowDoc, load_show, read_show, save_show};

@@ -36,7 +36,8 @@ conflict, reliability wins.
    locks, logs, does I/O or panics.
 8. **The engine never waits for the interface**, and the interface never
    blocks.
-9. **Safety lints.** `unsafe_code` is forbidden. `unwrap`, `expect` and
+9. **Safety lints.** `unsafe_code` is forbidden, except in `fl-mobile`, where each
+   use is allowed one by one with a `// SAFETY:` comment. `unwrap`, `expect` and
    `panic` are denied outside tests. `fl-model` and the audio code deny
    `clippy::indexing_slicing`: use `get`.
 10. **Never crash on bad data.** Show files and audio files are untrusted.
@@ -61,6 +62,8 @@ cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after ch
 python3 -m unittest discover -s scripts/tests   # script tests
 scripts/site/build.py target/site                # the website, with its links checked
 scripts/package/linux.sh x86_64-unknown-linux-gnu  # .deb, .rpm and AppImage in dist/
+scripts/package/android.sh debug                # the Android APK (`ABIS=x86_64` for an emulator)
+scripts/check-mobile-isolation.sh               # `unsafe` only in fl-mobile
 scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 ```
@@ -137,6 +140,7 @@ this file say the same as the code, in the same PR.
 | `crates/fl-store` | Show files, backups, patches, session, configuration, the saver thread |
 | `crates/fl-link` | Messages between the processes, and their local socket or pipe |
 | `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`), the window (`ui/`) and the text interface (`console.rs`). Texts in `locales/` |
+| `crates/fl-mobile`, `mobile/android` | The Android application: the calls to the system, and its activity and service in Kotlin ([Android](docs/technical/mobile.md)) |
 | `packaging` | The icon and its sizes (`scripts/package/icons.sh`), and what the packages of each system need |
 | `scripts/package` | Makes and checks the packages ([release process](docs/technical/release-process.md)) |
 | `docs/technical` | Technical documentation |

@@ -70,14 +70,29 @@ impl Stage {
     }
 
     fn with(show: Show) -> Self {
+        Self::on(show, vec2(1200.0, 820.0), false)
+    }
+
+    /// A phone, with fingers.
+    fn phone(size: egui::Vec2) -> Self {
+        Self::on(show(12), size, true)
+    }
+
+    fn on(show: Show, size: egui::Vec2, touch: bool) -> Self {
         let mut config = Config::default();
         config.interface.language = "en-US".into();
         let mut screen = Screen::new();
         screen.set_link(Link::Ready);
+        screen.touch = touch;
         let h = Harness::builder()
-            .with_size(vec2(1200.0, 820.0))
+            .with_size(size)
             .with_step_dt(0.1)
-            .with_context_setup(theme::apply)
+            .with_context_setup(move |ctx| {
+                theme::apply(ctx);
+                if touch {
+                    theme::for_fingers(ctx);
+                }
+            })
             .build_ui_state(|ui, screen: &mut Screen| screen.ui(ui), screen);
         let mut stage = Self {
             h,
@@ -251,6 +266,7 @@ impl Stage {
         self.settle();
     }
 
+    #[track_caller]
     fn click(&mut self, name: &str) {
         self.h.get_by_label(name).click();
         self.settle();
@@ -703,6 +719,32 @@ fn r15_a_sounding_cue_offers_no_way_to_delete_it() {
 }
 
 #[test]
+fn n7_the_operator_may_accept_what_the_system_chose() {
+    let mut s = Stage::new();
+    let mut system = s.h.state().view.devices.clone();
+    system.iter_mut().find(|d| d.name == "Desk").unwrap().name = String::new();
+    let devices = ToInterface::Devices(system);
+    s.h.state_mut().receive(devices, 0.0);
+    s.lost = true;
+    s.tell();
+    s.settle();
+    s.click("Send to another output");
+    s.click("Output of the system");
+    let sent = ToEngine::SendElsewhere {
+        lost: device("Desk"),
+        to: device("Desk"),
+        channels: 2,
+    };
+    let asked = s.asked.iter().any(|asked| {
+        matches!((asked, &sent), (
+            Request::Engine(ToEngine::SendElsewhere { lost, to, .. }),
+            ToEngine::SendElsewhere { lost: l, to: t, .. },
+        ) if lost == l && to == t)
+    });
+    assert!(asked);
+}
+
+#[test]
 fn r25_the_outputs_of_a_lost_device_are_sent_to_another() {
     let mut s = Stage::new();
     s.lost = true;
@@ -865,6 +907,12 @@ fn p6_without_an_engine_the_show_is_seen_and_nothing_sounds() {
     assert!(s.sees("NOTHING IS SOUNDING"));
     assert!(s.sees("1.2 Rain"));
     assert!(s.h.state().view.go_is_off());
+    // The next one is there at once: what happened is told until it is read.
+    s.h.state_mut().set_link(Link::Ready);
+    s.settle();
+    assert!(s.sees("The sound engine ended and another one started"));
+    s.click("Close the notice");
+    assert!(!s.sees("The sound engine ended"));
 }
 
 #[test]
@@ -1675,4 +1723,303 @@ fn the_notices_are_found_where_each_package_leaves_them() {
         let found = find_notices(&program).unwrap();
         assert!(found.is_file(), "{found:?}");
     }
+}
+
+const UPRIGHT: egui::Vec2 = vec2(411.0, 870.0);
+const SMALL: egui::Vec2 = vec2(360.0, 592.0);
+const SIDEWAYS: egui::Vec2 = vec2(870.0, 363.0);
+const TABLET: egui::Vec2 = vec2(800.0, 1230.0);
+const SCREENS: [egui::Vec2; 4] = [UPRIGHT, SMALL, SIDEWAYS, TABLET];
+
+impl Stage {
+    fn rect_of(&self, name: &str) -> egui::Rect {
+        self.h.get_by_role_and_label(Role::Button, name).rect()
+    }
+
+    fn controls(&self) -> [egui::Rect; 3] {
+        ["GO", "Fade and stop all", "STOP NOW"].map(|name| self.rect_of(name))
+    }
+
+    /// Whatever a finger can use is inside the screen.
+    #[track_caller]
+    fn fits(&self, what: &str) {
+        let screen = self.h.ctx.content_rect();
+        for node in self.h.root().children_recursive() {
+            let access = node.accesskit_node();
+            let used = matches!(
+                access.role(),
+                Role::Button
+                    | Role::ComboBox
+                    | Role::SpinButton
+                    | Role::TextInput
+                    | Role::MultilineTextInput
+                    | Role::Slider
+                    | Role::CheckBox
+                    | Role::RadioButton
+            );
+            if !used {
+                continue;
+            }
+            let rect = node.rect();
+            let inside = rect.left() >= screen.left() - 1.0 && rect.right() <= screen.right() + 1.0;
+            assert!(inside, "{what}: {:?} at {rect}", access.label());
+        }
+    }
+
+    #[track_caller]
+    fn choose_in(&mut self, menu: &str, item: &str) {
+        self.click(menu);
+        self.h.get_by_label(item).scroll_to_me();
+        self.settle();
+        self.click(item);
+    }
+}
+
+#[test]
+fn u17_every_page_fits_a_phone() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.fits("list");
+        for page in ["Outputs", "Settings", "Check", "About Fauste Live"] {
+            s.choose_in("Menu", page);
+            s.fits(page);
+            s.click("Back to the list");
+        }
+        s.click_row("1.1");
+        s.fits("a cue is selected");
+        s.click("Edit");
+        s.fits("details");
+        s.click("Part, fades and loop…");
+        s.fits("part");
+    }
+}
+
+#[test]
+fn u17_the_controls_are_always_there_and_never_move() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        let before = s.controls();
+        let screen = s.h.ctx.content_rect();
+        for rect in before {
+            assert!(screen.contains_rect(rect), "{rect} on {size}");
+            assert!(rect.height() >= 48.0 && rect.width() >= 48.0, "{rect}");
+        }
+        assert!(!before[0].intersects(before[1]) && !before[1].intersects(before[2]));
+        s.lost = true;
+        s.tell();
+        s.settle();
+        assert_eq!(s.controls(), before);
+        s.click_row("1.1");
+        assert_eq!(s.controls(), before);
+        s.click("Edit");
+        assert_eq!(s.controls(), before);
+        s.click("Close the details");
+        s.choose_in("Menu", "Settings");
+        assert_eq!(s.controls(), before);
+        s.commands();
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        assert_eq!(s.commands(), [GO]);
+    }
+}
+
+#[test]
+fn u17_a_cue_that_sounds_can_be_stopped() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        let stop = s.h.get_by_label("Stop 1.1 Overture").rect();
+        let screen = s.h.ctx.content_rect();
+        assert!(stop.height() >= 40.0, "{stop} on {size}");
+        assert!(stop.bottom() <= screen.bottom() - 8.0, "{stop} on {size}");
+        let title = s.h.get_by_label("SOUNDING: 1").rect();
+        assert!(!stop.intersects(title), "{stop} {title} on {size}");
+        for meter in s.h.get_all_by_role(Role::Meter) {
+            assert!(!stop.intersects(meter.rect()), "{stop} on {size}");
+        }
+    }
+}
+
+#[test]
+fn u17_the_levels_of_the_outputs_are_over_the_controls() {
+    for size in SCREENS {
+        let s = Stage::phone(size);
+        let meter = s.h.get_by_role(Role::Meter).rect();
+        let screen = s.h.ctx.content_rect();
+        let title = s.h.get_by_label("NOTHING IS SOUNDING").rect();
+        assert!(meter.bottom() <= screen.bottom() - 8.0, "{meter} on {size}");
+        assert!(!title.intersects(meter), "{title} {meter} on {size}");
+        for control in s.controls() {
+            assert!(!control.expand(12.0).intersects(meter), "{meter} on {size}");
+        }
+    }
+}
+
+#[test]
+fn u17_no_menu_covers_the_controls() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        let controls = s.controls();
+        for (menu, item) in [("Menu", "Settings"), ("Add", "Stop")] {
+            s.click(menu);
+            let item = s.rect_of(item);
+            for control in controls {
+                assert!(!item.intersects(control), "{menu} on {size}");
+            }
+            s.key(Key::Escape);
+        }
+    }
+}
+
+#[test]
+fn u18_a_row_is_selected_and_its_details_are_asked_for() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.2");
+    assert!(s.sees("Overture"), "the list is still there");
+    s.commands();
+    s.click("Put on standby");
+    let rain = s.cues()[1];
+    assert_eq!(s.commands(), [Command::Standby(rain)]);
+    s.click("Edit");
+    assert!(s.sees("Number"));
+    s.click("Close the details");
+    assert!(s.sees("Overture"));
+}
+
+#[test]
+fn u18_the_list_stays_where_it_is_when_a_row_is_selected() {
+    let mut s = Stage::phone(UPRIGHT);
+    let at = s.row("2.3").rect().center();
+    s.h.hover_at(at);
+    s.h.event(egui::Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: egui::vec2(0.0, -200.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Wheel,
+        modifiers: Default::default(),
+    });
+    s.h.run_steps(20);
+    let before = s.row("2.4").rect();
+    assert!(before.center().y < at.y, "it was scrolled");
+    s.click_row("2.4");
+    assert_eq!(s.row("2.4").rect().min, before.min);
+}
+
+#[test]
+fn u18_what_is_added_is_seen() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        let files = vec!["/New.wav".into()];
+        s.h.state_mut().add_files(files, Place::List);
+        s.settle();
+        let last = s.h.state().view.show.cues.last().unwrap().number.clone();
+        let row = s.row(&last).rect();
+        for control in s.controls() {
+            assert!(!row.intersects(control), "{row} on {size}");
+        }
+        let seen = s.h.ctx.content_rect();
+        assert!(seen.contains_rect(row), "{row} on {size}");
+    }
+}
+
+#[test]
+fn u19_a_finger_that_scrolls_fires_nothing() {
+    let mut s = Stage::phone(UPRIGHT);
+    let cue = NewCue::new(
+        "Door",
+        CueKind::Wait(fl_model::WaitCue { duration_ms: 1000 }),
+    );
+    let add = Edit::AddButton { index: 0, cue };
+    s.live.apply(Command::Edit(add), s.now, &s.config);
+    s.tell();
+    s.settle();
+    s.click("Show or hide the panel");
+    s.commands();
+    let at = s.h.get_by_label_contains("Fire Door").rect().center();
+    s.h.drag_at(at);
+    s.settle();
+    s.h.hover_at(at + vec2(0.0, 90.0));
+    s.settle();
+    s.h.drop_at(at + vec2(0.0, 90.0));
+    s.settle();
+    assert_eq!(s.commands(), []);
+    s.h.get_by_label_contains("Fire Door").click();
+    s.settle();
+    assert_eq!(s.commands().len(), 1);
+}
+
+#[test]
+fn u19_a_finger_does_not_drag_a_row() {
+    let mut s = Stage::phone(UPRIGHT);
+    let names = s.names();
+    let from = s.row("1.1").rect().center();
+    s.h.drag_at(from);
+    s.settle();
+    s.h.hover_at(from + vec2(0.0, 150.0));
+    s.settle();
+    s.h.drop_at(from + vec2(0.0, 150.0));
+    s.settle();
+    assert_eq!(s.names(), names);
+    assert_eq!(s.commands(), []);
+    assert!(s.row("1.1").rect().height() >= 48.0);
+}
+
+#[test]
+fn n5_the_shows_that_the_application_keeps() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.h.state_mut().keeps_shows = true;
+    s.settle();
+    s.click("Menu");
+    assert!(!s.sees("Save as…"));
+    s.click("Open…");
+    assert!(s.asked.contains(&Request::OpenShow));
+    let shelved = |name: &str| fl_store::Shelved {
+        name: name.into(),
+        path: format!("/{name}/show.fauste-live").into(),
+        changed: std::time::SystemTime::UNIX_EPOCH,
+    };
+    let (winter, summer) = (shelved("Winter"), shelved("Summer"));
+    let shows = vec![winter.clone(), summer.clone()];
+    s.h.state_mut().set_shows(shows, Some(winter.path));
+    s.settle();
+    s.fits("shows");
+    assert!(s.sees("open now"));
+    // Deleting is asked twice.
+    s.click("Delete Summer");
+    assert!(!s.asked.iter().any(|r| matches!(r, Request::DeleteShow(_))));
+    s.click("Delete Summer");
+    assert!(s.asked.contains(&Request::DeleteShow(summer.path.clone())));
+    s.click("Cancel");
+    s.click("Open Summer");
+    let open = Request::Engine(ToEngine::Open(summer.path));
+    assert!(s.asked.contains(&open));
+    assert!(s.sees("Overture"));
+    // One that is brought is seen when it is open.
+    s.h.state_mut().set_shows(Vec::new(), None);
+    s.settle();
+    assert!(!s.sees("1.2 Rain"));
+    let brought = ToInterface::Show(ShowView {
+        id: "brought".into(),
+        show: s.h.state().view.show.clone(),
+        patch: Arc::default(),
+        path: Some("/brought/show.fauste-live".into()),
+    });
+    s.h.state_mut().receive(brought, 0.0);
+    s.settle();
+    assert!(s.sees("1.2 Rain"));
+}
+
+#[test]
+fn n8_back_goes_one_step_at_a_time() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Edit");
+    s.click("Part, fades and loop…");
+    for seen in ["Notes", "Overture", "Overture"] {
+        assert!(s.h.state_mut().back());
+        s.settle();
+        assert!(s.sees(seen));
+    }
+    assert!(!s.h.state_mut().back());
 }
