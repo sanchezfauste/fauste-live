@@ -295,6 +295,7 @@ about-warranty = It comes with no warranty of any kind, and you use it at your o
 about-ai = The program, its documentation and its translations are made with substantial help from AI tools.
 about-family = THE FAUSTE FAMILY
 about-notices = LEGAL NOTICES
+about-libraries = Libraries of other authors
 
 ## Closing
 closing-title = Something is sounding

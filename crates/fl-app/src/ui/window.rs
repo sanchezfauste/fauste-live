@@ -87,6 +87,9 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         closing: Closing::default(),
         drawn: false,
     };
+    if let Ok(program) = std::env::current_exe() {
+        window.screen.library_notices = super::about::find_notices(&program);
+    }
     window.connect(if restarted {
         Missing::StartIfItDied
     } else {
@@ -368,12 +371,19 @@ impl Window {
                 Request::OpenReports => {
                     let folder = self.paths.reports();
                     self.away("fl-reports", move || {
-                        if let Err(error) = open_folder(&folder) {
+                        let made = std::fs::create_dir_all(&folder);
+                        if let Err(error) = made.and_then(|()| open(&folder)) {
                             tracing::warn!(%error, "the reports cannot be shown");
                         }
                         Done::Shown
                     });
                 }
+                Request::OpenNotices(file) => self.away("fl-notices", move || {
+                    if let Err(error) = open(&file) {
+                        tracing::warn!(%error, "the notices cannot be shown");
+                    }
+                    Done::Shown
+                }),
                 Request::StopCopying => {
                     self.copies.fetch_add(1, Ordering::Relaxed);
                 }
@@ -475,9 +485,8 @@ impl Window {
     }
 }
 
-/// Shows a folder with the file manager of the system.
-fn open_folder(folder: &std::path::Path) -> std::io::Result<()> {
-    std::fs::create_dir_all(folder)?;
+/// Shows a folder or a file with the application that the system has for it.
+fn open(path: &std::path::Path) -> std::io::Result<()> {
     let opener = if cfg!(target_os = "windows") {
         "explorer"
     } else if cfg!(target_os = "macos") {
@@ -486,7 +495,7 @@ fn open_folder(folder: &std::path::Path) -> std::io::Result<()> {
         "xdg-open"
     };
     std::process::Command::new(opener)
-        .arg(folder)
+        .arg(path)
         .status()
         .map(drop)
 }

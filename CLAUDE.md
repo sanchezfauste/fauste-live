@@ -59,6 +59,7 @@ cargo run -p fl-app                             # the window; `-- console` for t
 cargo deny check                                # after dependency changes
 cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after changes to the engine
 python3 -m unittest discover -s scripts/tests   # script tests
+scripts/package/linux.sh x86_64-unknown-linux-gnu  # .deb, .rpm and AppImage in dist/
 scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
 ```
@@ -121,8 +122,9 @@ this file say the same as the code, in the same PR.
 - Conventional Commits: `type(scope)!: summary`. Scopes are crate or area
   names (`model`, `engine`, `store`, `link`, `app`, `ui`, `deps`, `ci`, `docs`). The body
   explains *why*. Agent commits end with the trailer the harness provides.
-- SemVer. There are no releases yet: release-please arrives with the first
-  version that can be run.
+- SemVer. release-please keeps a release PR open; **merging it publishes a
+  release, which only the maintainer decides**. There are no releases yet. See
+  [`release-process.md`](docs/technical/release-process.md).
 
 ## Where things are
 
@@ -133,7 +135,8 @@ this file say the same as the code, in the same PR.
 | `crates/fl-store` | Show files, backups, patches, session, configuration, the saver thread |
 | `crates/fl-link` | Messages between the processes, and their local socket or pipe |
 | `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`), the window (`ui/`) and the text interface (`console.rs`). Texts in `locales/` |
-| `packaging/icons` | The icon and its sizes, made by `scripts/package/icons.sh` |
+| `packaging` | The icon and its sizes (`scripts/package/icons.sh`), and what the packages of each system need |
+| `scripts/package` | Makes and checks the packages ([release process](docs/technical/release-process.md)) |
 | `docs/technical` | Technical documentation |
 | `docs/superpowers` | Specs and plans |
 | `fuzz` | Fuzz targets, outside the workspace ([testing](docs/technical/testing.md)) |

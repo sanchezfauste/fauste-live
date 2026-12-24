@@ -294,6 +294,7 @@ about-licence = Software libre bajo la GNU General Public License, versión 3 o 
 about-warranty = No tiene garantía de ningún tipo, y lo usas bajo tu responsabilidad.
 about-ai = El programa, su documentación y sus traducciones se hacen con ayuda sustancial de herramientas de IA.
 about-family = LA FAMILIA FAUSTE
+about-libraries = Bibliotecas de otros autores
 about-notices = AVISOS LEGALES
 
 ## Closing

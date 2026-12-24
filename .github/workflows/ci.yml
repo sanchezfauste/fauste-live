@@ -50,6 +50,30 @@ jobs:
       - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
 
+  release-config:
+    name: release files
+    # What a release needs besides the packages, which `release-build` makes.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/apt-install
+        with:
+          packages: desktop-file-utils appstream
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - name: The new version keeps --locked builds working
+        run: scripts/check-release-bump.sh
+      - name: Validate the desktop entry and the AppStream metadata
+        run: |
+          desktop-file-validate packaging/linux/com.sanchezfauste.FausteLive.desktop
+          scripts/package/metainfo.sh 0.0.0 metainfo.xml
+          appstreamcli validate --no-net metainfo.xml
+      - run: scripts/check-windows-gui.sh --self-test
+
   android:
     name: android (clippy)
     # The model, the engine and the store stay ready for Android (spec §12).

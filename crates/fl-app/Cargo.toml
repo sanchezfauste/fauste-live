@@ -11,6 +11,11 @@ license.workspace = true
 name = "fauste-live"
 path = "src/main.rs"
 
+[features]
+# JACK is loaded at run time: the releases have it, and a computer without it
+# starts the same. On Linux, building it needs libjack-jackd2-dev.
+jack = ["fc-backends/jack"]
+
 [dependencies]
 crossbeam-channel.workspace = true
 eframe.workspace = true
@@ -45,6 +50,77 @@ fluent-syntax.workspace = true
 hound.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
+
+[package.metadata.deb]
+name = "fauste-live"
+maintainer = "Marc Sánchez Fauste"
+copyright = "Marc Sánchez Fauste"
+extended-description = """\
+Sound cues for theatre, dance and events: a cue list with GO, fades, loops, \
+groups, a panel of effects, and any number of named outputs. The sound runs \
+in a process of its own, so it goes on if the window fails."""
+section = "sound"
+priority = "optional"
+# `$auto` sees only linked libraries; the window system ones are loaded at
+# run time, so they are listed by hand.
+depends = "$auto, libxkbcommon0, libegl1 | libgl1, libwayland-client0 | libx11-6"
+recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal"
+assets = [
+    ["target/release/fauste-live", "usr/bin/", "755"],
+    ["../../packaging/linux/com.sanchezfauste.FausteLive.desktop", "usr/share/applications/", "644"],
+    ["../../dist/staging/com.sanchezfauste.FausteLive.metainfo.xml", "usr/share/metainfo/", "644"],
+    ["../../packaging/icons/fauste-live.svg", "usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteLive.svg", "644"],
+    ["../../packaging/icons/fauste-live-16.png", "usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-32.png", "usr/share/icons/hicolor/32x32/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-48.png", "usr/share/icons/hicolor/48x48/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-64.png", "usr/share/icons/hicolor/64x64/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-128.png", "usr/share/icons/hicolor/128x128/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-256.png", "usr/share/icons/hicolor/256x256/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../packaging/icons/fauste-live-512.png", "usr/share/icons/hicolor/512x512/apps/com.sanchezfauste.FausteLive.png", "644"],
+    ["../../README.md", "usr/share/doc/fauste-live/README.md", "644"],
+    ["../../LICENSE", "usr/share/doc/fauste-live/LICENSE", "644"],
+    ["../../NOTICE", "usr/share/doc/fauste-live/NOTICE", "644"],
+    ["../../dist/staging/THIRD-PARTY.html", "usr/share/doc/fauste-live/THIRD-PARTY.html", "644"],
+    ["assets/fonts/OFL.txt", "usr/share/doc/fauste-live/Inter-OFL.txt", "644"],
+    ["assets/fonts/Phosphor-MIT.txt", "usr/share/doc/fauste-live/Phosphor-MIT.txt", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "fauste-live"
+summary = "Sound cues for theatre, dance and events"
+license = "GPL-3.0-or-later"
+url = "https://github.com/sanchezfauste/fauste-live"
+assets = [
+    { source = "target/release/fauste-live", dest = "/usr/bin/fauste-live", mode = "755" },
+    { source = "../../packaging/linux/com.sanchezfauste.FausteLive.desktop", dest = "/usr/share/applications/com.sanchezfauste.FausteLive.desktop", mode = "644" },
+    { source = "../../dist/staging/com.sanchezfauste.FausteLive.metainfo.xml", dest = "/usr/share/metainfo/com.sanchezfauste.FausteLive.metainfo.xml", mode = "644" },
+    { source = "../../packaging/icons/fauste-live.svg", dest = "/usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteLive.svg", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-16.png", dest = "/usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-32.png", dest = "/usr/share/icons/hicolor/32x32/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-48.png", dest = "/usr/share/icons/hicolor/48x48/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-64.png", dest = "/usr/share/icons/hicolor/64x64/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-128.png", dest = "/usr/share/icons/hicolor/128x128/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-256.png", dest = "/usr/share/icons/hicolor/256x256/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../packaging/icons/fauste-live-512.png", dest = "/usr/share/icons/hicolor/512x512/apps/com.sanchezfauste.FausteLive.png", mode = "644" },
+    { source = "../../README.md", dest = "/usr/share/doc/fauste-live/README.md", mode = "644", doc = true },
+    { source = "../../LICENSE", dest = "/usr/share/doc/fauste-live/LICENSE", mode = "644", doc = true },
+    { source = "../../NOTICE", dest = "/usr/share/doc/fauste-live/NOTICE", mode = "644", doc = true },
+    { source = "../../dist/staging/THIRD-PARTY.html", dest = "/usr/share/doc/fauste-live/THIRD-PARTY.html", mode = "644", doc = true },
+    { source = "assets/fonts/OFL.txt", dest = "/usr/share/doc/fauste-live/Inter-OFL.txt", mode = "644", doc = true },
+    { source = "assets/fonts/Phosphor-MIT.txt", dest = "/usr/share/doc/fauste-live/Phosphor-MIT.txt", mode = "644", doc = true },
+]
+
+# Window system libraries loaded at run time, by soname so any distribution
+# resolves them.
+[package.metadata.generate-rpm.requires]
+"libxkbcommon.so.0()(64bit)" = "*"
+"libEGL.so.1()(64bit)" = "*"
+
+[package.metadata.generate-rpm.recommends]
+pipewire-pulseaudio = "*"
+"libwayland-client.so.0()(64bit)" = "*"
+"libxkbcommon-x11.so.0()(64bit)" = "*"
+"libX11-xcb.so.1()(64bit)" = "*"
 
 [lints]
 workspace = true

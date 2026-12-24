@@ -1,0 +1,237 @@
+name: release-build
+
+# Builds the release archives and installable packages for every supported
+# target and uploads them to the GitHub release of `tag`:
+#   - archives (.tar.gz, .zip) for every target;
+#   - Linux: .deb, .rpm and AppImage (x86_64, aarch64);
+#   - Windows: .msi;
+#   - macOS: a universal .dmg.
+# Called by release-please after a release is created; can also be run by
+# hand to rebuild the assets of an existing tag. Pull requests that touch the
+# packaging run it as a dry run (build everything, upload nothing), so a
+# broken package shows up before the release does. Signing runs only when its
+# secrets are configured (see docs/technical/release-process.md).
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - packaging/**
+      # A dependency may need a newer system than the packages support.
+      - Cargo.toml
+      - Cargo.lock
+      - crates/fl-app/Cargo.toml
+      - scripts/package-release.sh
+      - scripts/package/**
+      - .github/workflows/release-build.yml
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag or any ref (for example v0.2.0)
+        required: true
+        type: string
+      dry_run:
+        description: Build every package without uploading (tests the pipeline before a release)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+# A new push to a pull request cancels the dry run it supersedes; a release
+# build is never cancelled.
+concurrency:
+  group: release-build-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-22.04-arm
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: x86_64-apple-darwin
+            os: macos-latest
+          - target: aarch64-apple-darwin
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Install Linux system packages
+        if: runner.os == 'Linux'
+        run: >
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          pkg-config libasound2-dev libdbus-1-dev libjack-jackd2-dev
+      - name: Install the pinned toolchain and target
+        shell: bash
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about,cargo-binstall
+      - name: Install the packaging tools
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in
+            Linux) cargo binstall -y --locked cargo-deb cargo-generate-rpm ;;
+            Windows)
+              cargo binstall -y --locked cargo-wix
+              if ! command -v candle >/dev/null; then
+                choco install wixtoolset --no-progress -y
+                echo "C:/Program Files (x86)/WiX Toolset v3.14/bin" >> "$GITHUB_PATH"
+              fi
+              ;;
+          esac
+      - name: Build and package
+        id: package
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          # JACK is loaded at run time, so every archive can offer it.
+          export FEATURES="jack"
+          archive="$(scripts/package-release.sh "${{ matrix.target }}" "${version}" | tail -n1)"
+          files=("${archive}")
+          case "$RUNNER_OS" in
+            Linux)
+              # Through a file: a failure of the script fails the step.
+              scripts/package/linux.sh "${{ matrix.target }}" "${version}" > packages.txt
+              mapfile -t -O 1 files < <(grep '^/' packages.txt)
+              ;;
+            Windows) files+=("$(scripts/package/windows.sh "${{ matrix.target }}" "${version}" | tail -n1)") ;;
+          esac
+          {
+            echo "files<<EOF"
+            for f in "${files[@]}"; do echo "$f"; echo "$f.sha256"; done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ inputs.tag }}
+          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+      # Each one as it is installed: the engine must outlive its interface.
+      - name: Check the processes of the packages
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir installed && dpkg-deb -x dist/*.deb installed
+          scripts/package/check-processes.sh installed/usr/bin/fauste-live
+          scripts/package/check-processes.sh dist/*.AppImage
+      - name: Keep the macOS binary for the universal disk image
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-binary-${{ matrix.target }}
+          path: target/${{ matrix.target }}/release/fauste-live
+          retention-days: 1
+      - name: Upload to the release
+        if: ${{ github.event_name != 'pull_request' && !inputs.dry_run }}
+        shell: bash
+        run: |
+          # No mapfile: macOS runners ship bash 3.2.
+          files=()
+          while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done <<< "${FILES}"
+          gh release upload "${{ inputs.tag }}" "${files[@]}" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES: ${{ steps.package.outputs.files }}
+
+  macos-dmg:
+    name: macOS disk image (universal)
+    # Joins the binaries the macOS builds made instead of compiling them
+    # again. It still runs when a build failed: the script then compiles the
+    # missing architecture itself.
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+      - name: Install the pinned toolchain
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-binary-*
+          path: prebuilt
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
+      - name: Build the app and the disk image
+        id: package
+        run: |
+          # Assigned first: a failure of the script fails the step.
+          out="$(scripts/package/macos.sh "${TAG#v}")"
+          echo "dmg=$(printf '%s\n' "${out}" | tail -n1)" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ inputs.tag }}
+          PREBUILT_DIR: ${{ github.workspace }}/prebuilt
+          APPLE_CERT_P12: ${{ secrets.APPLE_CERT_P12 }}
+          APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+      - name: Check the processes of the app
+        run: |
+          hdiutil attach -nobrowse -mountpoint "${RUNNER_TEMP}/image" "${DMG}"
+          scripts/package/check-processes.sh "${RUNNER_TEMP}/image/Fauste Live.app/Contents/MacOS/fauste-live"
+          hdiutil detach "${RUNNER_TEMP}/image" -force
+        env:
+          DMG: ${{ steps.package.outputs.dmg }}
+      - name: Upload to the release
+        if: ${{ github.event_name != 'pull_request' && !inputs.dry_run }}
+        run: gh release upload "${{ inputs.tag }}" "${DMG}" "${DMG}.sha256" --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DMG: ${{ steps.package.outputs.dmg }}
+
+  unsigned-note:
+    name: Say in the release which installers are unsigned
+    needs: [build, macos-dmg]
+    if: ${{ github.event_name != 'pull_request' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Append the note once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          WINDOWS_SIGNED: ${{ secrets.WINDOWS_CERT_PFX != '' }}
+          # Gatekeeper opens the app only when it is signed and notarised.
+          MACOS_SIGNED: ${{ secrets.APPLE_CERT_P12 != '' && secrets.APPLE_ID != '' }}
+          GUIDE: https://github.com/${{ github.repository }}/blob/${{ inputs.tag }}/docs/technical/release-process.md#unsigned-installers
+        run: |
+          marker="<!-- unsigned-installers -->"
+          body="$(gh release view "${TAG}" --json body --jq .body --repo "${GITHUB_REPOSITORY}")"
+          case "${body}" in *"${marker}"*) exit 0 ;; esac
+          unsigned=()
+          [ "${WINDOWS_SIGNED}" = true ] || unsigned+=("the Windows installer (SmartScreen warns about an unknown publisher)")
+          [ "${MACOS_SIGNED}" = true ] || unsigned+=("the macOS app (not signed or notarised: macOS asks before its first start)")
+          [ "${#unsigned[@]}" -gt 0 ] || exit 0
+          {
+            printf '%s\n\n%s\n\n### Unsigned installers\n\n' "${body}" "${marker}"
+            for item in "${unsigned[@]}"; do printf -- '- %s\n' "${item}"; done
+            printf '\nHow to open them: [Unsigned installers](%s).\n' "${GUIDE}"
+          } > notes.md
+          gh release edit "${TAG}" --notes-file notes.md --repo "${GITHUB_REPOSITORY}"
