@@ -1,5 +1,7 @@
 use fl_engine::director::EngineNotice;
-use fl_model::{Command, CueId, CueKind, Edit, GroupCue, Media, NewCue, Notice, Then};
+use fl_model::{
+    Again, AudioCue, Command, CueId, CueKind, Edit, GroupCue, Media, NewCue, Notice, Show, Then,
+};
 
 use crate::support::{BLOCK, Rig, Running, sample};
 
@@ -98,4 +100,51 @@ fn r44_what_a_chain_reaches_is_loaded_even_without_memory() {
         !run.notices
             .contains(&EngineNotice::Show(Notice::Broken(second)))
     );
+}
+
+#[test]
+fn r48_the_first_cues_of_the_panel_are_kept_ready_after_those_of_the_list() {
+    let mut rig = Rig::new();
+    rig.config.panel.ready = 2;
+    rig.cue(100);
+    let file = |rig: &Rig, name: &str| {
+        let file = crate::support::indexed_wav(rig.dir.path(), name, crate::support::RATE, 100);
+        NewCue::new(name, CueKind::Audio(AudioCue::new(file, &Show::new("x"))))
+    };
+    let cues: Vec<NewCue> = ["a", "b", "c"]
+        .map(|n| file(&rig, &format!("{n}.wav")))
+        .into();
+    let mut run = rig.start();
+    for cue in cues {
+        let index = usize::MAX;
+        run.apply(Command::Edit(Edit::AddButton { index, cue }));
+    }
+    run.settle();
+    let panel: Vec<CueId> = run
+        .director
+        .live()
+        .show()
+        .panel
+        .iter()
+        .map(|b| b.cue.id)
+        .collect();
+    let ready: Vec<bool> = panel
+        .iter()
+        .map(|c| run.media(*c) == Media::Ready)
+        .collect();
+    assert_eq!(ready, [true, true, false]);
+
+    let again = Again::Over;
+    let key = String::new();
+    let cue = panel[0];
+    run.apply(Command::Edit(Edit::UpdateButton { cue, key, again }));
+    run.apply(Command::Press(cue));
+    run.apply(Command::Press(cue));
+    let out = run.left(1);
+    // Two of them, one over the other, from the same block.
+    assert!((out[10] - 2.0 * sample(10)).abs() < 1.0e-6);
+    // One that was not ready sounds as soon as it is.
+    run.apply(Command::Press(panel[2]));
+    run.settle();
+    assert_eq!(run.director.live().voices().last().unwrap().cue, panel[2]);
 }

@@ -13,6 +13,7 @@ use fl_model::{
 
 use super::i18n::I18n;
 use super::keys::Action;
+use super::panel::Middle;
 use super::theme;
 use super::view::{Link, View, name_of};
 use super::widgets;
@@ -22,7 +23,7 @@ use super::widgets;
 pub enum Request {
     Engine(ToEngine),
     /// Asks for audio files, to be added.
-    PickAudio,
+    PickAudio(Place),
     /// Asks for another file for a cue.
     PickFileFor(CueId),
     /// Asks for the waveform of a file.
@@ -41,6 +42,20 @@ pub enum Request {
 pub enum Selected {
     Cue(CueId),
     Scene(SceneId),
+}
+
+/// Where a new cue goes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    List,
+    Panel,
+}
+
+/// What waits for its new key.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Capturing {
+    Show(Action),
+    Button(CueId),
 }
 
 /// What is under the controls and the notices, which are always there (U3).
@@ -91,8 +106,9 @@ pub struct Screen {
     draft: Option<Draft>,
     /// Whether a text field had the focus in the last frame.
     pub(super) typing: bool,
-    /// The action that waits for its new key.
-    pub(super) capturing: Option<Action>,
+    pub(super) capturing: Option<Capturing>,
+    /// Whether the panel was opened or closed by hand.
+    pub(super) panel: Option<bool>,
     pub(super) dragging: Option<Selected>,
     /// A row to be brought into view.
     pub(super) reveal: Option<Selected>,
@@ -128,6 +144,7 @@ impl Screen {
             draft: None,
             typing: false,
             capturing: None,
+            panel: None,
             dragging: None,
             reveal: None,
             list_seen: (0.0, 0.0),
@@ -181,6 +198,9 @@ impl Screen {
                 .is_none()
                 .then_some(Selected::Scene(scene.id)),
         });
+        let mut buttons = self.view.show.panel.iter().map(|button| button.cue.id);
+        let button = buttons.find(|cue| before.cue(*cue).is_none());
+        let new = new.or(button.map(Selected::Cue));
         if new.is_some() {
             self.adding = false;
             self.selected = new;
@@ -300,13 +320,18 @@ impl Screen {
     }
 
     /// Adds a cue for each file.
-    pub fn add_files(&mut self, files: Vec<PathBuf>) {
+    pub fn add_files(&mut self, files: Vec<PathBuf>, place: Place) {
         let mut show = fl_model::Show::clone(&self.view.show);
         self.adding = !files.is_empty();
         for (index, file) in (self.place()..).zip(files) {
             let audio = AudioCue::new(file.clone(), &show);
             let name = file.file_stem().map(|stem| stem.to_string_lossy());
             let mut cue = NewCue::new(&name.unwrap_or_default(), CueKind::Audio(audio));
+            if place == Place::Panel {
+                let index = usize::MAX;
+                self.edit(Edit::AddButton { index, cue });
+                continue;
+            }
             cue.number = show.next_cue_number(index);
             // The next number counts this one.
             show.insert(index, cue.clone());
@@ -328,9 +353,15 @@ impl Screen {
         });
     }
 
-    pub(super) fn add_cue(&mut self, name: &str, kind: CueKind) {
+    pub(super) fn add_cue(&mut self, name: &str, kind: CueKind, place: Place) {
         let index = self.place();
         let mut cue = NewCue::new(name, kind);
+        if place == Place::Panel {
+            self.adding = true;
+            let index = usize::MAX;
+            self.edit(Edit::AddButton { index, cue });
+            return;
+        }
         cue.number = self.view.show.next_cue_number(index);
         self.adding = true;
         self.edit(Edit::AddCue { index, cue });
@@ -514,6 +545,20 @@ impl Screen {
                 }))
                 .show(ui, |ui| self.editor(ui));
         }
+        let middle = self.middle(ui.available_width() - 24.0);
+        if let (Page::List, Middle::Both(width)) = (self.page, middle) {
+            Panel::right("panel")
+                .exact_size(width)
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(boxed.outer_margin(Margin {
+                    right: 12,
+                    top: 10,
+                    ..Margin::ZERO
+                }))
+                .show(ui, |ui| self.panel(ui));
+        }
+        let only_panel = middle == Middle::Panel;
         let around = Margin {
             left: 12,
             right: 12,
@@ -527,6 +572,7 @@ impl Screen {
                 _ => middle.inner_margin(18),
             })
             .show(ui, |ui| match self.page {
+                Page::List if only_panel => self.panel(ui),
                 Page::List => self.list(ui),
                 Page::Part(cue) => {
                     egui::ScrollArea::vertical()

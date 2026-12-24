@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::scene::{self, Item};
 use crate::{
-    Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId, Show,
+    Again, Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId, Show,
 };
 
 /// A change of the show. One that names something that is not there does
@@ -24,6 +24,21 @@ pub enum Edit {
         to: usize,
     },
     UpdateCue(Cue),
+    /// To the panel. The indexes count its buttons.
+    AddButton {
+        index: usize,
+        cue: NewCue,
+    },
+    MoveButton {
+        cue: CueId,
+        to: usize,
+    },
+    /// How it is pressed. Its cue changes with `UpdateCue`.
+    UpdateButton {
+        cue: CueId,
+        key: String,
+        again: Again,
+    },
     AddScene {
         index: usize,
         scene: NewScene,
@@ -61,6 +76,7 @@ impl Edit {
                 let mut items = show.items();
                 items.retain(|item| !is_cue(item, id));
                 show.set_items(items);
+                show.panel.retain(|button| button.cue.id != id);
             }
             Self::MoveCue { cue, to } => {
                 let mut items = show.items();
@@ -71,8 +87,32 @@ impl Edit {
                 }
             }
             Self::UpdateCue(new) => {
-                if let Some(cue) = show.cues.iter_mut().find(|cue| cue.id == new.id) {
+                if let Some(cue) = show.all_cues_mut().find(|cue| cue.id == new.id) {
                     *cue = Arc::new(new);
+                }
+            }
+            Self::AddButton { index, cue } => {
+                show.insert_button(index, cue);
+            }
+            Self::MoveButton { cue, to } => {
+                let from = show.panel.iter().position(|b| b.cue.id == cue);
+                if let Some(from) = from {
+                    let moved = show.panel.remove(from);
+                    show.panel.insert(to.min(show.panel.len()), moved);
+                }
+            }
+            Self::UpdateButton { cue, key, again } => {
+                if show.button(cue).is_none() {
+                    return;
+                }
+                for button in &mut show.panel {
+                    if button.cue.id == cue {
+                        button.key.clone_from(&key);
+                        button.again = again;
+                    } else if button.key == key {
+                        // One key does one thing.
+                        button.key.clear();
+                    }
                 }
             }
             Self::AddScene { index, scene } => {
@@ -163,7 +203,7 @@ fn remove_scene(show: &mut Show, id: SceneId, with_contents: bool) {
 
 fn remove_output(show: &mut Show, id: OutputId) {
     show.outputs.retain(|output| output.id != id);
-    for cue in &mut show.cues {
+    for cue in show.all_cues_mut() {
         let sends_there =
             matches!(&cue.kind, CueKind::Audio(a) if a.sends.iter().any(|s| s.output == id));
         if sends_there && let CueKind::Audio(audio) = &mut Arc::make_mut(cue).kind {

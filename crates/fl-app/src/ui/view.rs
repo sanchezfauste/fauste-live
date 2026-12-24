@@ -211,7 +211,7 @@ impl View {
     /// next one starts from it.
     pub fn change_cue(&mut self, cue: &Cue) {
         let show = Arc::make_mut(&mut self.show);
-        if let Some(old) = show.cues.iter_mut().find(|old| old.id == cue.id) {
+        if let Some(old) = show.all_cues_mut().find(|old| old.id == cue.id) {
             *old = Arc::new(cue.clone());
         }
     }

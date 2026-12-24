@@ -28,6 +28,8 @@ loads or is lost, and every 250 ms otherwise.
 - So are the cues that what was fired will fire. Those of the standby (all, if
   it is a group) and those that already wait are never left out for memory, or
   a GO or a chain would wait for ever.
+- The first `panel.ready` cues of the panel come last, with the memory that is
+  left (R48).
 - A file of up to `preload.whole_secs` is whole in memory, and its clips share
   it: the cue can be repeated at once while it is near or sounds.
 - A longer one is a head and a ring. Firing it uses them, so the cue is

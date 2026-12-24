@@ -213,7 +213,7 @@ fn relative(file: &Path, folder: &Path) -> PathBuf {
 }
 
 fn change_files(show: &mut Show, change: impl Fn(&Path) -> PathBuf) {
-    for cue in &mut show.cues {
+    for cue in show.all_cues_mut() {
         let Some(new) = cue.file().map(|file| change(file)) else {
             continue;
         };

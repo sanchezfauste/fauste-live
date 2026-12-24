@@ -4,9 +4,9 @@ use std::time::Instant;
 
 use egui::{Event, Key, Modifiers};
 use fl_link::ToEngine;
-use fl_model::{Command, KeysConfig};
+use fl_model::{Command, Edit, KeysConfig};
 
-use super::screen::{Page, Request, Screen, Selected};
+use super::screen::{Capturing, Page, Request, Screen, Selected};
 
 /// What a key of the show does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,7 +64,7 @@ impl Screen {
     /// Takes the keys of the show before any control sees them, so that Space
     /// never presses a button too.
     pub(super) fn keys(&mut self, ctx: &egui::Context) {
-        if let Some(action) = self.capturing {
+        if let Some(what) = self.capturing {
             let key = ctx.input_mut(|i| {
                 let mut found = None;
                 i.events.retain(|event| match event {
@@ -81,7 +81,7 @@ impl Screen {
             });
             if let Some(key) = key {
                 self.capturing = None;
-                self.change_config(|config| assign(&mut config.interface.keys, action, key));
+                self.captured(what, key);
             }
             return;
         }
@@ -118,7 +118,17 @@ impl Screen {
                     Some(Action::Stop) => Command::FadeStopAll,
                     Some(Action::Next) => Command::StandbyNext,
                     Some(Action::Previous) => Command::StandbyPrevious,
-                    None => return true,
+                    None => {
+                        let mut panel = self.view.show.panel.iter();
+                        let button = panel
+                            .find(|button| Key::from_name(&button.key) == Some(*key))
+                            .filter(|_| alone(*modifiers));
+                        match button {
+                            Some(_) if *repeat => return false,
+                            Some(button) => Command::Press(button.cue.id),
+                            None => return true,
+                        }
+                    }
                 });
                 false
             });
@@ -127,6 +137,23 @@ impl Screen {
             self.ask(Request::Engine(ToEngine::command(command, now)));
         }
         self.shortcuts(ctx);
+    }
+
+    fn captured(&mut self, what: Capturing, key: Key) {
+        match what {
+            Capturing::Show(action) => {
+                self.change_config(|config| assign(&mut config.interface.keys, action, key));
+            }
+            // The keys of the show are of the show: they only leave it as it was.
+            Capturing::Button(_) if Action::of(key, &self.view.config.interface.keys).is_some() => {
+            }
+            Capturing::Button(cue) => {
+                if let Some(button) = self.view.show.button(cue) {
+                    let (key, again) = (key.name().to_owned(), button.again);
+                    self.edit(Edit::UpdateButton { cue, key, again });
+                }
+            }
+        }
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {

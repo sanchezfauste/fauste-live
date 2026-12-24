@@ -8,7 +8,7 @@ use fl_model::{
     StopTarget, Then, WaitCue,
 };
 
-use super::screen::{Request, Screen, Selected};
+use super::screen::{Place, Request, Screen, Selected};
 use super::view::{Folded, full_name, name_of, shown};
 use super::{theme, widgets};
 
@@ -667,8 +667,20 @@ impl Screen {
     }
 
     pub(super) fn add_menu(&mut self, ui: &mut Ui) {
+        self.add_kinds(ui, Place::List);
+        ui.separator();
+        if ui.button(self.tr.t("add-scene")).clicked() {
+            self.add_scene(false);
+        }
+        if ui.button(self.tr.t("add-scene-inside")).clicked() {
+            self.add_scene(true);
+        }
+    }
+
+    /// The kinds of cue, to add one.
+    pub(super) fn add_kinds(&mut self, ui: &mut Ui, place: Place) {
         if ui.button(self.tr.t("add-audio")).clicked() {
-            self.ask(Request::PickAudio);
+            self.ask(Request::PickAudio(place));
         }
         // A fade acts on another cue, so there must be one.
         let target = self.default_target();
@@ -687,13 +699,14 @@ impl Screen {
                     curve: fl_model::Curve::EqualPower,
                     stop_target: true,
                 }),
+                place,
             );
         }
         if ui.button(self.tr.t("add-stop")).clicked() {
             let name = self.tr.t("stop-named");
             let fade_ms = self.view.config.stop.fade_ms;
             let target = StopTarget::All;
-            self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }));
+            self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }), place);
         }
         let leave = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-leave")));
         if leave.clicked()
@@ -701,23 +714,17 @@ impl Screen {
         {
             let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
             let name = self.tr.ta("leave-named", &[("cue", &cue)]);
-            self.add_cue(&name, CueKind::Leave(LeaveCue { target }));
+            self.add_cue(&name, CueKind::Leave(LeaveCue { target }), place);
         }
-        if ui.button(self.tr.t("add-wait")).clicked() {
+        // Nothing follows a cue of the panel, so a wait is of no use there.
+        if place == Place::List && ui.button(self.tr.t("add-wait")).clicked() {
             let name = self.tr.t("wait-named");
             let duration_ms = 5000;
-            self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }));
+            self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }), place);
         }
         if ui.button(self.tr.t("add-group")).clicked() {
             let name = self.tr.t("group-named");
-            self.add_cue(&name, CueKind::Group(GroupCue::default()));
-        }
-        ui.separator();
-        if ui.button(self.tr.t("add-scene")).clicked() {
-            self.add_scene(false);
-        }
-        if ui.button(self.tr.t("add-scene-inside")).clicked() {
-            self.add_scene(true);
+            self.add_cue(&name, CueKind::Group(GroupCue::default()), place);
         }
     }
 
@@ -730,6 +737,15 @@ impl Screen {
             _ => None,
         };
         let is_audio = |cue: &&std::sync::Arc<Cue>| cue.file().is_some();
+        if let Some(Selected::Cue(cue)) = self.selected
+            && self
+                .view
+                .show
+                .button(cue)
+                .is_some_and(|b| is_audio(&&b.cue))
+        {
+            return Some(cue);
+        }
         let before = cues.get(..until.unwrap_or(cues.len())).unwrap_or_default();
         let found = before.iter().rev().find(is_audio);
         found
@@ -739,12 +755,7 @@ impl Screen {
 
     /// The cues that sound, to choose one.
     pub(super) fn audio_cues(&self) -> Vec<(CueId, String)> {
-        let audio = self
-            .view
-            .show
-            .cues
-            .iter()
-            .filter(|cue| cue.file().is_some());
+        let audio = self.view.show.all_cues().filter(|cue| cue.file().is_some());
         audio.map(|cue| (cue.id, full_name(cue))).collect()
     }
 }

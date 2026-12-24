@@ -45,6 +45,17 @@ chain.
 - `timers()` is what the operator sees; `coming()`, all that may be needed.
 - `Show::following` and `Show::after_chain` pass over what a group fires.
 
+## The panel
+
+`Show::panel` holds buttons: a cue, its key and what another press does (spec
+§4.11). `Show::cue` and `all_cues` find those of the list and those of the
+panel; `position` and the rows, only those of the list, so neither GO nor the
+standby can reach the others.
+
+`Command::Press` leaves the cue to be done at once through the chains, so a wait
+or a file that is loading are the same as anywhere else. With `Again::Over` a
+cue may have several voices: whatever names the cue reaches all of them.
+
 ## Rehearsal and show
 
 `Live::mode` is one of the two modes of spec §4.8. `Command::Play` does what a

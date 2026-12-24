@@ -192,7 +192,7 @@ Each rule has at least one test with its number.
 - **R32** The application is in one of two modes, **Rehearsal** or **Show**, and the operator changes it at any moment. The change alters nothing that sounds and is not part of undo. The mode is kept on the computer: it comes back after a failure and stays when another show is opened. The first time it is Rehearsal. The engine enforces it, not only the interface.
 - **R33** In Rehearsal any cue can be played from its row. The standby does not move, so the next GO is still the one that was due. It does only what that cue does, at once: no wait before it and nothing after it. A cue that is not loaded plays as soon as it can; meanwhile another play takes its place, and a stop, a panic or the change to Show abandons it. Another play of the same cue within `go.min_interval_ms` of its last play or stop is ignored.
 - **R34** In Rehearsal a sounding cue can be taken to any moment of its file. It goes on with the level and the fades it had, with a de-click. A cue that is stopping cannot be moved.
-- **R35** In Show neither is possible: only GO starts a sound. GO, the standby, the stops and stopping one cue (R31) are the same in both modes. What else Show locks is Phase 3.
+- **R35** In Show neither is possible: only GO, and the panel (R47), start a sound. GO, the standby, the stops and stopping one cue (R31) are the same in both modes. What else Show locks is Phase 3.
 
 ### 4.9 The part that plays (Phase 2)
 
@@ -215,7 +215,7 @@ Each rule has at least one test with its number.
 
 - **R47** A show has a panel of cues that are fired freely, in both modes, each with a button and, if the operator wants, a key. They are not in the list: GO never reaches them, and firing one never moves the standby.
 - **R48** The first `panel.ready` (32) cues of the panel are kept ready besides those of E1, within the limit of memory and after them.
-- **R49** A press on a panel cue that sounds does what the cue says: start again (the default), stop with its fade, or another one over it.
+- **R49** A press on a panel cue that sounds does what the cue says: start again (the default), stop with its fade, or another one over it. Within `go.min_interval_ms` of a press, another one does not stop what it started. Nothing comes after a cue of the panel. A key is of one button, and never one of the keys of the show.
 
 ### 4.12 Files with more channels (Phase 2)
 

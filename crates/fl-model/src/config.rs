@@ -12,8 +12,23 @@ pub struct Config {
     pub edit: EditConfig,
     pub output: OutputConfig,
     pub preload: PreloadConfig,
+    pub panel: PanelConfig,
     pub store: StoreConfig,
     pub interface: InterfaceConfig,
+}
+
+/// The cues that are fired freely (R48).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PanelConfig {
+    /// How many of its cues, from the first one, are kept ready.
+    pub ready: u32,
+}
+
+impl Default for PanelConfig {
+    fn default() -> Self {
+        Self { ready: 32 }
+    }
 }
 
 /// How the show is saved (spec §6).
@@ -204,7 +219,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 20] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 21] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -244,6 +259,7 @@ impl Config {
                 &mut self.interface.unresponsive_ms,
                 500..=60_000,
             ),
+            ("panel.ready", &mut self.panel.ready, 0..=1000),
             ("preload.cues", &mut self.preload.cues, 1..=100),
             ("preload.head_secs", &mut self.preload.head_secs, 1..=30),
             ("preload.whole_secs", &mut self.preload.whole_secs, 0..=600),

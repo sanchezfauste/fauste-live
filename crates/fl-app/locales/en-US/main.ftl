@@ -17,6 +17,7 @@ menu-about = About Fauste Live
 menu-close = Close
 bar-add = Add
 bar-outputs = Outputs
+bar-panel = Panel
 bar-settings = Settings
 saved-at = Saved { $time }
 saved-failed = Not saved
@@ -26,7 +27,7 @@ mode-show = Show
 mode-rehearsal-name = Rehearsal mode
 mode-show-name = Show mode
 mode-rehearsal-hint = Any cue can be played from its row, and moved with a click on its progress
-mode-show-hint = Only GO starts a sound
+mode-show-hint = Only GO and the panel start a sound
 
 ## The controls
 standby = STANDBY
@@ -158,6 +159,26 @@ part-play = Play
 part-invalid = Some of these values cannot be played and are ignored: check that the start is before the end and that the loop is between both and is not shorter than 0.05 s.
 part-help = Drag the marks, or type the times. The wheel brings it near. What sounds already does not change until it is fired again. In rehearsal, a click takes the cue that sounds there.
 
+## The panel
+panel-title = Panel
+panel-toggle = Show or hide the panel
+panel-close = Close the panel
+panel-add = Add to the panel
+panel-empty = Cues that are fired at any moment, with a button or a key. GO never reaches them. Add the first one with +.
+panel-fire = Fire { $cue }
+panel-edit = Details of { $cue }
+panel-details = Details…
+panel-earlier = Move before
+panel-later = Move after
+field-button = Button
+field-key = Key
+key-none = None
+key-remove = Remove the key
+field-again = If it is pressed while it sounds
+again-restart = It starts again
+again-stop = It stops, with a fade
+again-over = Another one sounds over it
+
 ## What sounds
 sounding-none = NOTHING IS SOUNDING
 sounding = SOUNDING: { $n }
@@ -259,6 +280,7 @@ set-stop-fade = Fade of the stops
 set-undo = Steps that can be undone
 settings-files = FILES
 set-preload = Cues that are kept ready
+set-panel = Cues of the panel kept ready
 set-memory = Memory for them
 set-backups = Earlier versions of the show to keep
 settings-sound = SOUND

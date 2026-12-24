@@ -237,6 +237,29 @@ pub enum StopTarget {
     All,
 }
 
+/// A cue of the panel, fired freely (R47).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Button {
+    /// Shared, as those of the list.
+    pub cue: Arc<Cue>,
+    /// By the name that the interface knows. Empty: none.
+    #[serde(default)]
+    pub key: String,
+    #[serde(default)]
+    pub again: Again,
+}
+
+/// What a press does to a panel cue that sounds (R49).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Again {
+    #[default]
+    Restart,
+    Stop,
+    /// Another one, over it.
+    Over,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Show {
     pub name: String,
@@ -246,6 +269,9 @@ pub struct Show {
     /// The titles that part the list, in order (R26).
     #[serde(default)]
     pub scenes: Vec<Scene>,
+    /// The cues that GO never reaches (R47).
+    #[serde(default)]
+    pub panel: Vec<Button>,
     /// The next free id, for cues, scenes and outputs.
     next_id: u64,
 }
@@ -258,6 +284,7 @@ impl Show {
             outputs: Vec::new(),
             cues: Vec::new(),
             scenes: Vec::new(),
+            panel: Vec::new(),
             next_id: 1,
         };
         show.add_output("Main", Layout::Stereo);
@@ -269,7 +296,7 @@ impl Show {
         if self.outputs.is_empty() {
             return Err("it has no output".to_owned());
         }
-        let cues = self.cues.iter().map(|cue| cue.id.0);
+        let cues = self.all_cues().map(|cue| cue.id.0);
         let outputs = self.outputs.iter().map(|output| output.id.0);
         let mut seen = std::collections::HashSet::new();
         match cues.chain(outputs).find(|id| !seen.insert(*id)) {
@@ -278,10 +305,27 @@ impl Show {
         }
     }
 
-    pub fn cue(&self, id: CueId) -> Option<&Cue> {
-        self.cues.iter().find(|cue| cue.id == id).map(Arc::as_ref)
+    /// Those of the list and those of the panel.
+    pub fn all_cues(&self) -> impl Iterator<Item = &Arc<Cue>> {
+        let panel = self.panel.iter().map(|button| &button.cue);
+        self.cues.iter().chain(panel)
     }
 
+    pub fn all_cues_mut(&mut self) -> impl Iterator<Item = &mut Arc<Cue>> {
+        let panel = self.panel.iter_mut().map(|button| &mut button.cue);
+        self.cues.iter_mut().chain(panel)
+    }
+
+    /// A cue of the list or of the panel.
+    pub fn cue(&self, id: CueId) -> Option<&Cue> {
+        self.all_cues().find(|cue| cue.id == id).map(Arc::as_ref)
+    }
+
+    pub fn button(&self, id: CueId) -> Option<&Button> {
+        self.panel.iter().find(|button| button.cue.id == id)
+    }
+
+    /// Its place in the list. A cue of the panel has none.
     pub fn position(&self, id: CueId) -> Option<usize> {
         self.cues.iter().position(|cue| cue.id == id)
     }
@@ -352,6 +396,28 @@ impl Show {
 
     /// Adds a cue as a row, or at the end when it is past it.
     pub fn insert(&mut self, index: usize, cue: NewCue) -> CueId {
+        let cue = self.give_id(cue);
+        let id = cue.id;
+        let mut items = self.items();
+        items.insert(index.min(items.len()), Item::Cue(Arc::new(cue)));
+        self.set_items(items);
+        id
+    }
+
+    /// Adds a cue to the panel, or at its end when `index` is past it.
+    pub fn insert_button(&mut self, index: usize, cue: NewCue) -> CueId {
+        let cue = Arc::new(self.give_id(cue));
+        let id = cue.id;
+        let button = Button {
+            cue,
+            key: String::new(),
+            again: Again::default(),
+        };
+        self.panel.insert(index.min(self.panel.len()), button);
+        id
+    }
+
+    fn give_id(&mut self, cue: NewCue) -> Cue {
         let id = CueId(self.free_id());
         let NewCue {
             number,
@@ -362,7 +428,7 @@ impl Show {
             then,
             kind,
         } = cue;
-        let cue = Cue {
+        Cue {
             id,
             number,
             name,
@@ -371,11 +437,7 @@ impl Show {
             wait_ms,
             then,
             kind,
-        };
-        let mut items = self.items();
-        items.insert(index.min(items.len()), Item::Cue(Arc::new(cue)));
-        self.set_items(items);
-        id
+        }
     }
 
     /// Adds a scene as a row. What follows it, up to the next one of its
@@ -413,7 +475,7 @@ impl Show {
     /// An id never used before. The counter is checked against the ids in
     /// use, because a file may come damaged.
     pub(crate) fn free_id(&mut self) -> u64 {
-        let cues = self.cues.iter().map(|cue| cue.id.0);
+        let cues = self.all_cues().map(|cue| cue.id.0);
         let outputs = self.outputs.iter().map(|output| output.id.0);
         let scenes = self.scenes.iter().map(|scene| scene.id.0);
         let used = cues.chain(outputs).chain(scenes).max().unwrap_or(0);
@@ -434,5 +496,6 @@ impl Show {
             && self.outputs == other.outputs
             && self.cues == other.cues
             && self.scenes == other.scenes
+            && self.panel == other.panel
     }
 }

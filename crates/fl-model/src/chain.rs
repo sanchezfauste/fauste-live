@@ -141,6 +141,10 @@ impl Chains {
         }
     }
 
+    pub fn any(&self, is: impl Fn(&Entry) -> bool) -> bool {
+        self.entries.iter().any(is)
+    }
+
     /// Discards what `gone` chooses. A group left with nothing was stopped,
     /// so nothing follows it. Returns whether there was something.
     pub fn discard(&mut self, gone: impl Fn(&Entry) -> bool) -> bool {

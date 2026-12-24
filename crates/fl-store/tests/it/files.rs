@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use fl_model::NewScene;
+use fl_model::{AudioCue, CueKind, NewCue, NewScene};
 use fl_model::{Config, CueId, Mode, Patch, Route};
 use fl_store::{
     OpenError, Paths, Session, backup_path, load_audio_folder, load_config, load_patch,
@@ -49,7 +49,10 @@ fn s1_a_newer_version_is_refused() {
 fn s2_paths_under_the_folder_travel_with_it() {
     let dir = tempfile::tempdir().unwrap();
     let old = dir.path().join("old");
-    let doc = doc(&[&old.join("sounds").join("a.wav")]);
+    let mut doc = doc(&[&old.join("sounds").join("a.wav")]);
+    let horn = AudioCue::new(old.join("horn.wav"), &doc.show);
+    let horn = NewCue::new("horn", CueKind::Audio(horn));
+    doc.show.insert_button(0, horn);
     save_show(&old.join("show"), &doc, 0).unwrap();
     let text = fs::read_to_string(old.join("show")).unwrap();
     assert!(text.contains("\"sounds/a.wav\""), "{text}");
@@ -58,6 +61,8 @@ fn s2_paths_under_the_folder_travel_with_it() {
     let opened = load_show(&new.join("show"), 0).unwrap();
     let file = opened.doc.show.cues[0].file().unwrap();
     assert_eq!(*file, new.join("sounds").join("a.wav"));
+    let button = &opened.doc.show.panel[0];
+    assert_eq!(*button.cue.file().unwrap(), new.join("horn.wav"));
 }
 
 #[test]

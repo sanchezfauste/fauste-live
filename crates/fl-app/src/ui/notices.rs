@@ -121,7 +121,7 @@ impl Screen {
                 add(gravity, title, detail, Vec::new(), Some(news.id));
             }
         }
-        let cues = self.view.show.cues.iter().map(|cue| cue.id);
+        let cues = self.view.show.all_cues().map(|cue| cue.id);
         let broken = cues
             .filter(|cue| Some(*cue) != self.view.state.standby)
             .filter(|cue| self.view.broken(*cue).is_some());

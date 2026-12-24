@@ -462,7 +462,7 @@ impl Director {
     /// A file that could not be read can be read now. Its cues are not broken
     /// until they are tried again.
     pub fn file_is_back(&mut self, file: &std::path::Path, now: Instant) {
-        let cues = self.live.show().cues.iter();
+        let cues = self.live.show().all_cues();
         let of_file = cues.filter(|cue| cue.file().is_some_and(|own| own == file));
         let broken = of_file.map(|cue| cue.id);
         let broken: Vec<CueId> = broken
@@ -533,8 +533,7 @@ impl Director {
             mode: self.live.mode(),
             asked: self.live.asked(),
             media: show
-                .cues
-                .iter()
+                .all_cues()
                 .map(|c| (c.id, self.live.media(c.id)))
                 .collect(),
             voices: self.sounding.iter().map(voice_state).collect(),
@@ -1113,6 +1112,11 @@ impl Director {
         }
         for cue in near.into_iter().chain(self.selected) {
             add(cue, &mut wanted);
+        }
+        // The panel, with what is left (R48).
+        let ready = self.config.panel.ready as usize;
+        for button in show.panel.iter().take(ready) {
+            add(button.cue.id, &mut wanted);
         }
         (wanted, urgent)
     }

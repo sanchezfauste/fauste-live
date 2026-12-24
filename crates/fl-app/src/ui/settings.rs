@@ -5,7 +5,7 @@ use fl_model::Config;
 
 use super::i18n::LOCALES;
 use super::keys::Action;
-use super::screen::Screen;
+use super::screen::{Capturing, Screen};
 use super::widgets;
 
 /// A number: its text, its place, its range and its unit. `Config::clamp`
@@ -37,8 +37,9 @@ const SOUND: [Number; 2] = [
     ),
     ("set-buffer", |c| &mut c.output.buffer_frames, 16..=8192, ""),
 ];
-const FILES: [Number; 3] = [
+const FILES: [Number; 4] = [
     ("set-preload", |c| &mut c.preload.cues, 1..=100, ""),
+    ("set-panel", |c| &mut c.panel.ready, 0..=1000, ""),
     (
         "set-memory",
         |c| &mut c.preload.memory_mb,
@@ -91,7 +92,7 @@ impl Screen {
             Action::Previous => "key-previous",
         });
         let now = self.key_name(action.name(&self.view.config.interface.keys));
-        let waiting = self.capturing == Some(action);
+        let waiting = self.capturing == Some(Capturing::Show(action));
         let text = if waiting {
             self.tr.t("key-press")
         } else {
@@ -101,7 +102,7 @@ impl Screen {
             let button = ui.button(&text);
             super::controls::named(&button, &format!("{name}: {now}"));
             if button.clicked() {
-                self.capturing = (!waiting).then_some(action);
+                self.capturing = (!waiting).then_some(Capturing::Show(action));
             }
         });
     }

@@ -38,6 +38,15 @@ impl Screen {
                 if ui.button(self.tr.t("bar-settings")).clicked() {
                     self.toggle(Page::Settings);
                 }
+                let panel = ui.button(self.tr.t("bar-panel"));
+                named(&panel, &self.tr.t("panel-toggle"));
+                if panel.clicked() {
+                    // From another page it is brought into view.
+                    let seen = self.page == Page::List && self.panel_is_open();
+                    self.panel = Some(!seen);
+                    self.page = Page::List;
+                    self.capturing = None;
+                }
                 if ui.button(self.tr.t("bar-outputs")).clicked() {
                     self.toggle(Page::Outputs);
                 }

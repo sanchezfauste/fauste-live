@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::chain::{Chains, End, Entry, Link, Step, millis};
 use crate::{
-    AudioCue, Config, CueId, CueKind, Curve, Edit, FadeCue, Level, Send, Show, StopCue, StopTarget,
-    Then, Waiting,
+    Again, AudioCue, Config, CueId, CueKind, Curve, Edit, FadeCue, Level, Send, Show, StopCue,
+    StopTarget, Then, Waiting,
 };
 
 /// A sounding instance of a cue.
@@ -42,6 +42,8 @@ pub enum Command {
     StopCue(CueId),
     /// Fires a cue and leaves the standby where it is (R33).
     Play(CueId),
+    /// Fires a cue of the panel, in both modes (R47, R49).
+    Press(CueId),
     /// Takes a cue that sounds to a moment of its file (R34).
     Seek {
         cue: CueId,
@@ -171,7 +173,7 @@ impl Live {
     /// Opens a show. Nothing sounds (R14).
     pub fn new(show: Show, standby: Option<CueId>) -> Self {
         let standby = standby
-            .filter(|id| show.cue(*id).is_some())
+            .filter(|id| show.position(*id).is_some())
             .or_else(|| show.cues.first().map(|cue| cue.id));
         Self {
             show,
@@ -298,7 +300,7 @@ impl Live {
             Command::Go { repeat: true } => Vec::new(),
             Command::Go { repeat: false } => self.go(now, config),
             Command::Standby(id) => {
-                if self.show.cue(id).is_some() {
+                if self.show.position(id).is_some() {
                     self.set_standby(id);
                 }
                 Vec::new()
@@ -320,6 +322,7 @@ impl Live {
             Command::FadeStopAll => self.fade_stop_all(now, config),
             Command::StopCue(id) => self.stop_cue(id, now, config),
             Command::Play(id) => self.play(id, now, config),
+            Command::Press(id) => self.press(id, now, config),
             Command::Seek { cue, secs } => self.seek(cue, secs),
             Command::SetMode(mode) => {
                 self.mode = mode;
@@ -328,7 +331,7 @@ impl Live {
                 }
                 Vec::new()
             }
-            Command::LeaveLoop(id) => self.leave_loop(id).into_iter().collect(),
+            Command::LeaveLoop(id) => self.leave_loop(id),
             Command::Panic => self.panic(),
             Command::Edit(edit) => self.edit(edit, now, config),
             Command::Undo => self.undo(),
@@ -513,12 +516,47 @@ impl Live {
             .unwrap_or_else(|refused| refused)
     }
 
+    fn press(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        let Some(button) = self.show.button(id) else {
+            return Vec::new();
+        };
+        let (again, wait_ms) = (button.again, button.cue.wait_ms);
+        let show = &self.show;
+        let waits = |entry: &Entry| entry.fires(show).is_some_and(|next| next.cue == id);
+        let of_cue = |voice: &Voice| voice.cue == id && voice.stops_at.is_none();
+        let is_on = self.voices.iter().any(of_cue) || self.chains.any(waits);
+        if again == Again::Stop && is_on {
+            let interval = Duration::from_millis(config.go.min_interval_ms.into());
+            let hurried = self
+                .last_press
+                .is_some_and(|(cue, last)| cue == id && now.saturating_sub(last) < interval);
+            return if hurried {
+                Vec::new()
+            } else {
+                self.stop_cue(id, now, config)
+            };
+        }
+        if again != Again::Over {
+            self.chains.discard(waits);
+        }
+        self.last_press = Some((id, now));
+        // It is done at once by `tick`, unless it has to wait or load.
+        let link = self.chains.link(false);
+        let waiting = Waiting {
+            cue: id,
+            at: now + millis(wait_ms),
+            loading: false,
+        };
+        self.chains.add(link, Step::Wait(waiting));
+        Vec::new()
+    }
+
     fn seek(&self, id: CueId, secs: f64) -> Vec<Action> {
         if self.mode == Mode::Show || !secs.is_finite() {
             return Vec::new();
         }
         let of_cue = |voice: &&Voice| voice.cue == id && voice.stops_at.is_none();
-        let voice = self.voices.iter().find(of_cue);
+        let voice = self.voices.iter().rfind(of_cue);
         let seek = |voice: &Voice| Action::Seek {
             voice: voice.id,
             secs: secs.max(0.0),
@@ -582,9 +620,11 @@ impl Live {
                 (self.stop(id, stop, link.chain, now), End::At(end))
             }
             CueKind::Leave(leave) => {
-                let left = self.leave_loop(leave.target);
-                let left = left.unwrap_or(Action::Notice(Notice::NothingSounding(id)));
-                (vec![left], End::At(at))
+                let mut left = self.leave_loop(leave.target);
+                if left.is_empty() {
+                    left.push(Action::Notice(Notice::NothingSounding(id)));
+                }
+                (left, End::At(at))
             }
             CueKind::Wait(wait) => (Vec::new(), End::At(at + millis(wait.duration_ms))),
             CueKind::Group(_) => {
@@ -629,7 +669,8 @@ impl Live {
         now: Duration,
         config: &Config,
     ) -> Option<(VoiceId, Vec<Action>)> {
-        let same = |voice: &Voice| voice.cue == id;
+        let over = self.show.button(id).is_some_and(|b| b.again == Again::Over);
+        let same = |voice: &Voice| voice.cue == id && !over;
         let others = self.voices.iter().filter(|voice| !same(voice)).count();
         if others >= usize::try_from(config.engine.max_voices).unwrap_or(usize::MAX) {
             return None;
@@ -664,22 +705,26 @@ impl Live {
     }
 
     fn fade(&mut self, id: CueId, fade: &FadeCue) -> Vec<Action> {
+        let mut actions = Vec::new();
         let target = |voice: &&mut Voice| voice.cue == fade.target && voice.stops_at.is_none();
-        let Some(voice) = self.voices.iter_mut().find(target) else {
-            return vec![Action::Notice(Notice::NothingSounding(id))];
-        };
-        voice.level = fade.level;
-        if fade.stop_target {
+        for voice in self.voices.iter_mut().filter(target) {
+            voice.level = fade.level;
             let voice = voice.id;
-            self.chains.discard(|entry| entry.is_of(voice));
+            if fade.stop_target {
+                self.chains.discard(|entry| entry.is_of(voice));
+            }
+            actions.push(Action::Fade {
+                voice,
+                to: fade.level,
+                duration_ms: fade.duration_ms,
+                curve: fade.curve,
+                stop: fade.stop_target,
+            });
         }
-        vec![Action::Fade {
-            voice: voice.id,
-            to: fade.level,
-            duration_ms: fade.duration_ms,
-            curve: fade.curve,
-            stop: fade.stop_target,
-        }]
+        if actions.is_empty() {
+            actions.push(Action::Notice(Notice::NothingSounding(id)));
+        }
+        actions
     }
 
     fn stop(&mut self, id: CueId, stop: StopCue, chain: u64, now: Duration) -> Vec<Action> {
@@ -744,11 +789,11 @@ impl Live {
         self.stop_voices(|_| true, fade_ms, now)
     }
 
-    /// `None` when the cue does not sound.
-    fn leave_loop(&self, id: CueId) -> Option<Action> {
+    /// Nothing when the cue does not sound.
+    fn leave_loop(&self, id: CueId) -> Vec<Action> {
         let of_cue = |voice: &&Voice| voice.cue == id && voice.stops_at.is_none();
-        let voice = self.voices.iter().find(of_cue)?;
-        Some(Action::LeaveLoop { voice: voice.id })
+        let leave = |voice: &Voice| Action::LeaveLoop { voice: voice.id };
+        self.voices.iter().filter(of_cue).map(leave).collect()
     }
 
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
@@ -758,7 +803,8 @@ impl Live {
         self.chains
             .discard(|entry| entry.fires(show).is_some_and(|next| next.cue == id));
         let mut of_cue = self.voices.iter().filter(|voice| voice.cue == id);
-        let again = of_cue.any(|voice| voice.stops_at.is_some());
+        // One that was put over another that stops is not cut with it.
+        let again = of_cue.all(|voice| voice.stops_at.is_some());
         let fade_ms = if again { 0 } else { config.stop.fade_ms };
         self.stop_voices(|voice| voice.cue == id, fade_ms, now)
     }
