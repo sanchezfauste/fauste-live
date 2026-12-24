@@ -1,0 +1,35 @@
+# When something fails
+
+Nothing plays by itself after a failure. That is never the way back: GO is.
+
+| What you see | What happens | What to do |
+|---|---|---|
+| **A device is not there** | The show goes on without sound on it. GO works as always | Connect it again. The sound returns where it should be. Or press **Send to another output** in the notice |
+| **The window closes by itself** | The sound goes on. Another window opens in a moment | Nothing |
+| **The window does not answer** | The sound goes on | Open Fauste Live again: the new window takes its place |
+| **The sound engine ended** | What sounded stops. Another one starts, with the show as it was and the same cue on standby | Press GO, or in Rehearsal take the cue to its place |
+| **A cue cannot sound** | GO does nothing on it | Move the standby down to skip it, or find its file from the notice |
+| **The show is not being saved** | The show goes on, and a copy is kept in another folder | Make room or connect the drive. It tries again by itself |
+
+## No sound
+
+1. Is something in **SOUNDING**, and does its meter move? If not, look at the level
+   of the cue.
+2. Does the meter of the output move? If not, the cue does not go to that output.
+3. If it moves, look at the device and the channels in **Outputs**, and then at the
+   volume of the system, the cable and the desk.
+
+## Clicks or gaps
+
+Close other programs, and in **Settings** raise the **Buffer** to 512 or 1024. It
+takes effect the next time that you open the program. GO answers a little later.
+
+If a notice says that the system gives no priority to the sound, on Linux your user
+needs permission for real time: installing `rtkit` is enough on most desktops.
+
+## Telling the author
+
+Open an [issue](https://github.com/sanchezfauste/fauste-live/issues) with what you
+did, what happened, and the files of the `logs` folder ([where](files.md)). They
+have the names of your cues and files: look at them before you send them. Nothing is
+ever sent by itself.

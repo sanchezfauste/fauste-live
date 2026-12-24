@@ -7,6 +7,10 @@
 <p align="center"><strong>Sound cues for theatre, dance and events, made not to fail during the show.</strong></p>
 
 <p align="center">
+  <a href="docs/user/README.md">User guide</a> · <a href="docs/i18n/es/README.md">Guía en español</a> · <a href="docs/technical/README.md">Technical documentation</a>
+</p>
+
+<p align="center">
   <a href="https://github.com/sanchezfauste/fauste-live/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sanchezfauste/fauste-live/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg"></a>
   <img alt="Platforms: Linux, Windows, macOS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg">
@@ -123,6 +127,7 @@ There is no release yet.
 
 ## Documentation
 
+- [User guide](docs/user/README.md), also [in Spanish](docs/i18n/es/README.md)
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) and [implementation plans](docs/superpowers/plans)
 

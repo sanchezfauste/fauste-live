@@ -65,3 +65,18 @@ There are no certificates yet. The scripts sign when the secrets exist
 - Two real hours on a real device, and the latency of GO, on each system
   ([testing](testing.md), [latency](latency.md)).
 - The packages of the last `release-build` start on each system, and play.
+
+## The website
+
+`scripts/site/build.py <folder>` makes the landing page (`site/`, a template and
+its texts by language) and the guide (`docs/user` and `docs/i18n/es`, with mdBook),
+and fails when a text is missing, a page of the guide has not the same parts in both
+languages, or a link leads nowhere. The files to download are those of the last
+release.
+
+`pages.yml` builds it in every pull request that touches it. It is **published** only
+with each release, or by hand from the *Actions* page. Before the first time, *Settings*,
+*Pages*, *Source* must be *GitHub Actions*.
+
+The pictures of the window are taken by hand, with the silent device:
+`docs/images/main-screen.png` and `main-screen-es.png`, 1440 × 860.

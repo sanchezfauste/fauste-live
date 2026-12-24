@@ -45,3 +45,12 @@ jobs:
     secrets: inherit
     permissions:
       contents: write
+
+  # Its links to download follow the last release.
+  site:
+    needs: binaries
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
