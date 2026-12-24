@@ -1,0 +1,255 @@
+//! The bar of the show, and its controls: GO, the standby cue and the stops
+//! (U3).
+
+use egui::{Align, Align2, Layout, Rect, Response, RichText, Ui, pos2, vec2};
+use egui_phosphor::regular as icon;
+use fl_link::ToEngine;
+use fl_model::{Command, Edit};
+
+use super::screen::{Page, Request, Screen};
+use super::theme;
+use super::view::{Link, name_of};
+use super::widgets::{self, Look};
+
+/// Where the standby cue starts, from the left of the controls.
+const CARD: f32 = 292.0;
+
+impl Screen {
+    pub(super) fn bar(&mut self, ui: &mut Ui) {
+        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+            let name = match self.view.show.name.as_str() {
+                "" => self.tr.t("show-unnamed"),
+                name => name.to_owned(),
+            };
+            let title =
+                RichText::new(format!("{}  {name}", icon::LIST)).font(theme::semibold(15.0));
+            let button = ui.button(title);
+            named(&button, &self.tr.ta("menu-show", &[("name", &name)]));
+            bar_menu(ui, &button, |ui| self.show_menu(ui));
+            let button = ui.button(format!("{} {}", icon::PLUS, self.tr.t("bar-add")));
+            named(&button, &self.tr.t("bar-add"));
+            bar_menu(ui, &button, |ui| self.add_menu(ui));
+            let (saved, colour) = self.saved();
+            ui.label(RichText::new(saved).color(colour));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let clock = widgets::clock();
+                ui.label(RichText::new(clock.as_str()).font(theme::semibold(18.0)));
+                ui.add_space(6.0);
+                if ui.button(self.tr.t("bar-settings")).clicked() {
+                    self.toggle(Page::Settings);
+                }
+                if ui.button(self.tr.t("bar-outputs")).clicked() {
+                    self.toggle(Page::Outputs);
+                }
+            });
+        });
+        // The clock goes on when nothing else changes.
+        let wait = 1.0 - jiff::Timestamp::now().subsec_millisecond() as f32 / 1000.0;
+        let wait = std::time::Duration::from_secs_f32(wait.clamp(0.01, 1.0));
+        ui.ctx().request_repaint_after(wait);
+    }
+
+    fn saved(&self) -> (String, egui::Color32) {
+        if self.view.save_failed.is_some() {
+            return (self.tr.t("saved-failed"), theme::AMBER_TEXT);
+        }
+        let text = match &self.view.saved {
+            Some(at) => self.tr.ta("saved-at", &[("time", at)]),
+            None => String::new(),
+        };
+        (text, theme::NEUTRAL_500)
+    }
+
+    fn toggle(&mut self, page: Page) {
+        self.capturing = None;
+        self.page = if self.page == page { Page::List } else { page };
+        if self.page == Page::Outputs {
+            self.ask(Request::Engine(ToEngine::Devices));
+        }
+    }
+
+    fn show_menu(&mut self, ui: &mut Ui) {
+        if ui.button(self.tr.t("menu-new")).clicked() {
+            self.new_show();
+        }
+        if ui.button(self.tr.t("menu-open")).clicked() {
+            self.ask(Request::OpenShow);
+        }
+        if ui.button(self.tr.t("menu-save-as")).clicked() {
+            self.ask(Request::SaveShowAs);
+        }
+        ui.separator();
+        if ui.button(self.tr.t("menu-undo")).clicked() {
+            self.command(Command::Undo);
+        }
+        if ui.button(self.tr.t("menu-redo")).clicked() {
+            self.command(Command::Redo);
+        }
+        if ui.button(self.tr.t("menu-renumber")).clicked() {
+            self.edit(Edit::Renumber(None));
+        }
+        ui.separator();
+        if ui.button(self.tr.t("menu-fold")).clicked() {
+            self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();
+        }
+        if ui.button(self.tr.t("menu-unfold")).clicked() {
+            self.folded.clear();
+        }
+        ui.separator();
+        if ui.button(self.tr.t("menu-about")).clicked() {
+            self.toggle(Page::About);
+        }
+        if ui.button(self.tr.t("menu-close")).clicked() {
+            self.ask(Request::Close);
+        }
+    }
+
+    pub(super) fn controls(&mut self, ui: &mut Ui) {
+        let area = ui.max_rect();
+        let part = |left: f32, width: f32| {
+            Rect::from_min_size(pos2(left, area.top()), vec2(width, area.height()))
+        };
+        let panic = part(area.right() - 150.0, 150.0);
+        let stop = part(panic.left() - 10.0 - 170.0, 170.0);
+        let go = part(area.left(), 260.0);
+        let left = area.left() + CARD;
+        let standby = part(left, (stop.left() - 20.0 - left).max(0.0));
+
+        if self.go_button(ui, go) {
+            self.command(Command::Go { repeat: false });
+        }
+        self.standby_card(ui, standby);
+        let keys = &self.view.config.interface.keys;
+        let key = self.key_name(&keys.stop);
+        let look = Look {
+            fill: theme::AMBER_BG,
+            hover: theme::AMBER_HOVER,
+            text: theme::AMBER_TEXT,
+            border: theme::AMBER,
+        };
+        let title = self.tr.t("fade-stop");
+        let response = widgets::big_button(ui, stop, (&title, theme::semibold(18.0)), &key, &look);
+        if widgets::pressed(ui, &response) {
+            self.command(Command::FadeStopAll);
+        }
+        let look = Look {
+            fill: theme::ON_AIR,
+            hover: theme::ON_AIR_HOVER,
+            text: egui::Color32::WHITE,
+            border: theme::ON_AIR,
+        };
+        let (title, twice) = (
+            self.tr.t("panic"),
+            self.tr.ta("panic-key", &[("key", &key)]),
+        );
+        let response =
+            widgets::big_button(ui, panic, (&title, theme::semibold(18.0)), &twice, &look);
+        if widgets::pressed(ui, &response) {
+            self.command(Command::Panic);
+        }
+    }
+
+    fn go_button(&self, ui: &Ui, rect: Rect) -> bool {
+        let waiting = self.view.state.waiting.is_some();
+        let caption = if self.view.too_soon.is_some() {
+            self.tr.t("go-too-soon")
+        } else if waiting {
+            self.tr.t("go-loading")
+        } else {
+            self.key_name(&self.view.config.interface.keys.go)
+        };
+        let look = if self.view.go_is_off() {
+            Look {
+                fill: theme::STANDBY_OFF,
+                hover: theme::STANDBY_OFF,
+                text: theme::NEUTRAL_500,
+                border: theme::NEUTRAL_800,
+            }
+        } else {
+            Look {
+                fill: theme::STANDBY,
+                hover: theme::STANDBY_HOVER,
+                text: egui::Color32::WHITE,
+                border: theme::STANDBY,
+            }
+        };
+        let response =
+            widgets::big_button(ui, rect, ("GO", theme::semibold(64.0)), &caption, &look);
+        // It goes to the engine even if it looks off: the engine decides.
+        widgets::pressed(ui, &response)
+    }
+
+    fn standby_card(&self, ui: &mut Ui, rect: Rect) {
+        let cue = self.view.standby();
+        let broken = cue.and_then(|cue| self.view.broken(cue.id));
+        let (label, colour) = if broken.is_some() {
+            (self.tr.t("standby-broken"), theme::AMBER)
+        } else {
+            (self.tr.t("standby"), theme::STANDBY_TEXT)
+        };
+        let mut spoken = label.clone();
+        let painter = ui.painter_at(rect);
+        let mut top = rect.top();
+        let mut row = |height: f32| {
+            let line = Rect::from_min_size(pos2(rect.left(), top), vec2(rect.width(), height));
+            top += height;
+            line
+        };
+        let left = Align2::LEFT_CENTER;
+        let small = theme::semibold(13.0);
+        widgets::line(&painter, row(24.0), left, &label, small, colour);
+        if let Some(cue) = cue {
+            let mut line = row(48.0);
+            let number = theme::semibold(38.0);
+            let colour = match broken {
+                Some(_) => theme::AMBER_TEXT,
+                None => theme::STANDBY_LIGHT,
+            };
+            if !cue.number.is_empty() {
+                let width = widgets::line(&painter, line, left, &cue.number, number, colour);
+                line.min.x = (line.min.x + width + 20.0).min(line.max.x);
+            }
+            let name = name_of(cue);
+            let font = theme::semibold(38.0);
+            widgets::line(&painter, line, left, &name, font, theme::TEXT);
+            let notes = cue.notes.lines().next().unwrap_or_default();
+            let font = theme::font(18.0);
+            widgets::line(&painter, row(32.0), left, notes, font, theme::NEUTRAL_200);
+            let mut parts = vec![self.kind_name(&cue.kind), self.time_text(cue)];
+            parts.push(self.target_text(cue).0);
+            parts.retain(|part| !part.is_empty());
+            let detail = parts.join(" · ");
+            let font = theme::font(15.0);
+            widgets::line(&painter, row(28.0), left, &detail, font, theme::NEUTRAL_500);
+            for part in [&cue.number, &name, &cue.notes, &detail] {
+                if !part.is_empty() {
+                    spoken = format!("{spoken}, {part}");
+                }
+            }
+        } else {
+            let text = match &self.view.link {
+                Link::Ready if self.view.show.cues.is_empty() => self.tr.t("standby-empty"),
+                Link::Ready => self.tr.t("standby-end"),
+                Link::Starting => self.tr.t("link-starting"),
+                Link::Lost | Link::Failed(_) => String::new(),
+            };
+            let font = theme::semibold(28.0);
+            widgets::line(&painter, row(48.0), left, &text, font, theme::NEUTRAL_500);
+            spoken = format!("{spoken}, {text}");
+        }
+        widgets::say(ui, rect, "standby", &spoken);
+    }
+}
+
+/// A menu of the bar. It opens over the text of the standby cue, because
+/// nothing may cover GO or the stops (U3).
+fn bar_menu(ui: &Ui, button: &Response, content: impl FnOnce(&mut Ui)) {
+    let bar = ui.max_rect();
+    let place = pos2(bar.left() + CARD - 8.0, bar.bottom() + 2.0);
+    egui::Popup::menu(button).at_position(place).show(content);
+}
+
+/// The name of a control whose text has an icon.
+pub(super) fn named(response: &Response, name: &str) {
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
+}

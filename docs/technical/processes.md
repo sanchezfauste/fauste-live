@@ -1,8 +1,9 @@
 # The two processes (`fl-link`, `fl-app`)
 
 `fauste-live engine` has the show, the sound, the saving and the log.
-`fauste-live console`, a text interface, stands in for the window. Each one
-can start the other.
+`fauste-live` opens the [window](interface.md), and `fauste-live console` a
+text interface for tests and terminals. The engine and the interface can start
+each other.
 
 ## Finding each other
 
@@ -27,7 +28,8 @@ has a thread that reads and one that writes.
 - `Server::send` never waits. What a slow interface has not taken is kept: the
   last show, the last state and the last 256 notices (P7).
 - A GO says how long ago it was pressed, because clocks are not shared.
-- An interface that leaves says so. Without a goodbye, it fell.
+- An interface that leaves says so. Without a goodbye, it fell. One that
+  panics says nothing.
 
 ## The host
 
@@ -40,7 +42,7 @@ devices happen on other threads.
 
 | | What happens |
 |---|---|
-| The interface dies | The sound does not notice. The engine starts another, up to `interface.max_restarts` in `interface.restart_window_secs` (P3) |
+| The interface dies | The sound does not notice. The engine starts another of the same kind, up to `interface.max_restarts` in `interface.restart_window_secs` (P3) |
 | The interface freezes | Starting the application again pings it. Without an answer in `interface.unresponsive_ms`, the new one takes its place, and what the old one had to say is ignored: an old GO never sounds (P4) |
 | It answers | It comes to the front, and the new one leaves |
 | The engine dies | The interface starts another. The show and the standby cue return from `session.json`, and nothing sounds (P6) |

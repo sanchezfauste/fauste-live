@@ -55,6 +55,7 @@ cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace                          # no audio device or display needed
 cargo test -p <crate> --test it <file>::<name>  # focused run
+cargo run -p fl-app                             # the window; `-- console` for the text interface
 cargo deny check                                # after dependency changes
 python3 -m unittest discover -s scripts/tests   # script tests
 scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
@@ -130,7 +131,8 @@ this file say the same as the code, in the same PR.
 | `crates/fl-engine` | Preparing cues, the mixer (device callback), devices and their loss, the director thread |
 | `crates/fl-store` | Show files, backups, patches, session, configuration, the saver thread |
 | `crates/fl-link` | Messages between the processes, and their local socket or pipe |
-| `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`) and the interface |
+| `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`), the window (`ui/`) and the text interface (`console.rs`). Texts in `locales/` |
+| `packaging/icons` | The icon and its sizes, made by `scripts/package/icons.sh` |
 | `docs/technical` | Technical documentation |
 | `docs/superpowers` | Specs and plans |
 | `scripts` | The checks that CI and the hooks run |

@@ -1,0 +1,407 @@
+//! The notices, in a place of their own that is always there (U6).
+
+use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui_phosphor::regular as icon;
+use fl_engine::director::EngineNotice;
+use fl_link::{LinkNotice, ToEngine};
+use fl_model::{Command, CueId, DeviceRef, Notice};
+use fl_store::OpenError;
+
+use super::screen::{Request, Screen};
+use super::view::{Link, News};
+use super::{theme, widgets};
+
+/// In order: the gravest one first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Gravity {
+    /// The show is not as it should sound.
+    Danger,
+    Warning,
+    /// An answer to what the operator just did.
+    Answer,
+    Later,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+enum Action {
+    /// Puts the next cue on standby.
+    Skip,
+    FindFile(CueId),
+    SendElsewhere(DeviceRef),
+    Retry,
+    SaveAs,
+}
+
+struct Shown {
+    gravity: Gravity,
+    title: String,
+    detail: String,
+    actions: Vec<Action>,
+    /// It can be closed.
+    id: Option<u64>,
+}
+
+impl Screen {
+    fn all_notices(&self) -> Vec<Shown> {
+        let mut all = Vec::new();
+        let mut add = |gravity, title: String, detail: String, actions: Vec<Action>, id| {
+            all.push(Shown {
+                gravity,
+                title,
+                detail,
+                actions,
+                id,
+            });
+        };
+        match &self.view.link {
+            Link::Lost => add(
+                Gravity::Danger,
+                self.tr.t("link-lost"),
+                self.tr.t("link-lost-more"),
+                Vec::new(),
+                None,
+            ),
+            Link::Failed(error) => add(
+                Gravity::Danger,
+                self.tr.t("link-failed"),
+                error.clone(),
+                vec![Action::Retry],
+                None,
+            ),
+            Link::Starting | Link::Ready => {}
+        }
+        for (device, name, outputs) in self.lost_devices() {
+            add(
+                Gravity::Danger,
+                self.tr.ta("device-lost", &[("device", &name)]),
+                self.tr.ta("device-lost-more", &[("outputs", &outputs)]),
+                vec![Action::SendElsewhere(device)],
+                None,
+            );
+        }
+        if let Some(cue) = self.view.standby()
+            && let Some(why) = self.view.broken(cue.id)
+        {
+            let name = self.view.short_name(cue.id).unwrap_or_default();
+            let mut actions = vec![Action::Skip];
+            if cue.file().is_some() {
+                actions.insert(0, Action::FindFile(cue.id));
+            }
+            add(
+                Gravity::Danger,
+                self.tr.ta("standby-is-broken", &[("cue", &name)]),
+                format!("{} {why}", self.tr.t("standby-is-broken-more")),
+                actions,
+                None,
+            );
+        }
+        if let Some((path, error, copy)) = &self.view.save_failed {
+            let copy = copy.as_ref().map(|copy| copy.display().to_string());
+            let more = match &copy {
+                Some(copy) => self.tr.ta("save-failed-copy", &[("copy", copy)]),
+                None => error.clone(),
+            };
+            let path = path.display().to_string();
+            add(
+                Gravity::Warning,
+                self.tr.ta("save-failed", &[("path", &path)]),
+                more,
+                vec![Action::SaveAs],
+                None,
+            );
+        }
+        if let Some(cue) = self.view.state.waiting {
+            let name = self.view.short_name(cue).unwrap_or_default();
+            let title = self.tr.ta("cue-loading", &[("cue", &name)]);
+            let more = self.tr.t("cue-loading-more");
+            add(Gravity::Warning, title, more, Vec::new(), None);
+        }
+        for news in &self.view.news {
+            if let Some((gravity, title, detail)) = self.news(news) {
+                add(gravity, title, detail, Vec::new(), Some(news.id));
+            }
+        }
+        let cues = self.view.show.cues.iter().map(|cue| cue.id);
+        let broken = cues
+            .filter(|cue| Some(*cue) != self.view.state.standby)
+            .filter(|cue| self.view.broken(*cue).is_some());
+        let names: Vec<String> = broken.filter_map(|cue| self.view.short_name(cue)).collect();
+        if !names.is_empty() {
+            let title = self.tr.tn("cues-broken", names.len());
+            let first: Vec<&str> = names.iter().take(8).map(String::as_str).collect();
+            let more = if names.len() > first.len() { "…" } else { "" };
+            let detail = format!("{}{more}", first.join(", "));
+            add(Gravity::Later, title, detail, Vec::new(), None);
+        }
+        all.sort_by_key(|shown| shown.gravity);
+        all
+    }
+
+    /// The devices without sound, with their name and that of their outputs.
+    fn lost_devices(&self) -> Vec<(DeviceRef, String, String)> {
+        let mut lost: Vec<(DeviceRef, String, Vec<&str>)> = Vec::new();
+        for state in self.view.state.outputs.iter().filter(|o| o.lost) {
+            let output = self.view.show.outputs.iter();
+            let output = output.clone().find(|output| output.id == state.output);
+            let Some(output) = output else { continue };
+            match lost.iter_mut().find(|(device, ..)| *device == state.device) {
+                Some((_, _, outputs)) => outputs.push(&output.name),
+                None => {
+                    let name = self.device_name(&state.device, &state.device_name);
+                    lost.push((state.device.clone(), name, vec![&output.name]));
+                }
+            }
+        }
+        let joined = lost.into_iter();
+        joined
+            .map(|(device, name, outputs)| (device, name, outputs.join(", ")))
+            .collect()
+    }
+
+    pub(super) fn device_name(&self, device: &DeviceRef, known: &str) -> String {
+        if !known.is_empty() {
+            return known.to_owned();
+        }
+        let listed = self.view.devices.iter().find(|d| d.device == *device);
+        listed.map_or_else(|| device.device.clone(), |device| device.name.clone())
+    }
+
+    fn news(&self, news: &News) -> Option<(Gravity, String, String)> {
+        let cue = |id: &CueId| self.view.short_name(*id).unwrap_or_default();
+        let answer = |title| Some((Gravity::Answer, title, String::new()));
+        match &news.what {
+            LinkNotice::Engine(EngineNotice::Show(notice)) => match notice {
+                Notice::EndOfList => answer(self.tr.t("end-of-list")),
+                Notice::NothingSounding(id) => {
+                    answer(self.tr.ta("nothing-sounding", &[("cue", &cue(id))]))
+                }
+                Notice::TooManyVoices(id) => {
+                    answer(self.tr.ta("too-many-voices", &[("cue", &cue(id))]))
+                }
+                Notice::CueSounding(id) => answer(self.tr.ta("cue-sounding", &[("cue", &cue(id))])),
+                Notice::LastOutput => answer(self.tr.t("last-output")),
+                Notice::TooSoon | Notice::Broken(_) | Notice::Loading(_) => None,
+            },
+            LinkNotice::Engine(EngineNotice::DeviceBack { device }) => {
+                let name = self.device_name(device, "");
+                answer(self.tr.ta("device-back", &[("device", &name)]))
+            }
+            LinkNotice::Engine(EngineNotice::NoRealtime { .. }) => Some((
+                Gravity::Later,
+                self.tr.t("no-realtime"),
+                self.tr.t("no-realtime-more"),
+            )),
+            LinkNotice::Engine(
+                EngineNotice::DeviceLost { .. } | EngineNotice::FileFailed { .. },
+            )
+            | LinkNotice::Save(_) => None,
+            LinkNotice::NotOpened { path, error } => {
+                let path = path.display().to_string();
+                let title = self.tr.ta("not-opened", &[("path", &path)]);
+                let why = match error {
+                    OpenError::TooNew(_) => self.tr.t("not-opened-newer"),
+                    error => error.to_string(),
+                };
+                Some((Gravity::Warning, title, why))
+            }
+            LinkNotice::FromBackup(_) => Some((
+                Gravity::Warning,
+                self.tr.t("from-backup"),
+                self.tr.t("from-backup-more"),
+            )),
+            LinkNotice::Repaired(values) => {
+                let title = self.tr.t("repaired");
+                Some((Gravity::Later, title, values.join("; ")))
+            }
+            LinkNotice::StillSounding => answer(self.tr.t("still-sounding")),
+        }
+    }
+
+    pub(super) fn notices(&mut self, ui: &mut Ui) {
+        let rect = ui.max_rect();
+        let all = self.all_notices();
+        let Some(first) = all.first() else {
+            self.quiet(ui, rect);
+            return;
+        };
+        let (fill, border, sign) = match first.gravity {
+            Gravity::Danger => (theme::ON_AIR, theme::ON_AIR_TEXT, icon::WARNING_OCTAGON),
+            Gravity::Warning => (theme::AMBER_BG, theme::AMBER, icon::WARNING),
+            Gravity::Answer | Gravity::Later => (theme::SURFACE, theme::NEUTRAL_700, icon::INFO),
+        };
+        ui.painter().rect_filled(rect, 0.0, fill);
+        let stroke = Stroke::new(1.0, border);
+        let painter = ui.painter();
+        painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
+        let place =
+            Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(28.0, 28.0));
+        let center = Align2::CENTER_CENTER;
+        widgets::line(painter, place, center, sign, theme::font(24.0), theme::TEXT);
+
+        // The buttons first, from the right: the text takes what is left.
+        let mut asked = None;
+        let mut closed = None;
+        let inner = rect.shrink2(vec2(12.0, 0.0));
+        let layout = egui::Layout::right_to_left(egui::Align::Center);
+        let builder = egui::UiBuilder::new().max_rect(inner).layout(layout);
+        let left = ui
+            .scope_builder(builder, |ui| {
+                if let Some(id) = first.id {
+                    let button = ui.button(icon::X);
+                    super::controls::named(&button, &self.tr.t("notice-close"));
+                    if button.clicked() {
+                        closed = Some(id);
+                    }
+                }
+                for action in first.actions.iter().rev() {
+                    self.action(ui, action, &mut asked);
+                }
+                if let Some(more) = all.get(1..).filter(|more| !more.is_empty()) {
+                    let text = self.tr.tn("notices-more", more.len());
+                    ui.menu_button(text, |ui| {
+                        ui.set_max_width(520.0);
+                        for (n, notice) in more.iter().enumerate() {
+                            if n > 0 {
+                                ui.separator();
+                            }
+                            ui.label(RichText::new(&notice.title).font(theme::semibold(14.0)));
+                            if !notice.detail.is_empty() {
+                                widgets::note(ui, &notice.detail);
+                            }
+                            ui.horizontal(|ui| {
+                                for action in &notice.actions {
+                                    self.action(ui, action, &mut asked);
+                                }
+                            });
+                        }
+                    });
+                }
+                ui.min_rect().left()
+            })
+            .inner;
+
+        let text = Rect::from_min_max(
+            pos2(rect.left() + 50.0, rect.top()),
+            pos2(left - 12.0, rect.bottom()),
+        );
+        let (top, bottom) = text.split_top_bottom_at_fraction(0.5);
+        let painter = ui.painter();
+        let (title, font) = (&first.title, theme::semibold(16.0));
+        if first.detail.is_empty() {
+            widgets::line(painter, text, Align2::LEFT_CENTER, title, font, theme::TEXT);
+        } else {
+            let top = top.translate(vec2(0.0, -2.0));
+            widgets::line(painter, top, Align2::LEFT_BOTTOM, title, font, theme::TEXT);
+            let (detail, font) = (&first.detail, theme::font(14.0));
+            widgets::line(
+                painter,
+                bottom,
+                Align2::LEFT_TOP,
+                detail,
+                font,
+                theme::NEUTRAL_100,
+            );
+        }
+        let spoken = format!("{}. {}", first.title, first.detail);
+        let response = ui.interact(text, ui.scope_id().with("notice"), Sense::hover());
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Alert, true, &spoken));
+        response.on_hover_text(&spoken);
+
+        if let Some(id) = closed {
+            self.view.news.retain(|news| news.id != id);
+        }
+        if let Some(request) = asked {
+            self.ask(request);
+        }
+    }
+
+    /// With nothing to say, where the sound goes.
+    fn quiet(&self, ui: &Ui, rect: Rect) {
+        let painter = ui.painter();
+        painter.rect_filled(rect, 0.0, theme::PANEL);
+        let stroke = Stroke::new(1.0, theme::NEUTRAL_800);
+        painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
+        let mut places: Vec<(String, Vec<String>)> = Vec::new();
+        for state in &self.view.state.outputs {
+            let mut outputs = self.view.show.outputs.iter();
+            let Some(output) = outputs.find(|output| output.id == state.output) else {
+                continue;
+            };
+            let name = if state.assigned {
+                output.name.clone()
+            } else {
+                self.tr.ta("output-unassigned", &[("output", &output.name)])
+            };
+            let device = self.device_name(&state.device, &state.device_name);
+            match places.iter_mut().find(|(known, _)| *known == device) {
+                Some((_, names)) => names.push(name),
+                None => places.push((device, vec![name])),
+            }
+        }
+        let mut text = self.tr.t("no-notices");
+        for (device, names) in places {
+            let args = [("outputs", &*names.join(", ")), ("device", &*device)];
+            text = format!("{text} · {}", self.tr.ta("outputs-on", &args));
+        }
+        let inside = rect.shrink2(vec2(15.0, 0.0));
+        let left = Align2::LEFT_CENTER;
+        widgets::line(
+            painter,
+            inside,
+            left,
+            &text,
+            theme::font(15.0),
+            theme::NEUTRAL_500,
+        );
+        widgets::say(ui, rect, "notice", &text);
+    }
+
+    fn action(&self, ui: &mut Ui, action: &Action, asked: &mut Option<Request>) {
+        match action {
+            Action::Skip => {
+                let key = self.key_name(&self.view.config.interface.keys.next);
+                if ui
+                    .button(self.tr.ta("action-skip", &[("key", &key)]))
+                    .clicked()
+                {
+                    let skip = ToEngine::command(Command::StandbyNext, std::time::Instant::now());
+                    *asked = Some(Request::Engine(skip));
+                }
+            }
+            Action::FindFile(cue) => {
+                if ui.button(self.tr.t("action-find-file")).clicked() {
+                    *asked = Some(Request::PickFileFor(*cue));
+                }
+            }
+            Action::Retry => {
+                if ui.button(self.tr.t("action-retry")).clicked() {
+                    *asked = Some(Request::Retry);
+                }
+            }
+            Action::SaveAs => {
+                if ui.button(self.tr.t("menu-save-as")).clicked() {
+                    *asked = Some(Request::SaveShowAs);
+                }
+            }
+            Action::SendElsewhere(lost) => {
+                ui.menu_button(self.tr.t("action-send-elsewhere"), |ui| {
+                    let others = self.view.devices.iter().filter(|d| d.device != *lost);
+                    let mut none = true;
+                    for device in others {
+                        none = false;
+                        if ui.button(&device.name).clicked() {
+                            *asked = Some(Request::Engine(ToEngine::SendElsewhere {
+                                lost: lost.clone(),
+                                to: device.device.clone(),
+                                channels: device.channels,
+                            }));
+                        }
+                    }
+                    if none {
+                        ui.label(self.tr.t("devices-none"));
+                    }
+                });
+            }
+        }
+    }
+}

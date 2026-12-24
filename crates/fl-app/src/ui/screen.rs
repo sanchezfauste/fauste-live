@@ -1,0 +1,567 @@
+//! The screen: its parts, and what the operator asks for with them.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::time::Instant;
+
+use egui::{Frame, Margin, Panel, Stroke};
+use fl_link::{ToEngine, ToInterface};
+use fl_model::{
+    AudioCue, Command, Config, Cue, CueId, CueKind, Edit, NewCue, NewScene, OutputId, Patch, Row,
+    SceneId,
+};
+
+use super::i18n::I18n;
+use super::keys::Action;
+use super::theme;
+use super::view::{Link, View, name_of};
+use super::widgets;
+
+/// What the screen cannot do by itself.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Request {
+    Engine(ToEngine),
+    /// Asks for audio files, to be added.
+    PickAudio,
+    /// Asks for another file for a cue.
+    PickFileFor(CueId),
+    /// Files or folders that were dropped.
+    Add(Vec<PathBuf>),
+    OpenShow,
+    SaveShowAs,
+    /// Tries to start the engine again.
+    Retry,
+    /// Closes the window, which asks if something sounds (P5).
+    Close,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Selected {
+    Cue(CueId),
+    Scene(SceneId),
+}
+
+/// What is under the controls and the notices, which are always there (U3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Page {
+    List,
+    Outputs,
+    Settings,
+    About,
+    /// Closing while something sounds (P5).
+    Closing,
+}
+
+/// A text that can be edited.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum Field {
+    ShowName,
+    CueNumber(CueId),
+    CueName(CueId),
+    CueNotes(CueId),
+    SceneNumber(SceneId),
+    SceneName(SceneId),
+    OutputName(OutputId),
+}
+
+/// What is being typed. It goes to the show when the field is left.
+struct Draft {
+    field: Field,
+    text: String,
+    /// What the show had when it started.
+    was: String,
+    /// Whether its field still has the focus.
+    alive: bool,
+}
+
+pub struct Screen {
+    pub view: View,
+    pub(super) tr: I18n,
+    requests: Vec<Request>,
+    pub(super) page: Page,
+    pub(super) selected: Option<Selected>,
+    /// When the details open. The list keeps its width until then, so that
+    /// the second of two clicks finds the same row.
+    opens: f64,
+    pub(super) folded: HashSet<SceneId>,
+    draft: Option<Draft>,
+    /// Whether a text field had the focus in the last frame.
+    pub(super) typing: bool,
+    /// The action that waits for its new key.
+    pub(super) capturing: Option<Action>,
+    pub(super) dragging: Option<Selected>,
+    /// A row to be brought into view.
+    pub(super) reveal: Option<Selected>,
+    /// Where the list is, and how much of it is seen.
+    pub(super) list_seen: (f32, f32),
+    standby: Option<CueId>,
+    /// The next row that appears was added here, and is selected.
+    adding: bool,
+    /// The level shown of each output, which falls slowly.
+    pub(super) meters: HashMap<OutputId, Vec<f32>>,
+}
+
+impl Default for Screen {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Screen {
+    pub fn new() -> Self {
+        Self {
+            view: View::default(),
+            tr: I18n::new(""),
+            requests: Vec::new(),
+            page: Page::List,
+            selected: None,
+            opens: 0.0,
+            folded: HashSet::new(),
+            draft: None,
+            typing: false,
+            capturing: None,
+            dragging: None,
+            reveal: None,
+            list_seen: (0.0, 0.0),
+            standby: None,
+            adding: false,
+            meters: HashMap::new(),
+        }
+    }
+
+    /// `now`: the time of the window library, in seconds.
+    pub fn receive(&mut self, message: ToInterface, now: f64) {
+        if message == ToInterface::ConfirmClose {
+            self.page = Page::Closing;
+            return;
+        }
+        let language = self.view.config.interface.language.clone();
+        let before = self.view.show.clone();
+        self.view.receive(message, now, &widgets::clock());
+        if self.view.config.interface.language != language {
+            self.tr = I18n::new(&self.view.config.interface.language);
+        }
+        if !std::sync::Arc::ptr_eq(&before, &self.view.show) {
+            if self.adding {
+                self.select_new(&before);
+            }
+            let show = &self.view.show;
+            self.selected = self.selected.filter(|selected| match selected {
+                Selected::Cue(cue) => show.cue(*cue).is_some(),
+                Selected::Scene(scene) => show.scene(*scene).is_some(),
+            });
+        }
+        if self.standby != self.view.state.standby {
+            self.standby = self.view.state.standby;
+            self.reveal = self.standby.map(Selected::Cue);
+        }
+    }
+
+    /// Selects the first row that was not in the show.
+    fn select_new(&mut self, before: &fl_model::Show) {
+        let new = self.view.show.rows().find_map(|row| match row {
+            Row::Cue(cue) => before
+                .cue(cue.id)
+                .is_none()
+                .then_some(Selected::Cue(cue.id)),
+            Row::Scene(scene) => before
+                .scene(scene.id)
+                .is_none()
+                .then_some(Selected::Scene(scene.id)),
+        });
+        if new.is_some() {
+            self.adding = false;
+            self.selected = new;
+            self.reveal = new;
+        }
+    }
+
+    /// The engine is there, or is not. A question that it asked goes with it.
+    pub fn set_link(&mut self, link: Link) {
+        if link == Link::Ready {
+            self.view.link = link;
+        } else {
+            self.view.lose(link);
+        }
+        if self.page == Page::Closing {
+            self.page = Page::List;
+        }
+    }
+
+    /// What the operator asked for since the last call.
+    pub fn take_requests(&mut self) -> Vec<Request> {
+        std::mem::take(&mut self.requests)
+    }
+
+    pub(super) fn ask(&mut self, request: Request) {
+        self.requests.push(request);
+    }
+
+    pub(super) fn command(&mut self, command: Command) {
+        self.ask(Request::Engine(ToEngine::command(command, Instant::now())));
+    }
+
+    pub(super) fn edit(&mut self, edit: Edit) {
+        self.command(Command::Edit(edit));
+    }
+
+    pub(super) fn change_config(&mut self, change: impl FnOnce(&mut Config)) {
+        let mut config = self.view.config.clone();
+        change(&mut config);
+        config.clamp();
+        if config != self.view.config {
+            if config.interface.language != self.view.config.interface.language {
+                self.tr = I18n::new(&config.interface.language);
+            }
+            self.view.config = config.clone();
+            self.ask(Request::Engine(ToEngine::SetConfig(Box::new(config))));
+        }
+    }
+
+    pub(super) fn change_patch(&mut self, change: impl FnOnce(&mut Patch)) {
+        let mut patch = Patch::clone(&self.view.patch);
+        change(&mut patch);
+        if patch != *self.view.patch {
+            self.view.patch = std::sync::Arc::new(patch.clone());
+            self.ask(Request::Engine(ToEngine::SetPatch(patch)));
+        }
+    }
+
+    /// Changes a cue as it is now, which may not be as it was when the
+    /// operator started.
+    pub(super) fn change_cue(&mut self, id: CueId, change: impl FnOnce(&mut Cue)) {
+        let Some(old) = self.view.show.cue(id) else {
+            return;
+        };
+        let mut cue = old.clone();
+        change(&mut cue);
+        if cue != *old {
+            self.view.change_cue(&cue);
+            self.edit(Edit::UpdateCue(cue));
+        }
+    }
+
+    pub(super) fn new_show(&mut self) {
+        let name = self.tr.t("show-unnamed");
+        self.ask(Request::Engine(ToEngine::NewShow { name }));
+    }
+
+    pub(super) fn remove_cue(&mut self, cue: CueId) {
+        self.edit(Edit::RemoveCue(cue));
+    }
+
+    pub(super) fn remove_scene(&mut self, scene: SceneId, with_contents: bool) {
+        self.edit(Edit::RemoveScene {
+            scene,
+            with_contents,
+        });
+    }
+
+    pub(super) fn select(&mut self, ui: &egui::Ui, selected: Selected) {
+        if self.selected.is_none() {
+            let wait = ui.ctx().options(|o| o.input_options.max_double_click_delay);
+            self.opens = ui.input(|i| i.time) + wait;
+            let wait = std::time::Duration::from_secs_f64(wait);
+            ui.ctx().request_repaint_after(wait);
+        }
+        self.selected = Some(selected);
+        if let Selected::Cue(cue) = selected {
+            // The engine prepares it, in case it goes on standby.
+            self.ask(Request::Engine(ToEngine::Select(Some(cue))));
+        }
+    }
+
+    /// The row where what is added goes: after what is selected, or at the
+    /// end.
+    fn place(&self) -> usize {
+        let show = &self.view.show;
+        let row = match self.selected {
+            Some(Selected::Cue(cue)) => show.cue_row(cue),
+            Some(Selected::Scene(scene)) => match self.folded.contains(&scene) {
+                // What goes in would not be seen.
+                true => show.scene_rows(scene).map(|(_, end)| end.saturating_sub(1)),
+                false => show.scene_rows(scene).map(|(start, _)| start),
+            },
+            None => None,
+        };
+        row.map_or_else(|| show.rows().count(), |row| row + 1)
+    }
+
+    /// Adds a cue for each file.
+    pub fn add_files(&mut self, files: Vec<PathBuf>) {
+        let mut show = fl_model::Show::clone(&self.view.show);
+        self.adding = !files.is_empty();
+        for (index, file) in (self.place()..).zip(files) {
+            let audio = AudioCue::new(file.clone(), &show);
+            let name = file.file_stem().map(|stem| stem.to_string_lossy());
+            let mut cue = NewCue::new(&name.unwrap_or_default(), CueKind::Audio(audio));
+            cue.number = show.next_cue_number(index);
+            // The next number counts this one.
+            show.insert(index, cue.clone());
+            self.edit(Edit::AddCue { index, cue });
+        }
+    }
+
+    pub fn set_file(&mut self, cue: CueId, file: PathBuf) {
+        self.change_cue(cue, |cue| {
+            if let CueKind::Audio(audio) = &mut cue.kind {
+                let of_file = audio.file.file_stem().map(|s| s.to_string_lossy());
+                // A name that was that of the file follows it.
+                if of_file.is_some_and(|name| name == cue.name) {
+                    cue.name = String::new();
+                }
+                audio.file = file;
+            }
+            cue.name = name_of(cue);
+        });
+    }
+
+    pub(super) fn add_cue(&mut self, name: &str, kind: CueKind) {
+        let index = self.place();
+        let mut cue = NewCue::new(name, kind);
+        cue.number = self.view.show.next_cue_number(index);
+        self.adding = true;
+        self.edit(Edit::AddCue { index, cue });
+    }
+
+    /// `inside`: as a part of the scene where it goes.
+    pub(super) fn add_scene(&mut self, inside: bool) {
+        let index = self.place();
+        let rows: Vec<Row<'_>> = self.view.show.rows().collect();
+        let before = rows.get(..index).unwrap_or_default();
+        let holder = before.iter().rev().find_map(|row| match row {
+            Row::Scene(scene) => Some(scene.depth),
+            Row::Cue(_) => None,
+        });
+        let depth = holder.map_or(0, |depth| depth.saturating_add(inside.into()));
+        // After the scene, not in the middle of it.
+        let index = if inside {
+            index
+        } else {
+            let after = rows.iter().enumerate().skip(index);
+            let next = |row: &Row<'_>| matches!(row, Row::Scene(s) if s.depth <= depth);
+            let next = after.into_iter().find(|(_, row)| next(row));
+            next.map_or(rows.len(), |(index, _)| index)
+        };
+        let number = self.view.show.next_scene_number(index, depth);
+        let name = self.tr.t("scene-unnamed");
+        self.adding = true;
+        self.edit(Edit::AddScene {
+            index,
+            scene: NewScene {
+                number,
+                name,
+                depth,
+            },
+        });
+    }
+
+    /// A text field. What is typed goes to the show when the field is left.
+    pub(super) fn text_field(
+        &mut self,
+        ui: &mut egui::Ui,
+        field: Field,
+        label: &str,
+        current: &str,
+        lines: usize,
+    ) {
+        let label = widgets::field_label(ui, label);
+        // Another change of the same text is newer.
+        let draft = self
+            .draft
+            .as_ref()
+            .filter(|draft| draft.field == field && draft.was == current);
+        let mut text = draft.map_or_else(|| current.to_owned(), |draft| draft.text.clone());
+        let edit = if lines > 1 {
+            egui::TextEdit::multiline(&mut text).desired_rows(lines)
+        } else {
+            egui::TextEdit::singleline(&mut text)
+        };
+        let id = egui::Id::unique(("field", field));
+        let edit = edit.id(id).desired_width(f32::INFINITY);
+        let response = ui.add(edit).labelled_by(label);
+        if response.has_focus() {
+            // The one before is finished first.
+            if self.draft.as_ref().is_some_and(|old| old.field != field) {
+                self.finish_draft();
+            }
+            self.draft = Some(Draft {
+                field,
+                text,
+                was: current.to_owned(),
+                alive: true,
+            });
+        }
+    }
+
+    fn finish_draft(&mut self) {
+        let Some(Draft {
+            field, text, was, ..
+        }) = self.draft.take()
+        else {
+            return;
+        };
+        if text == was {
+            return;
+        }
+        let show = self.view.show.clone();
+        match field {
+            Field::ShowName => self.edit(Edit::Rename(text)),
+            // What is gone, or was changed meanwhile, is not written back.
+            Field::CueNumber(id) => self.change_cue(id, |cue| replace(&mut cue.number, was, text)),
+            Field::CueName(id) => self.change_cue(id, |cue| replace(&mut cue.name, was, text)),
+            Field::CueNotes(id) => self.change_cue(id, |cue| replace(&mut cue.notes, was, text)),
+            Field::SceneNumber(id) => {
+                if let Some(mut scene) = show.scene(id).cloned() {
+                    replace(&mut scene.number, was, text);
+                    self.edit(Edit::UpdateScene(scene));
+                }
+            }
+            Field::SceneName(id) => {
+                if let Some(mut scene) = show.scene(id).cloned() {
+                    replace(&mut scene.name, was, text);
+                    self.edit(Edit::UpdateScene(scene));
+                }
+            }
+            Field::OutputName(id) => {
+                if let Some(output) = show.outputs.iter().find(|output| output.id == id) {
+                    let mut output = output.clone();
+                    replace(&mut output.name, was, text);
+                    self.edit(Edit::UpdateOutput(output));
+                }
+            }
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        let now = ctx.input(|i| i.time);
+        if let Some(wait) = self.view.expire(now) {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+        }
+        self.keys(&ctx);
+        if let Some(draft) = &mut self.draft {
+            draft.alive = false;
+        }
+        let dropped: Vec<PathBuf> = ctx.input_mut(|i| {
+            let files = std::mem::take(&mut i.raw.dropped_files);
+            files
+                .into_iter()
+                .filter_map(|file| {
+                    Some(file.path().to_path_buf()).filter(|path| path.is_absolute())
+                })
+                .collect()
+        });
+        if !dropped.is_empty() {
+            self.ask(Request::Add(dropped));
+        }
+
+        let line = Stroke::new(1.0, theme::NEUTRAL_800);
+        let bar = Frame::new()
+            .fill(theme::SURFACE)
+            .inner_margin(Margin::symmetric(12, 0));
+        Panel::top("bar")
+            .exact_size(38.0)
+            .frame(bar)
+            .show(ui, |ui| self.bar(ui));
+        let plain = |x, y| {
+            Frame::new()
+                .fill(theme::BG)
+                .inner_margin(Margin::symmetric(x, y))
+        };
+        Panel::top("controls")
+            .exact_size(176.0)
+            .show_separator_line(false)
+            .frame(plain(12, 12))
+            .show(ui, |ui| self.controls(ui));
+        Panel::top("notices")
+            .exact_size(58.0)
+            .show_separator_line(false)
+            .frame(plain(12, 0))
+            .show(ui, |ui| self.notices(ui));
+        Panel::bottom("sounding")
+            .exact_size(158.0)
+            .show_separator_line(false)
+            .frame(plain(12, 10))
+            .show(ui, |ui| self.sounding(ui));
+        let boxed = Frame::new().fill(theme::PANEL).stroke(line);
+        if self.page == Page::List && self.selected.is_some() && now >= self.opens {
+            Panel::right("editor")
+                .exact_size(352.0)
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(boxed.inner_margin(14).outer_margin(Margin {
+                    right: 12,
+                    top: 10,
+                    ..Margin::ZERO
+                }))
+                .show(ui, |ui| self.editor(ui));
+        }
+        let around = Margin {
+            left: 12,
+            right: 12,
+            top: 10,
+            bottom: 0,
+        };
+        let middle = boxed.outer_margin(around);
+        egui::CentralPanel::default()
+            .frame(match self.page {
+                Page::List => middle,
+                _ => middle.inner_margin(18),
+            })
+            .show(ui, |ui| match self.page {
+                Page::List => self.list(ui),
+                Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
+                Page::Settings => self.scroll(ui, "settings", Self::settings),
+                Page::About => self.scroll(ui, "about", Self::about),
+                Page::Closing => self.closing(ui),
+            });
+
+        if self.draft.as_ref().is_some_and(|draft| !draft.alive) {
+            self.finish_draft();
+        }
+        self.typing = ctx.text_edit_focused();
+    }
+
+    fn scroll(&mut self, ui: &mut egui::Ui, name: &str, page: fn(&mut Self, &mut egui::Ui)) {
+        egui::ScrollArea::vertical()
+            .id_salt(name)
+            .auto_shrink(false)
+            .show(ui, |ui| page(self, ui));
+    }
+
+    /// The title of a page and the way back to the list.
+    pub(super) fn page_title(&mut self, ui: &mut egui::Ui, title: &str) {
+        ui.horizontal(|ui| {
+            widgets::heading(ui, title);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.button(self.tr.t("page-back")).clicked() {
+                    self.page = Page::List;
+                    self.capturing = None;
+                }
+            });
+        });
+        ui.add_space(8.0);
+    }
+
+    fn closing(&mut self, ui: &mut egui::Ui) {
+        widgets::heading(ui, &self.tr.t("closing-title"));
+        widgets::note(ui, &self.tr.t("closing-text"));
+        ui.add_space(12.0);
+        ui.horizontal(|ui| {
+            if ui.button(self.tr.t("closing-cancel")).clicked() {
+                self.page = Page::List;
+            }
+            if ui.button(self.tr.t("closing-stop")).clicked() {
+                self.ask(Request::Engine(ToEngine::Close { stop: true }));
+            }
+        });
+    }
+}
+
+/// Unless another change came first.
+fn replace(place: &mut String, was: String, new: String) {
+    if *place == was {
+        *place = new;
+    }
+}

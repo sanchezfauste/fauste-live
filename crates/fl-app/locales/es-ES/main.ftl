@@ -1,0 +1,220 @@
+# Fauste Live, español (España).
+
+show-unnamed = Espectáculo sin nombre
+scene-unnamed = Escena nueva
+
+## The bar
+menu-show = Espectáculo: { $name }
+menu-new = Espectáculo nuevo
+menu-open = Abrir…
+menu-save-as = Guardar como…
+menu-undo = Deshacer
+menu-redo = Rehacer
+menu-renumber = Renumerar todo el espectáculo
+menu-fold = Plegar todas las escenas
+menu-unfold = Desplegar todas las escenas
+menu-about = Acerca de Fauste Live
+menu-close = Cerrar
+bar-add = Añadir
+bar-outputs = Salidas
+bar-settings = Ajustes
+saved-at = Guardado { $time }
+saved-failed = Sin guardar
+page-back = Volver a la lista
+
+## The controls
+standby = PREPARADO
+standby-broken = PREPARADO, NO PUEDE SONAR
+standby-empty = Añade el primer audio
+standby-end = Fin de la lista
+go-too-soon = Ignorado: demasiado seguido
+go-loading = Cargando…
+fade-stop = Fundir y parar todo
+panic = PARAR YA
+panic-key = { $key } dos veces
+key-space = Espacio
+key-escape = Escape
+
+## The list
+column-number = N.º
+column-cue = CUE
+column-kind = TIPO
+column-time = TIEMPO
+column-target = SALIDA
+list-empty = Añade audios con el botón, o suéltalos aquí
+kind-audio = audio
+kind-fade = fundido
+kind-stop = parada
+kind-scene = escena
+time-cut = corte
+target-all = todo
+target-missing = falta el cue
+target-no-output = sin salida
+row-standby = preparado
+row-sounding = sonando
+row-broken = no puede sonar
+scene-cues = { $n ->
+    [one] { $n } cue
+   *[other] { $n } cues
+}
+
+## Adding
+add-audio = Audios…
+add-fade = Fundido
+add-stop = Parada
+add-scene = Escena
+add-scene-inside = Escena dentro de esta
+fade-named = Fundir { $cue }
+stop-named = Silencio
+
+## The details
+editor-cue = Cue
+editor-scene = Escena
+editor-close = Cerrar los detalles
+field-number = Número
+field-name = Nombre
+field-notes = Notas
+field-colour = Color
+field-file = Archivo
+field-level = Nivel
+field-sends = Salidas
+send-level = Nivel hacia { $output }
+field-target = Actúa sobre
+field-to-level = Baja o sube hasta
+field-duration = Duración
+field-curve = Curva
+field-stop-target = Pararlo al terminar
+field-fade = Tiempo de fundido (0 corta)
+file-change = Cambiar el archivo…
+file-broken = No puede sonar:
+curve-linear = Lineal
+curve-equal-power = Potencia constante
+colour-none = Sin color
+colour-red = Rojo
+colour-orange = Naranja
+colour-yellow = Amarillo
+colour-green = Verde
+colour-blue = Azul
+colour-violet = Violeta
+colour-grey = Gris
+cue-to-standby = Preparar
+cue-remove = Borrar
+move-up = Subir
+move-down = Bajar
+scene-in = Meter en la anterior
+scene-out = Sacar
+scene-renumber = Renumerar lo que contiene
+scene-remove = Borrar solo el título
+scene-remove-all = Borrarla con todos sus cues
+
+## What sounds
+sounding-none = NO SUENA NADA
+sounding = SONANDO: { $n }
+voice-stop = Parar
+voice-cut = Cortar
+voice-stop-cue = Parar { $cue }
+voice-cut-cue = Cortar { $cue }
+output-lost = sin sonido
+
+## Notices
+no-notices = Sin avisos
+notices-more = { $n ->
+    [one] { $n } aviso más
+   *[other] { $n } avisos más
+}
+notice-close = Cerrar el aviso
+outputs-on = { $outputs } en «{ $device }»
+output-unassigned = { $output } (sin asignar)
+link-starting = Arrancando…
+link-lost = El motor de sonido ha terminado y arranca otro
+link-lost-more = Lo que sonaba se ha parado. El espectáculo se abre donde estaba, y nada suena solo.
+link-failed = El motor de sonido no arranca
+device-lost = «{ $device }» no está
+device-lost-more = Sin sonido: { $outputs }. El espectáculo sigue y el sonido vuelve con el dispositivo.
+device-back = «{ $device }» ha vuelto
+standby-is-broken = El cue { $cue } no puede sonar
+standby-is-broken-more = GO no hace nada mientras esté preparado.
+cues-broken = { $n ->
+    [one] { $n } cue de la lista no puede sonar
+   *[other] { $n } cues de la lista no pueden sonar
+}
+cue-loading = El cue { $cue } se está cargando
+cue-loading-more = Suena en cuanto esté listo.
+save-failed = El espectáculo no se está guardando en { $path }
+save-failed-copy = Hay una copia en { $copy }
+end-of-list = La lista ha terminado: no hay ningún cue preparado
+nothing-sounding = El cue { $cue } no ha hecho nada: su objetivo no suena
+too-many-voices = El cue { $cue } no ha empezado: suenan demasiados
+cue-sounding = El cue { $cue } está sonando y no se puede cambiar así
+last-output = Un espectáculo necesita al menos una salida
+no-realtime = El sistema no da prioridad al sonido
+no-realtime-more = Podría cortarse si el ordenador está muy ocupado.
+not-opened = No se ha abierto { $path }
+not-opened-newer = Lo hizo una versión más nueva de Fauste Live.
+from-backup = El espectáculo estaba dañado y se ha abierto una versión anterior
+from-backup-more = Comprueba los últimos cambios.
+repaired = Algunos valores del espectáculo eran incorrectos y se han corregido
+still-sounding = Para el sonido para abrir otro espectáculo
+action-skip = Pasar al siguiente  { $key }
+action-find-file = Buscar el archivo…
+action-retry = Volver a intentarlo
+action-send-elsewhere = Enviar a otra salida
+devices-none = No hay otro dispositivo
+
+## Outputs
+outputs-title = Espectáculo y salidas
+field-show-name = Nombre del espectáculo
+show-no-place = Guardado en la carpeta de la aplicación. «Guardar como…» le da un sitio.
+outputs-text = Cada salida del espectáculo sale por los canales que elijas. La elección se queda en este ordenador: en otro sitio solo hay que asignar las salidas.
+output-add = Añadir una salida
+output-named = Salida { $n }
+output-remove = Borrar
+field-output-name = Nombre de la salida
+field-layout = Canales
+layout-mono = Mono
+layout-stereo = Estéreo
+field-device = Dispositivo
+device-default = Sin asignar: el del sistema
+devices-refresh = Volver a buscar dispositivos
+devices-drift = Hay salidas en varios dispositivos. Cada uno tiene su propio reloj: dos sonidos largos pueden separarse. Lo que deba ir junto debería usar un solo dispositivo.
+channel = Canal
+channel-left = Izquierdo
+channel-right = Derecho
+
+## Settings
+settings-title = Ajustes
+set-language = Idioma
+language-system = El del sistema
+settings-keys = TECLAS
+settings-keys-more = Pulsa una tecla de la lista para cambiarla.
+key-go = GO
+key-stop = Fundir y parar todo (dos veces: parar ya)
+key-next = Preparar el cue siguiente
+key-previous = Preparar el cue anterior
+key-press = Pulsa una tecla…
+settings-show = ESPECTÁCULO
+set-go-interval = Ignorar un segundo GO antes de
+set-stop-fade = Fundido de las paradas
+set-undo = Pasos que se pueden deshacer
+settings-files = ARCHIVOS
+set-preload = Cues que se tienen listos
+set-memory = Memoria para ellos
+set-backups = Versiones anteriores del espectáculo que se guardan
+settings-sound = SONIDO
+settings-sound-more = Tiene efecto la próxima vez que se abra la aplicación.
+set-rate = Frecuencia de muestreo
+set-buffer = Búfer, en muestras
+
+## About
+about-version = Versión { $version }
+about-licence = Software libre bajo la GNU General Public License, versión 3 o posterior.
+about-warranty = No tiene garantía de ningún tipo, y lo usas bajo tu responsabilidad.
+about-ai = El programa, su documentación y sus traducciones se hacen con ayuda sustancial de herramientas de IA.
+about-family = LA FAMILIA FAUSTE
+about-notices = AVISOS LEGALES
+
+## Closing
+closing-title = Hay algo sonando
+closing-text = Al cerrar se para el sonido.
+closing-cancel = Cancelar
+closing-stop = Parar y cerrar

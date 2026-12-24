@@ -4,7 +4,18 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = []
+ignore = [
+  # `ttf-parser` is unmaintained, an informational notice (no vulnerability).
+  # It reads the font of the title bar on Wayland, through winit. Revisit when
+  # winit moves to another parser.
+  { id = "RUSTSEC-2026-0192", reason = "unmaintained notice; title-bar font via winit's sctk-adwaita" },
+  # `zvariant`, `zvariant_derive` and `zbus_names` are unmaintained notices
+  # (no vulnerability): they were merged into `zbus` 6. They come through the
+  # accessibility of the window on Linux. Revisit with each egui update.
+  { id = "RUSTSEC-2026-0370", reason = "unmaintained notice; zvariant via accesskit on Linux" },
+  { id = "RUSTSEC-2026-0371", reason = "unmaintained notice; zbus_names via accesskit on Linux" },
+  { id = "RUSTSEC-2026-0372", reason = "unmaintained notice; zvariant_derive via accesskit on Linux" },
+]
 
 [licenses]
 version = 2
@@ -15,9 +26,12 @@ allow = [
   "0BSD",
   "BSD-2-Clause",
   "BSD-3-Clause",
+  "BSL-1.0",
   "ISC",
   "Zlib",
   "MPL-2.0",
+  "OFL-1.1",
+  "Ubuntu-font-1.0",
   "Unicode-3.0",
 ]
 confidence-threshold = 0.9

@@ -25,7 +25,10 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
     } else {
         Missing::Start
     };
-    let Some(client) = launch::connect(paths, missing, Kind::Text, || {})? else {
+    let connect = |missing| {
+        launch::connect(paths, missing, Kind::Text, || {}).map_err(|error| error.to_string())
+    };
+    let Some(client) = connect(missing)? else {
         return Ok(());
     };
     let mut console = Console {
@@ -50,8 +53,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
                 Some(_) => Missing::StartIfItDied,
                 None => missing,
             };
-            let again = launch::connect(paths, missing, Kind::Text, || {})?;
-            let Some(client) = again else {
+            let Some(client) = connect(missing)? else {
                 say("the application was closed");
                 return Ok(());
             };

@@ -1,14 +1,19 @@
+// On Windows a window needs no terminal behind it.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 use std::process::ExitCode;
 
-use fl_app::{console, host};
+use fl_app::{console, host, ui};
 use fl_store::Paths;
 
 const HELP: &str = "\
 Fauste Live
 
-  fauste-live [console]    opens the show, and starts the engine if it does not run
-  fauste-live console --restarted    the same without orders: the engine starts it again so
-  fauste-live engine       the engine, which the application starts by itself
+  fauste-live           opens the window, and starts the engine if it does not run
+  fauste-live console   the same with a text interface
+  fauste-live engine    the engine, which the application starts by itself
+
+An interface that falls is started again by the engine, with `--restarted`.
 
 FAUSTE_LIVE_HOME      a folder for every file of the application
 FAUSTE_LIVE_BACKEND   the only audio system to use; `null` makes no sound
@@ -23,7 +28,9 @@ fn main() -> ExitCode {
     };
     let result = match args.as_slice() {
         ["engine"] => host::run(&paths),
-        [] | ["console"] => console::run(&paths, false),
+        [] => ui::window::run(&paths, false),
+        ["--restarted"] => ui::window::run(&paths, true),
+        ["console"] => console::run(&paths, false),
         ["console", "--restarted"] => console::run(&paths, true),
         _ => {
             println!("{HELP}");

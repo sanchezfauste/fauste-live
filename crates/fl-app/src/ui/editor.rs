@@ -1,0 +1,386 @@
+//! The details of the row that is selected (U2).
+
+use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
+use egui_phosphor::regular as icon;
+use fl_model::{
+    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, Level, Scene, Send,
+    StopCue, StopTarget,
+};
+
+use super::controls::named;
+use super::screen::{Field, Request, Screen, Selected};
+use super::{theme, widgets};
+
+/// The lowest level of the sliders. The end is silence.
+const LOW: f32 = -60.0;
+
+const COLOURS: [(Colour, &str); 7] = [
+    (Colour::Red, "colour-red"),
+    (Colour::Orange, "colour-orange"),
+    (Colour::Yellow, "colour-yellow"),
+    (Colour::Green, "colour-green"),
+    (Colour::Blue, "colour-blue"),
+    (Colour::Violet, "colour-violet"),
+    (Colour::Grey, "colour-grey"),
+];
+
+impl Screen {
+    pub(super) fn editor(&mut self, ui: &mut Ui) {
+        let Some(selected) = self.selected else {
+            return;
+        };
+        ui.horizontal(|ui| {
+            let title = match selected {
+                Selected::Cue(_) => self.tr.t("editor-cue"),
+                Selected::Scene(_) => self.tr.t("editor-scene"),
+            };
+            ui.label(RichText::new(title).font(theme::semibold(16.0)));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let close = ui.button(icon::X);
+                named(&close, &self.tr.t("editor-close"));
+                if close.clicked() {
+                    self.selected = None;
+                }
+            });
+        });
+        let area = egui::ScrollArea::vertical().id_salt(("editor", selected));
+        area.auto_shrink(false).show(ui, |ui| match selected {
+            Selected::Cue(id) => {
+                if let Some(cue) = self.view.show.cue(id).cloned() {
+                    self.cue_editor(ui, &cue);
+                }
+            }
+            Selected::Scene(id) => {
+                if let Some(scene) = self.view.show.scene(id).cloned() {
+                    self.scene_editor(ui, &scene);
+                }
+            }
+        });
+    }
+
+    fn cue_editor(&mut self, ui: &mut Ui, cue: &Cue) {
+        let id = cue.id;
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(self.tr.t("cue-to-standby")).clicked() {
+                self.command(Command::Standby(id));
+            }
+            self.move_buttons(ui, Selected::Cue(id));
+            // A cue that sounds stays (R15).
+            let silent = self.view.voice(id).is_none();
+            let remove = egui::Button::new(self.tr.t("cue-remove"));
+            if ui.add_enabled(silent, remove).clicked() {
+                self.remove_cue(id);
+            }
+        });
+        ui.add_space(4.0);
+        let number = (Field::CueNumber(id), &*cue.number);
+        self.title_fields(ui, number, (Field::CueName(id), &cue.name));
+        let label = self.tr.t("field-notes");
+        self.text_field(ui, Field::CueNotes(id), &label, &cue.notes, 3);
+        self.colours(ui, cue);
+        match &cue.kind {
+            CueKind::Audio(audio) => self.audio_editor(ui, id, audio),
+            CueKind::Fade(fade) => self.fade_editor(ui, id, fade),
+            CueKind::Stop(stop) => self.stop_editor(ui, id, *stop),
+        }
+    }
+
+    /// The number and the name, side by side.
+    fn title_fields(&mut self, ui: &mut Ui, number: (Field, &str), name: (Field, &str)) {
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(76.0);
+                let label = self.tr.t("field-number");
+                self.text_field(ui, number.0, &label, number.1, 1);
+            });
+            ui.vertical(|ui| {
+                let label = self.tr.t("field-name");
+                self.text_field(ui, name.0, &label, name.1, 1);
+            });
+        });
+    }
+
+    fn move_buttons(&mut self, ui: &mut Ui, selected: Selected) {
+        for (sign, key, up) in [
+            (icon::ARROW_UP, "move-up", true),
+            (icon::ARROW_DOWN, "move-down", false),
+        ] {
+            let button = ui.button(sign);
+            named(&button, &self.tr.t(key));
+            if button.clicked() {
+                self.move_by_one(selected, up);
+            }
+        }
+    }
+
+    fn colours(&mut self, ui: &mut Ui, cue: &Cue) {
+        widgets::field_label(ui, &self.tr.t("field-colour"));
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            let none = (None, "colour-none");
+            let all = COLOURS.iter().map(|(colour, key)| (Some(*colour), *key));
+            for (colour, key) in std::iter::once(none).chain(all) {
+                let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                let chosen = cue.colour == colour;
+                let name = self.tr.t(key);
+                response.widget_info(|| {
+                    egui::WidgetInfo::selected(egui::Role::RadioButton, true, chosen, &name)
+                });
+                let painter = ui.painter();
+                match colour {
+                    Some(colour) => {
+                        painter.rect_filled(rect.shrink(3.0), 0.0, theme::colour(colour));
+                    }
+                    None => {
+                        let line = Stroke::new(1.0, theme::NEUTRAL_500);
+                        painter.rect_stroke(rect.shrink(3.0), 0.0, line, StrokeKind::Inside);
+                    }
+                }
+                if chosen || response.has_focus() {
+                    let line = Stroke::new(2.0, theme::NEUTRAL_100);
+                    painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
+                }
+                if response.on_hover_text(name).clicked() {
+                    self.change_cue(cue.id, |cue| cue.colour = colour);
+                }
+            }
+        });
+    }
+
+    fn audio_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
+        widgets::field_label(ui, &self.tr.t("field-file"));
+        let file = audio.file.file_name().unwrap_or_default();
+        let whole = audio.file.display().to_string();
+        let name = egui::Label::new(file.to_string_lossy().into_owned()).truncate();
+        ui.add(name).on_hover_text(whole);
+        if let Some(why) = self.view.broken(id) {
+            let why = format!("{} {} {why}", icon::WARNING, self.tr.t("file-broken"));
+            ui.add(egui::Label::new(RichText::new(why).color(theme::AMBER_TEXT)).wrap());
+        }
+        // The file of a cue that sounds stays (R15).
+        let silent = self.view.voice(id).is_none();
+        let change = egui::Button::new(self.tr.t("file-change"));
+        if ui.add_enabled(silent, change).clicked() {
+            self.ask(Request::PickFileFor(id));
+        }
+        let label = self.tr.t("field-level");
+        if let Some(level) = level_slider(ui, &label, audio.level) {
+            self.change_audio(id, |audio| audio.level = level);
+        }
+        widgets::subheading(ui, &self.tr.t("field-sends"));
+        let outputs = self.view.show.outputs.clone();
+        for output in &outputs {
+            let send = audio.sends.iter().find(|send| send.output == output.id);
+            let mut on = send.is_some();
+            if ui.checkbox(&mut on, &output.name).changed() {
+                self.change_audio(id, |audio| {
+                    audio.sends.retain(|send| send.output != output.id);
+                    if on {
+                        audio.sends.push(Send {
+                            output: output.id,
+                            level: Level::UNITY,
+                        });
+                    }
+                });
+            }
+            // One output needs no level of its own.
+            if let Some(send) = send.filter(|_| outputs.len() > 1) {
+                let label = self.tr.ta("send-level", &[("output", &output.name)]);
+                if let Some(level) = level_slider(ui, &label, send.level) {
+                    self.change_audio(id, |audio| {
+                        let mut sends = audio.sends.iter_mut();
+                        if let Some(send) = sends.find(|send| send.output == output.id) {
+                            send.level = level;
+                        }
+                    });
+                }
+            }
+        }
+    }
+
+    fn change_audio(&mut self, id: CueId, change: impl FnOnce(&mut AudioCue)) {
+        self.change_cue(id, |cue| {
+            if let CueKind::Audio(audio) = &mut cue.kind {
+                change(audio);
+            }
+        });
+    }
+
+    fn fade_editor(&mut self, ui: &mut Ui, id: CueId, fade: &FadeCue) {
+        let mut new = fade.clone();
+        let label = self.tr.t("field-target");
+        if let Some(Some(target)) = self.target_choice(ui, &label, Some(fade.target), false) {
+            new.target = target;
+        }
+        let label = self.tr.t("field-to-level");
+        if let Some(level) = level_slider(ui, &label, fade.level) {
+            new.level = level;
+        }
+        let label = self.tr.t("field-duration");
+        if let Some(ms) = seconds(ui, &label, fade.duration_ms) {
+            new.duration_ms = ms;
+        }
+        let label = widgets::field_label(ui, &self.tr.t("field-curve"));
+        let name = |curve| match curve {
+            Curve::Linear => self.tr.t("curve-linear"),
+            Curve::EqualPower => self.tr.t("curve-equal-power"),
+        };
+        let choice = ComboBox::from_id_salt("curve").selected_text(name(fade.curve));
+        let choice = choice.show_ui(ui, |ui| {
+            for curve in [Curve::EqualPower, Curve::Linear] {
+                ui.selectable_value(&mut new.curve, curve, name(curve));
+            }
+        });
+        let _ = choice.response.labelled_by(label);
+        ui.checkbox(&mut new.stop_target, self.tr.t("field-stop-target"));
+        if new != *fade {
+            self.change_cue(id, |cue| cue.kind = CueKind::Fade(new));
+        }
+    }
+
+    fn stop_editor(&mut self, ui: &mut Ui, id: CueId, stop: StopCue) {
+        let mut new = stop;
+        let target = match stop.target {
+            StopTarget::Cue(cue) => Some(cue),
+            StopTarget::All => None,
+        };
+        let label = self.tr.t("field-target");
+        if let Some(target) = self.target_choice(ui, &label, target, true) {
+            new.target = target.map_or(StopTarget::All, StopTarget::Cue);
+        }
+        let label = self.tr.t("field-fade");
+        if let Some(ms) = seconds(ui, &label, stop.fade_ms) {
+            new.fade_ms = ms;
+        }
+        if new != stop {
+            self.change_cue(id, |cue| cue.kind = CueKind::Stop(new));
+        }
+    }
+
+    /// Chooses a cue that sounds, or all of them. Returns the new choice.
+    fn target_choice(
+        &self,
+        ui: &mut Ui,
+        label: &str,
+        now: Option<CueId>,
+        all: bool,
+    ) -> Option<Option<CueId>> {
+        let label = widgets::field_label(ui, label);
+        let cues = self.audio_cues();
+        let shown = match now {
+            None => self.tr.t("target-all"),
+            Some(id) => {
+                let cue = cues.iter().find(|(cue, _)| *cue == id);
+                cue.map_or_else(|| self.tr.t("target-missing"), |(_, name)| name.clone())
+            }
+        };
+        let mut chosen = None;
+        let choice = ComboBox::from_id_salt("target")
+            .selected_text(shown)
+            .width(ui.available_width())
+            .truncate();
+        let choice = choice.show_ui(ui, |ui| {
+            if all
+                && ui
+                    .selectable_label(now.is_none(), self.tr.t("target-all"))
+                    .clicked()
+            {
+                chosen = Some(None);
+            }
+            for (id, name) in &cues {
+                if ui.selectable_label(now == Some(*id), name).clicked() {
+                    chosen = Some(Some(*id));
+                }
+            }
+        });
+        let _ = choice.response.labelled_by(label);
+        chosen
+    }
+
+    fn scene_editor(&mut self, ui: &mut Ui, scene: &Scene) {
+        let id = scene.id;
+        let number = (Field::SceneNumber(id), &*scene.number);
+        self.title_fields(ui, number, (Field::SceneName(id), &scene.name));
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            let mut depth = scene.depth;
+            let out = egui::Button::new(self.tr.t("scene-out"));
+            if ui.add_enabled(depth > 0, out).clicked() {
+                depth -= 1;
+            }
+            let first = self.view.show.scenes.first().is_some_and(|s| s.id == id);
+            let inside = egui::Button::new(self.tr.t("scene-in"));
+            if ui.add_enabled(!first, inside).clicked() {
+                depth = depth.saturating_add(1);
+            }
+            if depth != scene.depth {
+                let mut scene = scene.clone();
+                scene.depth = depth;
+                self.edit(Edit::UpdateScene(scene));
+            }
+            self.move_buttons(ui, Selected::Scene(id));
+        });
+        ui.add_space(4.0);
+        if ui.button(self.tr.t("scene-renumber")).clicked() {
+            self.edit(Edit::Renumber(Some(id)));
+        }
+        ui.add_space(12.0);
+        if ui.button(self.tr.t("scene-remove")).clicked() {
+            self.remove_scene(id, false);
+        }
+        if ui.button(self.tr.t("scene-remove-all")).clicked() {
+            self.remove_scene(id, true);
+        }
+    }
+}
+
+/// Returns the new level when it changes.
+fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
+    let label = widgets::field_label(ui, label);
+    let mut db = level.db().max(LOW);
+    let slider = Slider::new(&mut db, LOW..=12.0)
+        .step_by(0.1)
+        .custom_formatter(|db, _| {
+            let level = if db <= f64::from(LOW) {
+                Level::OFF
+            } else {
+                Level::new(db as f32)
+            };
+            widgets::decibels(level)
+        })
+        .custom_parser(|text| {
+            let text = text.trim().trim_end_matches("dB").trim();
+            match text {
+                "-∞" | "-inf" => Some(f64::from(LOW)),
+                text => text.replace(',', ".").parse().ok(),
+            }
+        });
+    ui.spacing_mut().slider_width = (ui.available_width() - 90.0).max(80.0);
+    let response = ui.add(slider).labelled_by(label);
+    // Two clicks bring it back to where nothing changes.
+    if response.double_clicked() {
+        return Some(Level::UNITY);
+    }
+    response.changed().then(|| {
+        if db <= LOW {
+            Level::OFF
+        } else {
+            Level::new(db)
+        }
+    })
+}
+
+/// Returns the new time, in milliseconds, when it changes.
+fn seconds(ui: &mut Ui, label: &str, ms: u32) -> Option<u32> {
+    let label = widgets::field_label(ui, label);
+    let mut secs = f64::from(ms) / 1000.0;
+    let value = DragValue::new(&mut secs)
+        .range(0.0..=3600.0)
+        .speed(0.05)
+        .max_decimals(2)
+        .suffix(" s")
+        .update_while_editing(false);
+    let response = ui.add(value).labelled_by(label);
+    // It is in range, and has no fraction of a millisecond that matters.
+    response.changed().then(|| (secs * 1000.0).round() as u32)
+}

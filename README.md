@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="packaging/icons/fauste-live-128.png" alt="Fauste Live icon" width="128" height="128">
+</p>
+
 <h1 align="center">Fauste Live</h1>
 
 <p align="center"><strong>Sound cues for theatre, dance and events, made not to fail during the show.</strong></p>
@@ -13,8 +17,11 @@ written in Rust, that fires sound cues during a live show. The operator
 prepares a list of cues and presses **GO** to play the next one. The sound
 runs in a process of its own, so it goes on if the window fails.
 
-> **In development: it cannot be used yet.** This page describes what is being
-> built. See the [Roadmap](#roadmap).
+![Main screen](docs/images/main-screen.png)
+
+> **In development: do not use it in a real show yet.** There is no release. It
+> can be built and tried, and its load and failure tests are pending. See the
+> [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Live, its documentation
 > and its translations are developed with substantial help from AI tools. It
@@ -26,8 +33,6 @@ runs in a process of its own, so it goes on if the window fails.
 [Features](#features) · [Platform support](#platform-support) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Working with AI agents](#working-with-ai-agents) · [The Fauste family](#the-fauste-family) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
 
 ## Features
-
-Planned for the first version:
 
 - **A cue list with GO:** scenes, a cue on standby, notes, numbers and colours. Audio,
   fade and stop cues, several at once.
@@ -60,13 +65,12 @@ cargo deny check                                       # licences, advisories, s
 git config core.hooksPath .githooks                    # enable the hooks (see CONTRIBUTING.md)
 ```
 
-There is no window yet. A text interface runs the whole engine:
-
 ```sh
-cargo run --release -p fl-app -- console    # `help` lists its commands
+cargo run --release -p fl-app               # the window
+cargo run --release -p fl-app -- console    # a text interface: `help` lists its commands
 ```
 
-It keeps its files in the folders of the system, or in the one that
+The application keeps its files in the folders of the system, or in the one that
 `FAUSTE_LIVE_HOME` names.
 
 ## How it is built

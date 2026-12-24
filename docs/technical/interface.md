@@ -1,0 +1,58 @@
+# The interface (`fl-app`, `src/ui`)
+
+The window is one more interface of the link: it draws what the engine sends
+and sends what the operator does. It decides nothing about the show.
+
+| Module | Content |
+|---|---|
+| `window` | Joins the screen to the connection, the dialogs and the window library |
+| `screen` | `Screen`: what is known, the page that is open, what the operator asks for. It has no processes or sockets, so the tests drive it |
+| `view` | What follows from what is known: rows with folded scenes, notices by gravity |
+| `controls`, `notices`, `list`, `sounding` | The parts that are always there |
+| `editor` | The details of a cue or a scene |
+| `outputs`, `settings`, `about` | The pages that take the place of the list |
+| `keys`, `i18n`, `theme`, `widgets`, `media` | Keys, texts, look, shared controls, kinds of file |
+
+## What protects the show
+
+- GO and the stops act when they are **pressed**, not when they are released.
+- The keys of the show are read before any control sees them. A held key counts
+  once. In a text field they type, and Escape leaves the field first; with a
+  menu open, Escape closes it first.
+- Nothing covers GO or the stops: pages take the place of the list, and menus
+  open over the text of the standby cue (U3).
+- Notices have their own strip. Nothing moves when one arrives (U6).
+- The details open once a double click is no longer possible, so the second
+  click never lands on them. A double click puts the cue on standby.
+- Without an engine, what the operator does is dropped, never kept for later: an
+  old GO never sounds.
+- A change is shown at once, and undone on the screen if the engine refuses it.
+
+## Files, dialogs and the engine
+
+Dialogs, the connection and the start of an engine run on other threads (U4).
+The engine process looks at how long each file is. When a file that could not
+be read can be read again, the engine is told and prepares its cue when needed.
+
+The window opens after waiting up to two seconds for the engine, so a second
+copy of the application leaves without being seen. A window that panics does
+not say goodbye, and the engine starts another one (P3).
+
+## Drawing
+
+The window draws when something changes: once a second for the clock, and with
+every state of the engine while something sounds. It does not wait for the
+display, so a key is attended to at once. Without a graphics card it is drawn
+by the processor, which cost almost two cores at 1440 × 860 while sounding
+(measured on a virtual display). The sound is in another process.
+
+## Texts
+
+`locales/en-US/main.ftl` is the source and `locales/es-ES/main.ftl` its
+translation. `tests/texts.rs` checks that both have the same messages.
+
+## Tests
+
+`tests/screen.rs` uses the whole screen by the names of its controls, with the
+rules of `fl-model` behind it, without a display. `scripts/package/icons.sh`
+makes the sizes of the icon from `packaging/icons/fauste-live.svg`.

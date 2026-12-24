@@ -49,10 +49,15 @@ impl Files {
         }
     }
 
-    pub fn learn(&mut self, file: PathBuf, what: Result<Option<f64>, String>) {
-        if self.asked.contains(&file) {
-            self.known.insert(file, what);
-        }
+    /// Returns whether it could not be read before, and now it can.
+    pub fn learn(&mut self, file: PathBuf, what: Result<Option<f64>, String>) -> bool {
+        let good = what.is_ok();
+        self.asked.contains(&file)
+            && self
+                .known
+                .insert(file, what)
+                .is_some_and(|old| old.is_err())
+            && good
     }
 
     pub fn of(&self, show: &Show) -> Vec<FileInfo> {

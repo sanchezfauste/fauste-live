@@ -1,0 +1,171 @@
+//! The keys of the show (U1).
+
+use std::time::Instant;
+
+use egui::{Event, Key, Modifiers};
+use fl_link::ToEngine;
+use fl_model::{Command, KeysConfig};
+
+use super::screen::{Request, Screen, Selected};
+
+/// What a key of the show does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    Go,
+    Stop,
+    Next,
+    Previous,
+}
+
+impl Action {
+    pub const ALL: [Self; 4] = [Self::Go, Self::Stop, Self::Next, Self::Previous];
+
+    pub fn name(self, keys: &KeysConfig) -> &str {
+        match self {
+            Self::Go => &keys.go,
+            Self::Stop => &keys.stop,
+            Self::Next => &keys.next,
+            Self::Previous => &keys.previous,
+        }
+    }
+
+    fn name_mut(self, keys: &mut KeysConfig) -> &mut String {
+        match self {
+            Self::Go => &mut keys.go,
+            Self::Stop => &mut keys.stop,
+            Self::Next => &mut keys.next,
+            Self::Previous => &mut keys.previous,
+        }
+    }
+
+    fn of(key: Key, keys: &KeysConfig) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|action| Key::from_name(action.name(keys)) == Some(key))
+    }
+}
+
+/// Gives a key to an action. The one that had it takes the other, so that no
+/// key does two things.
+pub fn assign(keys: &mut KeysConfig, action: Action, key: Key) {
+    let old = action.name(keys).to_owned();
+    if let Some(other) = Action::of(key, keys) {
+        *other.name_mut(keys) = old;
+    }
+    *action.name_mut(keys) = key.name().to_owned();
+}
+
+/// With no other key that changes its meaning.
+fn alone(modifiers: Modifiers) -> bool {
+    !(modifiers.ctrl || modifiers.alt || modifiers.command || modifiers.mac_cmd)
+}
+
+impl Screen {
+    /// Takes the keys of the show before any control sees them, so that Space
+    /// never presses a button too.
+    pub(super) fn keys(&mut self, ctx: &egui::Context) {
+        if let Some(action) = self.capturing {
+            let key = ctx.input_mut(|i| {
+                let mut found = None;
+                i.events.retain(|event| match event {
+                    Event::Key { key, pressed, .. } => {
+                        if *pressed && found.is_none() {
+                            found = Some(*key);
+                        }
+                        false
+                    }
+                    Event::Text(_) => false,
+                    _ => true,
+                });
+                found
+            });
+            if let Some(key) = key {
+                self.capturing = None;
+                self.change_config(|config| assign(&mut config.interface.keys, action, key));
+            }
+            return;
+        }
+        // The library leaves the field when it sees Escape, before this runs:
+        // what counts is what was so when the key went down.
+        if self.typing || ctx.text_edit_focused() {
+            return;
+        }
+        let menu = egui::Popup::is_any_open(ctx);
+        let keys = self.view.config.interface.keys.clone();
+        let now = Instant::now();
+        let mut commands = Vec::new();
+        ctx.input_mut(|i| {
+            i.events.retain(|event| {
+                let Event::Key {
+                    key,
+                    pressed: true,
+                    repeat,
+                    modifiers,
+                    ..
+                } = event
+                else {
+                    return true;
+                };
+                let action = Action::of(*key, &keys).filter(|_| alone(*modifiers));
+                // An open menu closes with Escape, as a field does.
+                if menu && *key == Key::Escape {
+                    return true;
+                }
+                commands.push(match action {
+                    Some(Action::Go) => Command::Go { repeat: *repeat },
+                    // Held down it must not become a panic.
+                    Some(Action::Stop) if *repeat => return false,
+                    Some(Action::Stop) => Command::FadeStopAll,
+                    Some(Action::Next) => Command::StandbyNext,
+                    Some(Action::Previous) => Command::StandbyPrevious,
+                    None => return true,
+                });
+                false
+            });
+        });
+        for command in commands {
+            self.ask(Request::Engine(ToEngine::command(command, now)));
+        }
+        self.shortcuts(ctx);
+    }
+
+    fn shortcuts(&mut self, ctx: &egui::Context) {
+        let shift = Modifiers::COMMAND | Modifiers::SHIFT;
+        let taken = |modifiers, key| ctx.input_mut(|i| i.consume_key(modifiers, key));
+        // The one with more keys first, because the other would take it too.
+        let redo = taken(shift, Key::Z) || taken(Modifiers::COMMAND, Key::Y);
+        let undo = taken(Modifiers::COMMAND, Key::Z);
+        let open = taken(Modifiers::COMMAND, Key::O);
+        let new = taken(Modifiers::COMMAND, Key::N);
+        let delete = taken(Modifiers::NONE, Key::Delete);
+        if redo {
+            self.command(Command::Redo);
+        }
+        if undo {
+            self.command(Command::Undo);
+        }
+        if open {
+            self.ask(Request::OpenShow);
+        }
+        if new {
+            self.new_show();
+        }
+        if delete && let Some(selected) = self.selected {
+            match selected {
+                Selected::Cue(cue) => self.remove_cue(cue),
+                Selected::Scene(scene) => self.remove_scene(scene, false),
+            }
+        }
+    }
+
+    /// The name of a key, in the language of the screen.
+    pub(super) fn key_name(&self, name: &str) -> String {
+        match name {
+            "Space" => self.tr.t("key-space"),
+            "Escape" => self.tr.t("key-escape"),
+            "Down" => "↓".to_owned(),
+            "Up" => "↑".to_owned(),
+            other => other.to_owned(),
+        }
+    }
+}

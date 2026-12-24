@@ -9,7 +9,7 @@ use std::process::Child;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use crossbeam_channel::{Receiver, Sender, select, unbounded};
+use crossbeam_channel::{Receiver, Sender, bounded, select, unbounded};
 use fc_backends::AudioBackend;
 use fl_engine::director::{Director, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
@@ -56,7 +56,9 @@ pub fn run(paths: &Paths) -> Result<(), String> {
     let files = Files::spawn().map_err(text)?;
     let (configs, to_save) = unbounded::<Config>();
     let file = paths.config_file();
+    let (config_kept, configs_kept) = bounded::<()>(0);
     away("fl-config", move || {
+        let _kept = config_kept;
         for config in to_save {
             if let Err(error) = save_config(&file, &config) {
                 tracing::error!(%error, "the configuration is not saved");
@@ -72,6 +74,7 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         saver,
         files,
         configs,
+        configs_kept,
         kind: Kind::default(),
         done,
         open: None,
@@ -128,6 +131,8 @@ struct Host {
     files: Files,
     /// Those to be saved, in order.
     configs: Sender<Config>,
+    /// Closes when they are all saved.
+    configs_kept: Receiver<()>,
     /// That of the last interface.
     kind: Kind,
     done: Sender<Done>,
@@ -171,10 +176,10 @@ impl Host {
                 },
                 recv(self.files.found) -> found => match found {
                     Ok((file, what)) => {
-                        self.files.learn(file, what);
+                        self.learn(file, what);
                         // Those of a whole show come one after another.
                         while let Ok((file, what)) = self.files.found.try_recv() {
-                            self.files.learn(file, what);
+                            self.learn(file, what);
                         }
                         self.send_files();
                     }
@@ -227,6 +232,12 @@ impl Host {
                 self.follow_files();
             }
             Err(_) => std::thread::sleep(FRAME),
+        }
+    }
+
+    fn learn(&mut self, file: PathBuf, what: Result<Option<f64>, String>) {
+        if self.files.learn(file.clone(), what) {
+            self.engine(Message::FileIsBack(file));
         }
     }
 
@@ -595,6 +606,8 @@ impl Host {
             self.server
                 .send(ToInterface::Notice(LinkNotice::Save(event)));
         }
+        drop(self.configs);
+        let _ = self.configs_kept.recv_timeout(END);
         self.server.close(END);
     }
 }
