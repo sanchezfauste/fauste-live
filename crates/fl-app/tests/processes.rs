@@ -636,6 +636,35 @@ fn a_show_that_cannot_be_opened_leaves_the_one_before() {
     console.hear(&["show \"Other\" cues=0"]);
 }
 
+/// A folder that stops taking files does not stop the show (S4).
+#[cfg(unix)]
+#[test]
+fn s4_a_folder_that_becomes_read_only_is_told_and_go_sounds() {
+    use std::os::unix::fs::PermissionsExt;
+    let home = Home::new();
+    let folder = home.path().join("usb");
+    fs::create_dir(&folder).unwrap();
+    let allow = |mode| fs::set_permissions(&folder, fs::Permissions::from_mode(mode)).unwrap();
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 30));
+    let show = folder.join("show.fauste-live");
+    console.say(&format!("save {}", show.display()));
+    wait("the show", || show.exists().then_some(()));
+    allow(0o555);
+    console.say("scene Second");
+    let told = console.hear(&["Save(Failed"]);
+    assert!(told.contains("copy: Some("), "{told}");
+    console.say("go");
+    console.hear(&["sounding=[\""]);
+    allow(0o755);
+    // It is tried again by itself.
+    wait("the scene in the file", || {
+        let text = fs::read_to_string(&show).unwrap_or_default();
+        text.contains("Second").then_some(())
+    });
+}
+
 #[test]
 fn the_configuration_is_saved_and_applied() {
     let home = Home::new();
