@@ -11,11 +11,11 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use fl_app::ui::screen::{Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
-use fl_engine::director::{EngineNotice, Looping, OutputState, State, VoiceState};
+use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, Mode,
-    NewCue, NewScene, Notice, Patch, Row, SceneId, Show, VoiceId,
+    NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
 };
 
 struct Stage {
@@ -164,6 +164,16 @@ impl Stage {
                     stopping: voice.stops_at.is_some(),
                     looping: self.looping,
                     peaks: [0.5, 0.25],
+                })
+                .collect(),
+            timers: self
+                .live
+                .timers()
+                .iter()
+                .map(|timer| TimerState {
+                    cue: timer.cue,
+                    left_secs: timer.at.saturating_sub(self.now).as_secs_f64(),
+                    loading: timer.loading,
                 })
                 .collect(),
             outputs: show
@@ -1205,4 +1215,107 @@ fn r36_the_progress_and_the_time_are_those_of_the_part() {
     let bar = s.place("Position of 1.1 Overture").center();
     s.drag(bar, bar);
     assert!(matches!(s.commands()[..], [Command::Seek { secs, .. }] if (secs - 80.0).abs() < 0.5));
+}
+
+impl Stage {
+    /// Chooses something in a list that opens.
+    fn choose(&mut self, list: &str, choice: &str) {
+        self.h
+            .get_by_role_and_label(Role::ComboBox, list)
+            .scroll_to_me();
+        for _ in 0..8 {
+            self.h.step();
+        }
+        self.h.get_by_role_and_label(Role::ComboBox, list).click();
+        self.settle();
+        let nodes = self.h.root().children_recursive();
+        let is_it = |node: &egui_kittest::Node<'_>| {
+            let node = node.accesskit_node();
+            node.role() == Role::Button && node.label().is_some_and(|l| l == choice)
+        };
+        let found = nodes.into_iter().find(is_it);
+        found
+            .unwrap_or_else(|| panic!("no choice {choice}"))
+            .click();
+        self.settle();
+    }
+
+    fn change(&mut self, place: usize, change: impl FnOnce(&mut fl_model::Cue)) {
+        let mut new = self.live.show().cue(self.cues()[place]).unwrap().clone();
+        change(&mut new);
+        let edit = Command::Edit(Edit::UpdateCue(new));
+        self.live.apply(edit, self.now, &Config::default());
+        self.tell();
+        self.settle();
+    }
+}
+
+#[test]
+fn u15_what_waits_is_in_the_strip_and_can_be_cancelled() {
+    let mut s = Stage::new();
+    s.change(0, |cue| cue.wait_ms = 12_000);
+    s.key(Key::Space);
+    s.commands();
+    assert!(s.sees("NOTHING IS SOUNDING · WAITING: 1"), "in the title");
+    assert!(s.sees("1.1 Overture, Starts by itself in -00:12"));
+    assert!(
+        s.row("1.1")
+            .accesskit_node()
+            .label()
+            .unwrap()
+            .contains("-00:12")
+    );
+    s.click("Cancel 1.1 Overture");
+    assert_eq!(s.commands(), [Command::StopCue(s.cues()[0])]);
+    assert!(!s.sees("1.1 Overture, Starts by itself in -00:12"));
+}
+
+#[test]
+fn u15_a_row_says_what_it_waits_and_what_comes_after() {
+    let mut s = Stage::new();
+    s.change(0, |cue| {
+        cue.wait_ms = 500;
+        cue.then = Then::Follow { after_ms: 0 };
+    });
+    let says = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(says.contains("waits 0.5 s, Follow: the next one"), "{says}");
+}
+
+#[test]
+fn r42_the_editor_chains_a_cue() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    s.choose("After it", "Follow: the next one, counting from its end");
+    let cue = s.cues()[0];
+    let then = s.live.show().cue(cue).unwrap().then;
+    assert_eq!(then, Then::Follow { after_ms: 0 });
+}
+
+#[test]
+fn r43_a_group_is_made_of_cues_of_the_list() {
+    let mut s = Stage::new();
+    let before = s.cues();
+    s.click("Add");
+    s.click("Group");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    s.choose("Add a cue to the group", "1.1 Overture");
+    let cues = s.cues();
+    let group = cues.into_iter().find(|cue| !before.contains(cue)).unwrap();
+    match &s.live.show().cue(group).unwrap().kind {
+        CueKind::Group(group) => assert_eq!(group.cues, [before[0]]),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn r44_what_a_chain_leaves_out_is_said() {
+    let mut s = Stage::new();
+    let cue = s.cues()[1];
+    s.notice(LinkNotice::Engine(EngineNotice::Show(Notice::Broken(cue))));
+    assert!(s.sees("cannot be played and was left out"));
 }

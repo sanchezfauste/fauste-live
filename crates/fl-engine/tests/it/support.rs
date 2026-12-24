@@ -3,7 +3,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use fc_backends::{AudioBackend, DeviceId, OfflineBackend, OfflineDevice};
-use fl_engine::director::{Director, EngineNotice, Setup};
+use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::reader::Readers;
 use fl_model::{
     AudioCue, Command, Config, CueId, CueKind, DeviceRef, Level, Live, Media, NewCue, OutputId,
@@ -189,6 +189,10 @@ impl Running {
         for _ in 0..30 {
             self.tick();
         }
+    }
+
+    pub fn state(&self) -> State {
+        self.director.state(self.now)
     }
 
     pub fn apply(&mut self, command: Command) {

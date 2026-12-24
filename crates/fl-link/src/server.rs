@@ -22,7 +22,7 @@ const WAITING: usize = 256;
 pub enum ServerEvent {
     /// A new interface: it knows nothing yet.
     Connected(Kind),
-    Message(ToEngine),
+    Message(Box<ToEngine>),
     /// `goodbye`: it left on purpose.
     Gone {
         goodbye: bool,
@@ -328,7 +328,7 @@ fn listen(stream: &Stream, connection: &Arc<Connection>, shared: &Shared) -> boo
         if !current.as_ref().is_some_and(|c| Arc::ptr_eq(c, connection)) {
             return false;
         }
-        let _ = shared.events.send(ServerEvent::Message(message));
+        let _ = shared.events.send(ServerEvent::Message(Box::new(message)));
     }
 }
 

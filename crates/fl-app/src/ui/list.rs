@@ -4,7 +4,8 @@ use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, 
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{
-    Command, Cue, CueId, CueKind, Edit, FadeCue, LeaveCue, Level, Row, Scene, StopCue, StopTarget,
+    Command, Cue, CueId, CueKind, Edit, FadeCue, GroupCue, LeaveCue, Level, Row, Scene, StopCue,
+    StopTarget, Then, WaitCue,
 };
 
 use super::screen::{Request, Screen, Selected};
@@ -30,6 +31,8 @@ struct Line {
     broken: bool,
     /// A play asked for it, and it is loading.
     asked: bool,
+    /// What it waits, and what comes after it (U15).
+    chain: Option<(String, String)>,
     /// Of a scene: whether it is folded, and what it hides.
     scene: Option<Option<Folded>>,
 }
@@ -83,11 +86,18 @@ impl Screen {
             CueKind::Fade(_) => self.tr.t("kind-fade"),
             CueKind::Stop(_) => self.tr.t("kind-stop"),
             CueKind::Leave(_) => self.tr.t("kind-leave"),
+            CueKind::Wait(_) => self.tr.t("kind-wait"),
+            CueKind::Group(_) => self.tr.t("kind-group"),
         }
     }
 
     /// How long it is, or what is left of it.
     pub(super) fn time_text(&self, cue: &Cue) -> String {
+        if let Some(timer) = self.view.timer(cue.id)
+            && self.view.voice(cue.id).is_none()
+        {
+            return widgets::remaining(timer.left_secs, 0.0);
+        }
         match &cue.kind {
             CueKind::Audio(_) => match (self.view.voice(cue.id), self.view.span(cue.id)) {
                 (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
@@ -99,7 +109,8 @@ impl Screen {
             CueKind::Fade(fade) => widgets::short_time(fade.duration_ms),
             CueKind::Stop(StopCue { fade_ms: 0, .. }) => self.tr.t("time-cut"),
             CueKind::Stop(stop) => widgets::short_time(stop.fade_ms),
-            CueKind::Leave(_) => String::new(),
+            CueKind::Wait(wait) => widgets::short_time(wait.duration_ms),
+            CueKind::Leave(_) | CueKind::Group(_) => String::new(),
         }
     }
 
@@ -122,6 +133,12 @@ impl Screen {
             }
             CueKind::Fade(fade) => target(fade.target),
             CueKind::Leave(leave) => target(leave.target),
+            CueKind::Wait(_) => (String::new(), false),
+            CueKind::Group(group) => {
+                let gone = |id: &CueId| self.view.show.cue(*id).is_none();
+                let text = self.tr.tn("scene-cues", group.cues.len());
+                (text, group.cues.is_empty() || group.cues.iter().any(gone))
+            }
             CueKind::Stop(stop) => match stop.target {
                 StopTarget::Cue(id) => target(id),
                 StopTarget::All => (self.tr.t("target-all"), false),
@@ -245,8 +262,34 @@ impl Screen {
             sounding: self.view.voice(cue.id).is_some(),
             broken: self.view.broken(cue.id).is_some(),
             asked: self.view.state.asked == Some(cue.id),
+            chain: self.chain_text(cue),
             scene: None,
         }
+    }
+
+    /// The signs of what a cue waits and of what comes after it, and the same
+    /// in words.
+    fn chain_text(&self, cue: &Cue) -> Option<(String, String)> {
+        let mut signs = Vec::new();
+        let mut words = Vec::new();
+        if cue.wait_ms > 0 {
+            let time = widgets::short_time(cue.wait_ms);
+            words.push(self.tr.ta("row-waits", &[("time", &time)]));
+            signs.push(format!("{} {time}", icon::TIMER));
+        }
+        let (sign, key, ms) = match cue.then {
+            Then::Nothing => ("", "", 0),
+            Then::Continue { after_ms } => (icon::ARROW_DOWN, "then-continue", after_ms),
+            Then::Follow { after_ms } => (icon::ARROW_LINE_DOWN, "then-follow", after_ms),
+        };
+        if !key.is_empty() {
+            words.push(self.tr.t(key));
+            signs.push(match ms {
+                0 => sign.to_owned(),
+                ms => format!("{sign} {}", widgets::short_time(ms)),
+            });
+        }
+        (!signs.is_empty()).then(|| (signs.join("  "), words.join(", ")))
     }
 
     /// What a row says to assistive technology: all that the colours say.
@@ -259,6 +302,9 @@ impl Screen {
             }
         }
         parts.extend([line.kind.clone(), line.time.clone(), line.target.0.clone()]);
+        if let Some((_, words)) = &line.chain {
+            parts.push(words.clone());
+        }
         for (is, key) in [
             (line.standby, "row-standby"),
             (line.sounding, "row-sounding"),
@@ -345,6 +391,17 @@ impl Screen {
                 painter.rect_filled(Rect::from_center_size(at, vec2(9.0, 9.0)), 0.0, colour);
             }
             name.min.x += 18.0;
+        }
+        if let Some((signs, _)) = &line.chain {
+            let right = Align2::RIGHT_CENTER;
+            let place = name.with_min_x(name.right() - 150.0_f32.min(name.width() / 2.0));
+            let colour = if line.sounding || line.standby {
+                theme::TEXT
+            } else {
+                theme::NEUTRAL_400
+            };
+            let width = widgets::line(painter, place, right, signs, font(14.0), colour);
+            name.max.x -= width + 10.0;
         }
         let width = widgets::line(painter, name, left, &line.name, font(15.0), theme::TEXT);
         if let Some(Some(folded)) = line.scene {
@@ -646,6 +703,15 @@ impl Screen {
             let name = self.tr.ta("leave-named", &[("cue", &cue)]);
             self.add_cue(&name, CueKind::Leave(LeaveCue { target }));
         }
+        if ui.button(self.tr.t("add-wait")).clicked() {
+            let name = self.tr.t("wait-named");
+            let duration_ms = 5000;
+            self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }));
+        }
+        if ui.button(self.tr.t("add-group")).clicked() {
+            let name = self.tr.t("group-named");
+            self.add_cue(&name, CueKind::Group(GroupCue::default()));
+        }
         ui.separator();
         if ui.button(self.tr.t("add-scene")).clicked() {
             self.add_scene(false);
@@ -709,6 +775,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         sounding: hides.sounding,
         broken: false,
         asked: false,
+        chain: None,
         scene: Some(folded),
     }
 }

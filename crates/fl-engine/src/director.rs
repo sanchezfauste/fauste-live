@@ -94,6 +94,15 @@ pub struct GoTiming {
     pub device: Option<Duration>,
 }
 
+/// A cue that will be fired.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TimerState {
+    pub cue: CueId,
+    pub left_secs: f64,
+    /// Its time came, and it waits for its file (R44).
+    pub loading: bool,
+}
+
 /// What the interface draws.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
@@ -104,6 +113,8 @@ pub struct State {
     pub asked: Option<CueId>,
     pub media: Vec<(CueId, Media)>,
     pub voices: Vec<VoiceState>,
+    /// What will be fired, the soonest first (R41).
+    pub timers: Vec<TimerState>,
     pub outputs: Vec<OutputState>,
     pub last_go: Option<GoTiming>,
     /// Blocks in which a file did not arrive in time, since the start.
@@ -403,6 +414,8 @@ impl Director {
     /// Follows the devices, the files and the voices. To be called often
     /// while [`Self::is_busy`].
     pub fn tick(&mut self, now: Instant) {
+        let due = self.live.tick(self.time(now), &self.config);
+        self.run(due, now);
         let mut changes: Vec<(DeviceRef, Change)> = Vec::new();
         for bus in &mut self.buses {
             changes.push((bus.device.clone(), bus.tick(&self.config, now)));
@@ -434,7 +447,16 @@ impl Director {
 
     /// Whether something moves by itself: it sounds, loads or is lost.
     pub fn is_busy(&self) -> bool {
-        !self.sounding.is_empty() || !self.pending.is_empty() || self.buses.iter().any(Bus::is_away)
+        !self.sounding.is_empty()
+            || !self.live.timers().is_empty()
+            || !self.pending.is_empty()
+            || self.buses.iter().any(Bus::is_away)
+    }
+
+    /// How long until something is due, if nothing else happens.
+    pub fn next_due(&self, now: Instant) -> Option<Duration> {
+        let due = self.live.next_due()?;
+        Some(due.saturating_sub(self.time(now)))
     }
 
     /// A file that could not be read can be read now. Its cues are not broken
@@ -467,7 +489,7 @@ impl Director {
         &mut self.readers
     }
 
-    pub fn state(&self) -> State {
+    pub fn state(&self, now: Instant) -> State {
         let peaks: HashMap<_, _> = self
             .buses
             .iter()
@@ -498,6 +520,12 @@ impl Director {
                 peaks: sounding.take_peaks(),
             }
         };
+        let time = self.time(now);
+        let timers = self.live.timers().into_iter().map(|waiting| TimerState {
+            cue: waiting.cue,
+            left_secs: waiting.at.saturating_sub(time).as_secs_f64(),
+            loading: waiting.loading,
+        });
         let show = self.live.show();
         State {
             standby: self.live.standby(),
@@ -510,6 +538,7 @@ impl Director {
                 .map(|c| (c.id, self.live.media(c.id)))
                 .collect(),
             voices: self.sounding.iter().map(voice_state).collect(),
+            timers: timers.collect(),
             outputs: show.outputs.iter().map(output_state).collect(),
             last_go: self.go_timing,
             starved: self.starved,
@@ -1037,33 +1066,60 @@ impl Director {
         self.pending.insert(key, Pending { purpose, job });
     }
 
-    /// The cues to keep ready, the most urgent first (E1).
-    fn wanted_cues(&self) -> Vec<CueId> {
+    /// The cues to keep ready, the most urgent first (E1), and how many of
+    /// them are never left out.
+    fn wanted_cues(&self) -> (Vec<CueId>, usize) {
         let show: &Show = self.live.show();
-        let from = self.live.standby().and_then(|id| show.position(id));
-        let audio = |id: &CueId| show.cue(*id).is_some_and(|cue| cue.file().is_some());
-        let following = show.cues.iter().skip(from.unwrap_or(show.cues.len()));
-        let mut wanted: Vec<CueId> = following
-            .map(|cue| cue.id)
-            .filter(audio)
-            .take(self.config.preload.cues as usize + 1)
-            .collect();
-        if let Some(selected) = self.selected.filter(audio)
-            && !wanted.contains(&selected)
-        {
-            wanted.push(selected);
-        }
+        let mut wanted: Vec<CueId> = Vec::new();
+        // The files that a cue needs: its own, or those of its group.
+        let add = |id: CueId, wanted: &mut Vec<CueId>| {
+            let is_group = show
+                .cue(id)
+                .is_some_and(|cue| matches!(cue.kind, CueKind::Group(_)));
+            let cues = if is_group {
+                show.members(id).into_iter().map(|(cue, _)| cue).collect()
+            } else {
+                vec![id]
+            };
+            for id in cues {
+                let has_file = show.cue(id).is_some_and(|cue| cue.file().is_some());
+                if has_file && !wanted.contains(&id) {
+                    wanted.push(id);
+                }
+            }
+        };
         // What the operator wants to hear now goes before all.
-        if let Some(asked) = self.live.asked().filter(audio) {
-            wanted.retain(|cue| *cue != asked);
-            wanted.insert(0, asked);
+        let urgent = self.live.asked().into_iter().chain(self.live.standby());
+        for cue in urgent {
+            add(cue, &mut wanted);
         }
-        wanted
+        // Without them their chain would wait for ever.
+        for waiting in self.live.timers() {
+            add(waiting.cue, &mut wanted);
+        }
+        let urgent = wanted.len().max(1);
+        for cue in self.live.coming() {
+            add(cue, &mut wanted);
+        }
+        // The next ones that need a file, after the standby.
+        let from = self.live.standby().and_then(|id| show.position(id));
+        let following = show.cues.iter().skip(from.unwrap_or(show.cues.len()));
+        let mut near = Vec::new();
+        for cue in following {
+            if near.len() > self.config.preload.cues as usize {
+                break;
+            }
+            add(cue.id, &mut near);
+        }
+        for cue in near.into_iter().chain(self.selected) {
+            add(cue, &mut wanted);
+        }
+        (wanted, urgent)
     }
 
     /// Drops what is no longer near and asks for what is missing.
     fn prepare_next(&mut self, now: Instant) {
-        let wanted = self.wanted_cues();
+        let (wanted, urgent) = self.wanted_cues();
         // A cue that sounds shares its memory: kept, it can be repeated at once.
         let sounding = self.sounding.iter().map(|s| s.cue);
         let near: HashSet<CueId> = wanted.iter().copied().chain(sounding).collect();
@@ -1084,9 +1140,6 @@ impl Director {
         }
 
         let limit = self.config.preload.memory_mb as usize * 1024 * 1024;
-        // The first one, and the standby after one that a play asked for, are
-        // never left out.
-        let urgent = 1 + usize::from(self.live.asked().is_some());
         for (index, cue) in wanted.into_iter().enumerate() {
             let devices = self.devices_of(&self.sends_of(cue));
             let clips = self.prepared.get(&cue).map(|p| p.clips.as_slice());

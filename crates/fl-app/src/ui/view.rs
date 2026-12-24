@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use fl_engine::director::{EngineNotice, State, VoiceState};
+use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
 use fl_model::{Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Row, SceneId, Show};
 use fl_store::SaveEvent;
@@ -150,6 +150,8 @@ impl View {
                     self.too_soon = Some(now);
                     return;
                 }
+                // One that a chain reached and left out (R44).
+                Notice::Broken(cue) if Some(*cue) != self.state.standby => answer,
                 // They are seen in the state, for as long as they last.
                 Notice::Broken(_) | Notice::Loading(_) => return,
                 Notice::CueSounding(_) | Notice::LastOutput => {
@@ -216,6 +218,11 @@ impl View {
 
     pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {
         self.state.voices.iter().find(|voice| voice.cue == cue)
+    }
+
+    /// The first time that something will fire it.
+    pub fn timer(&self, cue: CueId) -> Option<&TimerState> {
+        self.state.timers.iter().find(|timer| timer.cue == cue)
     }
 
     /// Whether a cue can be played from its row, and moved (R32).

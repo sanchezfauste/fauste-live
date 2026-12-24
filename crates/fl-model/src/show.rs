@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
@@ -61,7 +62,25 @@ pub struct Cue {
     pub name: String,
     pub notes: String,
     pub colour: Option<Colour>,
+    /// What it waits before it does anything (R41).
+    #[serde(default)]
+    pub wait_ms: u32,
+    /// What comes after it (R42).
+    #[serde(default)]
+    pub then: Then,
     pub kind: CueKind,
+}
+
+/// Whether a cue fires the next one of the list.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Then {
+    #[default]
+    Nothing,
+    /// This long after it starts.
+    Continue { after_ms: u32 },
+    /// This long after it ends.
+    Follow { after_ms: u32 },
 }
 
 impl Cue {
@@ -87,7 +106,7 @@ impl Cue {
     pub fn file(&self) -> Option<&PathBuf> {
         match &self.kind {
             CueKind::Audio(audio) => Some(&audio.file),
-            CueKind::Fade(_) | CueKind::Stop(_) | CueKind::Leave(_) => None,
+            _ => None,
         }
     }
 }
@@ -99,6 +118,10 @@ pub struct NewCue {
     pub name: String,
     pub notes: String,
     pub colour: Option<Colour>,
+    #[serde(default)]
+    pub wait_ms: u32,
+    #[serde(default)]
+    pub then: Then,
     pub kind: CueKind,
 }
 
@@ -109,6 +132,8 @@ impl NewCue {
             name: name.to_owned(),
             notes: String::new(),
             colour: None,
+            wait_ms: 0,
+            then: Then::Nothing,
             kind,
         }
     }
@@ -122,6 +147,10 @@ pub enum CueKind {
     Stop(StopCue),
     /// Leaves the loop of a cue (R38).
     Leave(LeaveCue),
+    /// Lasts a time and does nothing.
+    Wait(WaitCue),
+    /// Fires several cues at once.
+    Group(GroupCue),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -177,6 +206,16 @@ pub struct FadeCue {
     pub duration_ms: u32,
     pub curve: Curve,
     pub stop_target: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WaitCue {
+    pub duration_ms: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GroupCue {
+    pub cues: Vec<CueId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -253,6 +292,59 @@ impl Show {
         self.cues.get(next).map(|cue| cue.id)
     }
 
+    /// The cue that comes after `id` for a chain (R42): the next one of the
+    /// list. What a group fires is not after it (R43).
+    pub fn following(&self, id: CueId) -> Option<CueId> {
+        self.next_but(id, &self.members(id))
+    }
+
+    /// The first cue after `id` that firing it does not fire (R42).
+    pub fn after_chain(&self, mut id: CueId) -> Option<CueId> {
+        let mut fired = self.members(id);
+        while self.cue(id)?.then != Then::Nothing {
+            id = self.following(id)?;
+            fired.extend(self.members(id));
+        }
+        self.next_but(id, &fired)
+    }
+
+    fn next_but(&self, id: CueId, fired: &[(CueId, Duration)]) -> Option<CueId> {
+        let rest = self.cues.iter().skip(self.position(id)?).skip(1);
+        let mut ids = rest.map(|cue| cue.id);
+        ids.find(|id| !fired.iter().any(|(cue, _)| cue == id))
+    }
+
+    /// All that a group fires, each cue once, with the time from the group to
+    /// it (R43, R46). A group inside it adds its own wait. Of another cue,
+    /// nothing.
+    pub fn members(&self, group: CueId) -> Vec<(CueId, Duration)> {
+        if !self
+            .cue(group)
+            .is_some_and(|cue| matches!(cue.kind, CueKind::Group(_)))
+        {
+            return Vec::new();
+        }
+        let mut seen = vec![group];
+        let mut members = Vec::new();
+        let mut open = vec![(group, Duration::ZERO)];
+        while let Some((id, start)) = open.pop() {
+            let Some(cue) = self.cue(id) else { continue };
+            let CueKind::Group(held) = &cue.kind else {
+                members.push((id, start));
+                continue;
+            };
+            // The last one is opened first.
+            for id in held.cues.iter().rev() {
+                if let Some(cue) = self.cue(*id).filter(|_| !seen.contains(id)) {
+                    seen.push(*id);
+                    let wait = Duration::from_millis(cue.wait_ms.into());
+                    open.push((*id, start + wait));
+                }
+            }
+        }
+        members
+    }
+
     /// Adds a cue at the end.
     pub fn push(&mut self, cue: NewCue) -> CueId {
         self.insert(usize::MAX, cue)
@@ -266,6 +358,8 @@ impl Show {
             name,
             notes,
             colour,
+            wait_ms,
+            then,
             kind,
         } = cue;
         let cue = Cue {
@@ -274,6 +368,8 @@ impl Show {
             name,
             notes,
             colour,
+            wait_ms,
+            then,
             kind,
         };
         let mut items = self.items();

@@ -3,12 +3,13 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, LeaveCue, Level, Scene,
-    Send, StopCue, StopTarget,
+    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, GroupCue, LeaveCue,
+    Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
 use super::screen::{Field, Request, Screen, Selected};
+use super::view::full_name;
 use super::{theme, widgets};
 
 /// The lowest level of the sliders. The end is silence.
@@ -83,7 +84,16 @@ impl Screen {
             CueKind::Fade(fade) => self.fade_editor(ui, id, fade),
             CueKind::Stop(stop) => self.stop_editor(ui, id, *stop),
             CueKind::Leave(leave) => self.leave_editor(ui, id, *leave),
+            CueKind::Wait(wait) => {
+                let label = self.tr.t("field-duration");
+                if let Some(duration_ms) = seconds(ui, &label, wait.duration_ms) {
+                    let kind = CueKind::Wait(WaitCue { duration_ms });
+                    self.change_cue(id, |cue| cue.kind = kind);
+                }
+            }
+            CueKind::Group(group) => self.group_editor(ui, id, group),
         }
+        self.chain_editor(ui, cue);
     }
 
     /// The number and the name, side by side.
@@ -269,6 +279,79 @@ impl Screen {
             self.change_cue(id, |cue| cue.kind = CueKind::Leave(LeaveCue { target }));
         }
         widgets::note(ui, &self.tr.t("leave-note"));
+    }
+
+    /// What it waits, and what comes after it (R41, R42).
+    fn chain_editor(&mut self, ui: &mut Ui, cue: &Cue) {
+        widgets::subheading(ui, &self.tr.t("field-chain"));
+        let label = self.tr.t("field-wait");
+        if let Some(ms) = seconds(ui, &label, cue.wait_ms) {
+            self.change_cue(cue.id, |cue| cue.wait_ms = ms);
+        }
+        let label = widgets::field_label(ui, &self.tr.t("field-then"));
+        let after_ms = match cue.then {
+            Then::Nothing => 0,
+            Then::Continue { after_ms } | Then::Follow { after_ms } => after_ms,
+        };
+        let choices = [
+            (Then::Nothing, "then-nothing"),
+            (Then::Continue { after_ms }, "then-continue"),
+            (Then::Follow { after_ms }, "then-follow"),
+        ];
+        let now = choices.iter().find(|(then, _)| *then == cue.then);
+        let shown = now.map(|(_, key)| self.tr.t(key)).unwrap_or_default();
+        let mut new = cue.then;
+        let choice = ComboBox::from_id_salt("then")
+            .selected_text(shown)
+            .width(ui.available_width())
+            .truncate();
+        let choice = choice.show_ui(ui, |ui| {
+            for (then, key) in choices {
+                ui.selectable_value(&mut new, then, self.tr.t(key));
+            }
+        });
+        let _ = choice.response.labelled_by(label);
+        if let Then::Continue { after_ms } | Then::Follow { after_ms } = &mut new {
+            let label = self.tr.t("field-after");
+            if let Some(ms) = seconds(ui, &label, *after_ms) {
+                *after_ms = ms;
+            }
+        }
+        if new != cue.then {
+            self.change_cue(cue.id, |cue| cue.then = new);
+        }
+    }
+
+    fn group_editor(&mut self, ui: &mut Ui, id: CueId, group: &GroupCue) {
+        widgets::subheading(ui, &self.tr.t("field-group"));
+        let mut new = group.clone();
+        for (place, cue) in group.cues.iter().enumerate() {
+            ui.horizontal(|ui| {
+                let found = self.view.show.cue(*cue).map(full_name);
+                let name = found.unwrap_or_else(|| self.tr.t("target-missing"));
+                let remove = ui.button(icon::X);
+                named(&remove, &self.tr.ta("group-remove", &[("cue", &name)]));
+                if remove.clicked() {
+                    new.cues.remove(place);
+                }
+                ui.add(egui::Label::new(name).truncate());
+            });
+        }
+        let label = widgets::field_label(ui, &self.tr.t("group-add"));
+        let choice = ComboBox::from_id_salt("group").width(ui.available_width());
+        let choice = choice.show_ui(ui, |ui| {
+            for cue in &self.view.show.cues {
+                let is_free = cue.id != id && !group.cues.contains(&cue.id);
+                if is_free && ui.selectable_label(false, full_name(cue)).clicked() {
+                    new.cues.push(cue.id);
+                }
+            }
+        });
+        let _ = choice.response.labelled_by(label);
+        widgets::note(ui, &self.tr.t("group-note"));
+        if new != *group {
+            self.change_cue(id, |cue| cue.kind = CueKind::Group(new));
+        }
     }
 
     /// Chooses a cue that sounds, or all of them. Returns the new choice.

@@ -3,6 +3,7 @@
 //! returns what the engine must do.
 #![deny(clippy::indexing_slicing)]
 
+mod chain;
 mod config;
 mod edit;
 pub mod file_name;
@@ -13,6 +14,7 @@ mod patch;
 mod scene;
 mod show;
 
+pub use chain::Waiting;
 pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, OutputConfig,
     PreloadConfig, StopConfig, StoreConfig,
@@ -24,6 +26,6 @@ pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
-    AudioCue, Colour, Cue, CueId, CueKind, Curve, FadeCue, Layout, LeaveCue, NewCue, Output,
-    OutputId, Send, Show, StopCue, StopTarget,
+    AudioCue, Colour, Cue, CueId, CueKind, Curve, FadeCue, GroupCue, Layout, LeaveCue, NewCue,
+    Output, OutputId, Send, Show, StopCue, StopTarget, Then, WaitCue,
 };

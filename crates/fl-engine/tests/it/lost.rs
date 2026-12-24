@@ -27,7 +27,7 @@ fn lost(mut rig: Rig) -> Running {
 fn r22_the_show_goes_on_in_silence() {
     let mut run = lost(Rig::new());
     run.left(100);
-    let voice = &run.director.state().voices[0];
+    let voice = &run.state().voices[0];
     assert!((voice.position_secs - 1.1).abs() < 0.03, "{voice:?}");
     run.left(720);
     assert!(run.director.live().voices().is_empty(), "it ended in time");
@@ -38,10 +38,10 @@ fn r22_go_works_while_the_device_is_lost() {
     let mut run = lost(Rig::new());
     run.left(5);
     run.go();
-    assert_eq!(run.director.state().voices.len(), 2);
+    assert_eq!(run.state().voices.len(), 2);
     run.left(8);
-    assert_eq!(run.director.state().voices.len(), 1, "the short one ended");
-    assert!(run.director.state().last_go.is_some());
+    assert_eq!(run.state().voices.len(), 1, "the short one ended");
+    assert!(run.state().last_go.is_some());
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn r23_the_state_names_the_device_and_its_outputs() {
         outputs: vec![output],
     };
     assert_eq!(run.notices, [told], "once");
-    assert!(run.director.state().outputs[0].lost);
+    assert!(run.state().outputs[0].lost);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn r24_the_sound_returns_where_it_would_be() {
     for (i, s) in out[first..].iter().enumerate() {
         assert_eq!(frame_of(*s), heard + i, "whole");
     }
-    assert!(!run.director.state().outputs[0].lost);
+    assert!(!run.state().outputs[0].lost);
     let back = EngineNotice::DeviceBack {
         device: device_ref("main"),
     };
@@ -109,7 +109,7 @@ fn a_device_that_returns_with_another_rate_goes_on_in_place() {
     let last = frame_of(out[out.len() - 1]);
     let since = BLOCK * 60;
     assert!((since..since + BLOCK * 60).contains(&last), "{last}");
-    assert_eq!(run.director.state().voices.len(), 1);
+    assert_eq!(run.state().voices.len(), 1);
 }
 
 #[test]
@@ -167,11 +167,11 @@ fn r25_send_elsewhere_moves_the_sound_in_place() {
         let expected = BLOCK * 60 + i;
         assert!(frame_of(frame[0]).abs_diff(expected) <= BLOCK * 2, "{i}");
     }
-    assert_eq!(run.director.state().voices.len(), 1);
+    assert_eq!(run.state().voices.len(), 1);
     // And the next cue goes there too.
     run.go();
     run.hear("other", 1);
-    assert_eq!(run.director.state().voices.len(), 2);
+    assert_eq!(run.state().voices.len(), 2);
 }
 
 #[test]
