@@ -2,8 +2,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use fl_control::Status;
 use fl_engine::director::{EngineNotice, State};
-use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show};
+use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show, Trigger};
 use fl_store::{OpenError, SaveEvent};
 use serde::{Deserialize, Serialize};
 
@@ -59,6 +60,8 @@ pub enum ToEngine {
     SaveAs(#[serde(with = "fl_model::file_name")] PathBuf),
     /// It is saved and takes effect at once.
     SetConfig(Box<Config>),
+    /// The next press of a controller is only told (R62), or no longer.
+    Learn(bool),
     /// Asks for the devices of the computer.
     Devices,
     /// Ends both processes. Without `stop`, only when nothing sounds (P5).
@@ -93,7 +96,11 @@ pub enum ToInterface {
     Notice(LinkNotice),
     Devices(Vec<Device>),
     /// The one in use, corrected.
-    Config(Config),
+    Config(Box<Config>),
+    /// The press that was asked for.
+    Learnt(Trigger),
+    /// What is heard from outside (R61).
+    Control(Status),
     /// What is known of the files of the show. The others are being looked at.
     Files(Vec<FileInfo>),
     /// Somebody started the application again: come to the front.
@@ -138,6 +145,13 @@ pub enum LinkNotice {
     MaySleep,
     /// Another application took the sound of the device (N4).
     SoundTaken,
+    /// A controller was unplugged, or is there again (R65).
+    Input {
+        name: String,
+        lost: bool,
+    },
+    /// Why OSC is not heard.
+    OscRefused(String),
     /// The engine fell and another one started (P6). It is said by the
     /// interface itself.
     AnotherEngine,

@@ -9,6 +9,7 @@ license = "GPL-3.0-or-later"
 cargo-fuzz = true
 
 [dependencies]
+fl-control = { path = "../crates/fl-control" }
 fl-link = { path = "../crates/fl-link" }
 fl-model = { path = "../crates/fl-model" }
 fl-store = { path = "../crates/fl-store" }
@@ -24,6 +25,13 @@ bench = false
 [[bin]]
 name = "link_message"
 path = "fuzz_targets/link_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "osc"
+path = "fuzz_targets/osc.rs"
 test = false
 doc = false
 bench = false

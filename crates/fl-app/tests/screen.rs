@@ -11,13 +11,15 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
+use fl_control::Status;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
 use fl_engine::listen::{ListenNotice, ListenState};
 use fl_engine::wave::Whole;
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Duck, Edit, Event, Live,
-    Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
+    Action, Again, AudioCue, Command, Config, ControlAction, CueId, CueKind, DeviceRef, Duck, Edit,
+    Event, Live, Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, Trigger,
+    VoiceId,
 };
 use fl_store::Portable;
 
@@ -113,7 +115,7 @@ impl Stage {
                 .live
                 .on_event(Event::MediaReady(cue), stage.now, &stage.config);
         }
-        stage.send(ToInterface::Config(stage.config.clone()));
+        stage.send(ToInterface::Config(Box::new(stage.config.clone())));
         let files = stage.cues().into_iter().map(|cue| FileInfo {
             cue,
             secs: Some(200.0),
@@ -414,6 +416,103 @@ fn u1_a_key_is_chosen_only_while_the_settings_are_seen() {
     s.key(Key::Escape);
     assert_eq!(s.commands(), [Command::FadeStopAll]);
     assert_eq!(s.config.interface.keys.go, "Space");
+}
+
+#[test]
+fn r62_a_controller_is_taught_and_forgotten() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    assert!(!s.config.control.midi, "it is off");
+    s.reach("Listen to MIDI controllers: pedals, pads, keyboards");
+    assert!(s.config.control.midi);
+    assert!(s.sees("No MIDI input is connected"));
+    s.send(ToInterface::Control(Status {
+        inputs: vec!["Pedal".into()],
+        osc_error: None,
+    }));
+    s.settle();
+    assert!(s.sees("Listening to Pedal"));
+    s.reach("GO: Nothing");
+    let learn = |on| Request::Engine(ToEngine::Learn(on));
+    assert_eq!(s.asked.last(), Some(&learn(true)));
+    // The keys are for the show.
+    s.commands();
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO]);
+    let trigger = Trigger::Controller {
+        channel: 0,
+        controller: 64,
+    };
+    s.send(ToInterface::Learnt(trigger));
+    s.settle();
+    let control = |s: &Stage| s.config.control.trigger_of(ControlAction::Go);
+    assert_eq!(control(&s), Some(trigger));
+    assert!(s.sees("GO: Controller 64, channel 1"));
+    // The same one for another action leaves this one.
+    s.reach("STOP NOW: Nothing");
+    s.send(ToInterface::Learnt(trigger));
+    s.settle();
+    assert_eq!(control(&s), None);
+    s.reach("Forget the control of STOP NOW");
+    assert!(s.config.control.bindings.is_empty());
+}
+
+#[test]
+fn r62_what_nobody_presses_is_no_longer_waited_for() {
+    let mut s = Stage::new();
+    s.config.control.midi = true;
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    s.click("Settings");
+    let learn = |on| Request::Engine(ToEngine::Learn(on));
+    // Another page.
+    s.reach("GO: Nothing");
+    s.reach("Back to the list");
+    assert_eq!(s.asked.last(), Some(&learn(false)));
+    s.click("Settings");
+    // Time.
+    s.reach("GO: Nothing");
+    assert_eq!(s.asked.last(), Some(&learn(true)));
+    for _ in 0..260 {
+        s.h.step();
+    }
+    s.settle();
+    assert_eq!(s.asked.last(), Some(&learn(false)));
+    assert!(s.sees("GO: Nothing"));
+}
+
+#[test]
+fn r62_an_engine_that_goes_does_not_wait_for_the_press_any_more() {
+    let mut s = Stage::new();
+    s.config.control.midi = true;
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    s.click("Settings");
+    s.reach("GO: Nothing");
+    assert!(s.sees("Press it on the controller…"));
+    s.h.state_mut().set_link(Link::Lost);
+    s.settle();
+    s.h.state_mut().set_link(Link::Ready);
+    s.settle();
+    // The new engine would fire it: the window must not say that it waits.
+    assert!(!s.sees("Press it on the controller…"));
+}
+
+#[test]
+fn r65_a_controller_that_goes_is_told() {
+    let mut s = Stage::new();
+    let input = |lost| LinkNotice::Input {
+        name: "Pedal".into(),
+        lost,
+    };
+    s.notice(input(true));
+    assert!(s.sees("The controller Pedal is disconnected"));
+    let mut s = Stage::new();
+    s.notice(input(false));
+    assert!(s.sees("The controller Pedal is connected again"));
+    let mut s = Stage::new();
+    s.notice(LinkNotice::OscRefused("busy".into()));
+    assert!(s.sees("OSC cannot be heard"));
 }
 
 #[test]
@@ -950,7 +1049,7 @@ fn l3_the_delay_of_a_device_is_told_and_warned_of() {
         let mut s = Stage::new();
         s.delay_ms = delay_ms;
         s.config.output.warn_delay_ms = limit;
-        s.send(ToInterface::Config(s.config.clone()));
+        s.send(ToInterface::Config(Box::new(s.config.clone())));
         s.tell();
         s.click("Outputs");
         let mut all = s.h.root().children_recursive();

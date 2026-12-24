@@ -92,12 +92,14 @@ impl Home {
     }
 
     fn console(&self) -> Console {
-        let mut child = self
-            .command(&["console"])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
+        let mut command = self.command(&["console"]);
+        command.stdin(Stdio::piped()).stdout(Stdio::piped());
+        // A process that another test starts holds, for an instant, a program
+        // that was just copied.
+        let mut child = wait("the program", || match command.spawn() {
+            Err(error) if error.kind() == std::io::ErrorKind::ExecutableFileBusy => None,
+            started => Some(started.unwrap()),
+        });
         let out = BufReader::new(child.stdout.take().unwrap());
         let (send, lines) = channel();
         std::thread::spawn(move || {
@@ -718,6 +720,47 @@ fn the_configuration_is_saved_and_applied() {
     console.hear(&["sounding=[\"2\", \"3\"]"]);
     let saved = fs::read_to_string(home.path().join("config/config.json")).unwrap();
     assert!(saved.contains("\"min_interval_ms\": 0"));
+}
+
+/// A message of OSC with no arguments.
+fn osc(address: &str) -> Vec<u8> {
+    let mut bytes = address.as_bytes().to_vec();
+    bytes.resize(address.len() / 4 * 4 + 4, 0);
+    bytes.extend(b",\0\0\0");
+    bytes
+}
+
+#[test]
+fn r61_osc_fires_the_show_also_without_a_window() {
+    let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let port = socket.local_addr().unwrap().port();
+    drop(socket);
+    let config = format!(r#"{{ "control": {{ "osc": true, "osc_port": {port} }} }}"#);
+    let home = Home::with_config(&config);
+    let first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 30));
+    first.say("leave");
+    first.ends();
+    wait("the port", || {
+        home.log("engine").contains("OSC is heard").then_some(())
+    });
+    let socket = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    let send = |address: &str| {
+        let _ = socket.send_to(&osc(address), ("127.0.0.1", port));
+    };
+    send("/fauste/panel/7");
+    send("/fauste/go");
+    // R5 holds for it: these two are one.
+    send("/fauste/go");
+    wait("it starts", || {
+        home.log("engine").contains("starts voice=").then_some(())
+    });
+    let second = home.console();
+    second.hear(&["sounding=[\""]);
+    assert_eq!(home.log("engine").matches("starts voice=").count(), 1);
+    send("/fauste/panic");
+    second.until(&["sounding=[]"]);
 }
 
 #[test]

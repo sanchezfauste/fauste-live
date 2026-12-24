@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use fl_control::Status;
 use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
 use fl_model::{
@@ -58,6 +59,8 @@ pub struct View {
     /// Why each file failed when it was going to sound.
     pub failures: HashMap<CueId, String>,
     pub devices: Vec<Device>,
+    /// What is heard from outside (R61).
+    pub control: Status,
     pub config: Config,
     pub saved: Option<String>,
     pub save_failed: Option<(PathBuf, String, Option<PathBuf>)>,
@@ -107,6 +110,7 @@ impl Default for View {
             files: HashMap::new(),
             failures: HashMap::new(),
             devices: Vec::new(),
+            control: Status::default(),
             config: Config::default(),
             saved: None,
             save_failed: None,
@@ -156,12 +160,14 @@ impl View {
                 self.examine();
             }
             ToInterface::Devices(devices) => self.devices = devices,
-            ToInterface::Config(config) => self.config = config,
+            ToInterface::Control(status) => self.control = status,
+            ToInterface::Config(config) => self.config = *config,
             ToInterface::Notice(notice) => self.notice(notice, now, clock),
             // The window attends to these.
             ToInterface::Welcome
             | ToInterface::Refused(_)
             | ToInterface::Raise
+            | ToInterface::Learnt(_)
             | ToInterface::Ping(_)
             | ToInterface::ConfirmClose
             | ToInterface::Bye(_) => {}
@@ -203,10 +209,13 @@ impl View {
             // It is in the state.
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
             LinkNotice::Engine(EngineNotice::DeviceBack { .. } | EngineNotice::Listen(_))
+            | LinkNotice::Input { lost: false, .. }
             | LinkNotice::StillSounding => answer,
             LinkNotice::Engine(EngineNotice::NoRealtime { .. })
             | LinkNotice::NotOpened { .. }
             | LinkNotice::FromBackup(_)
+            | LinkNotice::Input { lost: true, .. }
+            | LinkNotice::OscRefused(_)
             | LinkNotice::MaySleep
             | LinkNotice::SoundTaken
             | LinkNotice::AnotherEngine

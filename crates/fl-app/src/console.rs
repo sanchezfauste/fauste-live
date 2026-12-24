@@ -139,7 +139,7 @@ impl Console {
             }
             ToInterface::Config(config) => {
                 say(&format!("config interval={}", config.go.min_interval_ms));
-                self.config = config;
+                self.config = *config;
             }
             ToInterface::Bye(bye) => return Some(bye),
             other => say(&format!("{other:?}")),

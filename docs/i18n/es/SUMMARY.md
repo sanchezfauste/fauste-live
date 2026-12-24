@@ -7,6 +7,7 @@
 - [La parte de un sonido](sound.md)
 - [El panel](panel.md)
 - [Las salidas](outputs.md)
+- [Pedales, pads y otros programas](control.md)
 - [El día de la función](show.md)
 - [En un móvil o una tableta](phone.md)
 - [Cuando algo falla](failures.md)
