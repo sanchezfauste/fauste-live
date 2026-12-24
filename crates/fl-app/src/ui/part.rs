@@ -183,10 +183,22 @@ impl Screen {
             let line = Stroke::new(2.0, theme::ON_AIR_TEXT);
             painter.vline(x(voice.position_secs), rect.y_range(), line);
         }
+        let listening = self.view.state.listening.filter(|now| now.cue == id);
+        if let Some(now) = listening {
+            let line = Stroke::new(2.0, theme::STANDBY_LIGHT);
+            painter.vline(x(now.position_secs), rect.y_range(), line);
+        }
 
         // A click takes the cue there; a drag of a mark does not.
         let pointer = response.interact_pointer_pos();
         if response.clicked()
+            && listening.is_some()
+            && let Some(pointer) = pointer
+        {
+            // In the headphones, whatever the audience hears.
+            let secs = at(pointer.x).clamp(0.0, length);
+            self.listen(Some(id), Some(secs));
+        } else if response.clicked()
             && let Some(pointer) = pointer.filter(|_| self.view.rehearses())
             && self.view.voice(id).is_some()
         {
@@ -277,7 +289,7 @@ impl Screen {
 
     fn part_buttons(&mut self, ui: &mut Ui, id: CueId) {
         ui.add_space(6.0);
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(self.tr.t("part-fit")).clicked() {
                 self.shape.seen = None;
             }
@@ -289,6 +301,7 @@ impl Screen {
             if self.view.voice(id).is_some() && ui.button(self.tr.t("voice-stop")).clicked() {
                 self.command(Command::StopCue(id));
             }
+            self.listen_button(ui, id);
         });
         ui.add_space(6.0);
     }

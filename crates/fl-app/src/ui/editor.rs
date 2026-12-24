@@ -42,6 +42,16 @@ impl Screen {
                 if close.clicked() {
                     self.selected = None;
                 }
+                // Also in Show (R58).
+                if let Selected::Cue(id) = selected
+                    && self
+                        .view
+                        .show
+                        .cue(id)
+                        .is_some_and(|cue| cue.file().is_some())
+                {
+                    self.listen_button(ui, id);
+                }
             });
         });
         let area = egui::ScrollArea::vertical().id_salt(("editor", selected));

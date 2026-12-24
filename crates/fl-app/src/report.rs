@@ -86,12 +86,14 @@ impl Report {
     pub fn records(&mut self, records: Vec<Record>, show: &Show, config: &Config) {
         for Record { at, what } in records {
             match what {
-                Happened::Operator(Command::SetMode(Mode::Show)) => {
+                Happened::Operator(command) if matches!(*command, Command::SetMode(Mode::Show)) => {
                     if !self.on {
                         self.start(at, show, config);
                     }
                 }
-                Happened::Operator(Command::SetMode(Mode::Rehearsal)) => {
+                Happened::Operator(command)
+                    if matches!(*command, Command::SetMode(Mode::Rehearsal)) =>
+                {
                     self.row(at, self.tr.t("report-show-ends"), None, show, String::new());
                     self.end();
                 }
@@ -131,6 +133,8 @@ impl Report {
                 (tr.t("report-back"), None)
             }
             EngineNotice::NoRealtime { .. } => (tr.t("no-realtime"), None),
+            // Of the operator, not of the show (R58).
+            EngineNotice::Listen(_) => return,
             EngineNotice::FileFailed { cue, error } => {
                 more.clone_from(error);
                 (tr.t("report-file"), Some(*cue))
@@ -149,7 +153,7 @@ impl Report {
 
 fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
     Some(match what {
-        Happened::Operator(command) => match command {
+        Happened::Operator(command) => match &**command {
             Command::Go { .. } => ("GO".to_owned(), None),
             Command::Standby(cue) => (tr.t("report-standby"), Some(*cue)),
             Command::StandbyNext => (tr.t("report-next"), None),

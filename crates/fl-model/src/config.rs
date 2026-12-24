@@ -2,6 +2,8 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
+use crate::Route;
+
 /// Every value of the rules that a user may change.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -13,9 +15,18 @@ pub struct Config {
     pub output: OutputConfig,
     pub preload: PreloadConfig,
     pub panel: PanelConfig,
+    pub listen: ListenConfig,
     pub store: StoreConfig,
     pub report: ReportConfig,
     pub interface: InterfaceConfig,
+}
+
+/// The headphones of the operator (R59).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ListenConfig {
+    /// `None`: there is no pre-listen.
+    pub route: Option<Route>,
 }
 
 /// The cues that are fired freely (R48).

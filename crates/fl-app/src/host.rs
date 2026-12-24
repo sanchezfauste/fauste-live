@@ -359,6 +359,9 @@ impl Host {
                 command,
                 asked: asked(age_us),
             }),
+            ToEngine::Listen { cue, from_secs } => {
+                self.engine(Message::Listen { cue, from_secs });
+            }
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
             // The default device goes on through what the system chose now.

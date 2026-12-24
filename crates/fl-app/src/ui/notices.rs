@@ -3,6 +3,7 @@
 use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::EngineNotice;
+use fl_engine::listen::ListenNotice;
 use fl_link::{Device, LinkNotice, ToEngine};
 use fl_model::{Command, CueId, DeviceRef, Notice};
 use fl_store::OpenError;
@@ -232,6 +233,11 @@ impl Screen {
                 let name = self.device_name(device, "");
                 answer(self.tr.ta("device-back", &[("device", &name)]))
             }
+            LinkNotice::Engine(EngineNotice::Listen(why)) => answer(match why {
+                ListenNotice::NoHeadphones => self.tr.t("listen-none"),
+                ListenNotice::Shared => self.tr.t("listen-shared"),
+                ListenNotice::Lost => self.tr.t("listen-lost"),
+            }),
             LinkNotice::Engine(EngineNotice::NoRealtime { .. }) => Some((
                 Gravity::Later,
                 self.tr.t("no-realtime"),

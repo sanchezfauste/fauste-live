@@ -252,6 +252,12 @@ Each rule has at least one test with its number.
 - **R56** It ends when the cue ends or begins to stop, and what was lowered returns to where it would be: the fades and the changes of level go on underneath. With several at once the deepest counts; they are not added. A cue that is stopping stays lowered until it ends.
 - **R57** It has no effect on GO, the standby, the chains or the report, and a change of it is heard at once on what sounds.
 
+### 4.16 Pre-listen (Phase 6)
+
+- **R58** The operator can listen to an audio cue in their headphones, in both modes and from any moment of its file. It plays as the cue says, at its level, once at a time; another one takes its place. It is not a voice of the show: it moves no standby, fires nothing, is not in the report, lowers nothing and is lowered by nothing.
+- **R59** The headphones are a device and its channels, chosen on the computer for every show, and with none chosen there is no pre-listen. **It never reaches the audience by mistake:** it is refused on a channel that an output of the show uses, it ends if an output takes its channel, and it never goes to another device or to the one of the system.
+- **R60** The show goes first: its files are prepared before, and a pre-listen that fails, loses its device or ends changes nothing of what sounds. **Fade stop all** leaves it, and **panic** silences it too.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.

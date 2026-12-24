@@ -15,6 +15,19 @@ channels 1–2 and 3–4 of the card.
 An output that is not assigned sounds on the device of the system, so a show opens
 anywhere and nothing is lost.
 
+## Listening in your headphones
+
+To hear a cue before the audience does, choose **Your headphones** at the end of
+**Outputs**: another device, or channels of the card that no output uses, such as 3–4.
+Then press the headphones in the details of a cue, or under its waveform, where a click takes
+the headphones to another moment. It works in both modes, and moves nothing of the show.
+
+The application never sends it where an output sounds, nor to another device if the
+headphones are unplugged. **STOP NOW** silences it too; **Fade and stop all** does not.
+
+The same card may appear twice in the list, once through the system and once directly,
+and the application cannot know that it is the same. Try it before the audience enters.
+
 ## Several devices
 
 Outputs may be on different devices at once. Each device has its own clock, so two

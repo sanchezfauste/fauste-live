@@ -342,6 +342,27 @@ impl Screen {
         }
     }
 
+    /// In the headphones (R58). `None`: nothing more.
+    pub(super) fn listen(&mut self, cue: Option<CueId>, from_secs: Option<f64>) {
+        self.ask(Request::Engine(ToEngine::Listen { cue, from_secs }));
+    }
+
+    pub(super) fn listen_button(&mut self, ui: &mut egui::Ui, id: CueId) {
+        let now = self.view.state.listening;
+        let is_on = now.is_some_and(|now| now.cue == id);
+        let says = self.tr.t(if is_on {
+            "listen-stop-long"
+        } else {
+            "listen-more"
+        });
+        let button = egui::Button::new(egui_phosphor::regular::HEADPHONES).selected(is_on);
+        let button = ui.add(button).on_hover_text(&says);
+        super::controls::named(&button, &says);
+        if button.clicked() {
+            self.listen((!is_on).then_some(id), None);
+        }
+    }
+
     pub(super) fn change_patch(&mut self, change: impl FnOnce(&mut Patch)) {
         let mut patch = Patch::clone(&self.view.patch);
         change(&mut patch);

@@ -409,3 +409,14 @@ sound-taken = Otra aplicación ha tomado el sonido del dispositivo
 sound-taken-more = El espectáculo sigue, pero pueden oírse las dos
 may-sleep = El ordenador puede suspenderse solo
 may-sleep-more = El sistema no deja que la aplicación lo impida. Desactiva la suspensión en sus ajustes.
+
+listen-stop = Parar
+listen-more = Escuchar en los auriculares
+listen-stop-long = Dejar de escuchar en los auriculares
+listen-on = en tus auriculares
+listen-title = Tus auriculares
+listen-text = Para escuchar un cue sin que lo oiga el público. Elige un dispositivo, o canales de uno, que no use ninguna salida del espectáculo. Sirven para todos los espectáculos de este ordenador.
+listen-no-device = Ninguno
+listen-none = Elige los auriculares en Salidas para escuchar un cue
+listen-shared = El espectáculo usa los canales de los auriculares: elige otros en Salidas
+listen-lost = Los auriculares no están conectados
