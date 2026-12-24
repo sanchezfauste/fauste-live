@@ -368,6 +368,8 @@ impl eframe::App for Window {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.attend(ctx);
         if ctx.input(|i| i.viewport().close_requested()) {
+            self.screen.finish();
+            self.requests(ctx);
             let connected = self.client.is_some();
             match self.closing.wanted(connected, Instant::now()) {
                 Step::Close => {}

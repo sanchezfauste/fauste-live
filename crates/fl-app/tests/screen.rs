@@ -354,6 +354,50 @@ fn u1_the_keys_can_be_changed_and_none_does_two_things() {
 }
 
 #[test]
+fn u1_a_key_is_chosen_only_while_the_settings_are_seen() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    s.click("GO: Space");
+    s.send(ToInterface::ConfirmClose);
+    s.settle();
+    s.commands();
+    s.key(Key::Escape);
+    assert_eq!(s.commands(), [Command::FadeStopAll]);
+    assert_eq!(s.config.interface.keys.go, "Space");
+}
+
+#[test]
+fn delete_removes_only_what_is_seen() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.click("Settings");
+    s.commands();
+    s.key(Key::Delete);
+    assert_eq!(s.commands(), []);
+    s.click("Back to the list");
+    s.key(Key::Delete);
+    assert!(matches!(
+        s.commands()[..],
+        [Command::Edit(Edit::RemoveCue(_))]
+    ));
+}
+
+#[test]
+fn p5_what_is_being_typed_is_kept_when_the_window_closes() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.field("Notes").click();
+    s.settle();
+    s.field("Notes").type_text("softly");
+    s.settle();
+    s.commands();
+    s.h.state_mut().finish();
+    s.settle();
+    assert_eq!(s.commands().len(), 1);
+    assert_eq!(s.live.show().cues[1].notes, "softly");
+}
+
+#[test]
 fn u3_go_and_the_stops_are_there_in_every_page() {
     let mut s = Stage::new();
     for page in ["Settings", "Outputs"] {

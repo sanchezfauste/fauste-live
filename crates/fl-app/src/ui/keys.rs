@@ -6,7 +6,7 @@ use egui::{Event, Key, Modifiers};
 use fl_link::ToEngine;
 use fl_model::{Command, KeysConfig};
 
-use super::screen::{Request, Screen, Selected};
+use super::screen::{Page, Request, Screen, Selected};
 
 /// What a key of the show does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -137,7 +137,8 @@ impl Screen {
         let undo = taken(Modifiers::COMMAND, Key::Z);
         let open = taken(Modifiers::COMMAND, Key::O);
         let new = taken(Modifiers::COMMAND, Key::N);
-        let delete = taken(Modifiers::NONE, Key::Delete);
+        // What is deleted must be seen.
+        let delete = self.page == Page::List && taken(Modifiers::NONE, Key::Delete);
         if redo {
             self.command(Command::Redo);
         }

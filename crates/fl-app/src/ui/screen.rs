@@ -133,6 +133,7 @@ impl Screen {
     pub fn receive(&mut self, message: ToInterface, now: f64) {
         if message == ToInterface::ConfirmClose {
             self.page = Page::Closing;
+            self.capturing = None;
             return;
         }
         let language = self.view.config.interface.language.clone();
@@ -392,6 +393,11 @@ impl Screen {
                 alive: true,
             });
         }
+    }
+
+    /// The window is about to close: what is being typed is kept.
+    pub fn finish(&mut self) {
+        self.finish_draft();
     }
 
     fn finish_draft(&mut self) {

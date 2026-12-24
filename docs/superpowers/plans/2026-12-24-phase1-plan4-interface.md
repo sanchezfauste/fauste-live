@@ -64,6 +64,8 @@
 - **A window that panics says no goodbye.** Closing it badly on a real display showed that the engine took the fall for a goodbye, and left the show without a window.
 - **A file that can be read again stops being broken at once.** Seen on a real display: the notice stayed when the standby had moved on.
 
+- **Found by the review of the branch, each with a test that failed first:** Delete removed the selected cue also when another page hid the list; a key that was being chosen when the closing question came was still taken; closing lost what was being typed.
+
 ## Seen and not seen
 
 Seen on a virtual display on Linux, in both languages, and in English with a real sound card: GO, stops, standby, details, a missing file, closing with sound, a window that dies. Not seen by hand: file dialogs, files dropped from a file manager, a computer with its graphics card, Windows and macOS. The review was made by the author of the code.
