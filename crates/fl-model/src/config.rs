@@ -166,6 +166,9 @@ pub struct EngineConfig {
 pub struct EditConfig {
     /// How many steps undo keeps (R16).
     pub undo_levels: u32,
+    /// Changes of the levels of a cue closer than this are one step. 0 turns
+    /// it off.
+    pub merge_ms: u32,
 }
 
 impl Default for GoConfig {
@@ -194,20 +197,24 @@ impl Default for EngineConfig {
 
 impl Default for EditConfig {
     fn default() -> Self {
-        Self { undo_levels: 200 }
+        Self {
+            undo_levels: 200,
+            merge_ms: 1000,
+        }
     }
 }
 
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 20] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 21] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),
             ("engine.feeders", &mut self.engine.feeders, 1..=16),
             ("edit.undo_levels", &mut self.edit.undo_levels, 1..=10_000),
+            ("edit.merge_ms", &mut self.edit.merge_ms, 0..=10_000),
             (
                 "output.sample_rate",
                 &mut self.output.sample_rate,

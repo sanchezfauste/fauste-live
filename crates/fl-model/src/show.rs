@@ -65,6 +65,24 @@ pub struct Cue {
 }
 
 impl Cue {
+    /// Whether the other is this one with nothing but its levels changed.
+    pub(crate) fn only_levels(&self, other: &Self) -> bool {
+        let (CueKind::Audio(own), CueKind::Audio(new)) = (&self.kind, &other.kind) else {
+            return false;
+        };
+        let same_outputs = own.sends.len() == new.sends.len()
+            && own
+                .sends
+                .iter()
+                .zip(&new.sends)
+                .all(|(a, b)| a.output == b.output);
+        same_outputs && {
+            let mut like = other.clone();
+            like.kind = self.kind.clone();
+            like == *self && own.file == new.file
+        }
+    }
+
     /// The audio file it plays, if it plays one.
     pub fn file(&self) -> Option<&PathBuf> {
         match &self.kind {

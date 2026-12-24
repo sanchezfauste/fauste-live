@@ -124,6 +124,8 @@ pub struct Live {
     stop_all_until: Option<Duration>,
     undo: VecDeque<Show>,
     redo: Vec<Show>,
+    /// The cue whose levels changed last, and when (R16).
+    turning: Option<(CueId, Duration)>,
 }
 
 impl Live {
@@ -142,6 +144,7 @@ impl Live {
             last_go: None,
             stop_all_until: None,
             undo: VecDeque::new(),
+            turning: None,
             redo: Vec::new(),
         }
     }
@@ -210,7 +213,7 @@ impl Live {
             Command::FadeStopAll => self.fade_stop_all(now, config),
             Command::StopCue(id) => self.stop_cue(id, now, config),
             Command::Panic => self.panic(),
-            Command::Edit(edit) => self.edit(edit, config),
+            Command::Edit(edit) => self.edit(edit, now, config),
             Command::Undo => self.undo(),
             Command::Redo => self.redo(),
         }
@@ -407,7 +410,12 @@ impl Live {
         vec![Action::SilenceAll]
     }
 
-    fn edit(&mut self, edit: Edit, config: &Config) -> Vec<Action> {
+    fn edit(&mut self, edit: Edit, now: Duration, config: &Config) -> Vec<Action> {
+        let turned = match &edit {
+            Edit::UpdateCue(new) => self.show.cue(new.id).filter(|old| old.only_levels(new)),
+            _ => None,
+        };
+        let turned = turned.map(|cue| cue.id);
         let mut new = self.show.clone();
         edit.apply(&mut new);
         if new.same_content(&self.show) {
@@ -415,7 +423,14 @@ impl Live {
         }
         match self.replace(new) {
             Ok((old, actions)) => {
-                self.undo.push_back(old);
+                let merge = Duration::from_millis(config.edit.merge_ms.into());
+                let same_turn = self
+                    .turning
+                    .is_some_and(|(cue, at)| Some(cue) == turned && now.saturating_sub(at) < merge);
+                self.turning = turned.map(|cue| (cue, now));
+                if !same_turn {
+                    self.undo.push_back(old);
+                }
                 let levels = usize::try_from(config.edit.undo_levels).unwrap_or(usize::MAX);
                 while self.undo.len() > levels {
                     self.undo.pop_front();
@@ -428,6 +443,7 @@ impl Live {
     }
 
     fn undo(&mut self) -> Vec<Action> {
+        self.turning = None;
         let Some(show) = self.undo.back().cloned() else {
             return Vec::new();
         };
