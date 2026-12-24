@@ -1,0 +1,110 @@
+use fl_model::{Action, Command, CueId, Edit, Event, Layout, Level, OutputId, StopTarget, VoiceId};
+use proptest::prelude::*;
+
+use crate::support::{Stage, audio, fade, started, stop};
+
+#[derive(Debug, Clone)]
+enum Step {
+    Do(Command),
+    Tell(Event),
+    Wait(u64),
+}
+
+/// Ids small enough to hit the cues of the show, and to miss sometimes.
+fn cue() -> impl Strategy<Value = CueId> {
+    (0..14_u64).prop_map(CueId)
+}
+
+fn step() -> impl Strategy<Value = Step> {
+    let new_cue = prop_oneof![
+        Just(audio("new")),
+        (cue(), -120_f32..20.0, any::<bool>()).prop_map(|(c, db, stop)| fade(c, db, stop)),
+        (cue(), 0..3000_u32).prop_map(|(c, ms)| stop(StopTarget::Cue(c), ms)),
+        (0..3000_u32).prop_map(|ms| stop(StopTarget::All, ms)),
+    ];
+    let edit = prop_oneof![
+        (0..12_usize, new_cue).prop_map(|(index, cue)| Edit::AddCue { index, cue }),
+        cue().prop_map(Edit::RemoveCue),
+        (cue(), 0..12_usize).prop_map(|(cue, to)| Edit::MoveCue { cue, to }),
+        Just(Edit::AddOutput {
+            name: "o".into(),
+            layout: Layout::Mono
+        }),
+        (0..14_u64).prop_map(|id| Edit::RemoveOutput(OutputId(id))),
+    ];
+    prop_oneof![
+        6 => any::<bool>().prop_map(|repeat| Step::Do(Command::Go { repeat })),
+        2 => cue().prop_map(|id| Step::Do(Command::Standby(id))),
+        1 => Just(Step::Do(Command::StandbyNext)),
+        1 => Just(Step::Do(Command::StandbyPrevious)),
+        1 => Just(Step::Do(Command::FadeStopAll)),
+        1 => Just(Step::Do(Command::Panic)),
+        3 => edit.prop_map(|edit| Step::Do(Command::Edit(edit))),
+        1 => Just(Step::Do(Command::Undo)),
+        1 => Just(Step::Do(Command::Redo)),
+        4 => cue().prop_map(|id| Step::Tell(Event::MediaReady(id))),
+        1 => cue().prop_map(|id| Step::Tell(Event::MediaLoading(id))),
+        1 => cue().prop_map(|id| Step::Tell(Event::MediaBroken(id))),
+        2 => (0..20_u64).prop_map(|id| Step::Tell(Event::VoiceEnded(VoiceId(id)))),
+        4 => (0..1500_u64).prop_map(Step::Wait),
+    ]
+}
+
+proptest! {
+    #[test]
+    fn random_shows_keep_the_invariants(steps in prop::collection::vec(step(), 1..120)) {
+        let mut s = Stage::loading(vec![audio("a"), audio("b"), audio("c")]);
+        s.config.engine.max_voices = 4;
+        for step in steps {
+            let standby = s.live.standby();
+            let waiting = s.live.waiting();
+            let (actions, may_start) = match step {
+                Step::Wait(ms) => {
+                    s.wait(ms);
+                    continue;
+                }
+                Step::Do(command) => {
+                    let panic = command == Command::Panic;
+                    let go = command == Command::Go { repeat: false };
+                    let actions = s.apply(command);
+                    if panic {
+                        prop_assert!(s.live.voices().is_empty());
+                    }
+                    (actions, if go { standby } else { None })
+                }
+                Step::Tell(event) => {
+                    let ready = matches!(event, Event::MediaReady(id) if Some(id) == waiting);
+                    (s.event(event), if ready { waiting } else { None })
+                }
+            };
+
+            let starts = started(&actions);
+            prop_assert!(starts.len() <= 1, "one GO, one cue");
+            if let Some(cue) = starts.first() {
+                prop_assert_eq!(Some(*cue), may_start, "only a GO makes a sound");
+            }
+            for action in &actions {
+                if let Action::Start { level, .. } | Action::Fade { to: level, .. } = action {
+                    prop_assert!((Level::OFF.db()..=12.0).contains(&level.db()));
+                }
+            }
+
+            let show = s.live.show();
+            prop_assert!(!show.outputs.is_empty());
+            prop_assert!(s.live.voices().len() <= 4);
+            for voice in s.live.voices() {
+                prop_assert!(show.cue(voice.cue).is_some());
+            }
+            if let Some(id) = s.live.standby() {
+                prop_assert!(show.cue(id).is_some());
+            }
+            if let Some(id) = s.live.waiting() {
+                prop_assert_eq!(s.live.standby(), Some(id));
+            }
+            let mut ids: Vec<_> = show.cues.iter().map(|c| c.id).collect();
+            ids.sort();
+            ids.dedup();
+            prop_assert_eq!(ids.len(), show.cues.len());
+        }
+    }
+}

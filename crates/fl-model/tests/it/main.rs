@@ -1,0 +1,11 @@
+//! The integration tests of `fl-model`, gathered in one binary. A test of a
+//! rule of the spec (§4) carries its number.
+#![allow(clippy::expect_used, clippy::indexing_slicing, clippy::unwrap_used)]
+
+mod editing;
+mod go;
+mod invariants;
+mod patch;
+mod show;
+mod stops;
+mod support;
