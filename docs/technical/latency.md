@@ -25,18 +25,23 @@ moment of the block each time.
 
 | Buffer asked | | p50 | p95 | p99 | max |
 |---|---|---|---|---|---|
-| 256 frames | Key to director | 0.02 | 0.06 | 0.36 | 7.99 |
-| | Key to first block | 2.73 | 5.21 | 6.17 | 8.75 |
-| | Added by the device | 29.33 | 29.33 | 29.33 | 29.33 |
-| | **Key to sound** | **32.05** | **34.52** | **35.50** | **38.08** |
+| 256 frames | Key to director | 0.02 | 0.11 | 1.03 | 2.36 |
+| | Key to first block | 2.65 | 5.16 | 5.49 | 9.25 |
+| | Added by the device | 29.31 | 29.31 | 29.31 | 29.31 |
+| | **Key to sound** | **31.67** | **34.37** | **34.67** | **38.57** |
+| 256 frames, through its ALSA interface | Key to director | 0.02 | 0.35 | 2.00 | 3.47 |
+| | Key to first block | 2.82 | 5.37 | 7.56 | 14.37 |
+| | Added by the device | 29.15 | 29.15 | 29.15 | 29.15 |
+| | **Key to sound** | **30.76** | **34.44** | **35.72** | **43.52** |
 | 128 frames | Key to director | 0.02 | 0.14 | 0.96 | 2.47 |
 | | Key to first block | 2.60 | 5.12 | 5.54 | 8.13 |
 | | Added by the device | 29.00 | 29.02 | 29.02 | 29.02 |
 | | **Key to sound** | **31.50** | **34.13** | **34.56** | **37.13** |
 
-Milliseconds. No underruns, and no file arrived late.
+Milliseconds. One underrun in the ALSA run, none in the others. No file
+arrived late.
 
-The engine adds about 6 ms at the 99th percentile. The rest is the sound
+The engine adds 5 to 8 ms at the 99th percentile. The rest is the sound
 server, which keeps its own buffer whatever is asked. A shared output is
 outside the objective (L3).
 
