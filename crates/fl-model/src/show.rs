@@ -105,6 +105,7 @@ pub enum CueKind {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AudioCue {
+    #[serde(with = "crate::file_name")]
     pub file: PathBuf,
     pub level: Level,
     /// An output with no send gets nothing.
@@ -188,6 +189,20 @@ impl Show {
         };
         show.add_output("Main", Layout::Stereo);
         show
+    }
+
+    /// Whether a show that comes from outside can be used.
+    pub fn check(&self) -> Result<(), String> {
+        if self.outputs.is_empty() {
+            return Err("it has no output".to_owned());
+        }
+        let cues = self.cues.iter().map(|cue| cue.id.0);
+        let outputs = self.outputs.iter().map(|output| output.id.0);
+        let mut seen = std::collections::HashSet::new();
+        match cues.chain(outputs).find(|id| !seen.insert(*id)) {
+            Some(id) => Err(format!("the id {id} is repeated")),
+            None => Ok(()),
+        }
     }
 
     pub fn cue(&self, id: CueId) -> Option<&Cue> {

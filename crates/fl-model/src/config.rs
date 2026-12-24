@@ -12,6 +12,49 @@ pub struct Config {
     pub edit: EditConfig,
     pub output: OutputConfig,
     pub preload: PreloadConfig,
+    pub store: StoreConfig,
+    pub interface: InterfaceConfig,
+}
+
+/// How the show is saved (spec §6).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct StoreConfig {
+    /// Edits closer than this are saved together.
+    pub save_debounce_ms: u32,
+    /// How many earlier versions of a show are kept.
+    pub backups: u32,
+}
+
+/// How the engine looks after the interface (spec §3.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct InterfaceConfig {
+    /// An interface that falls more times than this within the window is not
+    /// started again.
+    pub max_restarts: u32,
+    pub restart_window_secs: u32,
+    /// Without an answer for this long, another interface takes its place.
+    pub unresponsive_ms: u32,
+}
+
+impl Default for StoreConfig {
+    fn default() -> Self {
+        Self {
+            save_debounce_ms: 1000,
+            backups: 10,
+        }
+    }
+}
+
+impl Default for InterfaceConfig {
+    fn default() -> Self {
+        Self {
+            max_restarts: 3,
+            restart_window_secs: 60,
+            unresponsive_ms: 3000,
+        }
+    }
 }
 
 /// How devices are opened.
@@ -130,7 +173,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 15] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 20] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -149,6 +192,27 @@ impl Config {
             ),
             ("output.retry_ms", &mut self.output.retry_ms, 100..=60_000),
             ("output.stall_ms", &mut self.output.stall_ms, 0..=60_000),
+            (
+                "store.save_debounce_ms",
+                &mut self.store.save_debounce_ms,
+                0..=60_000,
+            ),
+            ("store.backups", &mut self.store.backups, 0..=100),
+            (
+                "interface.max_restarts",
+                &mut self.interface.max_restarts,
+                0..=100,
+            ),
+            (
+                "interface.restart_window_secs",
+                &mut self.interface.restart_window_secs,
+                1..=3600,
+            ),
+            (
+                "interface.unresponsive_ms",
+                &mut self.interface.unresponsive_ms,
+                500..=60_000,
+            ),
             ("preload.cues", &mut self.preload.cues, 1..=100),
             ("preload.head_secs", &mut self.preload.head_secs, 1..=30),
             ("preload.whole_secs", &mut self.preload.whole_secs, 0..=600),
