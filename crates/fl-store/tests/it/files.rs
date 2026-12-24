@@ -150,7 +150,8 @@ fn s5_a_damaged_value_takes_its_default() {
 fn s5_damaged_scenes_do_not_lose_the_show() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("show");
-    let mut doc = doc(&[Path::new("/a.wav"), Path::new("/b.wav")]);
+    // `/a.wav` has no drive on Windows, and would not come back the same.
+    let mut doc = doc(&[&dir.path().join("a.wav"), &dir.path().join("b.wav")]);
     for (index, name) in [(0, "One"), (2, "Two"), (4, "Three")] {
         let scene = NewScene {
             number: "1".into(),
