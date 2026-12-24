@@ -2,10 +2,12 @@
 #![deny(clippy::indexing_slicing)]
 
 pub mod audio;
+mod awake;
 pub mod console;
 mod files;
 pub mod host;
 pub mod launch;
 pub mod logging;
 mod record;
+mod report;
 pub mod ui;

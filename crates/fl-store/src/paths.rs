@@ -69,6 +69,11 @@ impl Paths {
         })
     }
 
+    /// What happened in each show (I1).
+    pub fn reports(&self) -> PathBuf {
+        self.data.join("reports")
+    }
+
     /// Held by the engine while it runs.
     pub fn lock_file(&self) -> PathBuf {
         self.data.join("engine.lock")

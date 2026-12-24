@@ -128,6 +128,8 @@ pub enum LinkNotice {
     Repaired(Vec<String>),
     /// Another show cannot be opened while something sounds.
     StillSounding,
+    /// The system refused to keep the computer awake (A1).
+    MaySleep,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

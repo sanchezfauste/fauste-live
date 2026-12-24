@@ -8,6 +8,7 @@
 
 mod files;
 mod portable;
+mod report;
 mod saving;
 
 use std::path::Path;

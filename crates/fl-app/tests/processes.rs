@@ -716,3 +716,50 @@ fn r34_a_cue_is_played_and_moved_through_the_link() {
     wait("it is there", || (console.position() >= 20.0).then_some(()));
     assert!(console.position() < 28.0);
 }
+
+#[test]
+fn i1_the_show_leaves_a_report_even_if_the_engine_dies() {
+    let home = Home::new();
+    let config = home.path().join("config");
+    fs::create_dir_all(&config).unwrap();
+    let english = r#"{"interface":{"language":"en-US"}}"#;
+    fs::write(config.join("config.json"), english).unwrap();
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("rain.wav", 30));
+    console.say("go");
+    console.hear(&["sounding=[\""]);
+    console.say("mode show");
+    console.hear(&["mode=Show"]);
+    console.say("panic");
+    console.hear(&["sounding=[]"]);
+    // Not too soon after the first one.
+    std::thread::sleep(Duration::from_millis(600));
+    console.say("go");
+    console.hear(&["EndOfList"]);
+    let reports = || -> Vec<String> {
+        let files = fs::read_dir(home.path().join("data/reports"));
+        let files = files.into_iter().flatten().map(|file| file.unwrap().path());
+        files
+            .map(|file| fs::read_to_string(file).unwrap())
+            .collect()
+    };
+    let written = wait("the last GO is written", || {
+        reports().pop().filter(|text| text.lines().count() >= 6)
+    });
+    engine.kill().unwrap();
+    engine.wait().unwrap();
+    // What was before Show is not of the show.
+    let rows: Vec<&str> = written.lines().collect();
+    assert!(rows[1].contains("Show mode starts"), "{written}");
+    assert!(rows[2].contains("STOP NOW"), "{written}");
+    assert!(
+        rows[3].contains("Ends,") && rows[3].contains("rain"),
+        "{written}"
+    );
+    assert!(rows[4].contains("GO"), "{written}");
+    assert!(rows[5].contains("The list has ended"), "{written}");
+    assert!(rows[1..].iter().all(|row| row.as_bytes()[2] == b':'));
+}

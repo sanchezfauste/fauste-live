@@ -247,6 +247,11 @@ impl Screen {
                 self.tr.t("from-backup"),
                 self.tr.t("from-backup-more"),
             )),
+            LinkNotice::MaySleep => Some((
+                Gravity::Later,
+                self.tr.t("may-sleep"),
+                self.tr.t("may-sleep-more"),
+            )),
             LinkNotice::Repaired(values) => {
                 let title = self.tr.t("repaired");
                 Some((Gravity::Later, title, values.join("; ")))

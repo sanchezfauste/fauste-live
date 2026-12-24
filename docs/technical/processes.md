@@ -58,3 +58,10 @@ that file is still there: closing is never undone.
 
 `crates/fl-app/tests/processes.rs` starts, kills and freezes real processes,
 with `FAUSTE_LIVE_BACKEND=null` so that no sound card is needed.
+
+## Awake
+
+`awake.rs` asks the system not to sleep while the show is in Show, or something
+sounds or waits (A1), and lets it go a minute later. A thread asks, because the
+system may take long to answer. When it refuses, the log says why and, in Show,
+the interface warns.

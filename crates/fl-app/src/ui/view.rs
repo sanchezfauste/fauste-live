@@ -208,6 +208,7 @@ impl View {
             LinkNotice::Engine(EngineNotice::NoRealtime { .. })
             | LinkNotice::NotOpened { .. }
             | LinkNotice::FromBackup(_)
+            | LinkNotice::MaySleep
             | LinkNotice::Repaired(_) => None,
         };
         self.news.retain(|news| news.what != what);

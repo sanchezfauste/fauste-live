@@ -9,7 +9,7 @@ use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use fc_decode::priority::{Priority, set_current};
 use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show};
 
-use crate::director::{Director, EngineNotice, State};
+use crate::director::{Director, EngineNotice, Record, State};
 
 /// How often the thread looks at what moves by itself. A GO does not wait
 /// for it: a message wakes the thread at once.
@@ -54,6 +54,7 @@ struct Shown {
 pub struct Engine {
     messages: Option<Sender<Message>>,
     notices: Receiver<EngineNotice>,
+    records: Receiver<Record>,
     view: Arc<Mutex<Shown>>,
     thread: Option<JoinHandle<()>>,
 }
@@ -62,6 +63,7 @@ impl Engine {
     pub fn spawn(director: Director) -> std::io::Result<Self> {
         let (messages, inbox) = unbounded();
         let (notices_out, notices) = unbounded();
+        let (records_out, records) = unbounded();
         let first = View {
             show: Arc::new(director.live().show().clone()),
             patch: Arc::new(director.patch().clone()),
@@ -76,11 +78,12 @@ impl Engine {
             .name("fl-director".to_owned())
             .spawn(move || {
                 set_current(Priority::AboveNormal, "director");
-                run(director, &inbox, &notices_out, &shared);
+                run(director, &inbox, &notices_out, &records_out, &shared);
             })?;
         Ok(Self {
             messages: Some(messages),
             notices,
+            records,
             view,
             thread: Some(thread),
         })
@@ -111,6 +114,11 @@ impl Engine {
         self.notices.try_iter().collect()
     }
 
+    /// What happened since the last time, for the report of the show.
+    pub fn records(&self) -> Vec<Record> {
+        self.records.try_iter().collect()
+    }
+
     /// Whether its thread is alive.
     pub fn is_running(&self) -> bool {
         self.thread.as_ref().is_some_and(|t| !t.is_finished())
@@ -132,6 +140,7 @@ fn run(
     mut director: Director,
     inbox: &Receiver<Message>,
     notices: &Sender<EngineNotice>,
+    records: &Sender<Record>,
     view: &Mutex<Shown>,
 ) {
     let mut wait = BUSY;
@@ -149,6 +158,9 @@ fn run(
         director.tick(Instant::now());
         for notice in director.take_notices() {
             let _ = notices.send(notice);
+        }
+        for record in director.take_records() {
+            let _ = records.send(record);
         }
         publish(&director, view);
         wait = if director.is_busy() { BUSY } else { IDLE };

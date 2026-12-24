@@ -1,0 +1,175 @@
+//! What happened in a show, in words (I1).
+
+use std::time::Instant;
+
+use fl_engine::director::{EngineNotice, Happened, Record};
+use fl_model::{Command, Config, CueId, Mode, Notice, Show};
+use fl_store::{Reporter, SaveEvent};
+
+use crate::ui::i18n::I18n;
+
+/// The report of the show, from the moment that Show starts until it ends.
+pub struct Report {
+    reporter: Reporter,
+    on: bool,
+    language: String,
+    tr: I18n,
+}
+
+fn moment(at: Instant) -> jiff::Zoned {
+    let ago = jiff::SignedDuration::try_from(at.elapsed()).unwrap_or_default();
+    let now = jiff::Zoned::now();
+    now.checked_sub(ago).unwrap_or(now)
+}
+
+impl Report {
+    pub fn new(reporter: Reporter) -> Self {
+        Self {
+            reporter,
+            on: false,
+            language: String::new(),
+            tr: I18n::new(""),
+        }
+    }
+
+    /// Another show is open, in this mode.
+    pub fn open(&mut self, mode: Mode, show: &Show, config: &Config) {
+        self.end();
+        if mode == Mode::Show {
+            self.start(Instant::now(), show, config);
+        }
+    }
+
+    fn start(&mut self, at: Instant, show: &Show, config: &Config) {
+        // A report is in one language.
+        if self.language != config.interface.language {
+            self.language.clone_from(&config.interface.language);
+            self.tr = I18n::new(&self.language);
+        }
+        let columns = [
+            "report-time",
+            "report-what",
+            "report-number",
+            "report-cue",
+            "report-more",
+        ];
+        let columns = columns.map(|key| self.tr.t(key)).to_vec();
+        let stamp = moment(at).strftime("%Y-%m-%d %H-%M-%S").to_string();
+        let kept = config.report.kept;
+        self.reporter.start(&stamp, &show.name, kept, columns);
+        self.on = true;
+        self.row(
+            at,
+            self.tr.t("report-show-starts"),
+            None,
+            show,
+            String::new(),
+        );
+    }
+
+    pub fn end(&mut self) {
+        self.on = false;
+        self.reporter.end();
+    }
+
+    fn row(&self, at: Instant, what: String, cue: Option<CueId>, show: &Show, more: String) {
+        if !self.on {
+            return;
+        }
+        let time = moment(at).strftime("%H:%M:%S%.3f").to_string();
+        let cue = cue.and_then(|cue| show.cue(cue));
+        let number = cue.map_or_else(String::new, |cue| cue.number.clone());
+        let name = cue.map_or_else(String::new, crate::ui::view::name_of);
+        self.reporter.row(vec![time, what, number, name, more]);
+    }
+
+    pub fn records(&mut self, records: Vec<Record>, show: &Show, config: &Config) {
+        for Record { at, what } in records {
+            match what {
+                Happened::Operator(Command::SetMode(Mode::Show)) => {
+                    if !self.on {
+                        self.start(at, show, config);
+                    }
+                }
+                Happened::Operator(Command::SetMode(Mode::Rehearsal)) => {
+                    self.row(at, self.tr.t("report-show-ends"), None, show, String::new());
+                    self.end();
+                }
+                what => {
+                    if let Some((what, cue)) = in_words(&self.tr, &what) {
+                        self.row(at, what, cue, show, String::new());
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn notice(&self, notice: &EngineNotice, show: &Show) {
+        if !self.on {
+            return;
+        }
+        let tr = &self.tr;
+        let now = Instant::now();
+        let mut more = String::new();
+        let (what, cue) = match notice {
+            EngineNotice::Show(notice) => match notice {
+                Notice::EndOfList => (tr.t("end-of-list"), None),
+                Notice::TooSoon => (tr.t("go-too-soon"), None),
+                Notice::Broken(cue) => (tr.t("report-broken"), Some(*cue)),
+                Notice::Loading(cue) => (tr.t("report-loading"), Some(*cue)),
+                Notice::NothingSounding(cue) => (tr.t("report-no-target"), Some(*cue)),
+                Notice::TooManyVoices(cue) => (tr.t("report-too-many"), Some(*cue)),
+                // Of an edit, which is not of the show.
+                Notice::CueSounding(_) | Notice::LastOutput | Notice::Locked => return,
+            },
+            EngineNotice::DeviceLost { name, .. } => {
+                more.clone_from(name);
+                (tr.t("report-lost"), None)
+            }
+            EngineNotice::DeviceBack { device } => {
+                more.clone_from(&device.device);
+                (tr.t("report-back"), None)
+            }
+            EngineNotice::NoRealtime { .. } => (tr.t("no-realtime"), None),
+            EngineNotice::FileFailed { cue, error } => {
+                more.clone_from(error);
+                (tr.t("report-file"), Some(*cue))
+            }
+        };
+        self.row(now, what, cue, show, more);
+    }
+
+    pub fn save(&self, event: &SaveEvent, show: &Show) {
+        if let SaveEvent::Failed { error, .. } = event {
+            let what = self.tr.t("saved-failed");
+            self.row(Instant::now(), what, None, show, error.clone());
+        }
+    }
+}
+
+fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
+    Some(match what {
+        Happened::Operator(command) => match command {
+            Command::Go { .. } => ("GO".to_owned(), None),
+            Command::Standby(cue) => (tr.t("report-standby"), Some(*cue)),
+            Command::StandbyNext => (tr.t("report-next"), None),
+            Command::StandbyPrevious => (tr.t("report-previous"), None),
+            Command::FadeStopAll => (tr.t("fade-stop"), None),
+            Command::Panic => (tr.t("panic"), None),
+            Command::StopCue(cue) => (tr.t("report-stop-cue"), Some(*cue)),
+            Command::Press(cue) => (tr.t("report-press"), Some(*cue)),
+            Command::LeaveLoop(cue) => (tr.t("report-leave"), Some(*cue)),
+            // Not possible in Show.
+            Command::Play(_)
+            | Command::Seek { .. }
+            | Command::SetMode(_)
+            | Command::Edit(_)
+            | Command::Undo
+            | Command::Redo => return None,
+        },
+        Happened::Starts(cue) => (tr.t("report-starts"), Some(*cue)),
+        Happened::Fades(cue) => (tr.t("report-fades"), Some(*cue)),
+        Happened::Stops(cue) => (tr.t("report-stops"), Some(*cue)),
+        Happened::Ends(cue) => (tr.t("report-ends"), Some(*cue)),
+    })
+}

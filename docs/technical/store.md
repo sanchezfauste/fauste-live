@@ -40,3 +40,11 @@ some refuse are changed, and two that differ only in capitals get a number. The
 show file is written last, so a folder that has one is whole. If the copy is
 stopped or fails, its folder is removed, which can hold nothing else because it
 was made by it. A file that cannot be read is returned in `missing`.
+
+## The report of the show
+
+`Reporter` writes one CSV table for each show in `data/reports`, on its own
+thread and with every row on the disk before the next one (I1). It keeps the last
+`report.kept` (I2) and only removes files whose name has the shape of a report.
+The director makes the records with their moment, and `fl-app/src/report.rs`
+puts them in words.
