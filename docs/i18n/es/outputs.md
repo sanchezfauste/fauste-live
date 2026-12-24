@@ -1,30 +1,30 @@
 # Las salidas
 
 Un espectáculo tiene una o más **salidas** con nombre: *Principal*, *Efectos*,
-*Escenario*. Uno nuevo tiene una, en estéreo. **Salidas**, en la barra, las añade y las
-asigna.
+*Escenario*. Uno nuevo tiene una, en estéreo. **Salidas**, en la barra, las añade
+y las asigna.
 
 - En los detalles de cada cue eliges cuánto va a cada salida.
 - En **Salidas** eliges por qué dispositivo y canales sale cada una **en este
   ordenador**.
 
 Así el espectáculo no depende de la tarjeta de sonido. En otro teatro solo hay que
-volver a asignar las salidas, y los cues se quedan como están. Para tener la música y
-los efectos en canales distintos de una mesa, crea dos salidas y asígnalas a los
-canales 1–2 y 3–4 de la tarjeta.
+volver a asignar las salidas, y los cues se quedan como están. Para tener la
+música y los efectos en canales distintos de una mesa, crea dos salidas y
+asígnalas a los canales 1–2 y 3–4 de la tarjeta.
 
-Una salida sin asignar suena por el dispositivo del sistema, así que un espectáculo se
-abre en cualquier sitio y no se pierde nada.
+Una salida sin asignar suena por el dispositivo del sistema, así que un
+espectáculo se abre en cualquier sitio y no se pierde nada.
 
 ## Varios dispositivos
 
-Las salidas pueden estar en dispositivos distintos a la vez. Cada uno tiene su propio
-reloj, y dos sonidos largos pueden separarse. Lo que deba ir junto debería usar un solo
-dispositivo.
+Las salidas pueden estar en dispositivos distintos a la vez. Cada uno tiene su
+propio reloj, y dos sonidos largos pueden separarse. Lo que deba ir junto debería
+usar un solo dispositivo.
 
 ## Qué dispositivo elegir
 
-El sistema de sonido del ordenador añade un retardo a los dispositivos que comparte, y
-el Bluetooth añade mucho más. **Salidas** dice cuánto añade cada uno, en ámbar si es
-mucho. Para que GO responda al momento, usa una tarjeta de
-sonido con cable y, si la lista la ofrece, su entrada directa o exclusiva.
+El sistema de sonido del ordenador añade un retardo a los dispositivos que
+comparte, y el Bluetooth añade mucho más. **Salidas** dice cuánto añade cada uno,
+en ámbar si es mucho. Para que GO responda al momento, usa una tarjeta de sonido
+con cable y, si la lista la ofrece, su entrada directa o exclusiva.
