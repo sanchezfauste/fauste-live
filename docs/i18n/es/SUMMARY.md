@@ -1,0 +1,12 @@
+# Índice
+
+[Fauste Live](README.md)
+
+- [Primeros pasos](getting-started.md)
+- [Los cues y GO](cues.md)
+- [La parte de un sonido](sound.md)
+- [El panel](panel.md)
+- [Las salidas](outputs.md)
+- [El día de la función](show.md)
+- [Cuando algo falla](failures.md)
+- [Archivos y ajustes](files.md)

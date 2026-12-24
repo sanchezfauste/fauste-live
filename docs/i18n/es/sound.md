@@ -1,0 +1,28 @@
+# La parte de un sonido
+
+En los detalles de un cue de audio, **Parte, fundidos y bucle…** abre su forma de
+onda. Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de onda, y
+**Verla entera** la vuelve a mostrar completa.
+
+## Inicio, fin y fundidos
+
+- **Inicio** y **Fin** eligen qué se oye del archivo. El archivo no cambia nunca.
+- **Fundido de entrada** cuenta desde el inicio, y **Fundido de salida** acaba en el
+  fin.
+
+Si el cue ya suena, los cambios se oyen la próxima vez que se lance.
+
+## Bucles
+
+**Bucle** repite lo que hay entre su inicio y su fin, sin cortes, un número de
+**vueltas** o **hasta que se salga**.
+
+Para salir, pulsa **Salir del bucle** en el cue, abajo, donde se ve lo que suena; o
+prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que suena y
+el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
+aun así acaba como se compuso.
+
+## Escuchar mientras preparas
+
+En modo **Ensayo**, un clic en la forma de onda, o en la barra de un cue que suena, lo
+lleva a ese momento.

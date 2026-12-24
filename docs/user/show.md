@@ -1,0 +1,52 @@
+# The day of the show
+
+## Rehearsal and Show
+
+The switch in the bar changes the mode with one click, and interrupts nothing.
+
+| | Rehearsal | Show |
+|---|---|---|
+| GO, the stops, the panel | yes | yes |
+| Play any cue from its row | yes | no |
+| Move inside what sounds | yes | no |
+| Edit, undo, open another show | yes | no |
+| Outputs and settings | yes | yes |
+
+In Rehearsal, playing a cue from its row leaves the standby where it is, so the
+next GO is still the one that was due. If something must be corrected during the
+show, go to Rehearsal, correct it and come back.
+
+In Show the computer does not go to sleep by itself. If the system does not let
+the program prevent it, a notice says so.
+
+## The check
+
+**Check**, in the bar, lists what would fail: a file that is missing, a cue that
+acts on another that was deleted, an output with no device. Each line leads to its
+place. When you change to Show, a notice says if something would fail, but it never
+stops you.
+
+**Read every file to its end** also finds damaged files. It takes some minutes: do
+it before the audience comes in.
+
+## To another computer
+
+**Save with its media…**, in the menu of the show, makes a new folder with the show
+and a copy of all its files. Take the whole folder. On the other computer, open the
+show that is in it, assign its [outputs](outputs.md) and press **Check**.
+
+Carry it on two different drives.
+
+## Before the doors open
+
+1. The computer is plugged in, and its notifications and updates are off.
+2. The outputs sound where they should: play a cue on each one.
+3. **Check** says that everything is ready.
+4. The first cue is on standby.
+5. The mode is **Show**.
+
+## The report
+
+Each show leaves a table with every GO, start, stop and notice, and its time.
+**Reports of the shows**, in the menu of the show, opens their folder. Any
+spreadsheet reads them.

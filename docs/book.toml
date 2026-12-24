@@ -1,0 +1,12 @@
+# The user guide as a book. scripts/site/build.py makes it, once for each
+# language.
+[book]
+title = "Fauste Live — User guide"
+language = "en"
+src = "user"
+
+[output.html]
+default-theme = "navy"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/sanchezfauste/fauste-live"
+edit-url-template = "https://github.com/sanchezfauste/fauste-live/edit/master/docs/{path}"

@@ -1,0 +1,60 @@
+name: pages
+
+# The website: the landing page and the user guide. Pull requests build it and
+# check it. It is published with each release, and by hand.
+# One-time setup: Settings → Pages → Source: GitHub Actions.
+
+on:
+  pull_request:
+    paths:
+      - docs/user/**
+      - docs/i18n/**
+      - docs/images/**
+      - docs/book.toml
+      - site/**
+      - scripts/site/**
+      - packaging/icons/fauste-live.svg
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: website
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Build the site and check it
+        run: scripts/site/build.py _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-pages-artifact@v5
+        if: github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

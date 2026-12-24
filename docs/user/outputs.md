@@ -1,0 +1,27 @@
+# Outputs
+
+A show has one or more **outputs** with a name: *Main*, *Effects*, *Stage*. A
+new show has one, in stereo. **Outputs**, in the bar, adds and assigns them.
+
+- In the details of each cue you choose how much of it goes to each output.
+- In **Outputs** you choose through which device and channels each output leaves
+  **on this computer**.
+
+So the show does not depend on the sound card. In another theatre you only assign
+the outputs again, and the cues stay as they are. To use a mixing desk with music
+and effects on different channels, make two outputs and assign them to
+channels 1–2 and 3–4 of the card.
+
+An output that is not assigned sounds on the device of the system, so a show opens
+anywhere and nothing is lost.
+
+## Several devices
+
+Outputs may be on different devices at once. Each device has its own clock, so two
+long sounds may drift apart. What must stay together should use one device.
+
+## Which device to choose
+
+The sound system of the computer adds a delay to its shared devices, and Bluetooth
+adds much more. For GO to answer at once, use a sound card with a cable and, if
+the list offers it, its direct or exclusive entry.

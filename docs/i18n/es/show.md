@@ -1,0 +1,52 @@
+# El día de la función
+
+## Ensayo y Función
+
+El interruptor de la barra cambia el modo con un clic, y no interrumpe nada.
+
+| | Ensayo | Función |
+|---|---|---|
+| GO, las paradas, el panel | sí | sí |
+| Reproducir cualquier cue desde su fila | sí | no |
+| Moverse dentro de lo que suena | sí | no |
+| Editar, deshacer, abrir otro espectáculo | sí | no |
+| Salidas y ajustes | sí | sí |
+
+En Ensayo, reproducir un cue desde su fila deja el cue preparado donde estaba, así que
+el siguiente GO sigue siendo el que tocaba. Si hay que corregir algo durante la
+función, pasa a Ensayo, corrígelo y vuelve.
+
+En Función el ordenador no se suspende solo. Si el sistema no deja que el programa lo
+impida, un aviso lo dice.
+
+## La comprobación
+
+**Comprobar**, en la barra, enumera lo que fallaría: un archivo que falta, un cue que
+actúa sobre otro que se borró, una salida sin dispositivo. Cada línea lleva a su sitio.
+Al pasar a Función, un aviso dice si algo fallaría, pero nunca te lo impide.
+
+**Leer todos los archivos hasta el final** encuentra además archivos dañados. Tarda unos
+minutos: hazlo antes de que entre el público.
+
+## A otro ordenador
+
+**Guardar con sus archivos…**, en el menú del espectáculo, crea una carpeta nueva con el
+espectáculo y una copia de todos sus archivos. Llévate la carpeta entera. En el otro
+ordenador, abre el espectáculo que hay dentro, asigna sus [salidas](outputs.md) y pulsa
+**Comprobar**.
+
+Llévalo en dos discos distintos.
+
+## Antes de abrir puertas
+
+1. El ordenador está enchufado, y sin notificaciones ni actualizaciones.
+2. Las salidas suenan donde deben: reproduce un cue por cada una.
+3. **Comprobar** dice que todo está listo.
+4. El primer cue está preparado.
+5. El modo es **Función**.
+
+## El informe
+
+Cada función deja una tabla con cada GO, inicio, parada y aviso, y su hora. **Informes de
+las funciones**, en el menú del espectáculo, abre su carpeta. Cualquier hoja de cálculo
+los lee.

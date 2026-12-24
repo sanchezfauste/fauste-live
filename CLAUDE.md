@@ -59,6 +59,7 @@ cargo run -p fl-app                             # the window; `-- console` for t
 cargo deny check                                # after dependency changes
 cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after changes to the engine
 python3 -m unittest discover -s scripts/tests   # script tests
+scripts/site/build.py target/site                # the website, with its links checked
 scripts/package/linux.sh x86_64-unknown-linux-gnu  # .deb, .rpm and AppImage in dist/
 scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
@@ -114,7 +115,8 @@ Every change reaches `master` through a pull request.
 
 ### Documentation is part of every change
 
-`README.md` (with its roadmap), `docs/technical/`, the spec and the plan, and
+`README.md` (with its roadmap), `docs/technical/`, the user guide in its two
+languages, the spec and the plan, and
 this file say the same as the code, in the same PR.
 
 ## Commits and releases
@@ -138,6 +140,8 @@ this file say the same as the code, in the same PR.
 | `packaging` | The icon and its sizes (`scripts/package/icons.sh`), and what the packages of each system need |
 | `scripts/package` | Makes and checks the packages ([release process](docs/technical/release-process.md)) |
 | `docs/technical` | Technical documentation |
+| `docs/user`, `docs/i18n/es` | The user guide, in English (the source) and Spanish. Both change together |
+| `site` | The landing page and its texts, built by `scripts/site/build.py` |
 | `docs/superpowers` | Specs and plans |
 | `fuzz` | Fuzz targets, outside the workspace ([testing](docs/technical/testing.md)) |
 | `scripts` | The checks that CI and the hooks run |
