@@ -2,8 +2,9 @@
 
 use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
+use fl_engine::director::Looping;
 use fl_model::{
-    Command, Cue, CueId, CueKind, Edit, FadeCue, Level, Row, Scene, StopCue, StopTarget,
+    Command, Cue, CueId, CueKind, Edit, FadeCue, LeaveCue, Level, Row, Scene, StopCue, StopTarget,
 };
 
 use super::screen::{Request, Screen, Selected};
@@ -81,21 +82,24 @@ impl Screen {
             CueKind::Audio(_) => self.tr.t("kind-audio"),
             CueKind::Fade(_) => self.tr.t("kind-fade"),
             CueKind::Stop(_) => self.tr.t("kind-stop"),
+            CueKind::Leave(_) => self.tr.t("kind-leave"),
         }
     }
 
     /// How long it is, or what is left of it.
     pub(super) fn time_text(&self, cue: &Cue) -> String {
         match &cue.kind {
-            CueKind::Audio(_) => match (self.view.voice(cue.id), self.view.length(cue.id)) {
-                (Some(voice), Some(length)) => widgets::remaining(length, voice.position_secs),
+            CueKind::Audio(_) => match (self.view.voice(cue.id), self.view.span(cue.id)) {
+                (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
+                (Some(voice), Some((_, end))) => widgets::remaining(end, voice.position_secs),
                 (Some(voice), None) => widgets::time(voice.position_secs),
-                (None, Some(length)) => widgets::time(length),
+                (None, Some((from, to))) => widgets::time(to - from),
                 (None, None) => String::new(),
             },
             CueKind::Fade(fade) => widgets::short_time(fade.duration_ms),
             CueKind::Stop(StopCue { fade_ms: 0, .. }) => self.tr.t("time-cut"),
             CueKind::Stop(stop) => widgets::short_time(stop.fade_ms),
+            CueKind::Leave(_) => String::new(),
         }
     }
 
@@ -117,6 +121,7 @@ impl Screen {
                 }
             }
             CueKind::Fade(fade) => target(fade.target),
+            CueKind::Leave(leave) => target(leave.target),
             CueKind::Stop(stop) => match stop.target {
                 StopTarget::Cue(id) => target(id),
                 StopTarget::All => (self.tr.t("target-all"), false),
@@ -632,6 +637,14 @@ impl Screen {
             let fade_ms = self.view.config.stop.fade_ms;
             let target = StopTarget::All;
             self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }));
+        }
+        let leave = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-leave")));
+        if leave.clicked()
+            && let Some(target) = target
+        {
+            let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
+            let name = self.tr.ta("leave-named", &[("cue", &cue)]);
+            self.add_cue(&name, CueKind::Leave(LeaveCue { target }));
         }
         ui.separator();
         if ui.button(self.tr.t("add-scene")).clicked() {

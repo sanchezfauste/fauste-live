@@ -542,3 +542,123 @@ fn r34_a_cue_whose_file_is_gone_goes_on_where_it_is_and_can_still_move() {
     let out = run.hear("other", 40);
     assert!(out.iter().any(|s| *s != 0.0));
 }
+
+/// A cue of 6 s with a loop from 1 s to 2 s.
+fn looped_cue(rig: &mut Rig, outputs: &[fl_model::OutputId]) -> CueId {
+    let cue = rig.cue_into(RATE as usize * 6, outputs);
+    let mut cues = rig.show.cues.iter_mut();
+    let own = std::sync::Arc::make_mut(cues.find(|c| c.id == cue).unwrap());
+    if let CueKind::Audio(audio) = &mut own.kind {
+        audio.part.looped = Some(fl_model::Loop {
+            from_ms: 1000,
+            to_ms: 2000,
+            times: None,
+        });
+    }
+    cue
+}
+
+const SECOND: usize = RATE as usize;
+
+#[test]
+fn r38_a_loop_goes_on_until_it_is_left() {
+    use fl_engine::director::Looping;
+    let mut rig = Rig::new();
+    let main = rig.show.outputs[0].id;
+    let cue = looped_cue(&mut rig, &[main]);
+    let mut run = rig.start();
+    run.go();
+    let out = run.left(SECOND * 9 / 2 / BLOCK);
+    assert_eq!(out[SECOND * 2], sample(SECOND));
+    assert_eq!(out[SECOND * 4 + 5], sample(SECOND + 5));
+    let state = |run: &crate::support::Running| run.director.state().voices[0].clone();
+    assert_eq!(state(&run).looping, Looping::Yes);
+    let played = out.len();
+    let position = state(&run).position_secs;
+    let expected = 1.0 + (played as f64 / f64::from(RATE)) % 1.0;
+    assert!((position - expected).abs() < 0.001, "{position}");
+    run.apply(Command::LeaveLoop(cue));
+    assert_eq!(state(&run).looping, Looping::Leaving);
+    let out = run.left(SECOND * 2 / BLOCK);
+    let end = SECOND * 5 - played;
+    assert_eq!(out[end - 1], sample(SECOND * 2 - 1));
+    assert_eq!(out[end], sample(SECOND * 2));
+    assert_eq!(state(&run).looping, Looping::No);
+    let position = state(&run).position_secs;
+    let expected = 2.0 + (out.len() - end) as f64 / f64::from(RATE);
+    assert!((position - expected).abs() < 0.001, "{position}");
+    run.left(SECOND * 5 / BLOCK);
+    assert!(run.director.live().voices().is_empty());
+    assert_eq!(run.director.state().starved, 0);
+}
+
+#[test]
+fn r40_moving_in_a_cue_with_a_loop() {
+    use fl_engine::director::Looping;
+    let mut rig = Rig::new();
+    let main = rig.show.outputs[0].id;
+    let cue = looped_cue(&mut rig, &[main]);
+    let mut run = rig.start();
+    run.go();
+    run.left(5);
+    run.apply(seek(cue, 3.0));
+    run.settle();
+    assert_eq!(run.director.state().voices[0].looping, Looping::No);
+    run.apply(seek(cue, 0.5));
+    run.settle();
+    assert_eq!(run.director.state().voices[0].looping, Looping::Yes);
+    let out = run.left(SECOND * 2 / BLOCK);
+    assert_eq!(out[SECOND * 3 / 2], sample(SECOND));
+}
+
+#[test]
+fn a_loop_goes_on_in_another_device_and_leaves_with_the_same_pass() {
+    // The second one starts there when the pass is already over.
+    for heard in [210, 270] {
+        let mut rig = Rig::new();
+        rig.backend.add_device("other", 2);
+        let main = rig.show.outputs[0].id;
+        let cue = looped_cue(&mut rig, &[main]);
+        let mut run = rig.start();
+        run.go();
+        run.left(heard);
+        run.apply(Command::LeaveLoop(cue));
+        let mut patch = fl_model::Patch::default();
+        let route = fl_model::Route {
+            device: crate::support::device_ref("other"),
+            channels: vec![0, 1],
+        };
+        patch.set(main, Some(route));
+        run.director.set_patch(patch, run.now);
+        run.settle();
+        let out = channel(&run.hear("other", 400), 0, 2);
+        // The time goes on: what sounds is what would sound there.
+        let at = |frame: usize| out[frame - heard * BLOCK];
+        if heard == 210 {
+            assert_eq!(at(SECOND * 3 - 1), sample(SECOND * 2 - 1));
+        }
+        assert_eq!(at(SECOND * 3 + 7), sample(SECOND * 2 + 7), "{heard}");
+    }
+}
+
+#[test]
+fn r39_a_new_part_is_heard_the_next_time() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(400);
+    let mut run = rig.start();
+    run.go();
+    run.left(1);
+    let mut new = run.director.live().show().cue(cue).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut new.kind {
+        audio.part.from_ms = 10;
+    }
+    run.apply(Command::Edit(Edit::UpdateCue(new)));
+    run.settle();
+    assert_eq!(run.left(1)[0], sample(BLOCK), "it goes on");
+    run.apply(Command::Play(cue));
+    run.settle();
+    let from = RATE as usize / 100;
+    let out = run.left(3);
+    assert!(out.contains(&sample(from + 100)));
+    assert_eq!(out[BLOCK], sample(from + BLOCK), "from its new start");
+}

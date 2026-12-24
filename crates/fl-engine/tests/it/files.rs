@@ -11,7 +11,8 @@ fn long(file: std::path::PathBuf) -> Job {
     Job {
         file,
         rate: RATE,
-        from_secs: 0.0,
+        from_secs: None,
+        part: fl_model::Part::default(),
         head_secs: 1,
         whole_secs: 2,
         buffer_secs: 1,

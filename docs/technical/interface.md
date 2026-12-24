@@ -10,6 +10,7 @@ and sends what the operator does. It decides nothing about the show.
 | `view` | What follows from what is known: rows with folded scenes, notices by gravity |
 | `controls`, `notices`, `list`, `sounding` | The parts that are always there |
 | `editor` | The details of a cue or a scene |
+| `part` | The page of the waveform. The window reads the file on a thread of low priority, with `fl_engine::wave`; the engine does not know |
 | `outputs`, `settings`, `about` | The pages that take the place of the list |
 | `keys`, `i18n`, `theme`, `widgets`, `media` | Keys, texts, look, shared controls, kinds of file |
 

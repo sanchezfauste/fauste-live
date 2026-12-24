@@ -3,8 +3,8 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, Level, Scene, Send,
-    StopCue, StopTarget,
+    AudioCue, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, LeaveCue, Level, Scene,
+    Send, StopCue, StopTarget,
 };
 
 use super::controls::named;
@@ -82,6 +82,7 @@ impl Screen {
             CueKind::Audio(audio) => self.audio_editor(ui, id, audio),
             CueKind::Fade(fade) => self.fade_editor(ui, id, fade),
             CueKind::Stop(stop) => self.stop_editor(ui, id, *stop),
+            CueKind::Leave(leave) => self.leave_editor(ui, id, *leave),
         }
     }
 
@@ -160,9 +161,14 @@ impl Screen {
         // The file of a cue that sounds stays (R15).
         let silent = self.view.voice(id).is_none();
         let change = egui::Button::new(self.tr.t("file-change"));
-        if ui.add_enabled(silent, change).clicked() {
-            self.ask(Request::PickFileFor(id));
-        }
+        ui.horizontal_wrapped(|ui| {
+            if ui.button(self.tr.t("part-open")).clicked() {
+                self.open_part(id);
+            }
+            if ui.add_enabled(silent, change).clicked() {
+                self.ask(Request::PickFileFor(id));
+            }
+        });
         let label = self.tr.t("field-level");
         if let Some(level) = level_slider(ui, &label, audio.level) {
             self.change_audio(id, |audio| audio.level = level);
@@ -198,7 +204,7 @@ impl Screen {
         }
     }
 
-    fn change_audio(&mut self, id: CueId, change: impl FnOnce(&mut AudioCue)) {
+    pub(super) fn change_audio(&mut self, id: CueId, change: impl FnOnce(&mut AudioCue)) {
         self.change_cue(id, |cue| {
             if let CueKind::Audio(audio) = &mut cue.kind {
                 change(audio);
@@ -255,6 +261,14 @@ impl Screen {
         if new != stop {
             self.change_cue(id, |cue| cue.kind = CueKind::Stop(new));
         }
+    }
+
+    fn leave_editor(&mut self, ui: &mut Ui, id: CueId, leave: LeaveCue) {
+        let label = self.tr.t("field-target");
+        if let Some(Some(target)) = self.target_choice(ui, &label, Some(leave.target), false) {
+            self.change_cue(id, |cue| cue.kind = CueKind::Leave(LeaveCue { target }));
+        }
+        widgets::note(ui, &self.tr.t("leave-note"));
     }
 
     /// Chooses a cue that sounds, or all of them. Returns the new choice.
@@ -372,12 +386,21 @@ fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
 
 /// Returns the new time, in milliseconds, when it changes.
 fn seconds(ui: &mut Ui, label: &str, ms: u32) -> Option<u32> {
+    seconds_up_to(ui, label, ms, 3600.0, 2)
+}
+
+/// A moment of a file, or a stretch of it.
+pub(super) fn time_field(ui: &mut Ui, label: &str, ms: u32) -> Option<u32> {
+    seconds_up_to(ui, label, ms, 360_000.0, 3)
+}
+
+fn seconds_up_to(ui: &mut Ui, label: &str, ms: u32, most: f64, decimals: usize) -> Option<u32> {
     let label = widgets::field_label(ui, label);
     let mut secs = f64::from(ms) / 1000.0;
     let value = DragValue::new(&mut secs)
-        .range(0.0..=3600.0)
+        .range(0.0..=most)
         .speed(0.05)
-        .max_decimals(2)
+        .max_decimals(decimals)
         .suffix(" s")
         .update_while_editing(false);
     let response = ui.add(value).labelled_by(label);

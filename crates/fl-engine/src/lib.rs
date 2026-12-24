@@ -7,3 +7,4 @@ pub mod director;
 pub mod engine;
 pub mod mixer;
 pub mod reader;
+pub mod wave;

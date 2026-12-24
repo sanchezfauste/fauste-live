@@ -10,7 +10,7 @@ use fc_dsp::ramp::{Curve, Ramp};
 use fl_model::VoiceId;
 use rtrb::{Consumer, Producer, RingBuffer};
 
-use crate::clip::Clip;
+use crate::clip::{Clip, Looped};
 
 /// The gains of left and right into each channel of the device.
 pub type Pan = Box<[[f32; 2]]>;
@@ -28,9 +28,15 @@ pub struct Shared {
     ended: AtomicBool,
     starved: AtomicU64,
     peaks: [AtomicU32; 2],
+    left: AtomicU64,
 }
 
 impl Shared {
+    /// The frames that were played when the loop was left.
+    pub fn left(&self) -> Option<u64> {
+        Some(self.left.load(Ordering::Acquire)).filter(|at| *at != 0)
+    }
+
     /// The highest sample of each side since the last call, with the level,
     /// the fades and the stops of the voice, before it is sent anywhere.
     pub fn take_peaks(&self) -> [f32; 2] {
@@ -64,6 +70,12 @@ impl Shared {
 pub struct Voice {
     id: VoiceId,
     clip: Clip,
+    /// The loop that was left, on its way back.
+    old: Option<Looped>,
+    /// Frames of the clip already read.
+    read: u64,
+    /// The loop is left at the first end of a pass from this frame.
+    leave: Option<u64>,
     /// Frames of the head already played.
     head_at: usize,
     /// Frames to wait before the first one.
@@ -91,6 +103,9 @@ impl Voice {
         let voice = Self {
             id,
             clip,
+            old: None,
+            read: 0,
+            leave: None,
             head_at: 0,
             delay: 0,
             skip: 0,
@@ -117,6 +132,14 @@ impl Voice {
     /// Leaves out the first `frames`.
     pub fn skipping(mut self: Box<Self>, frames: u64) -> Box<Self> {
         self.skip = frames;
+        self
+    }
+
+    /// Some passes of its loop were heard before.
+    pub fn after_passes(mut self: Box<Self>, passes: u32) -> Box<Self> {
+        if let Some(times) = self.clip.looped.as_mut().and_then(|l| l.times.as_mut()) {
+            *times = times.saturating_sub(passes);
+        }
         self
     }
 
@@ -153,12 +176,60 @@ impl Voice {
     fn read(&mut self, out: &mut [f32]) -> usize {
         while self.skip > 0 {
             let block = usize::try_from(self.skip).unwrap_or(usize::MAX);
-            let skipped = self.advance(block);
+            let skipped = self.advance(self.until_end(block));
+            self.moved(skipped);
             if skipped == 0 {
                 return 0;
             }
             self.skip -= skipped as u64;
         }
+        let mut done = 0;
+        while let Some(rest) = out.get_mut(done * 2..).filter(|rest| rest.len() > 1) {
+            let wanted = self.until_end(rest.len() / 2);
+            let read = self.read_clip(rest.get_mut(..wanted * 2).unwrap_or_default());
+            done += read;
+            self.moved(read);
+            if read < wanted {
+                break;
+            }
+        }
+        done
+    }
+
+    /// `frames`, or those that are left of the pass in progress.
+    fn until_end(&self, frames: usize) -> usize {
+        let Some(looped) = &self.clip.looped else {
+            return frames;
+        };
+        let left = looped.next_end.saturating_sub(self.read);
+        usize::try_from(left).unwrap_or(usize::MAX).min(frames)
+    }
+
+    /// Counts frames that were read, and leaves the loop when its time comes.
+    fn moved(&mut self, frames: usize) {
+        self.read += frames as u64;
+        let Some(looped) = &mut self.clip.looped else {
+            return;
+        };
+        if self.read < looped.next_end {
+            return;
+        }
+        looped.next_end += looped.pass.max(1);
+        if let Some(times) = &mut looped.times {
+            *times = times.saturating_sub(1);
+        }
+        let asked = self.leave.is_some_and(|from| self.read >= from);
+        if (asked || looped.times == Some(0))
+            && let Some(mut looped) = self.clip.looped.take()
+        {
+            std::mem::swap(&mut self.clip, &mut *looped.after);
+            self.old = Some(looped);
+            self.head_at = 0;
+            self.shared.left.store(self.read, Ordering::Release);
+        }
+    }
+
+    fn read_clip(&mut self, out: &mut [f32]) -> usize {
         let head = self.clip.head.get(self.head_at * 2..).unwrap_or_default();
         let from_head = head.len().min(out.len()) / 2;
         for (to, from) in out.iter_mut().zip(head).take(from_head * 2) {
@@ -228,6 +299,12 @@ pub enum Mix {
         voice: VoiceId,
         pan: Pan,
     },
+    /// Its loop ends with the first pass that ends at `from` or later, in
+    /// frames of the clip.
+    Leave {
+        voice: VoiceId,
+        from: u64,
+    },
     /// It ends with a de-click, and the commands that follow are for another
     /// voice that takes its place.
     Release {
@@ -242,6 +319,7 @@ pub enum Mix {
 enum Used {
     Voice(#[allow(dead_code)] Box<Voice>),
     Pan(#[allow(dead_code)] Pan),
+    Loop(#[allow(dead_code)] Looped),
 }
 
 pub struct Mixer {
@@ -360,6 +438,11 @@ impl Mixer {
                         let _ = self.used.push(Used::Pan(old));
                     }
                 }
+                Mix::Leave { voice, from } => {
+                    if let Some(voice) = self.voice(voice) {
+                        voice.leave = Some(from);
+                    }
+                }
                 Mix::Release { voice } => {
                     let frames = self.declick;
                     if let Some(voice) = self.voice(voice) {
@@ -388,7 +471,7 @@ impl Mixer {
     fn give_back(&mut self) {
         let mut index = 0;
         while let Some(voice) = self.voices.get_mut(index) {
-            if self.used.slots() < 2 {
+            if self.used.slots() < 3 {
                 return;
             }
             if voice.pan_ramp.is_done()
@@ -396,6 +479,9 @@ impl Mixer {
             {
                 let old = std::mem::replace(&mut voice.pan, to);
                 let _ = self.used.push(Used::Pan(old));
+            }
+            if let Some(old) = voice.old.take() {
+                let _ = self.used.push(Used::Loop(old));
             }
             if voice.finished {
                 let voice = self.voices.swap_remove(index);
@@ -506,6 +592,8 @@ fn mix(
 
     let silent = voice.stopping && voice.stop.is_done()
         || voice.then_stop && voice.level.is_done() && voice.level.target() == 0.0;
+    // The clip may have changed meanwhile for one that is whole.
+    let ended = ended || voice.clip.tail.is_none();
     if silent || read < frames && ended && voice.at_end() {
         voice.finished = true;
     } else if read < frames {

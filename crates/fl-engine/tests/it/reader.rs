@@ -1,13 +1,16 @@
 use fl_engine::clip::Clip;
 use fl_engine::reader::{Feed, FeedState, Job, Readers, prepare};
 
+use fl_model::{Loop, Part};
+
 use crate::support::{indexed_wav, sample};
 
 fn job(file: std::path::PathBuf, rate: u32) -> Job {
     Job {
         file,
         rate,
-        from_secs: 0.0,
+        from_secs: None,
+        part: Part::default(),
         head_secs: 1,
         whole_secs: 2,
         buffer_secs: 1,
@@ -15,7 +18,7 @@ fn job(file: std::path::PathBuf, rate: u32) -> Job {
 }
 
 /// Plays a clip to its end through a mixer, feeding it.
-fn play(clip: Clip, feed: &mut Option<Feed>) -> Vec<f32> {
+fn play(clip: Clip, feeds: &mut [Feed]) -> Vec<f32> {
     use fl_engine::mixer::{Mix, Mixer, Voice};
     let (mut mixer, mut handle) = Mixer::new(2, 4, 1, std::time::Instant::now());
     let pan = Box::new([[1.0, 0.0], [0.0, 1.0]]);
@@ -26,7 +29,7 @@ fn play(clip: Clip, feed: &mut Option<Feed>) -> Vec<f32> {
         let mut out = [0.0; 1000];
         mixer.render(&mut out, 2);
         all.extend_from_slice(&out);
-        if let Some(feed) = feed {
+        for feed in feeds.iter_mut() {
             while feed.step() == FeedState::Fed {}
         }
     }
@@ -39,7 +42,7 @@ fn play(clip: Clip, feed: &mut Option<Feed>) -> Vec<f32> {
 fn a_short_file_is_whole_in_memory() {
     let dir = tempfile::tempdir().unwrap();
     let (clip, feed) = prepare(&job(indexed_wav(dir.path(), "a.wav", 8000, 12_000), 8000)).unwrap();
-    assert!(clip.tail.is_none() && feed.is_none());
+    assert!(clip.tail.is_none() && feed.is_empty());
     assert_eq!(clip.head.len(), 24_000);
     assert_eq!(clip.head[2 * 11_999], sample(11_999));
 }
@@ -63,7 +66,7 @@ fn another_rate_is_converted_with_the_exact_length() {
     let dir = tempfile::tempdir().unwrap();
     let file = indexed_wav(dir.path(), "a.wav", 44_100, 44_100 * 4);
     let (clip, mut feed) = prepare(&job(file, 48_000)).unwrap();
-    assert!(feed.is_some());
+    assert!(!feed.is_empty());
     assert_eq!(play(clip, &mut feed).len(), 48_000 * 4 * 2);
 }
 
@@ -72,7 +75,7 @@ fn a_start_in_the_middle_is_exact() {
     let dir = tempfile::tempdir().unwrap();
     let file = indexed_wav(dir.path(), "a.wav", 8000, 30_000);
     let mut job = job(file, 8000);
-    job.from_secs = 1.5;
+    job.from_secs = Some(1.5);
     let (clip, mut feed) = prepare(&job).unwrap();
     let out = play(clip, &mut feed);
     assert_eq!(out[0], sample(12_000));
@@ -86,7 +89,7 @@ fn a_resampled_start_in_the_middle_matches_the_whole() {
     let mut at = job(file, 48_000);
     let (whole, _) = prepare(&at).unwrap();
     for (secs, frame) in [(0.001, 48), (0.5, 24_000)] {
-        at.from_secs = secs;
+        at.from_secs = Some(secs);
         let (late, _) = prepare(&at).unwrap();
         for i in 0..2000 {
             let (a, b) = (late.head[i * 2], whole.head[(frame + i) * 2]);
@@ -125,7 +128,7 @@ fn a_feed_stops_when_the_clip_is_dropped() {
     let dir = tempfile::tempdir().unwrap();
     let file = indexed_wav(dir.path(), "a.wav", 8000, 80_000);
     let (clip, feed) = prepare(&job(file, 8000)).unwrap();
-    let mut feed = feed.unwrap();
+    let mut feed = feed.into_iter().next().unwrap();
     assert_eq!(feed.step(), FeedState::Full);
     drop(clip);
     assert_eq!(feed.step(), FeedState::Done);
@@ -156,4 +159,158 @@ fn threads_and_hands_give_the_same() {
         hand[0].1.as_ref().unwrap().head,
         spawned[0].1.as_ref().unwrap().head
     );
+}
+
+/// What a cue plays for `frames` frames.
+fn part(part: Part, from_secs: Option<f64>, frames: usize) -> (Clip, Vec<f32>) {
+    use fl_engine::mixer::{Mix, Mixer, Voice};
+    let dir = tempfile::tempdir().unwrap();
+    // Four seconds.
+    let file = indexed_wav(dir.path(), "a.wav", 8000, 32_000);
+    let mut job = job(file, 8000);
+    (job.part, job.from_secs) = (part, from_secs);
+    let (seen, _) = prepare(&job).unwrap();
+    let (clip, mut feeds) = prepare(&job).unwrap();
+    let (mut mixer, mut handle) = Mixer::new(2, 4, 1, std::time::Instant::now());
+    let pan = Box::new([[1.0, 0.0], [0.0, 1.0]]);
+    let (voice, shared) = Voice::new(fl_model::VoiceId(1), clip, 1.0, pan);
+    handle.send(Mix::Start(voice)).unwrap();
+    let mut left = Vec::new();
+    while left.len() < frames {
+        let mut out = [0.0; 1000];
+        mixer.render(&mut out, 2);
+        left.extend(out.iter().step_by(2));
+        handle.collect();
+        for feed in &mut feeds {
+            while feed.step() == FeedState::Fed {}
+        }
+    }
+    assert_eq!(shared.starved(), 0);
+    left.truncate(frames);
+    (seen, left)
+}
+
+#[test]
+fn r36_a_part_starts_and_ends_exactly() {
+    let wanted = Part {
+        from_ms: 500,
+        to_ms: Some(1250),
+        ..Part::default()
+    };
+    let (clip, out) = part(wanted, None, 8000);
+    assert!(clip.share().is_some(), "it fits whole");
+    assert_eq!(clip.place.from, 0.5);
+    for (i, s) in out.iter().enumerate() {
+        let expected = if i < 6000 { sample(4000 + i) } else { 0.0 };
+        assert_eq!(*s, expected, "frame {i}");
+    }
+}
+
+#[test]
+fn r36_the_fades_are_those_of_the_part_wherever_it_starts() {
+    let wanted = Part {
+        from_ms: 1000,
+        fade_in_ms: 1000,
+        fade_out_ms: 1000,
+        ..Part::default()
+    };
+    let gain = |at: usize| {
+        let rise = (at as f32 - 8000.0) / 8000.0;
+        let fall = (32_000.0 - at as f32) / 8000.0;
+        rise.min(1.0) * fall.min(1.0)
+    };
+    for (from, start) in [(None, 8000), (Some(1.5), 12_000), (Some(3.5), 28_000)] {
+        let (_, out) = part(wanted.clone(), from, 32_000 - start);
+        for (i, s) in out.iter().enumerate() {
+            let at = start + i;
+            assert!((s - sample(at) * gain(at)).abs() < 1.0e-4, "frame {at}");
+        }
+    }
+}
+
+#[test]
+fn r37_the_passes_join_without_a_gap_and_the_rest_follows() {
+    // A pass that is kept in memory, and one that is read each time.
+    for (loop_from, loop_to) in [(500, 1100), (500, 3000)] {
+        let wanted = Part {
+            from_ms: 250,
+            to_ms: Some(3500),
+            fade_in_ms: 1,
+            looped: Some(Loop {
+                from_ms: loop_from,
+                to_ms: loop_to,
+                times: Some(3),
+            }),
+            ..Part::default()
+        };
+        let at = |ms: u32| ms as usize * 8;
+        let pass = at(loop_from)..at(loop_to);
+        let expected: Vec<usize> = (at(250)..at(loop_to))
+            .chain(pass.clone())
+            .chain(pass)
+            .chain(at(loop_to)..at(3500))
+            .collect();
+        let (clip, out) = part(wanted, None, expected.len() + 500);
+        assert!(clip.share().is_none());
+        for (i, at) in expected.iter().enumerate().skip(8) {
+            assert_eq!(out[i], sample(*at), "frame {i}");
+        }
+        assert!(out[expected.len()..].iter().all(|s| *s == 0.0));
+    }
+}
+
+#[test]
+fn r40_after_the_loop_there_is_none_and_before_its_end_there_is() {
+    let wanted = Part {
+        looped: Some(Loop {
+            from_ms: 1000,
+            to_ms: 2000,
+            times: Some(2),
+        }),
+        ..Part::default()
+    };
+    let (after, _) = part(wanted.clone(), Some(2.0), 10);
+    assert!(after.looped.is_none());
+    let (inside, out) = part(wanted, Some(1.75), 12_000);
+    assert_eq!(inside.place.looped, Some((1.0, 2.0)));
+    assert_eq!(out[1999], sample(15_999));
+    assert_eq!(out[2000], sample(8000));
+    assert_eq!(out[10_000], sample(16_000));
+}
+
+#[test]
+fn r37_a_loop_up_to_the_end_of_the_file_ends_when_it_is_over() {
+    let wanted = Part {
+        looped: Some(Loop {
+            from_ms: 3000,
+            to_ms: 4000,
+            times: Some(2),
+        }),
+        ..Part::default()
+    };
+    let (_, out) = part(wanted, None, 45_000);
+    assert_eq!(out[32_000], sample(24_000));
+    assert_eq!(out[39_999], sample(31_999));
+    assert!(out[40_000..].iter().all(|s| *s == 0.0));
+}
+
+#[test]
+fn the_shape_of_a_file_has_its_length_and_its_peaks() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = indexed_wav(dir.path(), "a.wav", 8000, 12_000);
+    let wave = fl_engine::wave::read(&file, || true).unwrap().unwrap();
+    assert_eq!(wave.secs, 1.5);
+    let near = |value: i8, frame: usize| {
+        let expected = sample(frame) * 127.0;
+        assert!(
+            (f32::from(value) - expected).abs() <= 1.0,
+            "{value} {expected}"
+        );
+    };
+    let [low, high] = wave.between(0.5, 1.0);
+    near(high, 8000);
+    near(-low, 8000);
+    assert_eq!(wave.between(9.0, 10.0), [0, 0]);
+    assert_eq!(fl_engine::wave::read(&file, || false).unwrap(), None);
+    assert!(fl_engine::wave::read(&dir.path().join("none"), || true).is_err());
 }

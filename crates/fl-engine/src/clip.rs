@@ -11,6 +11,65 @@ pub struct Clip {
     pub head: Arc<[f32]>,
     /// What follows the head; `None` when the head is the whole file.
     pub tail: Option<Tail>,
+    pub looped: Option<Looped>,
+    /// What it plays, in the file.
+    pub place: Place,
+}
+
+/// A clip that goes on for ever, pass after pass, and how it is left. Its
+/// ends are in frames of the device from the start of the clip.
+#[derive(Debug)]
+pub struct Looped {
+    /// Where the pass in progress ends.
+    pub next_end: u64,
+    pub pass: u64,
+    /// The passes that are left, if it leaves by itself.
+    pub times: Option<u32>,
+    /// What follows the loop. Boxed, so that it takes the place of the clip
+    /// without a copy or a free on the callback.
+    pub after: Box<Clip>,
+}
+
+/// Where in its file a clip starts, and where its loop is, in seconds.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Place {
+    pub from: f64,
+    pub looped: Option<(f64, f64)>,
+}
+
+impl Place {
+    /// Where in the file it is after `elapsed` seconds of sound. `left`: when
+    /// the loop was left.
+    pub fn at(&self, elapsed: f64, left: Option<f64>) -> f64 {
+        let Some((from, to)) = self.looped else {
+            return self.from + elapsed;
+        };
+        let first = to - self.from;
+        match left {
+            Some(left) if elapsed >= left => to + elapsed - left,
+            _ if elapsed < first => self.from + elapsed,
+            _ => from + (elapsed - first) % (to - from),
+        }
+    }
+
+    /// How many passes are over after `elapsed` seconds.
+    pub fn passes(&self, elapsed: f64) -> u32 {
+        let Some((from, to)) = self.looped else {
+            return 0;
+        };
+        let rest = elapsed - (to - self.from);
+        if rest < 0.0 {
+            0
+        } else {
+            1 + (rest / (to - from)) as u32
+        }
+    }
+
+    /// When the pass that is sounding ends, in seconds of sound.
+    pub fn pass_end(&self, elapsed: f64) -> Option<f64> {
+        let (from, to) = self.looped?;
+        Some(to - self.from + f64::from(self.passes(elapsed)) * (to - from))
+    }
 }
 
 /// The reading end of a file that is read ahead of the sound.
@@ -64,6 +123,8 @@ impl Clip {
         Self {
             head: samples.into(),
             tail: None,
+            looped: None,
+            place: Place::default(),
         }
     }
 
@@ -73,14 +134,18 @@ impl Clip {
             .tail
             .as_ref()
             .map_or(0, |t| t.samples.buffer().capacity());
-        (self.head.len() + ring) * size_of::<f32>()
+        let after = self.looped.as_ref().map_or(0, |l| l.after.bytes());
+        (self.head.len() + ring) * size_of::<f32>() + after
     }
 
     /// Another one over the same memory, for a clip that is whole.
     pub fn share(&self) -> Option<Self> {
-        self.tail.is_none().then(|| Self {
+        let whole = self.tail.is_none() && self.looped.is_none();
+        whole.then(|| Self {
             head: self.head.clone(),
             tail: None,
+            looped: None,
+            place: self.place,
         })
     }
 }
