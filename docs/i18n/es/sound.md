@@ -22,6 +22,15 @@ prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que s
 el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
 aun así acaba como se compuso.
 
+## Bajar los demás
+
+Para una voz sobre una música, abre los detalles del cue que **habla** y marca **Bajar
+los demás mientras suena**. Di cuánto, cuánto tardan en bajar y cuánto en volver.
+
+Alcanza a todo lo que suena y a todo lo que empiece mientras tanto, y termina cuando el
+cue acaba o se detiene. Dos cues que bajan a los demás no se bajan entre sí, y si hay
+varios a la vez cuenta el que más baja. Los fundidos de la música siguen por debajo.
+
 ## Escuchar mientras preparas
 
 En modo **Ensayo**, un clic en la forma de onda, o en la barra de un cue que suena, lo

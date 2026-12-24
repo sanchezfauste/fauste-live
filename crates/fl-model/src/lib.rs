@@ -28,6 +28,6 @@ pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
-    Again, AudioCue, Button, Colour, Cue, CueId, CueKind, Curve, FadeCue, GroupCue, Layout,
+    Again, AudioCue, Button, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GroupCue, Layout,
     LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget, Then, WaitCue,
 };

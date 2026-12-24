@@ -246,6 +246,12 @@ Each rule has at least one test with its number.
 - **R53** On request it also reads every file to its end, which finds the damage that its first seconds do not show. The interface does it, away from the engine, and it can be stopped.
 - **R54** Going to Show is never refused because of the check. It says how many things would fail, and leads to them.
 
+### 4.15 Ducking (Phase 6)
+
+- **R55** An audio cue may lower the others while it sounds: by how much, how long they take to go down and how long to return. It is the one that speaks who says it, so a music needs no change for each voice over it. It reaches all that sounds and all that starts meanwhile, except other cues that also lower.
+- **R56** It ends when the cue ends or begins to stop, and what was lowered returns to where it would be: the fades and the changes of level go on underneath. With several at once the deepest counts; they are not added. A cue that is stopping stays lowered until it ends.
+- **R57** It has no effect on GO, the standby, the chains or the report, and a change of it is heard at once on what sounds.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -380,6 +386,13 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
 
+### Plans of Phase 6
+
+1. Ducking (§4.15).
+2. Pre-listen: a cue in the headphones of the operator, never through an output of the show.
+3. Control from outside by MIDI and OSC.
+4. The remote over the local network, and Android as a remote.
+
 ### Plans of Phase 5
 
 1. The layout for small screens, the shows that the application keeps, and the engine in the hands of a service (§3.4, U17 to U19).
@@ -430,6 +443,7 @@ The maintainer decided: two processes, named outputs without limit, behaviour on
 - Escape and double Escape (U1);
 - edits are saved by themselves, with backups, instead of a Save button (S3);
 - an output with no patch uses the default device (R19);
+- the cue that speaks lowers the others, instead of each music saying by whom it is lowered (R55);
 - a scene is a title that is kept beside the cues, not a kind of cue, so nothing can fire it (R27).
 
 ## 15. Left to the builder

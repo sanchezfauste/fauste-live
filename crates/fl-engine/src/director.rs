@@ -206,6 +206,8 @@ struct Sounding {
     cue: CueId,
     parts: Vec<Part>,
     fade: Fade,
+    /// What another cue lowers it (R55).
+    duck: Fade,
     /// What it plays of the file, from its start or from where it was taken.
     place: Place,
     /// It was asked to leave its loop with the pass that ends after this time.
@@ -615,7 +617,13 @@ impl Director {
                     cue,
                     level,
                     sends,
-                } => self.start(voice, cue, level.gain(), &sends, now),
+                    duck,
+                } => self.start(voice, cue, [level.gain(), duck.gain()], &sends, now),
+                Action::Duck {
+                    voice,
+                    to,
+                    duration_ms,
+                } => self.duck(voice, to.gain(), duration_ms, now),
                 Action::Fade {
                     voice,
                     to,
@@ -676,12 +684,15 @@ impl Director {
         }
     }
 
-    fn start(&mut self, voice: VoiceId, cue: CueId, level: f32, sends: &[Send], now: Instant) {
+    /// `gains`: its level, and what another cue lowers it.
+    fn start(&mut self, voice: VoiceId, cue: CueId, gains: [f32; 2], sends: &[Send], now: Instant) {
+        let [level, duck] = gains;
         let mut sounding = Sounding {
             voice,
             cue,
             parts: Vec::new(),
             fade: Fade::hold(level, now),
+            duck: Fade::hold(duck, now),
             place: Place::default(),
             leave: None,
             seek: None,
@@ -703,7 +714,7 @@ impl Director {
                 continue;
             };
             let (part, shared) = Voice::new(voice, clip, level, pan);
-            bus.send(Mix::Start(part));
+            bus.send(Mix::Start(part.ducked(duck, duck, 0)));
             sounding.parts.push(Part {
                 device,
                 rate: bus.rate,
@@ -739,6 +750,25 @@ impl Director {
             frames: frames(ms, rate),
             curve,
             stop,
+        });
+    }
+
+    fn duck(&mut self, voice: VoiceId, to: f32, ms: u32, now: Instant) {
+        let ms = ms.max(self.config.engine.declick_ms);
+        if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
+            sounding.duck = Fade {
+                from: sounding.duck.at(now).0,
+                to,
+                start: now,
+                ms,
+                curve: Shape::Linear,
+                stop: false,
+            };
+        }
+        self.send(voice, |rate| Mix::Duck {
+            voice,
+            to,
+            frames: frames(ms, rate),
         });
     }
 
@@ -806,7 +836,7 @@ impl Director {
         let Some(sounding) = self.sounding.get_mut(index) else {
             return;
         };
-        let (cue, fade) = (sounding.cue, sounding.fade);
+        let (cue, fade, duck) = (sounding.cue, sounding.fade, sounding.duck);
         let Some(seek) = sounding.seek.take() else {
             return;
         };
@@ -842,6 +872,7 @@ impl Director {
         }
         let sends = self.sends_of(cue);
         let (level, left) = fade.at(now);
+        let (lowered, duck_left) = duck.at(now);
         for (device, _, clip) in seek.clips {
             let pan = self.pan(&sends, &device);
             let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
@@ -851,6 +882,7 @@ impl Director {
             if left > 0 || fade.stop {
                 part = part.fading(fade.to, frames(left, bus.rate), fade.curve, fade.stop);
             }
+            part = part.ducked(lowered, duck.to, frames(duck_left, bus.rate));
             part = part.rising(frames(self.config.engine.declick_ms, bus.rate));
             bus.send(Mix::Start(part));
             let part = Part {
@@ -1329,10 +1361,10 @@ impl Director {
         let Some(index) = self.sounding.iter().position(|s| s.voice == voice) else {
             return;
         };
-        let Some((cue, fade, position, place, leave)) = self
+        let Some((cue, fade, duck, position, place, leave)) = self
             .sounding
             .get(index)
-            .map(|s| (s.cue, s.fade, s.elapsed(), s.place, s.leave))
+            .map(|s| (s.cue, s.fade, s.duck, s.elapsed(), s.place, s.leave))
         else {
             return;
         };
@@ -1345,6 +1377,8 @@ impl Director {
         if left > 0 || fade.stop {
             part = part.fading(fade.to, frames(left, bus.rate), fade.curve, fade.stop);
         }
+        let (lowered, duck_left) = duck.at(now);
+        part = part.ducked(lowered, duck.to, frames(duck_left, bus.rate));
         part = part.after_passes(place.passes(from_secs));
         let ahead = ((from_secs - position) * f64::from(bus.rate)).round();
         part = if ahead >= 0.0 {

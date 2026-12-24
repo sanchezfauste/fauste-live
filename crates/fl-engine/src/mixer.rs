@@ -85,6 +85,8 @@ pub struct Voice {
     level: Ramp,
     /// Stops when `level` reaches its target.
     then_stop: bool,
+    /// What another cue lowers it, apart from its level and its fades.
+    duck: Ramp,
     /// From 1 to 0 while it stops, and from 0 to 1 while it rises.
     stop: Ramp,
     stopping: bool,
@@ -111,6 +113,7 @@ impl Voice {
             skip: 0,
             level: Ramp::hold(level),
             then_stop: false,
+            duck: Ramp::hold(1.0),
             stop: Ramp::hold(1.0),
             stopping: false,
             released: false,
@@ -160,6 +163,15 @@ impl Voice {
     ) -> Box<Self> {
         self.level.retarget(to, frames, curve);
         self.then_stop = stop;
+        self
+    }
+
+    /// Starts lowered by `from`, on its way to `to`.
+    pub fn ducked(mut self: Box<Self>, from: f32, to: f32, frames: u32) -> Box<Self> {
+        self.duck = Ramp::hold(from);
+        if frames > 0 || from != to {
+            self.duck.retarget(to, frames, Curve::Linear);
+        }
         self
     }
 
@@ -290,6 +302,12 @@ pub enum Mix {
         frames: u32,
         curve: Curve,
         stop: bool,
+    },
+    /// Over its level, which goes on by itself.
+    Duck {
+        voice: VoiceId,
+        to: f32,
+        frames: u32,
     },
     Stop {
         voice: VoiceId,
@@ -422,6 +440,12 @@ impl Mixer {
                         voice.then_stop = stop;
                     }
                 }
+                Mix::Duck { voice, to, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.duck.retarget(to, frames, Curve::Linear);
+                    }
+                }
                 Mix::Stop { voice, frames } => {
                     let frames = frames.max(self.declick);
                     if let Some(voice) = self.voice(voice) {
@@ -535,6 +559,7 @@ fn mix(
         // Its fade is already under way.
         for _ in 0..wait {
             voice.level.next_gain();
+            voice.duck.next_gain();
         }
         block = block.get_mut(wait * channels..).unwrap_or_default();
         if voice.stopping || block.is_empty() {
@@ -566,7 +591,7 @@ fn mix(
             voice.then_stop = false;
             voice.begin_stop(declick);
         }
-        let gain = voice.level.next_gain() * voice.stop.next_gain();
+        let gain = voice.level.next_gain() * voice.duck.next_gain() * voice.stop.next_gain();
         let (left, right) = (left * gain, right * gain);
         let [peak_left, peak_right] = peaks;
         peaks = [peak_left.max(left.abs()), peak_right.max(right.abs())];

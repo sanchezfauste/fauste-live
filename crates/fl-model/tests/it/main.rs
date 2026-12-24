@@ -4,6 +4,7 @@
 
 mod chains;
 mod check;
+mod duck;
 mod editing;
 mod go;
 mod invariants;

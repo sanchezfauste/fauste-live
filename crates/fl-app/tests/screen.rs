@@ -15,8 +15,8 @@ use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState,
 use fl_engine::wave::Whole;
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media,
-    Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
+    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Duck, Edit, Event, Live,
+    Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
 };
 use fl_store::Portable;
 
@@ -1359,6 +1359,32 @@ fn u15_a_row_says_what_it_waits_and_what_comes_after() {
     });
     let says = s.row("1.1").accesskit_node().label().unwrap();
     assert!(says.contains("waits 0.5 s, Follow: the next one"), "{says}");
+}
+
+#[test]
+fn r55_the_editor_makes_a_cue_lower_the_others() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    let duck = |s: &Stage| {
+        let cue = s.live.show().cues.iter().find(|cue| cue.name == "Rain");
+        match &cue.unwrap().kind {
+            CueKind::Audio(audio) => audio.duck,
+            _ => None,
+        }
+    };
+    assert!(s.h.query_by_label("Time to return").is_none());
+    let far = "Lower the others while it sounds";
+    s.h.get_by_label(far).scroll_to_me();
+    for _ in 0..8 {
+        s.h.step();
+    }
+    s.click(far);
+    assert_eq!(duck(&s), Some(Duck::default()));
+    let _ = s.h.get_by_role_and_label(Role::Slider, "How much");
+    let _ =
+        s.h.get_by_role_and_label(Role::SpinButton, "Time to return");
+    s.click(far);
+    assert_eq!(duck(&s), None);
 }
 
 #[test]

@@ -62,8 +62,8 @@ de-click and frees its identity, and the new part rises in the same block with
 the level and the fade of that moment. Only the last seek asked for counts, and
 if the file cannot be read the voice stays where it is.
 
-A voice has three gains, multiplied: its level, a stop that only goes down,
-and its pan (left and right into each channel of the device). Every change
+A voice has four gains, multiplied: its level, what another cue lowers it
+(`Mix::Duck`, R55), a stop that only goes down, and its pan (left and right into each channel of the device). Every change
 is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
 silence, counts it (`State::starved`) and goes on; its fades and stops take
 the time they should.

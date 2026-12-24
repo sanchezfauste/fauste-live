@@ -3,7 +3,7 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Button, Colour, Command, Cue, CueId, CueKind, Curve, Edit, FadeCue, GroupCue,
+    AudioCue, Button, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, GroupCue,
     LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
@@ -227,6 +227,32 @@ impl Screen {
                     });
                 }
             }
+        }
+        self.duck_editor(ui, id, audio.duck);
+    }
+
+    /// What it does to the others while it sounds (R55).
+    fn duck_editor(&mut self, ui: &mut Ui, id: CueId, duck: Option<Duck>) {
+        ui.add_space(8.0);
+        let mut on = duck.is_some();
+        let mut new = duck;
+        if ui.checkbox(&mut on, self.tr.t("field-duck")).changed() {
+            new = on.then(Duck::default);
+        }
+        if let Some(duck) = &mut new {
+            let label = self.tr.t("duck-level");
+            if let Some(level) = level_slider_to(ui, &label, duck.level, 0.0) {
+                duck.level = level;
+            }
+            if let Some(ms) = seconds(ui, &self.tr.t("duck-down"), duck.down_ms) {
+                duck.down_ms = ms;
+            }
+            if let Some(ms) = seconds(ui, &self.tr.t("duck-up"), duck.up_ms) {
+                duck.up_ms = ms;
+            }
+        }
+        if new != duck {
+            self.change_audio(id, |audio| audio.duck = new);
         }
     }
 
@@ -453,9 +479,13 @@ impl Screen {
 
 /// Returns the new level when it changes.
 fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
+    level_slider_to(ui, label, level, 12.0)
+}
+
+fn level_slider_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<Level> {
     let label = widgets::field_label(ui, label);
     let mut db = level.db().max(LOW);
-    let slider = Slider::new(&mut db, LOW..=12.0)
+    let slider = Slider::new(&mut db, LOW..=most)
         .step_by(0.1)
         .custom_formatter(|db, _| {
             let level = if db <= f64::from(LOW) {

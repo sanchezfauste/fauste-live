@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::chain::{Chains, End, Entry, Link, Step, millis};
 use crate::{
-    Again, AudioCue, Config, CueId, CueKind, Curve, Edit, FadeCue, Level, Send, Show, StopCue,
-    StopTarget, Then, Waiting,
+    Again, AudioCue, Config, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
+    StopCue, StopTarget, Then, Waiting,
 };
 
 /// A sounding instance of a cue.
@@ -75,6 +75,14 @@ pub enum Action {
         cue: CueId,
         level: Level,
         sends: Vec<Send>,
+        /// What another cue lowers it already (R55).
+        duck: Level,
+    },
+    /// Over its level and its fades, which do not change (R56).
+    Duck {
+        voice: VoiceId,
+        to: Level,
+        duration_ms: u32,
     },
     /// From the level the voice has now, in place of a fade in progress.
     Fade {
@@ -141,6 +149,8 @@ pub struct Voice {
     /// The level it has, or the one its fade goes to.
     pub level: Level,
     pub sends: Vec<Send>,
+    /// What another cue lowers it (R55).
+    pub duck: Level,
     /// When a stop in progress ends. A voice with it never comes back.
     pub stops_at: Option<Duration>,
 }
@@ -161,6 +171,8 @@ pub struct Live {
     voices: Vec<Voice>,
     /// What earlier cues left to be done (R41, R42).
     chains: Chains,
+    /// How long the voices take to return, by the last one that lowered them.
+    duck_up_ms: u32,
     next_voice: u64,
     last_go: Option<Duration>,
     /// When a **Fade stop all** in progress ends (R11).
@@ -187,6 +199,7 @@ impl Live {
             media: HashMap::new(),
             voices: Vec::new(),
             chains: Chains::default(),
+            duck_up_ms: 0,
             next_voice: 1,
             last_go: None,
             stop_all_until: None,
@@ -284,10 +297,54 @@ impl Live {
             let due = chains.take_due(now, |id| self.media(id) == Media::Loading);
             self.chains = chains;
             let Some(entry) = due else {
-                return actions;
+                break;
             };
             actions.extend(self.step(entry, now, config));
         }
+        actions.extend(self.duck());
+        actions
+    }
+
+    fn duck_of(&self, id: CueId) -> Option<Duck> {
+        match &self.show.cue(id)?.kind {
+            CueKind::Audio(audio) => audio.duck,
+            _ => None,
+        }
+    }
+
+    /// The deepest of those that lower the others now (R56).
+    fn deepest(&self) -> Option<Duck> {
+        let sounding = self.voices.iter().filter(|v| v.stops_at.is_none());
+        sounding
+            .filter_map(|voice| self.duck_of(voice.cue))
+            .filter(|duck| duck.level.db() < 0.0)
+            .min_by(|a, b| a.level.db().total_cmp(&b.level.db()))
+    }
+
+    /// Lowers the voices, or lets them return.
+    fn duck(&mut self) -> Vec<Action> {
+        let deepest = self.deepest();
+        let mut actions = Vec::new();
+        let mut voices = std::mem::take(&mut self.voices);
+        for voice in voices.iter_mut().filter(|v| v.stops_at.is_none()) {
+            let duck = deepest.filter(|_| self.duck_of(voice.cue).is_none());
+            let to = duck.map_or(Level::UNITY, |duck| duck.level);
+            if to == voice.duck {
+                continue;
+            }
+            let down = duck.filter(|_| to.db() < voice.duck.db());
+            voice.duck = to;
+            actions.push(Action::Duck {
+                voice: voice.id,
+                to,
+                duration_ms: down.map_or(self.duck_up_ms, |duck| duck.down_ms),
+            });
+        }
+        self.voices = voices;
+        if let Some(deepest) = deepest {
+            self.duck_up_ms = deepest.up_ms;
+        }
+        actions
     }
 
     pub fn apply(&mut self, command: Command, now: Duration, config: &Config) -> Vec<Action> {
@@ -691,6 +748,8 @@ impl Live {
                 });
             }
         }
+        let duck = self.deepest().filter(|_| audio.duck.is_none());
+        let duck = duck.map_or(Level::UNITY, |duck| duck.level);
         let voice = VoiceId(self.next_voice);
         self.next_voice += 1;
         self.voices.push(Voice {
@@ -698,6 +757,7 @@ impl Live {
             cue: id,
             level: audio.level,
             sends: audio.sends.clone(),
+            duck,
             stops_at: None,
         });
         actions.push(Action::Start {
@@ -705,6 +765,7 @@ impl Live {
             cue: id,
             level: audio.level,
             sends: audio.sends,
+            duck,
         });
         Some((voice, actions))
     }

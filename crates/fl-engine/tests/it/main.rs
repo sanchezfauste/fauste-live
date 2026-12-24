@@ -8,6 +8,7 @@
 
 mod chains;
 mod director;
+mod duck;
 mod engine;
 mod files;
 mod load;
