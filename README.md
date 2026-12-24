@@ -50,6 +50,8 @@ runs in a process of its own, so it goes on if the window fails.
   can be edited by mistake.
 - **A check before the show:** what would fail, with the way to mend it, and the
   reading of every file to its end.
+- **A show that travels:** it is saved with all its media in one folder that works
+  on any computer.
 - **Any number of outputs:** named outputs, assigned to the channels of each
   computer's sound card, or everything through a single one.
 - **A lost sound card does not stop the show:** it goes on in silence and the

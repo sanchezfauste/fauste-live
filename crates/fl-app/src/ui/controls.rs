@@ -157,6 +157,10 @@ impl Screen {
         if ui.button(self.tr.t("menu-save-as")).clicked() {
             self.ask(Request::SaveShowAs);
         }
+        let portable = egui::Button::new(self.tr.t("menu-save-portable"));
+        if ui.add_enabled(!self.view.is_locked(), portable).clicked() {
+            self.save_portable();
+        }
         ui.separator();
         ui.add_enabled_ui(!self.view.is_locked(), |ui| {
             if ui.button(self.tr.t("menu-undo")).clicked() {

@@ -36,6 +36,9 @@ pub enum Request {
     Add(Vec<PathBuf>),
     OpenShow,
     SaveShowAs,
+    /// Asks for a folder, to save the show there with its media.
+    SavePortable,
+    StopCopying,
     /// Tries to start the engine again.
     Retry,
     /// Closes the window, which asks if something sounds (P5).
@@ -72,6 +75,8 @@ pub(super) enum Page {
     Settings,
     /// What would not work (R52).
     Check,
+    /// The copy of the show with its media.
+    Portable,
     About,
     /// Closing while something sounds (P5).
     Closing,
@@ -129,6 +134,7 @@ pub struct Screen {
     /// The last cue that was played from its row, and when.
     pub(super) played: Option<(CueId, f64)>,
     pub(super) shape: super::part::Shape,
+    pub(super) copying: Option<super::portable::Copying>,
     pub(super) reading: Option<super::check::Reading>,
     /// Whether the notice of what would fail was closed, since the last
     /// change to Show.
@@ -166,6 +172,7 @@ impl Screen {
             voice_meters: HashMap::new(),
             played: None,
             shape: super::part::Shape::default(),
+            copying: None,
             reading: None,
             check_closed: false,
             now: 0.0,
@@ -619,6 +626,7 @@ impl Screen {
                 Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
                 Page::Settings => self.scroll(ui, "settings", Self::settings),
                 Page::Check => self.scroll(ui, "check", Self::check_page),
+                Page::Portable => self.scroll(ui, "portable", Self::portable_page),
                 Page::About => self.scroll(ui, "about", Self::about),
                 Page::Closing => self.closing(ui),
             });

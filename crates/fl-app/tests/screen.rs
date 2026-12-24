@@ -18,6 +18,7 @@ use fl_model::{
     Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media,
     Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
 };
+use fl_store::Portable;
 
 struct Stage {
     h: Harness<'static, Screen>,
@@ -191,6 +192,7 @@ impl Stage {
             ..State::default()
         };
         self.send(ToInterface::Show(ShowView {
+            id: "test".into(),
             show,
             patch: Arc::new(self.patch.clone()),
             path: None,
@@ -1583,4 +1585,32 @@ fn r51_nothing_is_added_to_the_panel_in_show() {
     s.click("Add to the panel");
     let add = s.h.get_by_label("Audio files…");
     assert!(add.accesskit_node().is_disabled());
+}
+
+#[test]
+fn s7_the_copy_is_followed_stopped_and_told() {
+    let mut s = Stage::new();
+    let menu = "Show: Winter";
+    s.click(menu);
+    s.click("Save with its media…");
+    assert!(s.asked.contains(&Request::SavePortable));
+    s.h.state_mut().start_copying();
+    s.h.state_mut().set_copying(25, 100);
+    s.settle();
+    s.h.get_by_label("Copy");
+    s.click("Stop the copy");
+    assert!(s.asked.contains(&Request::StopCopying));
+    s.h.state_mut().end_copying(Ok(Portable {
+        show: "/usb/Winter/Winter.fauste-live".into(),
+        missing: vec!["/gone.wav".into()],
+    }));
+    s.settle();
+    s.h.get_by_label("The show is in /usb/Winter");
+    s.h.get_by_label("1 file could not be copied:");
+    s.h.get_by_label("/gone.wav");
+    // The copy waits for Rehearsal: the disk is of the sound (R51).
+    s.click("Show mode");
+    s.click(menu);
+    let save = s.h.get_by_label("Save with its media…");
+    assert!(save.accesskit_node().is_disabled());
 }

@@ -123,6 +123,7 @@ fn a_message_goes_and_comes_back() {
             if age_us < 20_000_000
     ));
     let show = ToInterface::Show(ShowView {
+        id: "test".into(),
         show: Arc::new(Show::new("Test")),
         patch: Arc::new(Patch::default()),
         path: Some(dir.path().join("show")),
@@ -236,6 +237,7 @@ fn p7_a_frozen_interface_does_not_hold_the_engine() {
     let mut show = Show::new("Test");
     show.name = "x".repeat(1_000_000);
     let show = ShowView {
+        id: "test".into(),
         show: Arc::new(show),
         patch: Arc::new(Patch::default()),
         path: None,
@@ -267,6 +269,7 @@ fn p2_the_state_waits_for_the_show() {
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(client.poll(), vec![]);
     let view = ShowView {
+        id: "test".into(),
         show: Arc::new(Show::new("a")),
         patch: Arc::new(Patch::default()),
         path: None,

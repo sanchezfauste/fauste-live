@@ -11,6 +11,7 @@ and sends what the operator does. It decides nothing about the show.
 | `controls`, `notices`, `list`, `sounding` | The parts that are always there |
 | `editor` | The details of a cue or a scene |
 | `part` | The page of the waveform. The window reads the file on a thread of low priority, with `fl_engine::wave`; the engine does not know |
+| `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
 | `outputs`, `settings`, `about` | The pages that take the place of the list |

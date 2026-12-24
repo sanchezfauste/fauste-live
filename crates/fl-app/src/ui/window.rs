@@ -11,8 +11,11 @@ use egui::{UserAttentionType, ViewportCommand};
 use fc_decode::priority::{Priority, set_current};
 use fl_engine::wave::{self, Wave, Whole};
 use fl_link::{Client, Kind, ToEngine, ToInterface};
-use fl_model::CueId;
-use fl_store::{EXTENSION as SHOW, Paths, load_audio_folder, save_audio_folder};
+use fl_model::{CueId, Show};
+use fl_store::{
+    CopyError, EXTENSION as SHOW, Paths, Portable, ShowDoc, file_name, load_audio_folder,
+    save_audio_folder, save_portable,
+};
 
 use super::media::{EXTENSIONS, audio_files};
 use super::screen::{Place, Request, Screen};
@@ -26,6 +29,9 @@ const FIRST: Duration = Duration::from_secs(2);
 /// An engine that does not answer in this time does not stop the window from
 /// closing.
 const CLOSE: Duration = Duration::from_secs(3);
+
+/// How often the progress of a copy is told.
+const TOLD: Duration = Duration::from_millis(100);
 
 type Connected = Result<Option<Client>, Failure>;
 
@@ -41,6 +47,10 @@ enum Done {
     Whole(PathBuf, Result<Whole, String>),
     /// All were read, or it was stopped.
     AllWhole,
+    /// The folder where the show goes with its media.
+    CopyTo(PathBuf),
+    Copying(u64, u64),
+    Copied(Result<Portable, CopyError>),
     /// A dialog was closed without an answer.
     Nothing,
 }
@@ -71,6 +81,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         dialog: false,
         waves: Arc::default(),
         readings: Arc::default(),
+        copies: Arc::default(),
         closing: Closing::default(),
         drawn: false,
     };
@@ -181,6 +192,8 @@ struct Window {
     dialog: bool,
     /// How many waveforms were asked for.
     waves: Arc<AtomicU64>,
+    /// How many copies with media were asked for or stopped.
+    copies: Arc<AtomicU64>,
     /// How many times the reading of whole files was asked for or stopped.
     readings: Arc<AtomicU64>,
     closing: Closing,
@@ -242,7 +255,12 @@ impl Window {
         while let Ok(done) = self.results.try_recv() {
             let of_dialog = !matches!(
                 done,
-                Done::Connected(_) | Done::Wave(..) | Done::Whole(..) | Done::AllWhole
+                Done::Connected(_)
+                    | Done::Wave(..)
+                    | Done::Whole(..)
+                    | Done::AllWhole
+                    | Done::Copying(..)
+                    | Done::Copied(_)
             );
             if of_dialog {
                 self.dialog = false;
@@ -257,6 +275,9 @@ impl Window {
                 Done::Wave(file, Err(error)) => self.screen.set_wave(&file, Err(error)),
                 Done::Whole(file, whole) => self.screen.set_whole(&file, whole),
                 Done::AllWhole => self.screen.end_reading(),
+                Done::CopyTo(folder) => self.copy_to(folder),
+                Done::Copying(done, total) => self.screen.set_copying(done, total),
+                Done::Copied(end) => self.screen.end_copying(end),
                 Done::Wave(_, Ok(None)) | Done::Nothing => {}
             }
         }
@@ -341,6 +362,9 @@ impl Window {
                         Done::AllWhole
                     });
                 }
+                Request::StopCopying => {
+                    self.copies.fetch_add(1, Ordering::Relaxed);
+                }
                 Request::StopReading => {
                     self.readings.fetch_add(1, Ordering::Relaxed);
                 }
@@ -352,9 +376,35 @@ impl Window {
                 Request::PickAudio(_)
                 | Request::PickFileFor(_)
                 | Request::OpenShow
-                | Request::SaveShowAs => self.dialog(request),
+                | Request::SaveShowAs
+                | Request::SavePortable => self.dialog(request),
             }
         }
+    }
+
+    /// Saves the show with its media, away from the window and the sound.
+    fn copy_to(&mut self, place: PathBuf) {
+        let copy = self.copies.fetch_add(1, Ordering::Relaxed) + 1;
+        let copies = self.copies.clone();
+        let (done, waker) = (self.done.clone(), self.waker.clone());
+        let doc = ShowDoc {
+            id: self.screen.view.id.clone(),
+            show: Show::clone(&self.screen.view.show),
+        };
+        self.screen.start_copying();
+        self.away("fl-copy", move || {
+            set_current(Priority::Low, "copy with media");
+            let told = std::cell::Cell::new(None::<Instant>);
+            Done::Copied(save_portable(&doc, &place, |bytes, total| {
+                let is_time = told.get().is_none_or(|at| at.elapsed() > TOLD);
+                if is_time {
+                    told.set(Some(Instant::now()));
+                    let _ = done.send(Done::Copying(bytes, total));
+                    waker.wake();
+                }
+                copies.load(Ordering::Relaxed) == copy
+            }))
+        });
     }
 
     /// Opens a dialog of the system, one at a time.
@@ -390,8 +440,11 @@ impl Window {
                 Request::SaveShowAs => {
                     let dialog = dialog
                         .add_filter("Fauste Live", &[SHOW])
-                        .set_file_name(format!("{}.{SHOW}", file_name(&name)));
+                        .set_file_name(format!("{}.{SHOW}", file_name(&name, "show")));
                     wait(dialog.save_file()).map(|file| Done::SaveAs(with_extension(path(file))))
+                }
+                Request::SavePortable => {
+                    wait(dialog.pick_folder()).map(|folder| Done::CopyTo(path(folder)))
                 }
                 _ => None,
             };
@@ -407,21 +460,6 @@ impl Window {
             }
             done.unwrap_or(Done::Nothing)
         });
-    }
-}
-
-/// The name of a show as that of a file: some characters cannot be in one.
-fn file_name(show: &str) -> String {
-    let clean = |c: char| match c {
-        '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
-        c if c.is_control() => '-',
-        c => c,
-    };
-    let name: String = show.trim().chars().map(clean).collect();
-    if name.is_empty() {
-        "show".to_owned()
-    } else {
-        name
     }
 }
 
@@ -490,8 +528,8 @@ mod tests {
 
     #[test]
     fn a_show_has_a_name_that_every_system_takes() {
-        assert_eq!(file_name(" Acto 1/2: ¿fin? "), "Acto 1-2- ¿fin-");
-        assert_eq!(file_name(""), "show");
+        assert_eq!(file_name(" Acto 1/2: ¿fin? ", "show"), "Acto 1-2- ¿fin-");
+        assert_eq!(file_name("", "show"), "show");
         assert_eq!(
             with_extension("a/b".into()),
             PathBuf::from("a/b.fauste-live")

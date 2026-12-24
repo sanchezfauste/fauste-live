@@ -570,6 +570,7 @@ impl Host {
     fn send_show(&mut self) {
         if let Some(open) = &self.open {
             self.server.send(ToInterface::Show(ShowView {
+                id: open.id.clone(),
                 show: open.seen.show.clone(),
                 patch: open.seen.patch.clone(),
                 path: (!open.draft).then(|| open.file.clone()),
