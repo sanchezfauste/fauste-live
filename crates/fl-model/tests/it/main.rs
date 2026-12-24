@@ -6,6 +6,7 @@ mod editing;
 mod go;
 mod invariants;
 mod patch;
+mod scenes;
 mod show;
 mod stops;
 mod support;

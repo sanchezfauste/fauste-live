@@ -1,4 +1,7 @@
-use fl_model::{Action, Command, CueId, Edit, Event, Layout, Level, OutputId, StopTarget, VoiceId};
+use fl_model::{
+    Action, Command, CueId, Edit, Event, Layout, Level, NewScene, OutputId, Row, SceneId,
+    StopTarget, VoiceId,
+};
 use proptest::prelude::*;
 
 use crate::support::{Stage, audio, fade, started, stop};
@@ -26,6 +29,23 @@ fn step() -> impl Strategy<Value = Step> {
         (0..12_usize, new_cue).prop_map(|(index, cue)| Edit::AddCue { index, cue }),
         cue().prop_map(Edit::RemoveCue),
         (cue(), 0..12_usize).prop_map(|(cue, to)| Edit::MoveCue { cue, to }),
+        (0..12_usize, 0..4_u8).prop_map(|(index, depth)| Edit::AddScene {
+            index,
+            scene: NewScene {
+                number: "1".into(),
+                name: "s".into(),
+                depth
+            },
+        }),
+        (0..14_u64, 0..12_usize).prop_map(|(id, to)| Edit::MoveScene {
+            scene: SceneId(id),
+            to
+        }),
+        (0..14_u64, any::<bool>()).prop_map(|(id, with_contents)| Edit::RemoveScene {
+            scene: SceneId(id),
+            with_contents,
+        }),
+        Just(Edit::Renumber(None)),
         Just(Edit::AddOutput {
             name: "o".into(),
             layout: Layout::Mono
@@ -105,6 +125,19 @@ proptest! {
             ids.sort();
             ids.dedup();
             prop_assert_eq!(ids.len(), show.cues.len());
+
+            // The rows are the cues in their order, and every scene.
+            let (mut cues, mut depths) = (Vec::new(), Vec::new());
+            for row in show.rows() {
+                match row {
+                    Row::Cue(cue) => cues.push(cue.clone()),
+                    Row::Scene(scene) => depths.push(scene.depth),
+                }
+            }
+            prop_assert_eq!(&cues, &show.cues);
+            prop_assert_eq!(depths.len(), show.scenes.len());
+            prop_assert!(depths.first().is_none_or(|first| *first == 0));
+            prop_assert!(depths.windows(2).all(|pair| pair[1] <= pair[0] + 1));
         }
     }
 }

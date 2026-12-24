@@ -7,13 +7,13 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, TryRecvError, unbounded};
 use fl_engine::director::State;
 use fl_link::{Bye, Client, ShowView, ToEngine, ToInterface};
-use fl_model::{AudioCue, Command, CueKind, Edit, NewCue};
+use fl_model::{AudioCue, Command, CueKind, Edit, NewCue, NewScene};
 use fl_store::Paths;
 
 use crate::launch::{self, Missing};
 use crate::logging;
 
-const HELP: &str = "go, next, previous, stop, panic, add <file>, undo, redo, status, \
+const HELP: &str = "go, next, previous, stop, panic, add <file>, scene <name>, undo, redo, status, \
 devices, new <name>, open <file>, save <file>, close, close! (also stops the sound), leave";
 
 /// `restarted`: the engine started it, and nobody writes orders.
@@ -168,6 +168,10 @@ impl Console {
             "panic" => Command::Panic,
             "undo" => Command::Undo,
             "redo" => Command::Redo,
+            "scene" => match self.new_scene(rest) {
+                Some(edit) => Command::Edit(edit),
+                None => return true,
+            },
             "add" => match self.new_cue(rest) {
                 Some(edit) => Command::Edit(edit),
                 None => {
@@ -204,14 +208,29 @@ impl Console {
         true
     }
 
+    /// A scene of the first level, at the end.
+    fn new_scene(&self, name: &str) -> Option<Edit> {
+        let show = &self.show.as_ref()?.show;
+        Some(Edit::AddScene {
+            index: usize::MAX,
+            scene: NewScene {
+                number: show.next_scene_number(usize::MAX, 0),
+                name: name.to_owned(),
+                depth: 0,
+            },
+        })
+    }
+
     fn new_cue(&self, file: &str) -> Option<Edit> {
         let show = &self.show.as_ref()?.show;
         let file: PathBuf = std::path::absolute(file).ok()?;
         let name = file.file_stem()?.to_string_lossy().into_owned();
         let audio = AudioCue::new(file, show);
+        let mut cue = NewCue::new(&name, CueKind::Audio(audio));
+        cue.number = show.next_cue_number(usize::MAX);
         Some(Edit::AddCue {
             index: usize::MAX,
-            cue: NewCue::new(&name, CueKind::Audio(audio)),
+            cue,
         })
     }
 }

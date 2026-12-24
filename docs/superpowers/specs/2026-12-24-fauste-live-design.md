@@ -52,6 +52,7 @@ The rule, the allowed exceptions and the checks are those of the Fauste Core des
 | The document: cues, outputs, notes | `Show` | |
 | One step of the list | `Cue` | |
 | The list, in order | `CueList` | one per show in Phase 1 |
+| A titled part of the list, which may hold others | `Scene` | an act is a scene with scenes |
 | The cue GO will fire | `standby` | theatre practice |
 | Fire the standby cue | `go` | |
 | A named destination of the sound | `Output` | "Main", "Effects"; part of the show |
@@ -177,6 +178,14 @@ Each rule has at least one test with its number.
 - **R24** When the same device returns, the sound comes back by itself, at the place where it would be. This is not a new start in the sense of R14.
 - **R25** Sound never moves to another device by itself. The notice has a button, **Send to another output**, which changes the patch for the affected outputs at once.
 
+### 4.7 Scenes
+
+- **R26** A scene is a title in the list, with a number and a name. It holds what follows it, up to the next scene of its level or of a higher one. Scenes hold other scenes, without a limit of levels: act, scene, cues. What comes before the first scene belongs to none.
+- **R27** A scene is never fired. For GO and the standby the list is only its cues, so GO goes from the last cue of a scene to the first one of the next.
+- **R28** A scene moves whole, with all it holds, and never takes cues from the scene where it lands. Deleting one removes its title alone, and its cues stay where they are, or also all it holds (R15 applies).
+- **R29** A new cue is offered the next number of its scene: after `2.6`, `2.7`. The operator can change it.
+- **R30** The numbers that exist never change by themselves, because they may be written in the script. **Renumber** changes them on request, for one scene or for the whole show, and can be undone.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -204,18 +213,22 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 ```
 ┌ The Winter Play ─────────────────────────── ⚙ Settings  21:04:37 ┐
 │ ┌──────────┐  STANDBY                                            │
-│ │    GO    │  12  Storm begins                                   │
+│ │    GO    │  2.3  Storm begins                                  │
 │ │  (space) │  "When Anna closes the window"                      │
 │ └──────────┘                              [Fade stop] [PANIC]    │
+├──────────────────────────────────────────────────────────────────┤
+│ No notices                                                       │
 ├──────┬───────────────────────────┬────────┬────────┬─────────────┤
 │  #   │ CUE                       │ KIND   │ TIME   │ OUTPUTS     │
-│ 10   │ Overture                  │ audio  │ 03:20  │ Main        │
-│ 11 ● │ Rain (red)                │ audio  │ -01:12 │ Main        │
-│ 12 ▶ │ Storm begins (green)      │ audio  │ 00:45  │ Effects     │
-│ 13   │ Rain down                 │ fade   │ 00:05  │ → 11        │
-│ 14   │ Silence                   │ stop   │ 00:02  │ everything  │
+│ 1  ▸ │ The arrival        6 cues │        │        │             │
+│ 2  ▾ │ The storm                 │        │        │             │
+│ 2.1  │ Overture                  │ audio  │ 03:20  │ Main        │
+│ 2.2 ●│ Rain (red)                │ audio  │ -01:12 │ Main        │
+│ 2.3 ▶│ Storm begins (green)      │ audio  │ 00:45  │ Effects     │
+│ 2.4  │ Rain down                 │ fade   │ 00:05  │ → 2.2       │
+│ 2.5  │ Silence                   │ stop   │ 00:02  │ everything  │
 ├──────┴───────────────────────────┴────────┴────────┴─────────────┤
-│ SOUNDING   11 Rain  ▓▓▓▓▓▓░░░░  -01:12        Main ▮▮▮  Eff ▯▯▯  │
+│ SOUNDING   2.2 Rain ▓▓▓▓▓▓░░░░  -01:12        Main ▮▮▮  Eff ▯▯▯  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -225,7 +238,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U4** The interface never waits for files or devices.
 - **U5** Every control has a name for assistive technology, and colour is never the only sign.
 
-The visual detail is decided with mockups at the start of the interface plan.
+- **U6** Notices have a place of their own, under the controls and above the list, that is always there. A notice never moves a control or a row. With several, it shows the gravest and how many more there are.
+- **U7** Scenes fold and unfold. That is only a view: it is not saved in the show and changes nothing that GO does. A folded scene that holds the standby cue or one that sounds says so in its title.
+- **U8** With a broken cue on standby, GO looks switched off.
 
 ## 8. Latency of GO
 
@@ -302,7 +317,8 @@ The maintainer decided: two processes, named outputs without limit, behaviour on
 - firing a sounding cue starts it again (R9);
 - Escape and double Escape (U1);
 - edits are saved by themselves, with backups, instead of a Save button (S3);
-- an output with no patch uses the default device (R19).
+- an output with no patch uses the default device (R19);
+- a scene is a title that is kept beside the cues, not a kind of cue, so nothing can fire it (R27).
 
 ## 15. Left to the builder
 

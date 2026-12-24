@@ -2,19 +2,50 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Cue, CueId, CueKind, Layout, NewCue, Output, OutputId, Show};
+use crate::scene::{self, Item};
+use crate::{
+    Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId, Show,
+};
 
 /// A change of the show. One that names something that is not there does
-/// nothing.
+/// nothing. The indexes count the rows of [`Show::rows`], and `to` those that
+/// are left without what moves.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Edit {
     Rename(String),
-    AddCue { index: usize, cue: NewCue },
+    AddCue {
+        index: usize,
+        cue: NewCue,
+    },
     RemoveCue(CueId),
-    MoveCue { cue: CueId, to: usize },
+    MoveCue {
+        cue: CueId,
+        to: usize,
+    },
     UpdateCue(Cue),
-    AddOutput { name: String, layout: Layout },
+    AddScene {
+        index: usize,
+        scene: NewScene,
+    },
+    /// Its number, its name and its level. The scenes that it holds change
+    /// their level with it.
+    UpdateScene(Scene),
+    /// With all that it holds.
+    MoveScene {
+        scene: SceneId,
+        to: usize,
+    },
+    RemoveScene {
+        scene: SceneId,
+        with_contents: bool,
+    },
+    /// All that a scene holds, or the whole show.
+    Renumber(Option<SceneId>),
+    AddOutput {
+        name: String,
+        layout: Layout,
+    },
     UpdateOutput(Output),
     RemoveOutput(OutputId),
 }
@@ -26,16 +57,40 @@ impl Edit {
             Self::AddCue { index, cue } => {
                 show.insert(index, cue);
             }
-            Self::RemoveCue(id) => show.cues.retain(|cue| cue.id != id),
+            Self::RemoveCue(id) => {
+                let mut items = show.items();
+                items.retain(|item| !is_cue(item, id));
+                show.set_items(items);
+            }
             Self::MoveCue { cue, to } => {
-                if let Some(from) = show.position(cue) {
-                    let moved = show.cues.remove(from);
-                    show.cues.insert(to.min(show.cues.len()), moved);
+                let mut items = show.items();
+                if let Some(from) = items.iter().position(|item| is_cue(item, cue)) {
+                    let moved = items.remove(from);
+                    items.insert(to.min(items.len()), moved);
+                    show.set_items(items);
                 }
             }
             Self::UpdateCue(new) => {
                 if let Some(cue) = show.cues.iter_mut().find(|cue| cue.id == new.id) {
                     *cue = Arc::new(new);
+                }
+            }
+            Self::AddScene { index, scene } => {
+                show.insert_scene(index, scene);
+            }
+            Self::UpdateScene(new) => update_scene(show, new),
+            Self::MoveScene { scene, to } => move_scene(show, scene, to),
+            Self::RemoveScene {
+                scene,
+                with_contents,
+            } => remove_scene(show, scene, with_contents),
+            Self::Renumber(scene) => {
+                let mut items = show.items();
+                let holder = scene.map(|id| scene::position(&items, id));
+                // A scene that is not there is not the whole show.
+                if holder != Some(None) {
+                    scene::renumber(&mut items, holder.flatten());
+                    show.set_items(items);
                 }
             }
             Self::AddOutput { name, layout } => {
@@ -49,6 +104,61 @@ impl Edit {
             Self::RemoveOutput(id) => remove_output(show, id),
         }
     }
+}
+
+fn is_cue(item: &Item, id: CueId) -> bool {
+    matches!(item, Item::Cue(cue) if cue.id == id)
+}
+
+fn update_scene(show: &mut Show, new: Scene) {
+    let mut items = show.items();
+    let Some(start) = scene::position(&items, new.id) else {
+        return;
+    };
+    let end = scene::block_end(&items, start);
+    let Some(old) = show.scene(new.id).map(|scene| scene.depth) else {
+        return;
+    };
+    for item in items.iter_mut().take(end).skip(start) {
+        if let Item::Scene(scene) = item {
+            let inside = scene.depth.saturating_sub(old);
+            scene.depth = new.depth.saturating_add(inside);
+            if scene.id == new.id {
+                scene.number.clone_from(&new.number);
+                scene.name.clone_from(&new.name);
+            }
+        }
+    }
+    show.set_items(items);
+}
+
+fn move_scene(show: &mut Show, id: SceneId, to: usize) {
+    let mut items = show.items();
+    let Some(start) = scene::position(&items, id) else {
+        return;
+    };
+    let Some(depth) = show.scene(id).map(|scene| scene.depth) else {
+        return;
+    };
+    let end = scene::block_end(&items, start);
+    let moved: Vec<Item> = items.drain(start..end).collect();
+    let to = scene::landing(&items, to, depth);
+    items.splice(to..to, moved);
+    show.set_items(items);
+}
+
+fn remove_scene(show: &mut Show, id: SceneId, with_contents: bool) {
+    let mut items = show.items();
+    let Some(start) = scene::position(&items, id) else {
+        return;
+    };
+    let end = if with_contents {
+        scene::block_end(&items, start)
+    } else {
+        start + 1
+    };
+    items.drain(start..end);
+    show.set_items(items);
 }
 
 fn remove_output(show: &mut Show, id: OutputId) {

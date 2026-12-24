@@ -23,6 +23,7 @@ crash; a test changes a show file byte by byte to check it.
 - **A damaged value** of a cue that only informs (number, name, notes, colour)
   takes its default, with a warning. One that says what sounds is never
   guessed: the file counts as damaged.
+- **A damaged scene** is left out, with a warning, and its cues stay.
 - **A damaged file** opens its newest good backup and is copied as
   `<show>.damaged1`. A file of a newer version is refused, without looking at
   its backups.

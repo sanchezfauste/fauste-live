@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
-use crate::Level;
+use crate::scene::Item;
+use crate::{Level, NewScene, Scene, SceneId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -174,7 +175,10 @@ pub struct Show {
     pub outputs: Vec<Output>,
     /// Shared, so that a step of undo costs little.
     pub cues: Vec<Arc<Cue>>,
-    /// The next free id, for cues and outputs.
+    /// The titles that part the list, in order (R26).
+    #[serde(default)]
+    pub scenes: Vec<Scene>,
+    /// The next free id, for cues, scenes and outputs.
     next_id: u64,
 }
 
@@ -185,6 +189,7 @@ impl Show {
             name: name.to_owned(),
             outputs: Vec::new(),
             cues: Vec::new(),
+            scenes: Vec::new(),
             next_id: 1,
         };
         show.add_output("Main", Layout::Stereo);
@@ -221,10 +226,10 @@ impl Show {
 
     /// Adds a cue at the end.
     pub fn push(&mut self, cue: NewCue) -> CueId {
-        self.insert(self.cues.len(), cue)
+        self.insert(usize::MAX, cue)
     }
 
-    /// Adds a cue at a position, or at the end when it is past it.
+    /// Adds a cue as a row, or at the end when it is past it.
     pub fn insert(&mut self, index: usize, cue: NewCue) -> CueId {
         let id = CueId(self.free_id());
         let NewCue {
@@ -242,7 +247,31 @@ impl Show {
             colour,
             kind,
         };
-        self.cues.insert(index.min(self.cues.len()), Arc::new(cue));
+        let mut items = self.items();
+        items.insert(index.min(items.len()), Item::Cue(Arc::new(cue)));
+        self.set_items(items);
+        id
+    }
+
+    /// Adds a scene as a row. What follows it, up to the next one of its
+    /// level, is from now on its own.
+    pub fn insert_scene(&mut self, index: usize, scene: NewScene) -> SceneId {
+        let id = SceneId(self.free_id());
+        let NewScene {
+            number,
+            name,
+            depth,
+        } = scene;
+        let scene = Scene {
+            id,
+            number,
+            name,
+            depth,
+            at: 0,
+        };
+        let mut items = self.items();
+        items.insert(index.min(items.len()), Item::Scene(scene));
+        self.set_items(items);
         id
     }
 
@@ -258,10 +287,11 @@ impl Show {
 
     /// An id never used before. The counter is checked against the ids in
     /// use, because a file may come damaged.
-    fn free_id(&mut self) -> u64 {
+    pub(crate) fn free_id(&mut self) -> u64 {
         let cues = self.cues.iter().map(|cue| cue.id.0);
         let outputs = self.outputs.iter().map(|output| output.id.0);
-        let used = cues.chain(outputs).max().unwrap_or(0);
+        let scenes = self.scenes.iter().map(|scene| scene.id.0);
+        let used = cues.chain(outputs).chain(scenes).max().unwrap_or(0);
         let id = self.next_id.max(used.saturating_add(1));
         self.next_id = id.saturating_add(1);
         id
@@ -275,6 +305,9 @@ impl Show {
 
     /// Whether both have the same content, whatever ids they will give.
     pub(crate) fn same_content(&self, other: &Self) -> bool {
-        self.name == other.name && self.outputs == other.outputs && self.cues == other.cues
+        self.name == other.name
+            && self.outputs == other.outputs
+            && self.cues == other.cues
+            && self.scenes == other.scenes
     }
 }
