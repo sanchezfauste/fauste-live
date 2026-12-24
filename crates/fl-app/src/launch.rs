@@ -74,7 +74,9 @@ pub fn connect(
             Some(engine) => !matches!(engine.try_wait(), Ok(None)),
             None => true,
         };
-        if ended {
+        // On Android the system starts the service of the engine, also when it
+        // falls (N1).
+        if ended && cfg!(not(target_os = "android")) {
             let started = process(&["engine"]).and_then(|mut command| command.spawn());
             engine = Some(started.map_err(|error| Failure::Other(format!("no engine: {error}")))?);
         }

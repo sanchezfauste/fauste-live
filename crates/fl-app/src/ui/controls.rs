@@ -6,6 +6,7 @@ use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{Command, Edit, Mode};
 
+use super::compact::Size;
 use super::screen::{Page, Request, Screen};
 use super::theme;
 use super::view::{Link, name_of};
@@ -13,6 +14,9 @@ use super::widgets::{self, Look};
 
 /// Where the standby cue starts, from the left of the controls.
 const CARD: f32 = 292.0;
+
+/// As wide as any time of day.
+const CLOCK: f32 = 84.0;
 
 impl Screen {
     pub(super) fn bar(&mut self, ui: &mut Ui) {
@@ -33,7 +37,9 @@ impl Screen {
             ui.label(RichText::new(saved).color(colour));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let clock = widgets::clock();
-                ui.label(RichText::new(clock.as_str()).font(theme::semibold(18.0)));
+                let clock = RichText::new(clock.as_str()).font(theme::semibold(18.0));
+                // The digits are not all as wide, and nothing must move.
+                ui.add_sized([CLOCK, 22.0], egui::Label::new(clock));
                 ui.add_space(6.0);
                 if ui.button(self.tr.t("bar-settings")).clicked() {
                     self.toggle(Page::Settings);
@@ -53,14 +59,7 @@ impl Screen {
                 self.check_button(ui);
                 ui.add_space(14.0);
                 ui.spacing_mut().item_spacing.x = 0.0;
-                let keys = ["mode-show", "mode-show-name", "mode-show-hint"];
-                self.mode(ui, Mode::Show, keys);
-                let keys = [
-                    "mode-rehearsal",
-                    "mode-rehearsal-name",
-                    "mode-rehearsal-hint",
-                ];
-                self.mode(ui, Mode::Rehearsal, keys);
+                self.modes(ui);
             });
         });
         // The clock goes on when nothing else changes.
@@ -100,7 +99,7 @@ impl Screen {
     }
 
     /// One side of the switch between the two modes (U11).
-    fn mode(&mut self, ui: &mut Ui, mode: Mode, keys: [&str; 3]) {
+    pub(super) fn mode(&mut self, ui: &mut Ui, mode: Mode, keys: [&str; 3]) {
         let [text, name, hint] = keys.map(|key| self.tr.t(key));
         let chosen = self.view.state.mode == mode;
         let colour = if chosen {
@@ -138,14 +137,23 @@ impl Screen {
     }
 
     fn toggle(&mut self, page: Page) {
+        if self.page == page {
+            self.capturing = None;
+            self.page = Page::List;
+        } else {
+            self.open(page);
+        }
+    }
+
+    pub(super) fn open(&mut self, page: Page) {
         self.capturing = None;
-        self.page = if self.page == page { Page::List } else { page };
-        if self.page == Page::Outputs {
+        self.page = page;
+        if page == Page::Outputs {
             self.ask(Request::Engine(ToEngine::Devices));
         }
     }
 
-    fn show_menu(&mut self, ui: &mut Ui) {
+    pub(super) fn show_menu(&mut self, ui: &mut Ui) {
         self.when_open(ui, |s, ui| {
             if ui.button(s.tr.t("menu-new")).clicked() {
                 s.new_show();
@@ -154,14 +162,14 @@ impl Screen {
                 s.open_show();
             }
         });
-        if ui.button(self.tr.t("menu-save-as")).clicked() {
+        if !self.keeps_shows && ui.button(self.tr.t("menu-save-as")).clicked() {
             self.ask(Request::SaveShowAs);
         }
         let portable = egui::Button::new(self.tr.t("menu-save-portable"));
         if ui.add_enabled(!self.view.is_locked(), portable).clicked() {
             self.save_portable();
         }
-        if ui.button(self.tr.t("menu-reports")).clicked() {
+        if !self.keeps_shows && ui.button(self.tr.t("menu-reports")).clicked() {
             self.ask(Request::OpenReports);
         }
         ui.separator();
@@ -203,12 +211,19 @@ impl Screen {
         let left = area.left() + CARD;
         let standby = part(left, (stop.left() - 20.0 - left).max(0.0));
 
+        self.standby_card(ui, standby);
+        self.show_controls(ui, go, stop, panic);
+    }
+
+    pub(super) fn show_controls(&mut self, ui: &mut Ui, go: Rect, stop: Rect, panic: Rect) {
         if self.go_button(ui, go) {
             self.command(Command::Go { repeat: false });
         }
-        self.standby_card(ui, standby);
         let keys = &self.view.config.interface.keys;
-        let key = self.key_name(&keys.stop);
+        let key = match self.touch {
+            true => String::new(),
+            false => self.key_name(&keys.stop),
+        };
         let look = Look {
             fill: theme::AMBER_BG,
             hover: theme::AMBER_HOVER,
@@ -226,10 +241,11 @@ impl Screen {
             text: egui::Color32::WHITE,
             border: theme::ON_AIR,
         };
-        let (title, twice) = (
-            self.tr.t("panic"),
-            self.tr.ta("panic-key", &[("key", &key)]),
-        );
+        let title = self.tr.t("panic");
+        let twice = match self.touch {
+            true => String::new(),
+            false => self.tr.ta("panic-key", &[("key", &key)]),
+        };
         let response =
             widgets::big_button(ui, panic, (&title, theme::semibold(18.0)), &twice, &look);
         if widgets::pressed(ui, &response) {
@@ -243,6 +259,8 @@ impl Screen {
             self.tr.t("go-too-soon")
         } else if waiting {
             self.tr.t("go-loading")
+        } else if self.touch {
+            String::new()
         } else {
             self.key_name(&self.view.config.interface.keys.go)
         };
@@ -261,13 +279,14 @@ impl Screen {
                 border: theme::STANDBY,
             }
         };
+        let size = (rect.height() * 0.42).min(64.0);
         let response =
-            widgets::big_button(ui, rect, ("GO", theme::semibold(64.0)), &caption, &look);
+            widgets::big_button(ui, rect, ("GO", theme::semibold(size)), &caption, &look);
         // It goes to the engine even if it looks off: the engine decides.
         widgets::pressed(ui, &response)
     }
 
-    fn standby_card(&self, ui: &mut Ui, rect: Rect) {
+    pub(super) fn standby_card(&self, ui: &mut Ui, rect: Rect) {
         let cue = self.view.standby();
         let broken = cue.and_then(|cue| self.view.broken(cue.id));
         let (label, colour) = if broken.is_some() {
@@ -285,30 +304,49 @@ impl Screen {
         };
         let left = Align2::LEFT_CENTER;
         let small = theme::semibold(13.0);
-        widgets::line(&painter, row(24.0), left, &label, small, colour);
+        // On a small screen: the title, the cue, and one line more.
+        let is_wide = self.size == Size::Wide;
+        let (title, name_row, large) = match is_wide {
+            true => (24.0, 48.0, 38.0),
+            false => (18.0, 30.0, 23.0),
+        };
+        widgets::line(&painter, row(title), left, &label, small, colour);
         if let Some(cue) = cue {
-            let mut line = row(48.0);
-            let number = theme::semibold(38.0);
+            let mut line = row(name_row);
+            let number = theme::semibold(large);
             let colour = match broken {
                 Some(_) => theme::AMBER_TEXT,
                 None => theme::STANDBY_LIGHT,
             };
             if !cue.number.is_empty() {
                 let width = widgets::line(&painter, line, left, &cue.number, number, colour);
-                line.min.x = (line.min.x + width + 20.0).min(line.max.x);
+                line.min.x = (line.min.x + width + large / 2.0).min(line.max.x);
             }
             let name = name_of(cue);
-            let font = theme::semibold(38.0);
+            let font = theme::semibold(large);
             widgets::line(&painter, line, left, &name, font, theme::TEXT);
             let notes = cue.notes.lines().next().unwrap_or_default();
-            let font = theme::font(18.0);
-            widgets::line(&painter, row(32.0), left, notes, font, theme::NEUTRAL_200);
+            if is_wide || !notes.is_empty() {
+                let (height, size) = if is_wide { (32.0, 18.0) } else { (22.0, 14.0) };
+                let font = theme::font(size);
+                widgets::line(&painter, row(height), left, notes, font, theme::NEUTRAL_200);
+            }
             let mut parts = vec![self.kind_name(&cue.kind), self.time_text(cue)];
             parts.push(self.target_text(cue).0);
             parts.retain(|part| !part.is_empty());
             let detail = parts.join(" · ");
-            let font = theme::font(15.0);
-            widgets::line(&painter, row(28.0), left, &detail, font, theme::NEUTRAL_500);
+            if is_wide || notes.is_empty() {
+                let (height, size) = if is_wide { (28.0, 15.0) } else { (22.0, 14.0) };
+                let font = theme::font(size);
+                widgets::line(
+                    &painter,
+                    row(height),
+                    left,
+                    &detail,
+                    font,
+                    theme::NEUTRAL_500,
+                );
+            }
             for part in [&cue.number, &name, &cue.notes, &detail] {
                 if !part.is_empty() {
                     spoken = format!("{spoken}, {part}");
@@ -321,8 +359,15 @@ impl Screen {
                 Link::Starting => self.tr.t("link-starting"),
                 Link::Lost | Link::Failed(_) => String::new(),
             };
-            let font = theme::semibold(28.0);
-            widgets::line(&painter, row(48.0), left, &text, font, theme::NEUTRAL_500);
+            let font = theme::semibold(if is_wide { 28.0 } else { 18.0 });
+            widgets::line(
+                &painter,
+                row(name_row),
+                left,
+                &text,
+                font,
+                theme::NEUTRAL_500,
+            );
             spoken = format!("{spoken}, {text}");
         }
         widgets::say(ui, rect, "standby", &spoken);

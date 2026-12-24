@@ -76,7 +76,7 @@ jobs:
 
   android:
     name: android (clippy)
-    # The model, the engine and the store stay ready for Android (spec §12).
+    # The code for Android is only seen here, with its `unsafe` (N9).
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -89,10 +89,45 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-ndk
+      - run: scripts/check-mobile-isolation.sh
       - name: Clippy for Android
         run: >
           ANDROID_NDK_HOME="$(ls -d "$ANDROID_HOME"/ndk/27.* | sort -V | tail -n1)"
-          cargo ndk -P 29 -t arm64-v8a clippy --locked -p fl-model -p fl-engine -p fl-store --lib -- -D warnings
+          cargo ndk -P 29 -t arm64-v8a clippy --locked -p fl-mobile -p fl-app -p fl-engine -p fl-store --lib -- -D warnings
+
+  android-apk:
+    name: android (debug APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install the pinned toolchain and the Android targets
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add aarch64-linux-android x86_64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - run: scripts/package/android.sh --self-test
+      - name: Build the APK
+        id: apk
+        run: |
+          ANDROID_NDK_HOME="$(ls -d "$ANDROID_HOME"/ndk/27.* | sort -V | tail -n1)"
+          export ANDROID_NDK_HOME
+          # Through a file: a failure of the script fails the step.
+          scripts/package/android.sh debug > built.txt
+          echo "apk=$(tail -n1 built.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-debug-apk
+          path: ${{ steps.apk.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 7
 
   fuzz-build:
     name: fuzz targets build

@@ -23,5 +23,6 @@ paradas y los avisos no se mueven nunca y nada los tapa.
 | [El panel](panel.md) | Efectos que se lanzan en cualquier momento |
 | [Las salidas](outputs.md) | Qué sonido sale por qué canal |
 | [El día de la función](show.md) | Ensayo y Función, la comprobación, llevarlo a otro ordenador, el informe |
+| [En un móvil o una tableta](phone.md) | Lo que cambia en Android |
 | [Cuando algo falla](failures.md) | Qué hace el programa y qué hacer |
 | [Archivos y ajustes](files.md) | Dónde está todo, teclas, ajustes |

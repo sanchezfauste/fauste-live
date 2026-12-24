@@ -13,6 +13,10 @@ use super::view::{Folded, full_name, name_of, shown};
 use super::{theme, widgets};
 
 const ROW: f32 = 34.0;
+/// The same for a finger.
+const TOUCH_ROW: f32 = 48.0;
+/// A narrower list has only the name and the time.
+const NARROW: f32 = 560.0;
 const HEADER: f32 = 28.0;
 
 /// A row, as it is drawn.
@@ -57,6 +61,18 @@ impl Columns {
             )
         };
         let width = row.width();
+        if width < NARROW {
+            let none = column(width, width);
+            return Self {
+                button: column(4.0, 42.0),
+                number: column(48.0, 96.0),
+                sign: column(94.0, 118.0),
+                name: column(120.0, width - 76.0),
+                kind: none,
+                time: column(width - 72.0, width - 8.0),
+                target: none,
+            };
+        }
         // In a narrow list the name is what matters.
         let (kind, target) = if width < 760.0 {
             (80.0, 110.0)
@@ -146,12 +162,19 @@ impl Screen {
         }
     }
 
+    fn row_height(&self) -> f32 {
+        if self.touch { TOUCH_ROW } else { ROW }
+    }
+
     pub(super) fn list(&mut self, ui: &mut Ui) {
+        let height = self.row_height();
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         let area = ui.available_rect_before_wrap();
-        let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
-        ui.allocate_rect(header, Sense::hover());
-        self.header(ui, header);
+        if area.width() >= NARROW {
+            let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
+            ui.allocate_rect(header, Sense::hover());
+            self.header(ui, header);
+        }
         let area = ui.available_rect_before_wrap();
 
         let folded = self.folded.clone();
@@ -159,7 +182,10 @@ impl Screen {
         let shown = shown(&show, &state, &folded);
         let total = show.rows().count();
         if shown.is_empty() {
-            let text = self.tr.t("list-empty");
+            let text = match self.touch {
+                true => self.tr.t("list-empty-touch"),
+                false => self.tr.t("list-empty"),
+            };
             let font = theme::font(17.0);
             let center = Align2::CENTER_CENTER;
             widgets::line(ui.painter(), area, center, &text, font, theme::NEUTRAL_500);
@@ -178,21 +204,21 @@ impl Screen {
             })
         };
         let mut scroll = ScrollArea::vertical().id_salt("list").auto_shrink(false);
-        if let Some(row) = self.reveal.and_then(place) {
-            let (offset, height) = self.list_seen;
-            let top = row as f32 * ROW;
+        let revealed = self.reveal.and_then(place).map(|row| row as f32 * height);
+        if let Some(top) = revealed {
+            let (offset, seen) = self.list_seen;
             // With the next one, that the operator also wants to see.
-            let bottom = top + 2.0 * ROW;
-            if height > 0.0 && top < offset {
+            let bottom = top + 2.0 * height;
+            if seen > 0.0 && top < offset {
                 scroll = scroll.vertical_scroll_offset(top);
-            } else if height > 0.0 && bottom > offset + height {
-                scroll = scroll.vertical_scroll_offset(bottom - height);
+            } else if seen > 0.0 && bottom > offset + seen {
+                scroll = scroll.vertical_scroll_offset(bottom - seen);
             }
         }
         let rows = shown.len();
         let ends: Vec<usize> = shown.iter().map(|row| row.index).collect();
         let mut lines: Vec<Line> = Vec::new();
-        let output = scroll.show_rows(ui, ROW, rows, |ui, range| {
+        let output = scroll.show_rows(ui, height, rows, |ui, range| {
             let first = range.start;
             for row in shown.get(range).unwrap_or_default() {
                 lines.push(match row.row {
@@ -202,18 +228,29 @@ impl Screen {
             }
             let mut asked = Vec::new();
             for line in &lines {
-                let size = vec2(ui.available_width(), ROW);
-                let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+                let size = vec2(ui.available_width(), height);
+                // A finger that moves scrolls the list.
+                let sense = match self.touch {
+                    true => Sense::click(),
+                    false => Sense::click_and_drag(),
+                };
+                let (rect, response) = ui.allocate_exact_size(size, sense);
                 self.draw(ui, rect, line);
                 self.attend(ui, rect, &response, line, &mut asked);
                 self.row_button(ui, rect, line);
             }
             (first, ui.min_rect(), asked)
         });
-        if self.list_seen.1 > 0.0 {
+        let was_seen = self.list_seen.1 > 0.0;
+        let (offset, seen) = (output.state.clamped_offset().y, output.inner_rect.height());
+        self.list_seen = (offset, seen);
+        // A row that was just added is past the end that the area knew.
+        let is_in = |top: f32| top + 1.0 > offset && top + height < offset + seen + 1.0;
+        if was_seen && revealed.is_none_or(|top| is_in(top) || seen < 2.0 * height) {
             self.reveal = None;
+        } else if self.reveal.is_some() {
+            ui.ctx().request_repaint();
         }
-        self.list_seen = (output.state.clamped_offset().y, output.inner_rect.height());
         let (first, seen, asked) = output.inner;
         self.drag(ui, seen, first, &ends, total);
         for asked in asked {
@@ -409,7 +446,10 @@ impl Screen {
             self.draw_folded(ui, name, folded);
         }
         let plain = font(15.0);
-        widgets::line(painter, columns.kind, left, &line.kind, plain, theme::TEXT);
+        let is_narrow = rect.width() < NARROW;
+        if !is_narrow {
+            widgets::line(painter, columns.kind, left, &line.kind, plain, theme::TEXT);
+        }
         let right = Align2::RIGHT_CENTER;
         widgets::line(
             painter,
@@ -419,6 +459,9 @@ impl Screen {
             font(15.0),
             theme::TEXT,
         );
+        if is_narrow {
+            return;
+        }
         let (target, missing) = &line.target;
         let colour = if *missing {
             theme::AMBER_TEXT
@@ -532,7 +575,7 @@ impl Screen {
             let hurried = self
                 .played
                 .is_some_and(|(played, at)| played == cue && now - at < interval.max(two_clicks));
-            if widgets::pressed(ui, &response) && !hurried {
+            if self.used(ui, &response) && !hurried {
                 self.command(Command::StopCue(cue));
             }
         } else if response.clicked() {
@@ -662,9 +705,10 @@ impl Screen {
         let Some(moved) = self.dragging else { return };
         let (at, released) = ui.input(|i| (i.pointer.interact_pos(), i.pointer.any_released()));
         if let Some(at) = at.filter(|at| ui.clip_rect().contains(*at)) {
-            let below = ((at.y - seen.top()) / ROW).round().max(0.0) as usize;
+            let height = self.row_height();
+            let below = ((at.y - seen.top()) / height).round().max(0.0) as usize;
             let row = (first + below).min(ends.len());
-            let y = seen.top() + (row - first.min(row)) as f32 * ROW;
+            let y = seen.top() + (row - first.min(row)) as f32 * height;
             let stroke = Stroke::new(3.0, theme::ACCENT_300);
             ui.painter().hline(seen.x_range(), y, stroke);
             if released {

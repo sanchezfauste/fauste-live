@@ -15,6 +15,9 @@ menu-fold = Plegar todas las escenas
 menu-unfold = Desplegar todas las escenas
 menu-about = Acerca de Fauste Live
 menu-close = Cerrar
+bar-menu = Menú
+row-edit = Editar
+row-leave = Quitar la selección
 bar-add = Añadir
 bar-outputs = Salidas
 bar-panel = Panel
@@ -48,6 +51,7 @@ column-cue = CUE
 column-kind = TIPO
 column-time = TIEMPO
 column-target = SALIDA
+list-empty-touch = Añade audios con el botón +
 list-empty = Añade audios con el botón, o suéltalos aquí
 kind-audio = audio
 kind-fade = fundido
@@ -199,6 +203,10 @@ output-lost = sin sonido
 
 ## Notices
 no-notices = Sin avisos
+notices-all = { $n ->
+    [one] Verlo
+   *[other] Ver { $n }
+}
 notices-more = { $n ->
     [one] { $n } aviso más
    *[other] { $n } avisos más
@@ -209,6 +217,7 @@ output-unassigned = { $output } (sin asignar)
 link-starting = Arrancando…
 link-lost = El motor de sonido ha terminado y arranca otro
 link-lost-more = Lo que sonaba se ha parado. El espectáculo se abre donde estaba, y nada suena solo.
+link-back = El motor de sonido terminó y ha arrancado otro
 link-failed = El motor de sonido no arranca
 device-lost = «{ $device }» no está
 device-lost-more = Sin sonido: { $outputs }. El espectáculo sigue y el sonido vuelve con el dispositivo.
@@ -258,6 +267,7 @@ field-layout = Canales
 layout-mono = Mono
 layout-stereo = Estéreo
 field-device = Dispositivo
+device-system = Salida del sistema
 device-default = Sin asignar: el del sistema
 devices-refresh = Volver a buscar dispositivos
 devices-drift = Hay salidas en varios dispositivos. Cada uno tiene su propio reloj: dos sonidos largos pueden separarse. Lo que deba ir junto debería usar un solo dispositivo.
@@ -381,5 +391,17 @@ report-too-many = No ha empezado: suenan demasiados
 report-lost = Dispositivo perdido
 report-back = Dispositivo recuperado
 report-file = Su archivo ha fallado
+refused = Lo que has elegido no se puede usar
+shows-title = Espectáculos
+shows-bring = Traer un espectáculo…
+shows-bring-more = Elige la carpeta que hizo «Guardar con sus archivos» en otro ordenador. Se copia aquí, entera.
+shows-open = Abrir
+shows-open-show = Abrir { $show }
+shows-open-now = abierto ahora
+shows-delete = Borrar
+shows-delete-show = Borrar { $show }
+shows-delete-sure = El espectáculo y sus audios se borran para siempre.
+sound-taken = Otra aplicación ha tomado el sonido del dispositivo
+sound-taken-more = El espectáculo sigue, pero pueden oírse las dos
 may-sleep = El ordenador puede suspenderse solo
 may-sleep-more = El sistema no deja que la aplicación lo impida. Desactiva la suspensión en sus ajustes.

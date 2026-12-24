@@ -67,7 +67,7 @@ runs in a process of its own, so it goes on if the window fails.
 
 ## Platform support
 
-Linux, Windows and macOS. An Android version is planned after 1.0.
+Linux, Windows and macOS, and Android 10 or later on phones and tablets.
 
 ## Develop
 
@@ -92,7 +92,8 @@ cargo run --release -p fl-app -- console    # a text interface: `help` lists its
 
 The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
 `macos.sh` and `windows.sh`: see the
-[release process](docs/technical/release-process.md).
+[release process](docs/technical/release-process.md). The Android application is made by
+`scripts/package/android.sh`: see [Android](docs/technical/mobile.md).
 
 The application keeps its files in the folders of the system, or in the one that
 `FAUSTE_LIVE_HOME` names.
@@ -122,7 +123,7 @@ There is no release yet.
 | 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | done, except files with more than two channels |
 | 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
-| 5. Android | The show plays on the phone or tablet | planned |
+| 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | MIDI, OSC, remote control, pre-listen, ducking | planned |
 
 ## Documentation

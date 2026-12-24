@@ -95,10 +95,11 @@ The technology is Rust and egui, as in Fauste Player. Its real-time path is alre
 | `fl-store` | Show files, patches, configuration, backups, migrations |
 | `fl-link` | The messages between the processes and the local connection |
 | `fl-app` | The `fauste-live` binary: the interface, and the engine when started as `fauste-live engine` |
+| `fl-mobile` | Android (Phase 5): the activity, the service of the engine and their calls |
 
 From Fauste Core: `fc-backends`, `fc-dsp`, `fc-decode`. The resampler and the ramps of Fauste Player move to Fauste Core with the plan that needs them here.
 
-`unsafe_code` is forbidden in every crate. `unwrap`, `expect` and `panic` are denied outside tests.
+`unsafe_code` is forbidden in every crate but `fl-mobile` (N9). `unwrap`, `expect` and `panic` are denied outside tests.
 
 ### 3.2 The two processes
 
@@ -112,7 +113,7 @@ From Fauste Core: `fc-backends`, `fc-dsp`, `fc-decode`. The resampler and the ra
 - **P8** The link is local to the computer and the user (a Unix socket, a named pipe on Windows). It opens no network port. Messages have a maximum size and a version; both processes are the same program, and a different version is refused with an explanation.
 - **P9** Reading an audio file can only damage the cue it belongs to: a decoder error or panic marks that cue as broken.
 
-On Android both parts run in one process, with the same messages through a channel. The sound there already survives the end of the activity, as in Fauste Player.
+On Android the two processes are the activity and a service (§3.4).
 
 ### 3.3 Threads of the engine
 
@@ -127,6 +128,20 @@ On Android both parts run in one process, with the same messages through a chann
 | Link | normal | the connection with the interface |
 
 The mixer receives memory through a lock-free queue and gives it back through another, as in Fauste Player. While a device is lost, a virtual clock renders its mixer.
+
+### 3.4 On Android (Phase 5)
+
+The application is the same, with a layout for small screens (U17 to U19). The system, and not the program, decides which processes live, so:
+
+- **N1** The engine runs in a service with a process of its own, and the interface in that of the activity, with the messages of §3.2. The show goes on without its interface, whether it was closed, killed or fell. If the engine falls, P6.
+- **N2** While the show is in Show, or something sounds or waits, the service is in the foreground with a notification, and the processor and the screen stay on. It is let go a minute later.
+- **N3** After the system ends the application nothing plays by itself: the show opens with the standby where it was.
+- **N4** Nothing outside controls the sound: the media buttons do nothing. When another application takes the sound of the device, the show goes on and a notice says so.
+- **N5** The application keeps each show in a folder of its own with a copy of its audio, because it cannot count on files of others. It lists, opens and deletes them. It asks for no permission to read files, and has none for the network.
+- **N6** A show comes from, and goes to, a folder that the operator chooses, in the format of S7: the same show works on a computer and on a phone.
+- **N7** The sound leaves through the output that the system chooses, or through one that is assigned (§4.5). When what the system played through is unplugged, the show does not follow it to the speaker of the device: the output is lost, as in R22 to R25, until something is plugged again or the operator accepts the speaker.
+- **N8** Back undoes one step of the interface. From the list it closes the application or, while N2 holds, sends it to the background.
+- **N9** `unsafe` is allowed only in `fl-mobile`, the crate that talks to the system, and each use says why it is right.
 
 ## 4. Rules of the show (normative, Phase 1)
 
@@ -295,6 +310,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U14** The waveform of a cue has a page that takes the place of the list, with the marks of its start, end and loop to be dragged, its fades, and the same values as numbers. In Rehearsal a click takes there the cue, if it sounds. The waveform is drawn by the interface, away from the engine; until it is ready the numbers work.
 - **U15** What waits (R41) is in the strip of what sounds, with the time that is left. The rows of a chain are joined by a sign.
 - **U16** The panel is opened beside or in place of the list and covers no control. Its buttons act when they are pressed.
+- **U17** (Phase 5) On a small screen, less than 900 points wide or 560 tall, the parts are arranged for it, upright or on its side. GO, the stops, the standby and the notices are always there and in the same place; only the keyboard, while the operator writes, covers them.
+- **U18** On a small screen, selecting a row shows what can be done with it: edit, put on standby, leave it. The details take the place of the list when they are asked for.
+- **U19** With fingers, what is touched is at least 48 points in the list and for GO and the stops, and 40 elsewhere. Rows are not dragged. What is inside something that scrolls acts when the finger is lifted, so that scrolling fires nothing; GO and the stops act when they are touched.
 
 ## 8. Latency of GO
 
@@ -360,9 +378,12 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
 | Later | Video, timecode, lighting, plugins, a synchronised backup computer |
 
-From Phase 1, CI also builds `fl-model`, `fl-engine` and `fl-store` for Android, so that nothing closes that door.
-
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 5
+
+1. The layout for small screens, the shows that the application keeps, and the engine in the hands of a service (§3.4, U17 to U19).
+2. The Android application: `fl-mobile`, the service, the choosing of files, its packages.
 
 ### Plans of Phase 4
 
@@ -397,6 +418,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 - **Starting the interface again from the engine** may be restricted by some systems or sandboxes. Plan 3 tests it on each one; if a system refuses, the operator starts it by hand (P3).
 - **An interface crash caused by the graphics driver** may repeat at once. P3's limit stops the loop, and the sound goes on.
 - **Memory** of preloaded audio on small computers: E4 limits it and the screen shows the consequence.
+- **Android** may end any process, or give the sound no priority. N1 to N3 say what is left then; some makers go beyond the rules of the system, and only a rehearsal on that phone tells.
 - **Measured latency** may miss the objective on some system: L4 finds it before the interface exists.
 
 ## 14. Decided by the designer, open to correction

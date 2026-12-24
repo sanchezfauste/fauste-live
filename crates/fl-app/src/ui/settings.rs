@@ -52,7 +52,7 @@ const FILES: [Number; 4] = [
 impl Screen {
     pub(super) fn settings(&mut self, ui: &mut Ui) {
         let title = self.tr.t("settings-title");
-        ui.set_max_width(560.0);
+        ui.set_max_width(ui.available_width().min(560.0));
         self.page_title(ui, &title);
 
         let label = widgets::field_label(ui, &self.tr.t("set-language"));

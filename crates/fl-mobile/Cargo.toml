@@ -1,0 +1,36 @@
+[package]
+name = "fl-mobile"
+description = "Fauste Live on Android: the window, the service of the engine and the JNI calls"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+egui.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, features = ["android-game-activity"] }
+fl-app.workspace = true
+fl-link.workspace = true
+fl-store.workspace = true
+jni.workspace = true
+ndk-context.workspace = true
+tracing.workspace = true
+winit.workspace = true
+
+# The one crate that may use `unsafe`: `android_main` and the JNI entry
+# points need it. It is denied, so each place asks for it with
+# `#[allow(unsafe_code)]` and a `// SAFETY:` comment. The other lints of the
+# workspace are the same.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

@@ -4,6 +4,7 @@
 
 pub mod about;
 mod check;
+mod compact;
 mod controls;
 mod editor;
 pub mod i18n;
@@ -17,7 +18,9 @@ mod part;
 mod portable;
 pub mod screen;
 mod settings;
+mod shows;
 mod sounding;
+pub mod system;
 pub mod theme;
 pub mod view;
 mod widgets;

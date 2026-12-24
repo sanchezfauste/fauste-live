@@ -6,6 +6,9 @@ and sends what the operator does. It decides nothing about the show.
 | Module | Content |
 |---|---|
 | `window` | Joins the screen to the connection, the dialogs and the window library |
+| `system` | What the window asks of the system: choosing files, Back, the screen on. `Desktop` here, and Android in `fl-mobile` |
+| `compact` | The layout for small screens (U17 to U19) |
+| `shows` | The shows that the application keeps, where files are not seen (N5) |
 | `screen` | `Screen`: what is known, the page that is open, what the operator asks for. It has no processes or sockets, so the tests drive it |
 | `view` | What follows from what is known: rows with folded scenes, notices by gravity |
 | `controls`, `notices`, `list`, `sounding` | The parts that are always there |

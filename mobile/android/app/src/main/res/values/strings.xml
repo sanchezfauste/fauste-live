@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name" translatable="false">Fauste Live</string>
+    <string name="channel">The show in progress</string>
+    <string name="nothing_sounds">Nothing sounds</string>
+</resources>

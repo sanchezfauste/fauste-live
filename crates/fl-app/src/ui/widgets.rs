@@ -113,12 +113,15 @@ pub fn big_button(
         Stroke::new(1.0, look.border)
     };
     painter.rect_stroke(rect, 0.0, border, StrokeKind::Inside);
-    let inside = rect.shrink(12.0);
+    let inside = rect.shrink2(egui::vec2(6.0, 12.0));
     let mut job = LayoutJob::simple(title.0.to_owned(), title.1, look.text, inside.width());
     job.halign = egui::Align::Center;
     let title = painter.layout_job(job);
     let small = painter.layout_no_wrap(caption.to_owned(), theme::font(13.0), look.text);
-    let height = title.size().y + 6.0 + small.size().y;
+    let height = match caption {
+        "" => title.size().y,
+        _ => title.size().y + 6.0 + small.size().y,
+    };
     let top = rect.center().y - height / 2.0;
     let below = top + title.size().y + 6.0;
     painter.galley(pos2(rect.center().x, top), title, look.text);

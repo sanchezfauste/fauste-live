@@ -1,0 +1,49 @@
+# On a phone or a tablet
+
+Fauste Live for Android is the same program, arranged for a small screen: the same
+cues, the same GO, the same show files. It needs Android 10 or later.
+
+## The screen
+
+- **GO** and the two stops are always in the same place, and act when you touch them.
+- Touch a row to select it. Below the list, **Edit** opens its details and **Put on
+  standby** prepares it.
+- The three buttons at the top are the menu, what can be added, and the panel.
+- On its side, the controls are on the left and the list on the right.
+
+## Your shows
+
+The program keeps its shows inside, each one with a copy of its audio, so nothing
+that you delete or move on the phone can break them. **Open…** in the menu lists them.
+
+- **From a computer:** use [Save with its media…](show.md#to-another-computer) there,
+  copy the folder to the phone, and choose it with **Bring a show…**.
+- **To a computer:** **Save with its media…** in the menu, and choose a folder.
+
+If you delete the application, its shows go with it: take them out before.
+
+## During the show
+
+- The show goes on if you leave the program, switch the screen off, or the window
+  fails. A notification says what sounds; touch it to come back.
+- In **Show** mode the screen stays on.
+- A call or another program does not stop the show, but both may be heard. **Put the
+  phone in airplane mode and Do Not Disturb** before starting.
+- The buttons of the headphones do nothing.
+- Connect the charger, and rehearse once with that phone: some makers close programs to
+  save battery. If yours does, leave Fauste Live out of the saving of battery in the
+  settings of the system.
+
+## The sound
+
+It leaves through the output that the phone uses: its speaker, headphones, a USB sound
+card or Bluetooth. Bluetooth adds a delay that you can hear, so use a cable for effects
+that must be exact. If you unplug it during the show, the sound does **not** jump to the
+speaker: the show goes on in silence and a notice says so. Plug it again, or choose in
+that notice where to send the sound.
+
+In [Outputs](outputs.md) you can assign a fixed one.
+
+## What is only on the computer
+
+Dragging rows and files, and the button that opens the folder of the reports.

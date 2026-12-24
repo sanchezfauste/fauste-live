@@ -38,7 +38,8 @@ pub fn default_device(backends: &[Arc<dyn AudioBackend>]) -> Option<DeviceRef> {
     })
 }
 
-/// It may take long.
+/// It may take long. The default one is always there, without a name when
+/// the system does not list it.
 pub fn devices(backends: &[Arc<dyn AudioBackend>]) -> Vec<Device> {
     let default = default_device(backends);
     let of_backend = |backend: &Arc<dyn AudioBackend>| {
@@ -59,5 +60,16 @@ pub fn devices(backends: &[Arc<dyn AudioBackend>]) -> Vec<Device> {
             channels: info.channels,
         }
     };
-    backends.iter().flat_map(of_backend).map(device).collect()
+    let mut all: Vec<Device> = backends.iter().flat_map(of_backend).map(device).collect();
+    if let Some(device) = default.as_ref().filter(|_| !all.iter().any(|d| d.default)) {
+        let unlisted = Device {
+            device: device.clone(),
+            name: String::new(),
+            detail: None,
+            channels: 2,
+            default: true,
+        };
+        all.insert(0, unlisted);
+    }
+    all
 }

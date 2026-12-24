@@ -10,6 +10,7 @@ use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 const CALM: Duration = Duration::from_secs(60);
 
 /// What the system is asked for. It lasts until it is dropped.
+#[cfg(not(target_os = "android"))]
 type Held = Vec<keepawake::KeepAwake>;
 
 pub struct Awake {
@@ -93,7 +94,14 @@ fn let_go<T>(held: Option<T>) {
     let _ = catch_unwind(AssertUnwindSafe(|| drop(held)));
 }
 
+/// There the service that holds the engine does it (N2).
+#[cfg(target_os = "android")]
+fn hold() -> Result<(), String> {
+    Ok(())
+}
+
 /// The sleep and the screen are asked for apart: one may be refused.
+#[cfg(not(target_os = "android"))]
 fn hold() -> Result<Held, String> {
     let ask = |screen: bool| {
         keepawake::Builder::default()

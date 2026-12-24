@@ -274,6 +274,8 @@ fn a_fade_goes_on_in_the_other_device() {
 #[derive(Clone, Default)]
 struct Stubborn {
     renderers: Arc<Mutex<Vec<Box<dyn Renderer>>>>,
+    /// Its default device is not in its list, as on Android.
+    hides: bool,
 }
 
 struct Closed(StreamConfig);
@@ -303,12 +305,12 @@ impl AudioBackend for Stubborn {
 
     fn enumerate_devices(&self) -> Result<Vec<DeviceInfo>, BackendError> {
         let devices = OfflineBackend::new();
-        devices.add_device("main", 2);
+        devices.add_device(if self.hides { "other" } else { "main" }, 2);
         devices.enumerate_devices()
     }
 
     fn default_device(&self) -> Option<DeviceId> {
-        None
+        self.hides.then(|| DeviceId("main".into()))
     }
 
     fn open_output(
@@ -343,4 +345,18 @@ fn a_stream_left_behind_does_not_move_the_show_on() {
     assert_eq!(out, [0.0; BLOCK * 2], "the old one");
     renderers[1].render(&mut out, 2);
     assert!(out[0] != 0.0, "the new one");
+}
+
+#[test]
+fn a_default_device_that_is_not_listed_is_opened() {
+    let mut rig = Rig::new();
+    rig.cue(RATE as usize);
+    let backend = Stubborn {
+        hides: true,
+        ..Stubborn::default()
+    };
+    let mut run = rig.start_on(Arc::new(backend.clone()));
+    run.tick();
+    assert_eq!(backend.renderers.lock().unwrap().len(), 1);
+    assert_eq!(run.notices, []);
 }

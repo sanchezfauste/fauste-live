@@ -8,6 +8,8 @@ pub struct Paths {
     pub config: PathBuf,
     pub data: PathBuf,
     pub logs: PathBuf,
+    /// Whether each show lives in a folder of its own in here (N5).
+    shelf: bool,
 }
 
 impl Paths {
@@ -23,6 +25,7 @@ impl Paths {
                     config: dirs.config_dir().to_path_buf(),
                     data: dirs.data_local_dir().to_path_buf(),
                     logs: dirs.data_local_dir().join("logs"),
+                    shelf: false,
                 })
             }
         }
@@ -33,7 +36,29 @@ impl Paths {
             config: home.join("config"),
             data: home.join("data"),
             logs: home.join("logs"),
+            shelf: false,
         }
+    }
+
+    pub fn with_shelf(self) -> Self {
+        Self {
+            shelf: true,
+            ..self
+        }
+    }
+
+    pub fn has_shelf(&self) -> bool {
+        self.shelf
+    }
+
+    pub fn shows(&self) -> PathBuf {
+        self.data.join("shows")
+    }
+
+    /// Where the audio files of a show are kept, on a device with a shelf.
+    pub fn media(&self, show: &str, file: Option<&Path>) -> Option<PathBuf> {
+        let file = file.map(Path::to_owned).or_else(|| self.draft_file(show))?;
+        self.shelf.then(|| file.with_file_name("media"))
     }
 
     pub fn config_file(&self) -> PathBuf {
@@ -57,7 +82,10 @@ impl Paths {
 
     /// Where a show lives until it is given a place (S3).
     pub fn draft_file(&self, show: &str) -> Option<PathBuf> {
-        is_id(show).then(|| self.data.join("drafts").join(format!("{show}.{EXTENSION}")))
+        is_id(show).then(|| match self.shelf {
+            true => self.shows().join(show).join(format!("show.{EXTENSION}")),
+            false => self.data.join("drafts").join(format!("{show}.{EXTENSION}")),
+        })
     }
 
     /// The copy of a show whose own file cannot be written (S4).

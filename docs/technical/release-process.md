@@ -32,8 +32,9 @@ A pull request that touches the packages or the dependencies runs
 | Linux (x86_64, aarch64), glibc 2.35 or later | `.tar.gz`, `.deb`, `.rpm`, AppImage | `scripts/package/linux.sh <target>` |
 | Windows (x86_64) | `.zip`, `.msi` | `scripts/package/windows.sh <target>` |
 | macOS 11 or later | `.tar.gz` of each architecture, universal `.dmg` | `scripts/package/macos.sh` |
+| Android 10 or later (arm64, x86_64) | `.apk`, `.aab` | `scripts/package/android.sh release` |
 
-They all start from `scripts/package-release.sh`, which builds with `jack`,
+Those of the computers start from `scripts/package-release.sh`, which builds with `jack`,
 checks that Linux needs no unusual library to start, and collects the licences
 with `cargo-about`.
 
@@ -48,6 +49,11 @@ engine cannot open another.
 
 There is no Flatpak, snap or store yet: a sandbox changes how processes live,
 and none has been checked (K2).
+
+The Android files are in a release only when it has the key of the maintainer, in the
+secrets `ANDROID_KEYSTORE` (base64), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
+`ANDROID_KEY_PASSWORD`. Whoever installs the application can only update it with that same
+key: it is made once and **must never be lost**.
 
 ## Unsigned installers
 

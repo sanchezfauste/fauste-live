@@ -3,10 +3,11 @@
 use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::EngineNotice;
-use fl_link::{LinkNotice, ToEngine};
+use fl_link::{Device, LinkNotice, ToEngine};
 use fl_model::{Command, CueId, DeviceRef, Notice};
 use fl_store::OpenError;
 
+use super::compact::Size;
 use super::screen::{Request, Screen};
 use super::view::{Link, News};
 use super::{theme, widgets};
@@ -199,7 +200,14 @@ impl Screen {
             return known.to_owned();
         }
         let listed = self.view.devices.iter().find(|d| d.device == *device);
-        listed.map_or_else(|| device.device.clone(), |device| device.name.clone())
+        listed.map_or_else(|| device.device.clone(), |device| self.listed_name(device))
+    }
+
+    pub(super) fn listed_name(&self, device: &Device) -> String {
+        if device.name.is_empty() {
+            return self.tr.t("device-system");
+        }
+        device.name.clone()
     }
 
     fn news(&self, news: &News) -> Option<(Gravity, String, String)> {
@@ -246,6 +254,17 @@ impl Screen {
                 Gravity::Warning,
                 self.tr.t("from-backup"),
                 self.tr.t("from-backup-more"),
+            )),
+            LinkNotice::Refused(why) => Some((Gravity::Warning, self.tr.t("refused"), why.clone())),
+            LinkNotice::SoundTaken => Some((
+                Gravity::Warning,
+                self.tr.t("sound-taken"),
+                self.tr.t("sound-taken-more"),
+            )),
+            LinkNotice::AnotherEngine => Some((
+                Gravity::Warning,
+                self.tr.t("link-back"),
+                self.tr.t("link-lost-more"),
             )),
             LinkNotice::MaySleep => Some((
                 Gravity::Later,
@@ -296,22 +315,33 @@ impl Screen {
                         closed = Some(id);
                     }
                 }
-                for action in first.actions.iter().rev() {
-                    self.action(ui, action, &mut asked);
+                // On a small screen the text would have no room: all goes in
+                // the menu.
+                let is_wide = self.size == Size::Wide;
+                if is_wide {
+                    for action in first.actions.iter().rev() {
+                        self.action(ui, action, &mut asked);
+                    }
                 }
-                if let Some(more) = all.get(1..).filter(|more| !more.is_empty()) {
-                    let text = self.tr.tn("notices-more", more.len());
+                let rest = if is_wide { all.get(1..) } else { Some(&*all) };
+                if let Some(more) = rest.filter(|more| !more.is_empty()) {
+                    let text = match is_wide {
+                        true => self.tr.tn("notices-more", more.len()),
+                        false => self.tr.tn("notices-all", more.len()),
+                    };
                     ui.menu_button(text, |ui| {
-                        ui.set_max_width(520.0);
+                        let screen = ui.ctx().content_rect().width();
+                        ui.set_max_width(520.0_f32.min(screen - 40.0));
                         for (n, notice) in more.iter().enumerate() {
                             if n > 0 {
                                 ui.separator();
                             }
-                            ui.label(RichText::new(&notice.title).font(theme::semibold(14.0)));
+                            let title = RichText::new(&notice.title).font(theme::semibold(14.0));
+                            ui.add(egui::Label::new(title).wrap());
                             if !notice.detail.is_empty() {
                                 widgets::note(ui, &notice.detail);
                             }
-                            ui.horizontal(|ui| {
+                            ui.horizontal_wrapped(|ui| {
                                 for action in &notice.actions {
                                     self.action(ui, action, &mut asked);
                                 }
@@ -435,17 +465,20 @@ impl Screen {
                 }
             }
             Action::SaveAs => {
-                if ui.button(self.tr.t("menu-save-as")).clicked() {
+                if !self.keeps_shows && ui.button(self.tr.t("menu-save-as")).clicked() {
                     *asked = Some(Asked::request(Request::SaveShowAs));
                 }
             }
             Action::SendElsewhere(lost) => {
                 ui.menu_button(self.tr.t("action-send-elsewhere"), |ui| {
-                    let others = self.view.devices.iter().filter(|d| d.device != *lost);
+                    let others = self.view.devices.iter().filter(|d| {
+                        // The one of the system may go through another now (N7).
+                        d.device != *lost || d.name.is_empty()
+                    });
                     let mut none = true;
                     for device in others {
                         none = false;
-                        if ui.button(&device.name).clicked() {
+                        if ui.button(self.listed_name(device)).clicked() {
                             *asked =
                                 Some(Asked::request(Request::Engine(ToEngine::SendElsewhere {
                                     lost: lost.clone(),

@@ -23,6 +23,7 @@ use fl_store::{
 
 use crate::awake::Awake;
 use crate::files::Files;
+use crate::outside::Outside;
 use crate::report::Report;
 use crate::{audio, launch, logging};
 
@@ -37,6 +38,20 @@ const NOTICES: usize = 64;
 /// Runs the engine until it is told to close. It ends at once when another
 /// one runs.
 pub fn run(paths: &Paths) -> Result<(), String> {
+    run_with(paths, audio::backends(), None)
+}
+
+/// `outside`: the service of the system where the engine lives, which has an
+/// interface that nobody starts from here (spec §3.4).
+pub fn run_with(
+    paths: &Paths,
+    backends: Vec<Arc<dyn AudioBackend>>,
+    outside: Option<Arc<Outside>>,
+) -> Result<(), String> {
+    let backends = match &outside {
+        Some(outside) => outside.around(backends),
+        None => backends,
+    };
     let text = |error: std::io::Error| error.to_string();
     std::fs::create_dir_all(&paths.data).map_err(text)?;
     // The system releases it however this process ends.
@@ -46,7 +61,12 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         Err(TryLockError::WouldBlock) => return Ok(()),
         Err(TryLockError::Error(error)) => return Err(text(error)),
     }
-    let _log = logging::start(&paths.logs, "engine");
+    // The service starts the engine again in the same process, so the log is
+    // its own.
+    let _log = match outside {
+        Some(_) => None,
+        None => logging::start(&paths.logs, "engine"),
+    };
     tracing::info!(version = fl_link::VERSION, "the engine starts");
     let (config, warnings) = load_config(&paths.config_file());
     for warning in warnings {
@@ -67,13 +87,16 @@ pub fn run(paths: &Paths) -> Result<(), String> {
             }
         }
     });
-    let awake = Awake::spawn().map_err(text)?;
+    let awake = match outside {
+        Some(_) => None,
+        None => Some(Awake::spawn().map_err(text)?),
+    };
     let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
     let host = Host {
         paths: paths.clone(),
         config,
-        backends: audio::backends(),
+        backends,
         server,
         saver,
         files,
@@ -86,9 +109,13 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         notices: VecDeque::new(),
         interface: Supervisor::default(),
         awake,
+        outside: outside.clone(),
         report,
     };
     let result = host.run(&results);
+    if let Some(outside) = outside {
+        outside.clear();
+    }
     tracing::info!("the engine ends");
     result
 }
@@ -148,11 +175,13 @@ struct Host {
     mode: Mode,
     notices: VecDeque<LinkNotice>,
     interface: Supervisor,
-    awake: Awake,
+    /// `None`: the service does it.
+    awake: Option<Awake>,
+    outside: Option<Arc<Outside>>,
     report: Report,
 }
 
-fn is_active(state: &State) -> bool {
+pub(crate) fn is_active(state: &State) -> bool {
     !state.voices.is_empty() || !state.timers.is_empty()
 }
 
@@ -219,7 +248,8 @@ impl Host {
                 return Err("the director fell".to_owned());
             }
             let connected = self.server.is_connected();
-            if self.interface.look(connected, &self.config, Instant::now()) {
+            let starts = self.outside.is_none();
+            if starts && self.interface.look(connected, &self.config, Instant::now()) {
                 self.start_interface();
             }
         }
@@ -331,6 +361,12 @@ impl Host {
             }),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
+            // The default device goes on through what the system chose now.
+            ToEngine::SendElsewhere { lost, to, .. } if lost == to => {
+                if let Some(outside) = &self.outside {
+                    outside.set_gone(false);
+                }
+            }
             ToEngine::SendElsewhere { lost, to, channels } => {
                 self.engine(Message::SendElsewhere { lost, to, channels });
             }
@@ -550,12 +586,28 @@ impl Host {
             .open
             .as_ref()
             .is_some_and(|open| is_active(&open.seen.state));
-        self.awake.want(mode == Mode::Show || active);
-        while let Ok(_error) = self.awake.refused.try_recv() {
-            // The log has why. Out of the show it is no trouble.
-            if mode == Mode::Show {
-                self.notice(LinkNotice::MaySleep);
-            }
+        let Some(awake) = &mut self.awake else {
+            self.tell_outside();
+            return;
+        };
+        awake.want(mode == Mode::Show || active);
+        // The log has why. Out of the show it is no trouble.
+        let refused = awake.refused.try_iter().count();
+        for _ in (0..refused).filter(|_| mode == Mode::Show) {
+            self.notice(LinkNotice::MaySleep);
+        }
+    }
+
+    fn tell_outside(&mut self) {
+        let Some(outside) = self.outside.clone() else {
+            return;
+        };
+        if let Some(open) = &self.open {
+            outside.tell(&open.seen.show, &open.seen.state);
+        }
+        if outside.was_taken() {
+            tracing::warn!("another application took the sound");
+            self.notice(LinkNotice::SoundTaken);
         }
     }
 

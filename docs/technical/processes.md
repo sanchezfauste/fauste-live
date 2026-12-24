@@ -54,6 +54,13 @@ removes `engine.json` when it closes, and cannot when it dies. An interface
 that had an engine, or that the engine started, only starts another one if
 that file is still there: closing is never undone.
 
+## Inside a service
+
+On Android the system holds the engine ([Android](mobile.md)). `host::run_with` takes an
+`Outside`: it tells who holds it whether the show needs the device, and hears that
+another application took the sound or that the output was unplugged. The engine then
+starts no interface.
+
 ## Tests
 
 `crates/fl-app/tests/processes.rs` starts, kills and freezes real processes,
