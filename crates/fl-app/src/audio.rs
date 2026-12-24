@@ -8,12 +8,16 @@ use fc_backends::{
 use fl_link::Device;
 use fl_model::DeviceRef;
 
+use crate::record::Record;
+
 /// Every audio system, or only the one in `FAUSTE_LIVE_BACKEND`.
 pub fn backends() -> Vec<Arc<dyn AudioBackend>> {
     let only = std::env::var("FAUSTE_LIVE_BACKEND").ok();
     let mut all = system_backends();
     if let Some(only) = only.filter(|id| !id.is_empty()) {
         all.push(Arc::new(NullBackend));
+        let file = std::env::var_os("FAUSTE_LIVE_RECORD");
+        all.extend(file.map(|file| Arc::new(Record::new(file.into())) as Arc<dyn AudioBackend>));
         all.retain(|backend| backend.id().0 == only);
     }
     all

@@ -20,6 +20,8 @@ const LONG: Duration = Duration::from_secs(40);
 
 struct Home {
     dir: tempfile::TempDir,
+    /// Whether what is played is written to [`Home::recording`].
+    records: bool,
 }
 
 /// An interface of the test, with what it prints.
@@ -62,7 +64,10 @@ impl Home {
         let dir = tempfile::tempdir().unwrap();
         fs::create_dir(dir.path().join("config")).unwrap();
         fs::write(dir.path().join("config/config.json"), config).unwrap();
-        Self { dir }
+        Self {
+            dir,
+            records: false,
+        }
     }
 
     fn path(&self) -> &Path {
@@ -74,7 +79,11 @@ impl Home {
         command
             .args(args)
             .env("FAUSTE_LIVE_HOME", self.path())
-            .env("FAUSTE_LIVE_BACKEND", "null")
+            .env(
+                "FAUSTE_LIVE_BACKEND",
+                if self.records { "record" } else { "null" },
+            )
+            .env("FAUSTE_LIVE_RECORD", self.path().join("played"))
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         command
@@ -113,6 +122,35 @@ impl Home {
         }
         writer.finalize().unwrap();
         path
+    }
+
+    /// A stereo file whose samples count, from 1 and again every 20 000.
+    fn counting(&self, name: &str, frames: u32) -> PathBuf {
+        let path = self.path().join(name);
+        let spec = hound::WavSpec {
+            channels: 2,
+            sample_rate: 48_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(&path, spec).unwrap();
+        for frame in 0..frames {
+            let value = (frame % 20_000) as i16 + 1;
+            writer.write_sample(value).unwrap();
+            writer.write_sample(value).unwrap();
+        }
+        writer.finalize().unwrap();
+        path
+    }
+
+    /// The numbers of [`Home::counting`] that were played, from the first.
+    fn played(&self) -> Vec<u32> {
+        let bytes = fs::read(self.path().join("played")).unwrap();
+        let (samples, _) = bytes.as_chunks::<4>();
+        let numbers = samples
+            .iter()
+            .map(|sample| (f32::from_le_bytes(*sample) * 32_768.0).round() as u32);
+        numbers.skip_while(|number| *number == 0).collect()
     }
 
     fn log(&self, process: &str) -> String {
@@ -328,6 +366,33 @@ fn p3_a_killed_interface_is_started_again_and_the_sound_goes_on() {
         "one GO"
     );
     assert!(!home.log("engine").contains("arrives late"));
+}
+
+/// The recording has every sample once, whatever happened to the interface.
+#[test]
+fn p3_the_sound_is_whole_when_interfaces_fall() {
+    const FRAMES: u32 = 48_000 * 6;
+    let mut home = Home::new();
+    home.records = true;
+    let mut first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.counting("a.wav", FRAMES));
+    first.say("go");
+    first.hear(&["sounding=[\""]);
+    first.child.kill().unwrap();
+    let second = wait("a new interface", || home.restarted().first().copied());
+    kill(second);
+    wait("another one", || {
+        (home.restarted().len() == 2).then_some(())
+    });
+    let played = wait("the end of the file", || {
+        let played = home.played();
+        (played.len() > FRAMES as usize + 4800).then_some(played)
+    });
+    let (sound, after) = played.split_at(FRAMES as usize);
+    let wrong = (0..FRAMES).find(|frame| sound[*frame as usize] != frame % 20_000 + 1);
+    assert_eq!(wrong, None, "every sample once and in order");
+    assert!(after.iter().all(|number| *number == 0), "and only once");
 }
 
 #[test]
