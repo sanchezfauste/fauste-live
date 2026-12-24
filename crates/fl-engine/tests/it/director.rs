@@ -376,3 +376,169 @@ fn e8_a_refused_priority_is_told_once() {
     };
     assert_eq!(run.notices, [told]);
 }
+
+fn seek(cue: CueId, secs: f64) -> Command {
+    Command::Seek { cue, secs }
+}
+
+#[test]
+fn r33_a_played_cue_is_prepared_and_sounds_and_the_standby_is_still_ready() {
+    let mut rig = Rig::new();
+    rig.config.preload.cues = 0;
+    // Not even a full memory leaves it out.
+    rig.config.preload.memory_mb = 0;
+    let cues: Vec<CueId> = (0..5).map(|_| rig.cue(400)).collect();
+    let mut run = rig.start();
+    assert_eq!(run.media(cues[4]), Media::Loading);
+    run.apply(Command::Play(cues[4]));
+    assert_eq!(run.director.state().asked, Some(cues[4]));
+    run.settle();
+    assert_eq!(run.left(1)[0], sample(0));
+    assert_eq!(run.director.state().asked, None);
+    assert_eq!(run.director.live().standby(), Some(cues[0]));
+    assert_eq!(run.media(cues[0]), Media::Ready);
+}
+
+#[test]
+fn r34_a_cue_goes_to_another_moment_without_a_click() {
+    let frames = RATE as usize * 6;
+    let mut rig = Rig::new();
+    let cue = rig.cue(frames);
+    let mut run = rig.start();
+    run.go();
+    run.left(5);
+    for (secs, blocks) in [(3.0, 20), (0.5, 20)] {
+        run.apply(seek(cue, secs));
+        assert_eq!(run.director.state().voices.len(), 1);
+        run.settle();
+        let position = run.director.state().voices[0].position_secs;
+        assert!((position - secs).abs() < 0.01, "{position}");
+        let out = run.left(blocks);
+        // After the de-click it is the file, from there.
+        let from = (secs * f64::from(RATE)) as usize;
+        let after = BLOCK * 2;
+        for (i, s) in out[after..].iter().enumerate() {
+            assert_eq!(*s, sample(from + after + i), "frame {i} from {secs}");
+        }
+    }
+}
+
+#[test]
+fn r34_the_level_and_the_fade_go_on_and_it_can_still_be_stopped() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(RATE as usize * 6);
+    rig.show.push(NewCue::new(
+        "",
+        CueKind::Fade(FadeCue {
+            target: cue,
+            level: Level::OFF,
+            duration_ms: 1000,
+            curve: Curve::Linear,
+            stop_target: true,
+        }),
+    ));
+    let mut run = rig.start();
+    run.go();
+    run.left(2);
+    run.go();
+    run.left(20);
+    run.apply(seek(cue, 4.0));
+    run.settle();
+    run.left(50);
+    assert_eq!(run.director.live().voices().len(), 1);
+    run.left(40);
+    assert!(run.director.live().voices().is_empty(), "the fade ended it");
+
+    run.apply(Command::Play(cue));
+    run.settle();
+    run.left(2);
+    run.apply(seek(cue, 1.0));
+    run.settle();
+    run.apply(Command::Panic);
+    run.left(3);
+    assert!(run.left(2).iter().all(|s| *s == 0.0));
+    assert!(run.director.live().voices().is_empty());
+}
+
+#[test]
+fn r34_the_last_moment_asked_for_is_the_one_and_a_stop_wins() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(RATE as usize * 6);
+    let mut run = rig.start();
+    run.go();
+    run.left(2);
+    for secs in [1.0, 5.0, 2.0] {
+        run.apply(seek(cue, secs));
+    }
+    run.settle();
+    let position = run.director.state().voices[0].position_secs;
+    assert!((position - 2.0).abs() < 0.01, "{position}");
+    run.apply(seek(cue, 3.0));
+    run.apply(Command::StopCue(cue));
+    run.settle();
+    run.left(250);
+    assert!(run.director.live().voices().is_empty());
+}
+
+#[test]
+fn r34_past_the_end_the_cue_ends() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(RATE as usize * 2);
+    let mut run = rig.start();
+    run.go();
+    run.left(2);
+    run.apply(seek(cue, 60.0));
+    run.settle();
+    run.left(5);
+    assert!(run.director.live().voices().is_empty());
+}
+
+#[test]
+fn r34_a_cue_on_two_devices_moves_on_both() {
+    let mut rig = Rig::new();
+    rig.backend.add_device("other", 2);
+    let first = rig.show.outputs[0].id;
+    let second = rig.show.add_output("Second", Layout::Stereo);
+    rig.route(second, "other", &[0, 1]);
+    let cue = rig.cue_into(RATE as usize * 6, &[first, second]);
+    let mut run = rig.start();
+    run.go();
+    run.left(2);
+    run.apply(seek(cue, 3.0));
+    run.settle();
+    let out = channel(&run.hear("other", 5), 0, 2);
+    let from = RATE as usize * 3 + BLOCK * 2;
+    assert_eq!(out[BLOCK * 2], sample(from));
+    assert_eq!(run.director.state().voices.len(), 1);
+}
+
+#[test]
+fn r34_a_cue_whose_file_is_gone_goes_on_where_it_is_and_can_still_move() {
+    let mut rig = Rig::new();
+    rig.backend.add_device("other", 2);
+    let output = rig.show.outputs[0].id;
+    let file = indexed_wav(rig.dir.path(), "gone.wav", RATE, RATE as usize * 6);
+    let cue = rig.cue_of(file.clone());
+    let mut run = rig.start();
+    run.go();
+    run.left(2);
+    let away = file.with_extension("away");
+    std::fs::rename(&file, &away).unwrap();
+    run.apply(seek(cue, 4.0));
+    run.settle();
+    run.left(2);
+    let state = run.director.state();
+    assert!(state.voices[0].position_secs < 1.0, "it goes on");
+    // The seek that failed does not hold it to its device.
+    std::fs::rename(&away, &file).unwrap();
+    let mut patch = fl_model::Patch::default();
+    let route = fl_model::Route {
+        device: crate::support::device_ref("other"),
+        channels: vec![0, 1],
+    };
+    patch.set(output, Some(route));
+    run.director.set_patch(patch, run.now);
+    run.settle();
+    let out = run.hear("other", 40);
+    assert!(out.iter().any(|s| *s != 0.0));
+}

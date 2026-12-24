@@ -14,8 +14,8 @@ use fl_app::ui::view::Link;
 use fl_engine::director::{EngineNotice, OutputState, State, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, NewCue,
-    NewScene, Notice, Patch, Row, SceneId, Show, VoiceId,
+    Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, Mode,
+    NewCue, NewScene, Notice, Patch, Row, SceneId, Show, VoiceId,
 };
 
 struct Stage {
@@ -144,6 +144,8 @@ impl Stage {
         let state = State {
             standby: self.live.standby(),
             waiting: self.live.waiting(),
+            mode: self.live.mode(),
+            asked: self.live.asked(),
             media: show
                 .cues
                 .iter()
@@ -595,7 +597,7 @@ fn u7_a_folded_scene_says_what_it_hides() {
     s.key(Key::Space);
     // Its first cue sounds and the second one is on standby.
     let row = s.row("1 Arrival").rect();
-    let sign = pos2(row.left() + 87.0, row.center().y);
+    let sign = pos2(row.left() + 117.0, row.center().y);
     s.h.hover_at(sign);
     s.h.event(egui::Event::PointerButton {
         pos: sign,
@@ -882,4 +884,157 @@ fn the_media_of_a_cue_is_not_asked_of_the_disk() {
     let s = Stage::new();
     assert_eq!(s.live.media(s.cues()[0]), Media::Ready);
     assert!(s.sees("1.1 Overture, audio, 03:20, Main, on standby"));
+}
+
+impl Stage {
+    /// Presses the mouse at `from` and lets it go at `to`.
+    fn drag(&mut self, from: egui::Pos2, to: egui::Pos2) {
+        let button = |pos, pressed| egui::Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        for event in [
+            egui::Event::PointerMoved(from),
+            button(from, true),
+            egui::Event::PointerMoved(to),
+            button(to, false),
+        ] {
+            self.h.event(event);
+            self.h.step();
+        }
+        self.settle();
+    }
+
+    fn place(&self, name: &str) -> egui::Rect {
+        self.h.get_by_label(name).rect()
+    }
+}
+
+#[test]
+fn u11_the_mode_is_always_there_and_moves_nothing() {
+    let mut s = Stage::new();
+    let places = |s: &Stage| {
+        ["GO", "STOP NOW", "Settings", "Rehearsal mode", "Show mode"].map(|name| s.place(name))
+    };
+    let before = places(&s);
+    let row = s.row("1.1").rect();
+    s.click("Show mode");
+    assert_eq!(s.commands(), [Command::SetMode(Mode::Show)]);
+    assert_eq!(places(&s), before);
+    assert_eq!(s.row("1.1").rect(), row);
+    s.click("Settings");
+    s.click("Rehearsal mode");
+    assert_eq!(s.commands(), [Command::SetMode(Mode::Rehearsal)]);
+}
+
+#[test]
+fn u12_a_row_plays_its_cue_and_the_standby_stays() {
+    let mut s = Stage::new();
+    s.click("Play 1.2 Rain");
+    assert_eq!(s.commands(), [Command::Play(s.cues()[1])]);
+    assert_eq!(s.live.standby(), Some(s.cues()[0]));
+    assert!(!s.sees("Put on standby"), "the row is not selected");
+    // Now it is the button that stops it.
+    assert!(!s.sees("Play 1.2 Rain"));
+    s.now += Duration::from_secs(2);
+    for _ in 0..10 {
+        s.h.step();
+    }
+    s.click("Stop 1.2 Rain in the list");
+    assert_eq!(s.commands(), [Command::StopCue(s.cues()[1])]);
+}
+
+#[test]
+fn u12_two_clicks_on_play_do_not_stop_it() {
+    let mut s = Stage::new();
+    let at = s.place("Play 1.2 Rain").center();
+    s.h.state_mut();
+    for pressed in [true, false, true, false] {
+        s.h.event(egui::Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        });
+        s.h.step();
+        let requests = s.h.state_mut().take_requests();
+        s.asked.extend(requests);
+        if !pressed {
+            // The engine answers at once.
+            s.live
+                .apply(Command::Play(s.cues()[1]), s.now, &Config::default());
+            s.tell();
+        }
+    }
+    let cue = s.cues()[1];
+    let commands = s.commands();
+    assert_eq!(commands.first(), Some(&Command::Play(cue)));
+    assert!(!commands.contains(&Command::StopCue(cue)), "{commands:?}");
+    assert!(!commands.contains(&Command::Standby(cue)), "{commands:?}");
+}
+
+#[test]
+fn u12_in_show_a_row_only_stops() {
+    let mut s = Stage::new();
+    s.click("Show mode");
+    s.key(Key::Space);
+    s.commands();
+    assert!(!s.sees("Play "));
+    s.click("Stop 1.1 Overture in the list");
+    assert_eq!(s.commands(), [Command::StopCue(s.cues()[0])]);
+}
+
+#[test]
+fn u12_what_is_loading_says_so_and_can_be_called_off() {
+    let mut s = Stage::new();
+    let cue = s.cues()[1];
+    s.live
+        .on_event(Event::MediaLoading(cue), s.now, &Config::default());
+    s.tell();
+    s.click("Play 1.2 Rain");
+    s.commands();
+    for _ in 0..10 {
+        s.h.step();
+    }
+    s.click("Loading 1.2 Rain, do not play it");
+    assert_eq!(s.commands(), [Command::StopCue(cue)]);
+    assert_eq!(s.live.asked(), None);
+}
+
+#[test]
+fn u13_a_click_on_the_progress_goes_there_and_a_drag_does_not() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.commands();
+    let bar = s.place("Position of 1.1 Overture");
+    let at = |part: f32| pos2(bar.left() + bar.width() * part, bar.center().y);
+    s.drag(at(0.25), at(0.25));
+    match s.commands()[..] {
+        [Command::Seek { cue, secs }] => {
+            assert_eq!(cue, s.cues()[0]);
+            assert!((secs - 50.0).abs() < 1.0, "{secs}");
+        }
+        ref other => panic!("{other:?}"),
+    }
+    s.drag(at(0.25), at(0.75));
+    assert_eq!(s.commands(), []);
+
+    s.click("Show mode");
+    s.commands();
+    assert!(!s.sees("Position of 1.1"));
+    s.drag(at(0.5), at(0.5));
+    assert_eq!(s.commands(), []);
+}
+
+#[test]
+fn u11_the_mode_is_still_seen_when_the_engine_is_lost() {
+    let mut s = Stage::new();
+    s.click("Show mode");
+    s.h.state_mut().set_link(Link::Lost);
+    s.h.step();
+    assert!(!s.sees("Play "));
+    let chosen = s.h.get_by_label("Show mode").accesskit_node().toggled();
+    assert_eq!(chosen, Some(egui::accesskit::Toggled::True));
 }

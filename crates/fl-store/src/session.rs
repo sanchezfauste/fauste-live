@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fl_model::{CueId, Patch};
+use fl_model::{CueId, Mode, Patch};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -16,6 +16,8 @@ pub struct Session {
     #[serde(with = "fl_model::file_name::option")]
     pub show: Option<PathBuf>,
     pub standby: Option<CueId>,
+    /// It comes back too (R32).
+    pub mode: Mode,
 }
 
 pub fn load_session(paths: &Paths) -> Session {

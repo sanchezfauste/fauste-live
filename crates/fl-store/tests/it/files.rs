@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use fl_model::NewScene;
-use fl_model::{Config, CueId, Patch, Route};
+use fl_model::{Config, CueId, Mode, Patch, Route};
 use fl_store::{
     OpenError, Paths, Session, backup_path, load_audio_folder, load_config, load_patch,
     load_session, load_show, save_audio_folder, save_config, save_patch, save_session, save_show,
@@ -240,6 +240,7 @@ fn a_name_that_is_not_unicode_survives() {
     let session = Session {
         show: Some(dir.path().join(&name)),
         standby: None,
+        ..Session::default()
     };
     save_session(&paths, &session).unwrap();
     assert_eq!(load_session(&paths), session);
@@ -278,9 +279,14 @@ fn the_patch_and_the_session_come_back() {
     let session = Session {
         show: Some("/a/show".into()),
         standby: Some(CueId(4)),
+        mode: Mode::Show,
     };
     save_session(&paths, &session).unwrap();
     assert_eq!(load_session(&paths), session);
+    // One of a version that had no modes.
+    fs::write(paths.session_file(), br#"{ "standby": 4 }"#).unwrap();
+    let old = load_session(&paths);
+    assert_eq!((old.standby, old.mode), (Some(CueId(4)), Mode::Rehearsal));
     fs::write(paths.session_file(), b"[").unwrap();
     assert_eq!(load_session(&paths), Session::default());
 }

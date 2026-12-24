@@ -1,7 +1,7 @@
 use std::fs;
 use std::time::{Duration, Instant};
 
-use fl_model::{Config, CueId};
+use fl_model::{Config, CueId, Mode};
 use fl_store::{Paths, SaveEvent, Saver, Session, backup_path, load_session, load_show};
 
 use crate::doc;
@@ -63,6 +63,7 @@ fn finish_writes_what_is_pending() {
     let session = Session {
         show: Some(path.clone()),
         standby: Some(CueId(3)),
+        mode: Mode::Show,
     };
     saver.session(session.clone());
     assert_eq!(saver.finish(), [SaveEvent::Saved(path.clone())]);

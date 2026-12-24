@@ -21,6 +21,12 @@ bar-settings = Settings
 saved-at = Saved { $time }
 saved-failed = Not saved
 page-back = Back to the list
+mode-rehearsal = Rehearsal
+mode-show = Show
+mode-rehearsal-name = Rehearsal mode
+mode-show-name = Show mode
+mode-rehearsal-hint = Any cue can be played from its row, and moved with a click on its progress
+mode-show-hint = Only GO starts a sound
 
 ## The controls
 standby = STANDBY
@@ -53,6 +59,9 @@ target-no-output = no output
 row-standby = on standby
 row-sounding = sounding
 row-broken = cannot sound
+row-play = Play { $cue }
+row-stop = Stop { $cue } in the list
+row-loading = Loading { $cue }, do not play it
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -114,6 +123,7 @@ voice-stop = Stop
 voice-cut = Cut
 voice-stop-cue = Stop { $cue }
 voice-cut-cue = Cut { $cue }
+voice-position = Position of { $cue }
 output-lost = no sound
 
 ## Notices

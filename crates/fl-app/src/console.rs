@@ -7,14 +7,15 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, TryRecvError, unbounded};
 use fl_engine::director::State;
 use fl_link::{Bye, Client, Kind, ShowView, ToEngine, ToInterface};
-use fl_model::{AudioCue, Command, Config, CueKind, Edit, NewCue, NewScene};
+use fl_model::{AudioCue, Command, Config, CueId, CueKind, Edit, Mode, NewCue, NewScene};
 use fl_store::Paths;
 
 use crate::launch::{self, Missing};
 use crate::logging;
 
 const HELP: &str = "go, next, previous, stop, panic, add <file>, scene <name>, undo, redo, status, \
-devices, new <name>, open <file>, save <file>, interval <ms>, close, close! (also stops the sound), leave";
+devices, new <name>, open <file>, save <file>, interval <ms>, play <cue id>, \
+seek <cue id> <seconds>, mode rehearsal, mode show, close, close! (also stops the sound), leave";
 
 /// `restarted`: the engine started it, and nobody writes orders.
 pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
@@ -165,7 +166,10 @@ impl Console {
             of_cue.map(|(_, media)| media)
         });
         let lost = state.outputs.iter().filter(|output| output.lost).count();
-        format!("state standby={standby:?} media={media:?} sounding={voices:?} lost={lost}")
+        format!(
+            "state standby={standby:?} media={media:?} sounding={voices:?} lost={lost} mode={:?}",
+            state.mode
+        )
     }
 
     fn status(&self) {
@@ -183,6 +187,16 @@ impl Console {
             "previous" => Command::StandbyPrevious,
             "stop" => Command::FadeStopAll,
             "panic" => Command::Panic,
+            "mode" if rest == "show" => Command::SetMode(Mode::Show),
+            "mode" if rest == "rehearsal" => Command::SetMode(Mode::Rehearsal),
+            "play" | "seek" => match cue_and_secs(rest) {
+                Some((cue, _)) if word == "play" => Command::Play(cue),
+                Some((cue, Some(secs))) => Command::Seek { cue, secs },
+                _ => {
+                    say(HELP);
+                    return true;
+                }
+            },
             "undo" => Command::Undo,
             "redo" => Command::Redo,
             "scene" => match self.new_scene(rest) {
@@ -255,4 +269,10 @@ impl Console {
             cue,
         })
     }
+}
+
+fn cue_and_secs(text: &str) -> Option<(CueId, Option<f64>)> {
+    let mut words = text.split_whitespace();
+    let cue = CueId(words.next()?.parse().ok()?);
+    Some((cue, words.next().and_then(|secs| secs.parse().ok())))
 }

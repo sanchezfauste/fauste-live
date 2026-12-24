@@ -26,6 +26,11 @@ and sends what the operator does. It decides nothing about the show.
   click never lands on them. A double click puts the cue on standby.
 - Without an engine, what the operator does is dropped, never kept for later: an
   old GO never sounds.
+- The buttons of the rows (U12) act on their own part of the row. A stop acts
+  when it is pressed, a play when it is released. The second click of two on
+  play does not stop what it started; the stop of the strip below always acts.
+- In Show the interface offers neither play nor the seek bar, and the engine
+  refuses them anyway (R35).
 - A change is shown at once, and undone on the screen if the engine refuses it.
 
 ## Files, dialogs and the engine

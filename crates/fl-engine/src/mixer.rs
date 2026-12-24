@@ -73,9 +73,11 @@ pub struct Voice {
     level: Ramp,
     /// Stops when `level` reaches its target.
     then_stop: bool,
-    /// From 1 to 0 while it stops.
+    /// From 1 to 0 while it stops, and from 0 to 1 while it rises.
     stop: Ramp,
     stopping: bool,
+    /// Another voice has its identity.
+    released: bool,
     pan: Pan,
     pan_to: Option<Pan>,
     pan_ramp: Ramp,
@@ -96,6 +98,7 @@ impl Voice {
             then_stop: false,
             stop: Ramp::hold(1.0),
             stopping: false,
+            released: false,
             pan,
             pan_to: None,
             pan_ramp: Ramp::hold(1.0),
@@ -114,6 +117,13 @@ impl Voice {
     /// Leaves out the first `frames`.
     pub fn skipping(mut self: Box<Self>, frames: u64) -> Box<Self> {
         self.skip = frames;
+        self
+    }
+
+    /// Starts from silence.
+    pub fn rising(mut self: Box<Self>, frames: u32) -> Box<Self> {
+        self.stop = Ramp::hold(0.0);
+        self.stop.retarget(1.0, frames, Curve::Linear);
         self
     }
 
@@ -217,6 +227,11 @@ pub enum Mix {
     Pan {
         voice: VoiceId,
         pan: Pan,
+    },
+    /// It ends with a de-click, and the commands that follow are for another
+    /// voice that takes its place.
+    Release {
+        voice: VoiceId,
     },
     /// Every voice ends in the time of a de-click.
     Silence,
@@ -345,6 +360,13 @@ impl Mixer {
                         let _ = self.used.push(Used::Pan(old));
                     }
                 }
+                Mix::Release { voice } => {
+                    let frames = self.declick;
+                    if let Some(voice) = self.voice(voice) {
+                        voice.begin_stop(frames);
+                        voice.released = true;
+                    }
+                }
                 Mix::Silence => {
                     for voice in &mut self.voices {
                         voice.begin_stop(self.declick);
@@ -357,7 +379,7 @@ impl Mixer {
     fn voice(&mut self, id: VoiceId) -> Option<&mut Voice> {
         self.voices
             .iter_mut()
-            .find(|voice| voice.id == id)
+            .find(|voice| voice.id == id && !voice.released)
             .map(|voice| &mut **voice)
     }
 

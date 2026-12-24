@@ -612,12 +612,21 @@ fn p6_an_engine_that_dies_in_the_last_cue_comes_back_at_the_end() {
     console.add(&home.sound("a.wav", 30));
     console.say("go");
     console.hear(&["standby=None", "sounding=[\""]);
+    // In a show it comes back in Show, where only GO plays (R32).
+    console.say("mode show");
+    console.hear(&["mode=Show"]);
     std::thread::sleep(Duration::from_millis(1500));
     engine.kill().unwrap();
     engine.wait().unwrap();
     console.hear(&["show", "cues=1"]);
+    console.say("status");
+    console.hear(&["standby=None", "mode=Show"]);
     console.say("go");
     console.hear(&["EndOfList"]);
+    console.say("new Other");
+    console.hear(&["show", "cues=0"]);
+    console.say("status");
+    console.hear(&["mode=Show"]);
 }
 
 #[test]
@@ -686,4 +695,21 @@ fn the_configuration_is_saved_and_applied() {
     console.hear(&["sounding=[\"2\", \"3\"]"]);
     let saved = fs::read_to_string(home.path().join("config/config.json")).unwrap();
     assert!(saved.contains("\"min_interval_ms\": 0"));
+}
+
+#[test]
+fn r34_a_cue_is_played_and_moved_through_the_link() {
+    let home = Home::new();
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 30));
+    console.say("status");
+    let state = console.hear(&["standby=Some("]);
+    let id = state.split("standby=Some(").nth(1).unwrap();
+    let id = id.split(')').next().unwrap().to_owned();
+    console.say(&format!("play {id}"));
+    console.hear(&["standby=Some(", "sounding=[\""]);
+    console.say(&format!("seek {id} 20"));
+    wait("it is there", || (console.position() >= 20.0).then_some(()));
+    assert!(console.position() < 28.0);
 }

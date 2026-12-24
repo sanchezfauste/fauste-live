@@ -4,7 +4,7 @@
 use egui::{Align, Align2, Layout, Rect, Response, RichText, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
-use fl_model::{Command, Edit};
+use fl_model::{Command, Edit, Mode};
 
 use super::screen::{Page, Request, Screen};
 use super::theme;
@@ -41,12 +41,47 @@ impl Screen {
                 if ui.button(self.tr.t("bar-outputs")).clicked() {
                     self.toggle(Page::Outputs);
                 }
+                ui.add_space(14.0);
+                ui.spacing_mut().item_spacing.x = 0.0;
+                let keys = ["mode-show", "mode-show-name", "mode-show-hint"];
+                self.mode(ui, Mode::Show, keys);
+                let keys = [
+                    "mode-rehearsal",
+                    "mode-rehearsal-name",
+                    "mode-rehearsal-hint",
+                ];
+                self.mode(ui, Mode::Rehearsal, keys);
             });
         });
         // The clock goes on when nothing else changes.
         let wait = 1.0 - jiff::Timestamp::now().subsec_millisecond() as f32 / 1000.0;
         let wait = std::time::Duration::from_secs_f32(wait.clamp(0.01, 1.0));
         ui.ctx().request_repaint_after(wait);
+    }
+
+    /// One side of the switch between the two modes (U11).
+    fn mode(&mut self, ui: &mut Ui, mode: Mode, keys: [&str; 3]) {
+        let [text, name, hint] = keys.map(|key| self.tr.t(key));
+        let chosen = self.view.state.mode == mode;
+        let colour = if chosen {
+            theme::TEXT
+        } else {
+            theme::NEUTRAL_400
+        };
+        let text = RichText::new(text).color(colour);
+        let fill = if chosen {
+            theme::ACCENT_900
+        } else {
+            theme::PANEL
+        };
+        let response = ui.add(egui::Button::new(text).fill(fill));
+        response.widget_info(|| {
+            egui::WidgetInfo::selected(egui::Role::RadioButton, true, chosen, &name)
+        });
+        let response = response.on_hover_text(hint);
+        if response.clicked() && !chosen {
+            self.command(Command::SetMode(mode));
+        }
     }
 
     fn saved(&self) -> (String, egui::Color32) {

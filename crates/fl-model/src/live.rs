@@ -13,6 +13,17 @@ use crate::{
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct VoiceId(pub u64);
 
+/// What can start a sound (R32).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Mode {
+    /// Any cue can be played, and moved to any moment.
+    #[default]
+    Rehearsal,
+    /// Only GO.
+    Show,
+}
+
 /// What the operator does.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -27,6 +38,14 @@ pub enum Command {
     FadeStopAll,
     /// One cue that sounds (R31).
     StopCue(CueId),
+    /// Fires a cue and leaves the standby where it is (R33).
+    Play(CueId),
+    /// Takes a cue that sounds to a moment of its file (R34).
+    Seek {
+        cue: CueId,
+        secs: f64,
+    },
+    SetMode(Mode),
     Panic,
     Edit(Edit),
     Undo,
@@ -68,6 +87,11 @@ pub enum Action {
         voice: VoiceId,
         level: Level,
         sends: Vec<Send>,
+    },
+    /// It goes on from there, with the level and the fades it has.
+    Seek {
+        voice: VoiceId,
+        secs: f64,
     },
     SilenceAll,
     Notice(Notice),
@@ -116,6 +140,11 @@ pub struct Live {
     standby: Option<CueId>,
     /// The cue that a GO asked for and is still loading (R8).
     waiting: Option<CueId>,
+    mode: Mode,
+    /// The cue that a play asked for and is still loading (R33).
+    asked: Option<CueId>,
+    /// The last cue that was played or stopped by itself, and when (R33).
+    last_press: Option<(CueId, Duration)>,
     media: HashMap<CueId, Media>,
     voices: Vec<Voice>,
     next_voice: u64,
@@ -138,6 +167,9 @@ impl Live {
             show,
             standby,
             waiting: None,
+            mode: Mode::default(),
+            asked: None,
+            last_press: None,
             media: HashMap::new(),
             voices: Vec::new(),
             next_voice: 1,
@@ -157,6 +189,21 @@ impl Live {
             live.standby = None;
         }
         live
+    }
+
+    /// In the mode that this computer was in (R32).
+    pub fn in_mode(mut self, mode: Mode) -> Self {
+        self.mode = mode;
+        self
+    }
+
+    pub fn mode(&self) -> Mode {
+        self.mode
+    }
+
+    /// The cue that will play from its row once it is loaded.
+    pub fn asked(&self) -> Option<CueId> {
+        self.asked
     }
 
     pub fn show(&self) -> &Show {
@@ -212,6 +259,15 @@ impl Live {
             }
             Command::FadeStopAll => self.fade_stop_all(now, config),
             Command::StopCue(id) => self.stop_cue(id, now, config),
+            Command::Play(id) => self.play(id, now, config),
+            Command::Seek { cue, secs } => self.seek(cue, secs),
+            Command::SetMode(mode) => {
+                self.mode = mode;
+                if mode == Mode::Show {
+                    self.asked = None;
+                }
+                Vec::new()
+            }
             Command::Panic => self.panic(),
             Command::Edit(edit) => self.edit(edit, now, config),
             Command::Undo => self.undo(),
@@ -233,14 +289,25 @@ impl Live {
             return Vec::new();
         }
         self.media.insert(id, media);
-        if self.waiting != Some(id) || media == Media::Loading {
+        let (is_go, is_play) = (self.waiting == Some(id), self.asked == Some(id));
+        if media == Media::Loading || !(is_go || is_play) {
             return Vec::new();
         }
-        self.waiting = None;
+        if is_go {
+            self.waiting = None;
+        }
+        if is_play {
+            self.asked = None;
+        }
         if media == Media::Broken {
             return vec![Action::Notice(Notice::Broken(id))];
         }
-        self.fire(id, now, config)
+        // Asked for in both ways it sounds once.
+        if is_go {
+            self.fire(id, now, config)
+        } else {
+            self.act(id, now, config).unwrap_or_else(|refused| refused)
+        }
     }
 
     fn set_standby(&mut self, id: CueId) {
@@ -274,24 +341,69 @@ impl Live {
         }
     }
 
+    fn play(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        let interval = Duration::from_millis(config.go.min_interval_ms.into());
+        let hurried = self
+            .last_press
+            .is_some_and(|(cue, last)| cue == id && now.saturating_sub(last) < interval);
+        if self.mode == Mode::Show || self.show.cue(id).is_none() || hurried {
+            return Vec::new();
+        }
+        self.last_press = Some((id, now));
+        self.asked = None;
+        match self.media(id) {
+            Media::Broken => vec![Action::Notice(Notice::Broken(id))],
+            Media::Loading => {
+                self.asked = Some(id);
+                Vec::new()
+            }
+            Media::Ready => self.act(id, now, config).unwrap_or_else(|refused| refused),
+        }
+    }
+
+    fn seek(&self, id: CueId, secs: f64) -> Vec<Action> {
+        if self.mode == Mode::Show || !secs.is_finite() {
+            return Vec::new();
+        }
+        let of_cue = |voice: &&Voice| voice.cue == id && voice.stops_at.is_none();
+        let voice = self.voices.iter().find(of_cue);
+        let seek = |voice: &Voice| Action::Seek {
+            voice: voice.id,
+            secs: secs.max(0.0),
+        };
+        voice.map(seek).into_iter().collect()
+    }
+
     /// Fires the standby cue and moves the standby on (R4).
     fn fire(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
-        let Some(kind) = self.show.cue(id).map(|cue| cue.kind.clone()) else {
-            return Vec::new();
-        };
-        let actions = match kind {
-            CueKind::Audio(audio) => match self.start(id, audio, now, config) {
-                Some(actions) => actions,
-                None => return vec![Action::Notice(Notice::TooManyVoices(id))],
-            },
-            CueKind::Fade(fade) => self.fade(id, &fade),
-            CueKind::Stop(stop) => self.stop(id, stop, now),
+        let actions = match self.act(id, now, config) {
+            Ok(actions) => actions,
+            Err(refused) => return refused,
         };
         // From the moment it sounds, also for a cue that had to load: the
         // operator may be insisting right then.
         self.last_go = Some(now);
         self.standby = self.show.next_after(id);
         actions
+    }
+
+    /// Does what a cue says. `Err`: it could not, and why.
+    fn act(
+        &mut self,
+        id: CueId,
+        now: Duration,
+        config: &Config,
+    ) -> Result<Vec<Action>, Vec<Action>> {
+        let Some(kind) = self.show.cue(id).map(|cue| cue.kind.clone()) else {
+            return Err(Vec::new());
+        };
+        Ok(match kind {
+            CueKind::Audio(audio) => self
+                .start(id, audio, now, config)
+                .ok_or_else(|| vec![Action::Notice(Notice::TooManyVoices(id))])?,
+            CueKind::Fade(fade) => self.fade(id, &fade),
+            CueKind::Stop(stop) => self.stop(id, stop, now),
+        })
     }
 
     /// `None` when there is no room for another voice (R9).
@@ -385,6 +497,7 @@ impl Live {
 
     fn fade_stop_all(&mut self, now: Duration, config: &Config) -> Vec<Action> {
         self.waiting = None;
+        self.asked = None;
         if self.voices.is_empty() {
             return Vec::new();
         }
@@ -397,6 +510,8 @@ impl Live {
     }
 
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        self.asked = self.asked.filter(|asked| *asked != id);
+        self.last_press = Some((id, now));
         let mut of_cue = self.voices.iter().filter(|voice| voice.cue == id);
         let again = of_cue.any(|voice| voice.stops_at.is_some());
         let fade_ms = if again { 0 } else { config.stop.fade_ms };
@@ -405,6 +520,7 @@ impl Live {
 
     fn panic(&mut self) -> Vec<Action> {
         self.waiting = None;
+        self.asked = None;
         self.stop_all_until = None;
         self.voices.clear();
         vec![Action::SilenceAll]
@@ -492,6 +608,7 @@ impl Live {
         };
         self.media.retain(|id, _| same_file(*id));
         self.waiting = self.waiting.filter(|id| same_file(*id));
+        self.asked = self.asked.filter(|id| same_file(*id));
         self.standby = match self.standby {
             Some(id) => still_there(id, &old, &self.show),
             None if old.cues.is_empty() => self.show.cues.first().map(|cue| cue.id),

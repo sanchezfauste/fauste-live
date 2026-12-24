@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use fc_backends::AudioBackend;
 use fc_dsp::ramp::{Curve as Shape, Ramp};
 use fl_model::{
-    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Event, Live, Media, Notice, Output,
-    OutputId, Patch, Send, Show, VoiceId,
+    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Event, Live, Media, Mode, Notice,
+    Output, OutputId, Patch, Send, Show, VoiceId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -87,6 +87,9 @@ pub struct GoTiming {
 pub struct State {
     pub standby: Option<CueId>,
     pub waiting: Option<CueId>,
+    pub mode: Mode,
+    /// It will play from its row once it is loaded (R33).
+    pub asked: Option<CueId>,
     pub media: Vec<(CueId, Media)>,
     pub voices: Vec<VoiceState>,
     pub outputs: Vec<OutputState>,
@@ -112,6 +115,21 @@ enum Purpose {
         voice: VoiceId,
         device: DeviceRef,
     },
+    /// A sound that goes to another moment (R34).
+    Seek {
+        voice: VoiceId,
+        device: DeviceRef,
+    },
+}
+
+impl Purpose {
+    /// The voice that it is for.
+    fn voice(&self) -> Option<VoiceId> {
+        match self {
+            Self::Cue { .. } => None,
+            Self::Move { voice, .. } | Self::Seek { voice, .. } => Some(*voice),
+        }
+    }
 }
 
 struct Pending {
@@ -136,6 +154,15 @@ struct Sounding {
     cue: CueId,
     parts: Vec<Part>,
     fade: Fade,
+    /// Where in the file it started, or was taken to.
+    from_secs: f64,
+    seek: Option<Seek>,
+}
+
+/// The clips of a moment of the file, until those of every device are ready.
+struct Seek {
+    secs: f64,
+    clips: Vec<(DeviceRef, u32, Clip)>,
 }
 
 /// The level of a voice, followed here to continue it on another device.
@@ -190,7 +217,7 @@ impl Sounding {
         // A part that waits for its moment is ahead of the sound.
         let started = |part: &&Part| part.shared.started().is_some();
         let parts = self.parts.iter().filter(started);
-        parts.map(position).fold(0.0, f64::max)
+        parts.map(position).fold(self.from_secs, f64::max)
     }
 }
 
@@ -430,6 +457,8 @@ impl Director {
         State {
             standby: self.live.standby(),
             waiting: self.live.waiting(),
+            mode: self.live.mode(),
+            asked: self.live.asked(),
             media: show
                 .cues
                 .iter()
@@ -490,6 +519,7 @@ impl Director {
                     self.fade(voice, level.gain(), ms, Shape::Linear, false, now);
                     // The pans follow in `outputs_changed`.
                 }
+                Action::Seek { voice, secs } => self.seek(voice, secs),
                 Action::SilenceAll => {
                     for bus in &mut self.buses {
                         bus.send(Mix::Silence);
@@ -520,6 +550,8 @@ impl Director {
             cue,
             parts: Vec::new(),
             fade: Fade::hold(level, now),
+            from_secs: 0.0,
+            seek: None,
         };
         let mut prepared = self.prepared.remove(&cue).unwrap_or_default();
         let mut kept = Prepared::default();
@@ -574,6 +606,107 @@ impl Director {
             curve,
             stop,
         });
+    }
+
+    /// Asks for the clips of another moment. The voice goes on where it is
+    /// until they are all ready.
+    fn seek(&mut self, voice: VoiceId, secs: f64) {
+        let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) else {
+            return;
+        };
+        let cue = sounding.cue;
+        sounding.seek = Some(Seek {
+            secs,
+            clips: Vec::new(),
+        });
+        // What was coming for it was for another moment.
+        self.pending
+            .retain(|_, pending| pending.purpose.voice() != Some(voice));
+        let mut asked = false;
+        for device in self.devices_of(&self.sends_of(cue)) {
+            if let Some(mut job) = self.job(cue, &device) {
+                job.from_secs = secs;
+                self.submit(Purpose::Seek { voice, device }, job);
+                asked = true;
+            }
+        }
+        // Nothing will come: it must not wait for it.
+        if !asked && let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
+            sounding.seek = None;
+        }
+    }
+
+    /// Takes a voice to the moment that it was asked for, on every device at
+    /// once.
+    fn finish_seek(&mut self, voice: VoiceId, now: Instant) {
+        let for_it = |pending: &Pending| pending.purpose.voice() == Some(voice);
+        if self.pending.values().any(for_it) {
+            return;
+        }
+        let Some(index) = self.sounding.iter().position(|s| s.voice == voice) else {
+            return;
+        };
+        let Some(sounding) = self.sounding.get_mut(index) else {
+            return;
+        };
+        let (cue, fade) = (sounding.cue, sounding.fade);
+        let Some(seek) = sounding.seek.take() else {
+            return;
+        };
+        let goes_on = |v: &fl_model::Voice| v.id == voice && v.stops_at.is_none();
+        if !self.live.voices().iter().any(goes_on) {
+            return;
+        }
+        // A device that took another rate meanwhile needs other clips.
+        let old_rate = |(device, rate, _): &(DeviceRef, u32, Clip)| {
+            self.bus(device).is_some_and(|bus| bus.rate != *rate)
+        };
+        if seek.clips.iter().any(old_rate) {
+            self.seek(voice, seek.secs);
+            return;
+        }
+        if seek.clips.is_empty() {
+            // It goes on where it is, also where a change held back meanwhile
+            // takes it.
+            self.move_voices();
+            return;
+        }
+        let old = self.sounding.get_mut(index).map(|sounding| {
+            sounding.from_secs = seek.secs;
+            std::mem::take(&mut sounding.parts)
+        });
+        for part in old.unwrap_or_default() {
+            if let Some(bus) = self.buses.iter_mut().find(|b| b.device == part.device) {
+                bus.send(Mix::Release { voice });
+            }
+        }
+        let sends = self.sends_of(cue);
+        let (level, left) = fade.at(now);
+        for (device, _, clip) in seek.clips {
+            let pan = self.pan(&sends, &device);
+            let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
+                continue;
+            };
+            let (mut part, shared) = Voice::new(voice, clip, level, pan);
+            if left > 0 || fade.stop {
+                part = part.fading(fade.to, frames(left, bus.rate), fade.curve, fade.stop);
+            }
+            part = part.rising(frames(self.config.engine.declick_ms, bus.rate));
+            bus.send(Mix::Start(part));
+            let part = Part {
+                device,
+                rate: bus.rate,
+                shared,
+                from_secs: seek.secs,
+                starved: 0,
+                replaced: false,
+            };
+            if let Some(sounding) = self.sounding.get_mut(index) {
+                sounding.parts.push(part);
+            }
+        }
+        // The outputs may have changed while the clips came.
+        self.move_voices();
     }
 
     /// The device and channels of an output: those of its patch, or the
@@ -687,7 +820,7 @@ impl Director {
         }
         self.pending.retain(|_, pending| match &pending.purpose {
             Purpose::Move { device: on, .. } => on != device,
-            Purpose::Cue { .. } => true,
+            Purpose::Cue { .. } | Purpose::Seek { .. } => true,
         });
         for part in self.sounding.iter_mut().flat_map(|s| &mut s.parts) {
             part.replaced |= part.device == *device;
@@ -730,6 +863,10 @@ impl Director {
         for sounding in &self.sounding {
             let voice = self.live.voices().iter().find(|v| v.id == sounding.voice);
             if voice.is_none_or(|voice| voice.stops_at.is_some()) {
+                continue;
+            }
+            // It will start on every device from another moment.
+            if sounding.seek.is_some() {
                 continue;
             }
             for device in self.devices_of(&self.sends_of(sounding.cue)) {
@@ -828,6 +965,11 @@ impl Director {
         {
             wanted.push(selected);
         }
+        // What the operator wants to hear now goes before all.
+        if let Some(asked) = self.live.asked().filter(audio) {
+            wanted.retain(|cue| *cue != asked);
+            wanted.insert(0, asked);
+        }
         wanted
     }
 
@@ -849,6 +991,9 @@ impl Director {
         }
 
         let limit = self.config.preload.memory_mb as usize * 1024 * 1024;
+        // The first one, and the standby after one that a play asked for, are
+        // never left out.
+        let urgent = 1 + usize::from(self.live.asked().is_some());
         for (index, cue) in wanted.into_iter().enumerate() {
             let devices = self.devices_of(&self.sends_of(cue));
             let clips = self.prepared.get(&cue).map(|p| p.clips.as_slice());
@@ -884,10 +1029,10 @@ impl Director {
                 if self.pending.values().any(asked) {
                     continue;
                 }
-                if index > 0 && self.pending.len() >= PREPARERS - 1 {
+                if index >= urgent && self.pending.len() >= PREPARERS - 1 {
                     return;
                 }
-                if index > 0 && self.memory() + worst_case(&job) > limit {
+                if index >= urgent && self.memory() + worst_case(&job) > limit {
                     return;
                 }
                 self.submit(Purpose::Cue { cue, device }, job);
@@ -930,6 +1075,18 @@ impl Director {
             }
             (Purpose::Move { voice, device }, Ok(clip)) => {
                 self.continue_on(voice, device, clip, job.from_secs, now);
+            }
+            (Purpose::Seek { voice, device }, clip) => {
+                match clip {
+                    Ok(clip) => {
+                        let sounding = self.sounding.iter_mut().find(|s| s.voice == voice);
+                        if let Some(seek) = sounding.and_then(|s| s.seek.as_mut()) {
+                            seek.clips.push((device, job.rate, clip));
+                        }
+                    }
+                    Err(error) => tracing::warn!(error, "a sound cannot go to another moment"),
+                }
+                self.finish_seek(voice, now);
             }
             (Purpose::Move { .. }, Err(error)) => {
                 tracing::warn!(error, "a sound cannot move to another device");
@@ -993,10 +1150,7 @@ impl Director {
         let moving: HashSet<VoiceId> = self
             .pending
             .values()
-            .filter_map(|pending| match pending.purpose {
-                Purpose::Move { voice, .. } => Some(voice),
-                Purpose::Cue { .. } => None,
-            })
+            .filter_map(|pending| pending.purpose.voice())
             .collect();
         for sounding in &mut self.sounding {
             for part in &mut sounding.parts {

@@ -1,5 +1,5 @@
 use fl_model::{
-    Action, Command, CueId, Edit, Event, Layout, Level, NewScene, OutputId, Row, SceneId,
+    Action, Command, CueId, Edit, Event, Layout, Level, Mode, NewScene, OutputId, Row, SceneId,
     StopTarget, VoiceId,
 };
 use proptest::prelude::*;
@@ -59,6 +59,10 @@ fn step() -> impl Strategy<Value = Step> {
         1 => Just(Step::Do(Command::StandbyPrevious)),
         1 => Just(Step::Do(Command::FadeStopAll)),
         1 => cue().prop_map(|id| Step::Do(Command::StopCue(id))),
+        3 => cue().prop_map(|id| Step::Do(Command::Play(id))),
+        1 => (cue(), -1.0..9.0).prop_map(|(cue, secs)| Step::Do(Command::Seek { cue, secs })),
+        1 => Just(Step::Do(Command::SetMode(Mode::Show))),
+        1 => Just(Step::Do(Command::SetMode(Mode::Rehearsal))),
         1 => Just(Step::Do(Command::Panic)),
         3 => edit.prop_map(|edit| Step::Do(Command::Edit(edit))),
         1 => Just(Step::Do(Command::Undo)),
@@ -79,6 +83,8 @@ proptest! {
         for step in steps {
             let standby = s.live.standby();
             let waiting = s.live.waiting();
+            let asked = s.live.asked();
+            let played;
             let (actions, may_start) = match step {
                 Step::Wait(ms) => {
                     s.wait(ms);
@@ -87,22 +93,38 @@ proptest! {
                 Step::Do(command) => {
                     let panic = command == Command::Panic;
                     let go = command == Command::Go { repeat: false };
+                    let play = match command {
+                        Command::Play(id) if s.live.mode() == Mode::Rehearsal => Some(id),
+                        _ => None,
+                    };
+                    played = play.is_some();
                     let actions = s.apply(command);
                     if panic {
                         prop_assert!(s.live.voices().is_empty());
                     }
-                    (actions, if go { standby } else { None })
+                    (actions, if go { standby } else { play })
                 }
                 Step::Tell(event) => {
-                    let ready = matches!(event, Event::MediaReady(id) if Some(id) == waiting);
-                    (s.event(event), if ready { waiting } else { None })
+                    let ready = match event {
+                        Event::MediaReady(id) => Some(id),
+                        _ => None,
+                    };
+                    let expected = ready.filter(|_| ready == waiting || ready == asked);
+                    played = expected.is_some() && ready != waiting;
+                    (s.event(event), expected)
                 }
             };
 
             let starts = started(&actions);
             prop_assert!(starts.len() <= 1, "one GO, one cue");
             if let Some(cue) = starts.first() {
-                prop_assert_eq!(Some(*cue), may_start, "only a GO makes a sound");
+                prop_assert_eq!(Some(*cue), may_start, "only a GO or a play makes a sound");
+            }
+            if played {
+                prop_assert_eq!(s.live.standby(), standby, "a play moves no standby");
+            }
+            if s.live.mode() == Mode::Show {
+                prop_assert_eq!(s.live.asked(), None);
             }
             for action in &actions {
                 if let Action::Start { level, .. } | Action::Fade { to: level, .. } = action {
