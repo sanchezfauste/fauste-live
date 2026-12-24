@@ -3,12 +3,22 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use fl_engine::director::{EngineNotice, State};
-use fl_model::{Command, CueId, DeviceRef, Patch, Show};
+use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show};
 use fl_store::{OpenError, SaveEvent};
 use serde::{Deserialize, Serialize};
 
 /// Both processes are the same program (P8).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// What an interface is, so that the engine starts again one like it (P3).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Kind {
+    #[default]
+    Window,
+    /// For terminals and tests.
+    Text,
+}
 
 /// From the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -18,6 +28,8 @@ pub enum ToEngine {
     Hello {
         version: String,
         token: String,
+        #[serde(default)]
+        kind: Kind,
     },
     Pong(u64),
     /// Goodbye: the interface leaves and the engine stays.
@@ -39,6 +51,8 @@ pub enum ToEngine {
     },
     Open(#[serde(with = "fl_model::file_name")] PathBuf),
     SaveAs(#[serde(with = "fl_model::file_name")] PathBuf),
+    /// It is saved and takes effect at once.
+    SetConfig(Box<Config>),
     /// Asks for the devices of the computer.
     Devices,
     /// Ends both processes. Without `stop`, only when nothing sounds (P5).
@@ -72,6 +86,10 @@ pub enum ToInterface {
     State(Arc<State>),
     Notice(LinkNotice),
     Devices(Vec<Device>),
+    /// The one in use, corrected.
+    Config(Config),
+    /// What is known of the files of the show. The others are being looked at.
+    Files(Vec<FileInfo>),
     /// Somebody started the application again: come to the front.
     Raise,
     /// To be answered from the thread that draws.
@@ -108,6 +126,15 @@ pub enum LinkNotice {
     Repaired(Vec<String>),
     /// Another show cannot be opened while something sounds.
     StillSounding,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct FileInfo {
+    pub cue: CueId,
+    /// How long it is. `None`: the file does not say.
+    pub secs: Option<f64>,
+    /// Why it cannot sound.
+    pub error: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

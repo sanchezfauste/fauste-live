@@ -14,13 +14,14 @@ use fc_backends::AudioBackend;
 use fl_engine::director::{Director, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
-use fl_link::{LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
+use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{Command, Config, DeviceRef, Live, Patch, Show};
 use fl_store::{
     OpenError, Opened, Paths, SaveEvent, Saver, Session, ShowDoc, load_config, load_patch,
-    load_session, load_show,
+    load_session, load_show, save_config,
 };
 
+use crate::files::Files;
 use crate::{audio, launch, logging};
 
 /// How often the interface gets the state while something moves.
@@ -52,6 +53,16 @@ pub fn run(paths: &Paths) -> Result<(), String> {
     let unresponsive = Duration::from_millis(config.interface.unresponsive_ms.into());
     let server = Server::start(&paths.data, unresponsive).map_err(text)?;
     let saver = Saver::spawn(paths.clone(), &config).map_err(text)?;
+    let files = Files::spawn().map_err(text)?;
+    let (configs, to_save) = unbounded::<Config>();
+    let file = paths.config_file();
+    away("fl-config", move || {
+        for config in to_save {
+            if let Err(error) = save_config(&file, &config) {
+                tracing::error!(%error, "the configuration is not saved");
+            }
+        }
+    });
     let (done, results) = unbounded();
     let host = Host {
         paths: paths.clone(),
@@ -59,6 +70,9 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         backends: audio::backends(),
         server,
         saver,
+        files,
+        configs,
+        kind: Kind::default(),
         done,
         open: None,
         notices: VecDeque::new(),
@@ -111,6 +125,11 @@ struct Host {
     backends: Vec<Arc<dyn AudioBackend>>,
     server: Server,
     saver: Saver,
+    files: Files,
+    /// Those to be saved, in order.
+    configs: Sender<Config>,
+    /// That of the last interface.
+    kind: Kind,
     done: Sender<Done>,
     open: Option<Open>,
     notices: VecDeque<LinkNotice>,
@@ -149,6 +168,17 @@ impl Host {
                         self.server.send(ToInterface::Devices(devices));
                     }
                     Err(_) => {}
+                },
+                recv(self.files.found) -> found => match found {
+                    Ok((file, what)) => {
+                        self.files.learn(file, what);
+                        // Those of a whole show come one after another.
+                        while let Ok((file, what)) = self.files.found.try_recv() {
+                            self.files.learn(file, what);
+                        }
+                        self.send_files();
+                    }
+                    Err(_) => self.restart_files(),
                 },
                 recv(saved) -> event => match event {
                     Ok(event) => self.saved(event),
@@ -189,6 +219,42 @@ impl Host {
         }
     }
 
+    fn restart_files(&mut self) {
+        tracing::error!("the thread of the files fell and is started again");
+        match Files::spawn() {
+            Ok(files) => {
+                self.files = files;
+                self.follow_files();
+            }
+            Err(_) => std::thread::sleep(FRAME),
+        }
+    }
+
+    fn follow_files(&mut self) {
+        if let Some(open) = &self.open {
+            self.files.follow(&open.seen.show);
+        }
+    }
+
+    fn send_files(&self) {
+        if let Some(open) = &self.open {
+            let files = self.files.of(&open.seen.show);
+            self.server.send(ToInterface::Files(files));
+        }
+    }
+
+    /// It takes effect even if it cannot be saved.
+    fn set_config(&mut self, mut config: Config) {
+        config.clamp();
+        self.engine(Message::SetConfig(config.clone()));
+        if config != self.config {
+            tracing::info!(?config, "the configuration changes");
+            self.config = config;
+            let _ = self.configs.send(self.config.clone());
+        }
+        self.server.send(ToInterface::Config(self.config.clone()));
+    }
+
     fn is_busy(&self) -> bool {
         self.server.is_connected()
             || self
@@ -206,8 +272,10 @@ impl Host {
     /// Returns whether the application must close.
     fn link(&mut self, event: ServerEvent) -> bool {
         match event {
-            ServerEvent::Connected => {
+            ServerEvent::Connected(kind) => {
                 tracing::info!("an interface is connected");
+                self.kind = kind;
+                self.server.send(ToInterface::Config(self.config.clone()));
                 self.interface.connected();
                 if let Some(open) = &mut self.open {
                     open.sent = None;
@@ -239,6 +307,7 @@ impl Host {
             ToEngine::SendElsewhere { lost, to, channels } => {
                 self.engine(Message::SendElsewhere { lost, to, channels });
             }
+            ToEngine::SetConfig(config) => self.set_config(*config),
             ToEngine::NewShow { name } => self.load(Wanted::New(name)),
             ToEngine::Open(path) => self.load(Wanted::File { path, resume: None }),
             ToEngine::SaveAs(path) => self.save_as(path),
@@ -377,6 +446,7 @@ impl Host {
         if is_draft || opened.backup.is_some() {
             self.save();
         }
+        self.follow_files();
         self.send_show();
     }
 
@@ -455,6 +525,7 @@ impl Host {
         }
         if show {
             self.save();
+            self.follow_files();
         }
         // The show goes first: the state may name a new cue.
         if show || patch {
@@ -476,6 +547,7 @@ impl Host {
             }));
         }
         self.send_state();
+        self.send_files();
     }
 
     fn send_state(&mut self) {
@@ -489,7 +561,11 @@ impl Host {
     }
 
     fn start_interface(&mut self) {
-        let started = launch::process(&["console", "--restarted"]).and_then(|mut c| c.spawn());
+        let started = launch::process(match self.kind {
+            Kind::Window => &["--restarted"],
+            Kind::Text => &["console", "--restarted"],
+        })
+        .and_then(|mut c| c.spawn());
         match started {
             Ok(child) => {
                 tracing::warn!(pid = child.id(), "the interface is started again");

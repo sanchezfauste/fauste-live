@@ -13,7 +13,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
-use fl_link::{Client, ToEngine};
+use fl_link::{Client, Kind, ToEngine};
 
 /// No machine needs this long.
 const LONG: Duration = Duration::from_secs(40);
@@ -148,7 +148,7 @@ impl Home {
         let limit = Instant::now() + LONG;
         while !self.engine_is_gone() && Instant::now() < limit {
             let data = self.path().join("data");
-            let connected = Client::connect(&data, Duration::from_secs(10), || {});
+            let connected = Client::connect(&data, Duration::from_secs(10), Kind::Text, || {});
             let Ok(mut client) = connected else {
                 // Another one is open: those that the engine started.
                 self.restarted().into_iter().for_each(kill);
@@ -569,4 +569,27 @@ fn a_show_that_cannot_be_opened_leaves_the_one_before() {
     console.hear(&["media=Some(Ready)"]);
     console.say("new Other");
     console.hear(&["show \"Other\" cues=0"]);
+}
+
+#[test]
+fn the_configuration_is_saved_and_applied() {
+    let home = Home::new();
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 2));
+    console.add(&home.sound("b.wav", 2));
+    wait("the length", || {
+        let log = home.log("console");
+        log.contains("file cue=2 secs=2.0").then_some(())
+    });
+    // Two GOs so close are one, until the interval is 0.
+    console.say("go");
+    console.say("go");
+    console.hear(&["TooSoon"]);
+    console.say("interval 0");
+    console.hear(&["config", "interval=0"]);
+    console.say("go");
+    console.hear(&["sounding=[\"2\", \"3\"]"]);
+    let saved = fs::read_to_string(home.path().join("config/config.json")).unwrap();
+    assert!(saved.contains("\"min_interval_ms\": 0"));
 }

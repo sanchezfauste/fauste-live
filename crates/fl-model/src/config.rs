@@ -36,6 +36,32 @@ pub struct InterfaceConfig {
     pub restart_window_secs: u32,
     /// Without an answer for this long, another interface takes its place.
     pub unresponsive_ms: u32,
+    /// The language of the texts, such as `es-ES`. Empty: that of the system.
+    pub language: String,
+    pub keys: KeysConfig,
+}
+
+/// The keys of the show (U1), by the names that the interface knows. One that
+/// it does not know does nothing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct KeysConfig {
+    pub go: String,
+    /// **Fade stop all**, and a panic when it is pressed again.
+    pub stop: String,
+    pub next: String,
+    pub previous: String,
+}
+
+impl Default for KeysConfig {
+    fn default() -> Self {
+        Self {
+            go: "Space".to_owned(),
+            stop: "Escape".to_owned(),
+            next: "Down".to_owned(),
+            previous: "Up".to_owned(),
+        }
+    }
 }
 
 impl Default for StoreConfig {
@@ -53,6 +79,8 @@ impl Default for InterfaceConfig {
             max_restarts: 3,
             restart_window_secs: 60,
             unresponsive_ms: 3000,
+            language: String::new(),
+            keys: KeysConfig::default(),
         }
     }
 }

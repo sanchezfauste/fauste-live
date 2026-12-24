@@ -25,6 +25,8 @@ pub enum Command {
     StandbyNext,
     StandbyPrevious,
     FadeStopAll,
+    /// One cue that sounds (R31).
+    StopCue(CueId),
     Panic,
     Edit(Edit),
     Undo,
@@ -206,6 +208,7 @@ impl Live {
                 Vec::new()
             }
             Command::FadeStopAll => self.fade_stop_all(now, config),
+            Command::StopCue(id) => self.stop_cue(id, now, config),
             Command::Panic => self.panic(),
             Command::Edit(edit) => self.edit(edit, config),
             Command::Undo => self.undo(),
@@ -388,6 +391,13 @@ impl Live {
         let fade_ms = config.stop.fade_ms;
         self.stop_all_until = Some(now + Duration::from_millis(fade_ms.into()));
         self.stop_voices(|_| true, fade_ms, now)
+    }
+
+    fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        let mut of_cue = self.voices.iter().filter(|voice| voice.cue == id);
+        let again = of_cue.any(|voice| voice.stops_at.is_some());
+        let fade_ms = if again { 0 } else { config.stop.fade_ms };
+        self.stop_voices(|voice| voice.cue == id, fade_ms, now)
     }
 
     fn panic(&mut self) -> Vec<Action> {

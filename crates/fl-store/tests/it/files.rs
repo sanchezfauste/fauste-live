@@ -5,7 +5,7 @@ use fl_model::NewScene;
 use fl_model::{Config, CueId, Patch, Route};
 use fl_store::{
     OpenError, Paths, Session, backup_path, load_config, load_patch, load_session, load_show,
-    save_patch, save_session, save_show,
+    save_config, save_patch, save_session, save_show,
 };
 use serde_json::{Value, json};
 
@@ -315,4 +315,24 @@ fn s6_the_home_moves_everything() {
     ] {
         assert!(path.starts_with(home));
     }
+}
+
+#[test]
+fn a_saved_configuration_comes_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config").join("config.json");
+    let mut config = Config::default();
+    config.interface.language = "es-ES".into();
+    config.interface.keys.go = "G".into();
+    config.go.min_interval_ms = 0;
+    save_config(&path, &config).unwrap();
+    assert_eq!(load_config(&path), (config, vec![]));
+    change(&path, |file| {
+        file["interface"]["keys"]["go"] = json!(7);
+        file["interface"]["keys"]["next"] = json!("N");
+    });
+    let (config, warnings) = load_config(&path);
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    let keys = &config.interface.keys;
+    assert_eq!((keys.go.as_str(), keys.next.as_str()), ("Space", "N"));
 }

@@ -12,7 +12,7 @@ use interprocess::local_socket::prelude::*;
 
 use crate::endpoint::Endpoint;
 use crate::frame;
-use crate::message::{Refusal, ToEngine, ToInterface, VERSION};
+use crate::message::{Kind, Refusal, ToEngine, ToInterface, VERSION};
 
 /// Messages read ahead of the interface. When it does not take them, the
 /// engine notices and keeps only the last ones.
@@ -56,6 +56,7 @@ impl Client {
     pub fn connect(
         folder: &Path,
         limit: Duration,
+        kind: Kind,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, ConnectError> {
         let endpoint = Endpoint::load(folder).map_err(|_| ConnectError::NotRunning)?;
@@ -65,6 +66,7 @@ impl Client {
         let hello = ToEngine::Hello {
             version: VERSION.to_owned(),
             token: endpoint.token,
+            kind,
         };
         frame::write(&*stream, &hello).map_err(|_| ConnectError::NotRunning)?;
 

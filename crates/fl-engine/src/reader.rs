@@ -38,6 +38,13 @@ pub fn prepare(job: &Job) -> Result<(Clip, Option<Feed>), String> {
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", job.file.display())))
 }
 
+/// How long a file says it is, which some do not say.
+pub fn length_secs(file: &std::path::Path) -> Result<Option<f64>, String> {
+    let look = || FileDecoder::open(file).map(|decoder| decoder.duration_hint_secs());
+    catch_unwind(AssertUnwindSafe(look))
+        .unwrap_or_else(|_| Err(format!("{}: the decoder failed", file.display())))
+}
+
 fn prepare_file(job: &Job) -> Result<(Clip, Option<Feed>), String> {
     let mut source = Source::open(job)?;
     let samples = |secs: u32| secs as usize * job.rate as usize * 2;

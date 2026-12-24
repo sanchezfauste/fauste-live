@@ -156,6 +156,7 @@ Each rule has at least one test with its number.
 - **R11** **Fade stop all** fades every voice to silence in `stop.fade_ms` (2000) and stops it. It also abandons a cue waiting to load (R8). Used again while it fades, it is a panic.
 - **R12** **Panic** silences everything with a de-click (`engine.declick_ms`, 5) and discards every pending action.
 - **R13** Neither moves the standby, so GO can go on with the show.
+- **R31** The operator can also stop one sounding cue, with the same fade of `stop.fade_ms`. Used again on it while it fades, it cuts it.
 
 ### 4.4 Safety
 

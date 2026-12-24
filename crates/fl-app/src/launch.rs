@@ -4,7 +4,7 @@ use std::io;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use fl_link::{Client, ConnectError, Refusal};
+use fl_link::{Client, ConnectError, Kind, Refusal};
 use fl_store::Paths;
 
 /// How long an engine may take to listen.
@@ -28,12 +28,13 @@ pub enum Missing {
 pub fn connect(
     paths: &Paths,
     missing: Missing,
+    kind: Kind,
     wake: impl Fn() + Clone + Send + 'static,
 ) -> Result<Option<Client>, String> {
     let until = Instant::now() + START;
     let mut engine: Option<Child> = None;
     loop {
-        match Client::connect(&paths.data, ANSWER, wake.clone()) {
+        match Client::connect(&paths.data, ANSWER, kind, wake.clone()) {
             Ok(client) => return Ok(Some(client)),
             // The token is that of the engine before: the new one is about to
             // write its own.

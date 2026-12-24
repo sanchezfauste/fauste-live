@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use fc_decode::priority::{Priority, set_current};
-use fl_model::{Command, CueId, DeviceRef, Patch, Show};
+use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show};
 
 use crate::director::{Director, EngineNotice, State};
 
@@ -24,6 +24,7 @@ pub enum Message {
     },
     Select(Option<CueId>),
     SetPatch(Patch),
+    SetConfig(Config),
     SendElsewhere {
         lost: DeviceRef,
         to: DeviceRef,
@@ -40,11 +41,17 @@ pub struct View {
     pub state: Arc<State>,
 }
 
+/// The last view, and whether somebody has seen it.
+struct Shown {
+    view: View,
+    seen: bool,
+}
+
 /// A show that runs on its own thread until it is dropped.
 pub struct Engine {
     messages: Option<Sender<Message>>,
     notices: Receiver<EngineNotice>,
-    view: Arc<Mutex<View>>,
+    view: Arc<Mutex<Shown>>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -57,7 +64,10 @@ impl Engine {
             patch: Arc::new(director.patch().clone()),
             state: Arc::new(director.state()),
         };
-        let view = Arc::new(Mutex::new(first));
+        let view = Arc::new(Mutex::new(Shown {
+            view: first,
+            seen: false,
+        }));
         let shared = view.clone();
         let thread = std::thread::Builder::new()
             .name("fl-director".to_owned())
@@ -89,8 +99,9 @@ impl Engine {
     }
 
     pub fn view(&self) -> View {
-        let view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
-        view.clone()
+        let mut view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        view.seen = true;
+        view.view.clone()
     }
 
     pub fn notices(&self) -> Vec<EngineNotice> {
@@ -118,7 +129,7 @@ fn run(
     mut director: Director,
     inbox: &Receiver<Message>,
     notices: &Sender<EngineNotice>,
-    view: &Mutex<View>,
+    view: &Mutex<Shown>,
 ) {
     let mut wait = BUSY;
     loop {
@@ -146,6 +157,7 @@ fn handle(director: &mut Director, message: Message) {
     match message {
         Message::Command { command, asked } => director.apply(command, asked, now),
         Message::Select(cue) => director.select(cue, now),
+        Message::SetConfig(config) => director.set_config(config),
         Message::SetPatch(patch) => director.set_patch(patch, now),
         Message::SendElsewhere { lost, to, channels } => {
             director.send_elsewhere(&lost, &to, channels, now);
@@ -154,9 +166,23 @@ fn handle(director: &mut Director, message: Message) {
 }
 
 /// The lock is only held to swap or copy three pointers.
-fn publish(director: &Director, view: &Mutex<View>) {
-    let state = Arc::new(director.state());
-    let last = view.lock().unwrap_or_else(PoisonError::into_inner).clone();
+fn publish(director: &Director, view: &Mutex<Shown>) {
+    let mut state = director.state();
+    let (last, seen) = {
+        let shown = view.lock().unwrap_or_else(PoisonError::into_inner);
+        (shown.view.clone(), shown.seen)
+    };
+    // A peak lasts until somebody sees it.
+    if !seen {
+        for (new, old) in state.outputs.iter_mut().zip(&last.state.outputs) {
+            if new.output == old.output {
+                for (new, old) in new.peaks.iter_mut().zip(&old.peaks) {
+                    *new = new.max(*old);
+                }
+            }
+        }
+    }
+    let state = Arc::new(state);
     let show = director.live().show();
     let show = if *last.show == *show {
         last.show
@@ -169,5 +195,8 @@ fn publish(director: &Director, view: &Mutex<View>) {
         Arc::new(director.patch().clone())
     };
     let new = View { show, patch, state };
-    *view.lock().unwrap_or_else(PoisonError::into_inner) = new;
+    *view.lock().unwrap_or_else(PoisonError::into_inner) = Shown {
+        view: new,
+        seen: false,
+    };
 }

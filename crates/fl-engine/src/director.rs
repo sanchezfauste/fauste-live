@@ -356,6 +356,12 @@ impl Director {
         !self.sounding.is_empty() || !self.pending.is_empty() || self.buses.iter().any(Bus::is_away)
     }
 
+    /// Takes effect at once. What a device takes when it opens waits until it
+    /// opens again.
+    pub fn set_config(&mut self, config: Config) {
+        self.config = config;
+    }
+
     pub fn take_notices(&mut self) -> Vec<EngineNotice> {
         std::mem::take(&mut self.notices)
     }

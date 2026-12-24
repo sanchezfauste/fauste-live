@@ -13,7 +13,7 @@ use interprocess::local_socket::{Listener, ListenerOptions, Stream};
 
 use crate::endpoint::Endpoint;
 use crate::frame;
-use crate::message::{Bye, Refusal, ToEngine, ToInterface, VERSION};
+use crate::message::{Bye, Kind, Refusal, ToEngine, ToInterface, VERSION};
 
 /// Messages of each kind that wait for a slow interface. The oldest are lost.
 const WAITING: usize = 256;
@@ -21,7 +21,7 @@ const WAITING: usize = 256;
 #[derive(Debug, Clone, PartialEq)]
 pub enum ServerEvent {
     /// A new interface: it knows nothing yet.
-    Connected,
+    Connected(Kind),
     Message(ToEngine),
     /// `goodbye`: it left on purpose.
     Gone {
@@ -239,8 +239,12 @@ fn accept(listener: &Listener, shared: &Arc<Shared>) {
 }
 
 fn attend(stream: Stream, shared: &Arc<Shared>) {
-    match frame::read(&stream) {
-        Ok(ToEngine::Hello { version, token }) => {
+    let kind = match frame::read(&stream) {
+        Ok(ToEngine::Hello {
+            version,
+            token,
+            kind,
+        }) => {
             let refusal = if token != shared.token {
                 Some(Refusal::Token)
             } else if version != VERSION {
@@ -253,9 +257,10 @@ fn attend(stream: Stream, shared: &Arc<Shared>) {
                 let _ = frame::write(&stream, &ToInterface::Refused(refusal));
                 return;
             }
+            kind
         }
         Ok(_) | Err(_) => return,
-    }
+    };
 
     let connection = Arc::new(Connection {
         outbox: Mutex::default(),
@@ -283,7 +288,7 @@ fn attend(stream: Stream, shared: &Arc<Shared>) {
         // The event goes first: what the engine sends in answer finds the
         // connection in its place.
         *lock(&shared.current) = Some(connection.clone());
-        let _ = shared.events.send(ServerEvent::Connected);
+        let _ = shared.events.send(ServerEvent::Connected(kind));
     }
 
     let goodbye = listen(&stream, &connection, shared);
