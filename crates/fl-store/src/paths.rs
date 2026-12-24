@@ -44,6 +44,11 @@ impl Paths {
         self.data.join("session.json")
     }
 
+    /// Where the last audio files were chosen.
+    pub fn audio_folder_file(&self) -> PathBuf {
+        self.data.join("audio-folder.json")
+    }
+
     /// `None` for an id that this application did not make: ids come from
     /// show files, and must not name other files.
     pub fn patch_file(&self, show: &str) -> Option<PathBuf> {

@@ -242,6 +242,8 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U6** Notices have a place of their own, under the controls and above the list, that is always there. A notice never moves a control or a row. With several, it shows the gravest and how many more there are.
 - **U7** Scenes fold and unfold. That is only a view: it is not saved in the show and changes nothing that GO does. A folded scene that holds the standby cue or one that sounds says so in its title.
 - **U8** With a broken cue on standby, GO looks switched off.
+- **U9** Each cue that sounds has its own meter, after its level and its fades and before its sends, besides those of the outputs.
+- **U10** Choosing audio files starts in the folder of the last time, if it is still there. It is kept on the computer, not in the show.
 
 ## 8. Latency of GO
 

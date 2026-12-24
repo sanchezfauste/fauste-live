@@ -27,9 +27,17 @@ pub struct Shared {
     started: AtomicU64,
     ended: AtomicBool,
     starved: AtomicU64,
+    peaks: [AtomicU32; 2],
 }
 
 impl Shared {
+    /// The highest sample of each side since the last call, with the level,
+    /// the fades and the stops of the voice, before it is sent anywhere.
+    pub fn take_peaks(&self) -> [f32; 2] {
+        let [left, right] = &self.peaks;
+        [left, right].map(|peak| f32::from_bits(peak.swap(0, Ordering::Relaxed)))
+    }
+
     /// Frames of the clip already played.
     pub fn position(&self) -> u64 {
         self.position.load(Ordering::Relaxed)
@@ -443,6 +451,7 @@ fn mix(
     // the time that the operator expects.
     let silence = [0.0, 0.0];
     let mut samples = scratch.as_chunks::<2>().0.iter().take(read);
+    let mut peaks = [0.0_f32; 2];
     for frame in block.chunks_exact_mut(channels) {
         let [left, right] = *samples.next().unwrap_or(&silence);
         if voice.then_stop && voice.level.is_done() {
@@ -451,6 +460,8 @@ fn mix(
         }
         let gain = voice.level.next_gain() * voice.stop.next_gain();
         let (left, right) = (left * gain, right * gain);
+        let [peak_left, peak_right] = peaks;
+        peaks = [peak_left.max(left.abs()), peak_right.max(right.abs())];
         match &voice.pan_to {
             None => {
                 for (out, [l, r]) in frame.iter_mut().zip(voice.pan.iter()) {
@@ -465,6 +476,10 @@ fn mix(
                 }
             }
         }
+    }
+
+    for (shared, peak) in voice.shared.peaks.iter().zip(peaks) {
+        shared.fetch_max(peak.to_bits(), Ordering::Relaxed);
     }
 
     let silent = voice.stopping && voice.stop.is_done()

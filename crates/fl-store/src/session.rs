@@ -26,6 +26,25 @@ pub fn save_session(paths: &Paths, session: &Session) -> io::Result<()> {
     save(&paths.session_file(), session)
 }
 
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct AudioFolder {
+    #[serde(with = "fl_model::file_name::option")]
+    folder: Option<PathBuf>,
+}
+
+/// The folder where audio files were chosen the last time, if it is there.
+/// It may take long.
+pub fn load_audio_folder(paths: &Paths) -> Option<PathBuf> {
+    let AudioFolder { folder } = load(&paths.audio_folder_file());
+    folder.filter(|folder| folder.is_dir())
+}
+
+pub fn save_audio_folder(paths: &Paths, folder: &Path) -> io::Result<()> {
+    let folder = Some(folder.to_owned());
+    save(&paths.audio_folder_file(), &AudioFolder { folder })
+}
+
 /// The patch of a show on this computer (R18). Without one, every output is
 /// not assigned.
 pub fn load_patch(paths: &Paths, show: &str) -> Patch {

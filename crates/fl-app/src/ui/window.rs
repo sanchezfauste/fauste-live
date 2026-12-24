@@ -9,7 +9,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
 use fl_link::{Client, Kind, ToEngine, ToInterface};
 use fl_model::CueId;
-use fl_store::{EXTENSION as SHOW, Paths};
+use fl_store::{EXTENSION as SHOW, Paths, load_audio_folder, save_audio_folder};
 
 use super::media::{EXTENSIONS, audio_files};
 use super::screen::{Request, Screen};
@@ -308,13 +308,18 @@ impl Window {
             return;
         }
         let folder = self.screen.view.path.as_deref().and_then(|p| p.parent());
-        let mut dialog = rfd::AsyncFileDialog::new();
-        if let Some(folder) = folder {
-            dialog = dialog.set_directory(folder);
-        }
+        let folder = folder.map(std::path::Path::to_path_buf);
+        let paths = self.paths.clone();
         let name = self.screen.view.show.name.clone();
         self.away("fl-dialog", move || {
             use pollster::block_on as wait;
+            // Audio opens where it was chosen the last time.
+            let is_audio = matches!(request, Request::PickAudio | Request::PickFileFor(_));
+            let last = is_audio.then(|| load_audio_folder(&paths)).flatten();
+            let mut dialog = rfd::AsyncFileDialog::new();
+            if let Some(folder) = last.or(folder) {
+                dialog = dialog.set_directory(folder);
+            }
             let path = |file: rfd::FileHandle| file.path().to_path_buf();
             let audio = |dialog: rfd::AsyncFileDialog| dialog.add_filter("Audio", EXTENSIONS);
             let done = match request {
@@ -335,6 +340,16 @@ impl Window {
                 }
                 _ => None,
             };
+            let chosen = match &done {
+                Some(Done::Add(files)) => files.first(),
+                Some(Done::File(_, file)) => Some(file),
+                _ => None,
+            };
+            if let Some(folder) = chosen.and_then(|file| file.parent())
+                && let Err(error) = save_audio_folder(&paths, folder)
+            {
+                tracing::warn!(%error, "the folder is not remembered");
+            }
             done.unwrap_or(Done::Nothing)
         });
     }

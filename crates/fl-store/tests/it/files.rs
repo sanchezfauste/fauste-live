@@ -4,8 +4,8 @@ use std::path::{Path, PathBuf};
 use fl_model::NewScene;
 use fl_model::{Config, CueId, Patch, Route};
 use fl_store::{
-    OpenError, Paths, Session, backup_path, load_config, load_patch, load_session, load_show,
-    save_config, save_patch, save_session, save_show,
+    OpenError, Paths, Session, backup_path, load_audio_folder, load_config, load_patch,
+    load_session, load_show, save_audio_folder, save_config, save_patch, save_session, save_show,
 };
 use serde_json::{Value, json};
 
@@ -283,6 +283,21 @@ fn the_patch_and_the_session_come_back() {
     assert_eq!(load_session(&paths), session);
     fs::write(paths.session_file(), b"[").unwrap();
     assert_eq!(load_session(&paths), Session::default());
+}
+
+#[test]
+fn the_last_audio_folder_comes_back_while_it_is_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let paths = Paths::under(dir.path());
+    assert_eq!(load_audio_folder(&paths), None);
+    let folder = dir.path().join("Música");
+    fs::create_dir(&folder).unwrap();
+    save_audio_folder(&paths, &folder).unwrap();
+    assert_eq!(load_audio_folder(&paths), Some(folder.clone()));
+    fs::remove_dir(&folder).unwrap();
+    assert_eq!(load_audio_folder(&paths), None);
+    fs::write(paths.audio_folder_file(), b"[").unwrap();
+    assert_eq!(load_audio_folder(&paths), None);
 }
 
 #[test]

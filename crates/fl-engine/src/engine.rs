@@ -185,6 +185,14 @@ fn publish(director: &Director, view: &Mutex<Shown>) {
                 }
             }
         }
+        for new in &mut state.voices {
+            let mut before = last.state.voices.iter();
+            if let Some(old) = before.find(|old| old.voice == new.voice) {
+                for (new, old) in new.peaks.iter_mut().zip(old.peaks) {
+                    *new = new.max(old);
+                }
+            }
+        }
     }
     let state = Arc::new(state);
     let show = director.live().show();

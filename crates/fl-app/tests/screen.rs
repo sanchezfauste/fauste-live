@@ -158,6 +158,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: 80.0,
                     stopping: voice.stops_at.is_some(),
+                    peaks: [0.5, 0.25],
                 })
                 .collect(),
             outputs: show
@@ -728,6 +729,17 @@ fn a_scene_is_added_after_the_whole_of_the_one_before() {
     s.click("Scene");
     let rows = ["Arrival", "Overture", "Rain", "New scene", "Storm"];
     assert_eq!(s.names()[..5], rows);
+}
+
+#[test]
+fn each_sounding_cue_has_its_meter() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    let meter = "1.1 Overture: -6 dB";
+    assert_eq!(s.h.get_by_label(meter).accesskit_node().role(), Role::Meter);
+    s.key(Key::Escape);
+    s.key(Key::Escape);
+    assert!(!s.sees(meter));
 }
 
 #[test]
