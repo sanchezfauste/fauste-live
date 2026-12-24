@@ -118,8 +118,10 @@ On Android both parts run in one process, with the same messages through a chann
 | Thread | Priority | Work |
 |---|---|---|
 | Device callback, one per device | real time | the mixer; never allocates, frees, locks, logs, does I/O or panics |
-| Director | above normal | receives commands and events, applies the rules, sends commands to the mixers. It sleeps until something arrives, never on a fixed poll |
-| Readers | above normal | decode, resample, keep the buffers full |
+| Director | above normal | receives commands and events, applies the rules, sends commands to the mixers. It wakes at once when something arrives, so a GO never waits for a poll. It also looks at the sound every 10 ms while something sounds, loads or is lost, and every 250 ms otherwise |
+| Preparers | above normal | decode and resample the start of the next cues. One of them is always left for the standby cue |
+| Feeders | above normal | keep the buffers of long files full, away from the preparers, so that a slow file being prepared never starves a sound |
+| Devices | normal | opening and closing a device, which may take long; one short-lived thread each time |
 | Store | normal | saving and the log |
 | Link | normal | the connection with the interface |
 

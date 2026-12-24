@@ -1,0 +1,18 @@
+//! The integration tests of `fl-engine`, gathered in one binary.
+#![allow(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::unwrap_used
+)]
+
+mod director;
+mod engine;
+mod lost;
+mod mixer;
+mod reader;
+mod support;
+
+// It only acts inside `assert_no_alloc` blocks.
+#[global_allocator]
+static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;

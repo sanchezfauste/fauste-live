@@ -127,6 +127,7 @@ this file say the same as the code, in the same PR.
 | Path | Content |
 |---|---|
 | `crates/fl-model` | The show, the rules of spec §4 (`live.rs`), editing and undo, the patch, configuration |
+| `crates/fl-engine` | Preparing cues, the mixer (device callback), devices and their loss, the director thread |
 | `docs/technical` | Technical documentation |
 | `docs/superpowers` | Specs and plans |
 | `scripts` | The checks that CI and the hooks run |

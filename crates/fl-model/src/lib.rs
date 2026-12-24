@@ -10,7 +10,9 @@ mod live;
 mod patch;
 mod show;
 
-pub use config::{Config, EditConfig, EngineConfig, GoConfig, StopConfig};
+pub use config::{
+    Config, EditConfig, EngineConfig, GoConfig, OutputConfig, PreloadConfig, StopConfig,
+};
 pub use edit::Edit;
 pub use level::Level;
 pub use live::{Action, Command, Event, Live, Media, Notice, Voice, VoiceId};
