@@ -1,3 +1,4 @@
+use fc_backends::DeviceId;
 use fl_engine::director::EngineNotice;
 use fl_model::{
     Command, CueId, CueKind, Curve, Edit, FadeCue, Layout, Level, Media, NewCue, Notice, StopCue,
@@ -661,4 +662,19 @@ fn r39_a_new_part_is_heard_the_next_time() {
     let out = run.left(3);
     assert!(out.contains(&sample(from + 100)));
     assert_eq!(out[BLOCK], sample(from + BLOCK), "from its new start");
+}
+
+#[test]
+fn l2_each_output_tells_what_its_device_adds() {
+    // The last one is a wrong measurement, and is not told.
+    for (frames, told) in [(RATE / 50, Some(20)), (u32::MAX, None)] {
+        let mut rig = Rig::new();
+        rig.cue(4800);
+        let device = DeviceId("main".into());
+        rig.backend
+            .device(&device)
+            .unwrap()
+            .set_latency_frames(frames);
+        assert_eq!(rig.start().state().outputs[0].delay_ms, told);
+    }
 }

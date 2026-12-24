@@ -96,8 +96,17 @@ pub struct OutputState {
     /// `false`: it has no patch and plays on the default device (R19).
     pub assigned: bool,
     pub lost: bool,
+    /// What the device says that it adds to each GO (L2), in milliseconds.
+    pub delay_ms: Option<u32>,
     /// The highest sample of each of its channels since the last state.
     pub peaks: Vec<f32>,
+}
+
+/// A delay to be told, in milliseconds. A device may measure it wrong, and
+/// none adds seconds.
+fn told(delay: Duration) -> Option<u32> {
+    let ms = u32::try_from(delay.as_millis()).ok()?;
+    (ms < 5000).then_some(ms)
 }
 
 /// The time that a GO took (spec §8).
@@ -536,6 +545,7 @@ impl Director {
                 device_name: bus.map(|bus| bus.name.clone()).unwrap_or_default(),
                 assigned: self.patch.route(output.id).is_some(),
                 lost: bus.is_none_or(Bus::is_lost),
+                delay_ms: bus.and_then(Bus::latency).and_then(told),
                 peaks: channels.iter().map(level).collect(),
                 device,
             }

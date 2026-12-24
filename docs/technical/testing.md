@@ -20,6 +20,8 @@
 cargo test --release -p fl-engine --test it eight_hours -- --ignored
 # GO on a real device while 64 long files sound
 cargo run --release -p fl-engine --example go_latency -- --voices 64
+# two hours on a real device, in silence; it ends with GOOD or NOT GOOD
+cargo run --release -p fl-engine --example soak -- --minutes 120
 # any bytes as a show; CI does it every night
 cd fuzz && mkdir -p corpus/show_file && cargo +nightly fuzz run show_file corpus/show_file seeds/show_file -- -max_total_time=60
 ```

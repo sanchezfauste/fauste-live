@@ -25,5 +25,6 @@ dispositivo.
 ## Qué dispositivo elegir
 
 El sistema de sonido del ordenador añade un retardo a los dispositivos que comparte, y
-el Bluetooth añade mucho más. Para que GO responda al momento, usa una tarjeta de
+el Bluetooth añade mucho más. **Salidas** dice cuánto añade cada uno, en ámbar si es
+mucho. Para que GO responda al momento, usa una tarjeta de
 sonido con cable y, si la lista la ofrece, su entrada directa o exclusiva.
