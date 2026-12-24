@@ -61,8 +61,10 @@ impl Screen {
 
     fn cue_editor(&mut self, ui: &mut Ui, cue: &Cue) {
         let id = cue.id;
+        let button = self.view.show.button(id).cloned();
+        let in_panel = button.is_some();
         ui.horizontal_wrapped(|ui| {
-            if ui.button(self.tr.t("cue-to-standby")).clicked() {
+            if !in_panel && ui.button(self.tr.t("cue-to-standby")).clicked() {
                 self.command(Command::Standby(id));
             }
             self.move_buttons(ui, Selected::Cue(id));
@@ -93,7 +95,10 @@ impl Screen {
             }
             CueKind::Group(group) => self.group_editor(ui, id, group),
         }
-        self.chain_editor(ui, cue);
+        if let Some(button) = &button {
+            self.button_editor(ui, button);
+        }
+        self.chain_editor(ui, cue, in_panel);
     }
 
     /// The number and the name, side by side.
@@ -119,6 +124,9 @@ impl Screen {
             let button = ui.button(sign);
             named(&button, &self.tr.t(key));
             if button.clicked() {
+                if let Selected::Cue(cue) = selected {
+                    self.move_button(cue, up);
+                }
                 self.move_by_one(selected, up);
             }
         }
@@ -282,11 +290,15 @@ impl Screen {
     }
 
     /// What it waits, and what comes after it (R41, R42).
-    fn chain_editor(&mut self, ui: &mut Ui, cue: &Cue) {
+    fn chain_editor(&mut self, ui: &mut Ui, cue: &Cue, in_panel: bool) {
         widgets::subheading(ui, &self.tr.t("field-chain"));
         let label = self.tr.t("field-wait");
         if let Some(ms) = seconds(ui, &label, cue.wait_ms) {
             self.change_cue(cue.id, |cue| cue.wait_ms = ms);
+        }
+        // Nothing comes after a cue of the panel.
+        if in_panel {
+            return;
         }
         let label = widgets::field_label(ui, &self.tr.t("field-then"));
         let after_ms = match cue.then {
@@ -340,7 +352,7 @@ impl Screen {
         let label = widgets::field_label(ui, &self.tr.t("group-add"));
         let choice = ComboBox::from_id_salt("group").width(ui.available_width());
         let choice = choice.show_ui(ui, |ui| {
-            for cue in &self.view.show.cues {
+            for cue in self.view.show.all_cues() {
                 let is_free = cue.id != id && !group.cues.contains(&cue.id);
                 if is_free && ui.selectable_label(false, full_name(cue)).clicked() {
                     new.cues.push(cue.id);

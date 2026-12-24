@@ -17,6 +17,7 @@ menu-about = Acerca de Fauste Live
 menu-close = Cerrar
 bar-add = Añadir
 bar-outputs = Salidas
+bar-panel = Panel
 bar-settings = Ajustes
 saved-at = Guardado { $time }
 saved-failed = Sin guardar
@@ -26,7 +27,7 @@ mode-show = Función
 mode-rehearsal-name = Modo ensayo
 mode-show-name = Modo función
 mode-rehearsal-hint = Cualquier cue se puede reproducir desde su fila, y mover con un clic en su barra
-mode-show-hint = Solo GO lanza sonidos
+mode-show-hint = Solo GO y el panel lanzan sonidos
 
 ## The controls
 standby = PREPARADO
@@ -158,6 +159,26 @@ part-play = Reproducir
 part-invalid = Algunos de estos valores no se pueden reproducir y se ignoran: comprueba que el inicio va antes que el fin y que el bucle está entre los dos y no dura menos de 0,05 s.
 part-help = Arrastra las marcas o escribe los tiempos. La rueda acerca y aleja. Lo que ya suena no cambia hasta que se vuelva a lanzar. En ensayo, un clic lleva ahí al cue que suena.
 
+## The panel
+panel-title = Panel
+panel-toggle = Mostrar u ocultar el panel
+panel-close = Cerrar el panel
+panel-add = Añadir al panel
+panel-empty = Cues que se lanzan en cualquier momento, con un botón o una tecla. GO nunca llega a ellos. Añade el primero con +.
+panel-fire = Lanzar { $cue }
+panel-edit = Detalles de { $cue }
+panel-details = Detalles…
+panel-earlier = Mover antes
+panel-later = Mover después
+field-button = Botón
+field-key = Tecla
+key-none = Ninguna
+key-remove = Quitar la tecla
+field-again = Si se pulsa mientras suena
+again-restart = Empieza de nuevo
+again-stop = Se para, con un fundido
+again-over = Suena otro encima
+
 ## What sounds
 sounding-none = NO SUENA NADA
 sounding = SONANDO: { $n }
@@ -259,6 +280,7 @@ set-stop-fade = Fundido de las paradas
 set-undo = Pasos que se pueden deshacer
 settings-files = ARCHIVOS
 set-preload = Cues que se tienen listos
+set-panel = Cues del panel listos para sonar
 set-memory = Memoria para ellos
 set-backups = Versiones anteriores del espectáculo que se guardan
 settings-sound = SONIDO

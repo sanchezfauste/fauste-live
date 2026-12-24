@@ -6,6 +6,7 @@ mod chains;
 mod editing;
 mod go;
 mod invariants;
+mod panel;
 mod part;
 mod patch;
 mod rehearsal;

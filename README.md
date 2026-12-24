@@ -43,8 +43,10 @@ runs in a process of its own, so it goes on if the window fails.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once. All that is to come is on
   screen and can be cancelled.
+- **A panel of effects:** cues fired at any moment with a button or a key, apart
+  from the list and with no effect on it.
 - **Rehearsal and Show modes:** in rehearsal, play any cue from its row and jump
-  to any moment of it. In the show only GO starts a sound.
+  to any moment of it. In the show only GO and the panel start a sound.
 - **Any number of outputs:** named outputs, assigned to the channels of each
   computer's sound card, or everything through a single one.
 - **A lost sound card does not stop the show:** it goes on in silence and the

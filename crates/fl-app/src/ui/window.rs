@@ -15,7 +15,7 @@ use fl_model::CueId;
 use fl_store::{EXTENSION as SHOW, Paths, load_audio_folder, save_audio_folder};
 
 use super::media::{EXTENSIONS, audio_files};
-use super::screen::{Request, Screen};
+use super::screen::{Place, Request, Screen};
 use super::theme;
 use super::view::Link;
 use crate::launch::{self, Failure, Missing};
@@ -32,7 +32,7 @@ type Connected = Result<Option<Client>, Failure>;
 /// What another thread did.
 enum Done {
     Connected(Connected),
-    Add(Vec<PathBuf>),
+    Add(Vec<PathBuf>, Place),
     File(CueId, PathBuf),
     Open(PathBuf),
     SaveAs(PathBuf),
@@ -239,7 +239,7 @@ impl Window {
             }
             match done {
                 Done::Connected(connected) => self.connected(connected),
-                Done::Add(files) => self.screen.add_files(files),
+                Done::Add(files, place) => self.screen.add_files(files, place),
                 Done::File(cue, file) => self.screen.set_file(cue, file),
                 Done::Open(path) => self.send(ToEngine::Open(path)),
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
@@ -297,7 +297,9 @@ impl Window {
             match request {
                 Request::Engine(message) => self.send(message),
                 Request::Add(paths) => {
-                    self.away("fl-files", move || Done::Add(audio_files(&paths)));
+                    self.away("fl-files", move || {
+                        Done::Add(audio_files(&paths), Place::List)
+                    });
                 }
                 Request::Wave(file) => {
                     // Only the last one is wanted.
@@ -314,7 +316,7 @@ impl Window {
                     self.connect(Missing::Start);
                 }
                 Request::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
-                Request::PickAudio
+                Request::PickAudio(_)
                 | Request::PickFileFor(_)
                 | Request::OpenShow
                 | Request::SaveShowAs => self.dialog(request),
@@ -334,7 +336,7 @@ impl Window {
         self.away("fl-dialog", move || {
             use pollster::block_on as wait;
             // Audio opens where it was chosen the last time.
-            let is_audio = matches!(request, Request::PickAudio | Request::PickFileFor(_));
+            let is_audio = matches!(request, Request::PickAudio(_) | Request::PickFileFor(_));
             let last = is_audio.then(|| load_audio_folder(&paths)).flatten();
             let mut dialog = rfd::AsyncFileDialog::new();
             if let Some(folder) = last.or(folder) {
@@ -343,8 +345,8 @@ impl Window {
             let path = |file: rfd::FileHandle| file.path().to_path_buf();
             let audio = |dialog: rfd::AsyncFileDialog| dialog.add_filter("Audio", EXTENSIONS);
             let done = match request {
-                Request::PickAudio => wait(audio(dialog).pick_files())
-                    .map(|files| Done::Add(files.into_iter().map(path).collect())),
+                Request::PickAudio(place) => wait(audio(dialog).pick_files())
+                    .map(|files| Done::Add(files.into_iter().map(path).collect(), place)),
                 Request::PickFileFor(cue) => {
                     wait(audio(dialog).pick_file()).map(|file| Done::File(cue, path(file)))
                 }
@@ -361,7 +363,7 @@ impl Window {
                 _ => None,
             };
             let chosen = match &done {
-                Some(Done::Add(files)) => files.first(),
+                Some(Done::Add(files, _)) => files.first(),
                 Some(Done::File(_, file)) => Some(file),
                 _ => None,
             };

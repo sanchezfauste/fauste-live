@@ -40,7 +40,7 @@ impl Files {
 
     /// The show changed: its new files are looked at.
     pub fn follow(&mut self, show: &Show) {
-        let files = show.cues.iter().filter_map(|cue| cue.file().cloned());
+        let files = show.all_cues().filter_map(|cue| cue.file().cloned());
         let files: HashSet<PathBuf> = files.collect();
         if files != self.asked {
             self.known.retain(|file, _| files.contains(file));
@@ -69,7 +69,7 @@ impl Files {
                 error: what.as_ref().err().cloned(),
             })
         };
-        show.cues.iter().filter_map(info).collect()
+        show.all_cues().filter_map(info).collect()
     }
 }
 

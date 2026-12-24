@@ -8,14 +8,14 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use fl_app::ui::screen::{Request, Screen};
+use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, Mode,
-    NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
+    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media,
+    Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
 };
 
 struct Stage {
@@ -149,8 +149,7 @@ impl Stage {
             mode: self.live.mode(),
             asked: self.live.asked(),
             media: show
-                .cues
-                .iter()
+                .all_cues()
                 .map(|c| (c.id, self.live.media(c.id)))
                 .collect(),
             voices: self
@@ -721,8 +720,10 @@ fn r25_the_outputs_of_a_lost_device_are_sent_to_another() {
 fn r29_files_go_after_what_is_selected_with_the_next_numbers() {
     let mut s = Stage::new();
     s.click_row("1.2 Rain");
-    s.h.state_mut()
-        .add_files(vec!["/x/Wind.wav".into(), "/x/Bell.wav".into()]);
+    s.h.state_mut().add_files(
+        vec!["/x/Wind.wav".into(), "/x/Bell.wav".into()],
+        Place::List,
+    );
     s.settle();
     let rows = ["Arrival", "Overture", "Rain", "Wind", "Bell", "Storm"];
     assert_eq!(s.names()[..6], rows);
@@ -1318,4 +1319,141 @@ fn r44_what_a_chain_leaves_out_is_said() {
     let cue = s.cues()[1];
     s.notice(LinkNotice::Engine(EngineNotice::Show(Notice::Broken(cue))));
     assert!(s.sees("cannot be played and was left out"));
+}
+
+impl Stage {
+    fn press(&mut self, pos: egui::Pos2, pressed: bool) {
+        self.h.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        });
+        self.settle();
+    }
+
+    fn capture_key(&mut self, key: Key) {
+        let (role, label) = (Role::Button, "Key");
+        self.h.get_by_role_and_label(role, label).scroll_to_me();
+        for _ in 0..8 {
+            self.h.step();
+        }
+        self.h.get_by_role_and_label(role, label).click();
+        self.settle();
+        self.key(key);
+    }
+
+    /// Adds an audio cue to the panel, ready to sound.
+    fn button(&mut self, name: &str) -> CueId {
+        let audio = AudioCue::new(format!("/{name}.wav").into(), self.live.show());
+        let cue = NewCue::new(name, CueKind::Audio(audio));
+        let index = usize::MAX;
+        let add = Command::Edit(Edit::AddButton { index, cue });
+        self.live.apply(add, self.now, &Config::default());
+        let cue = self.live.show().panel.last().unwrap().cue.id;
+        self.live
+            .on_event(Event::MediaReady(cue), self.now, &self.config);
+        self.tell();
+        self.settle();
+        cue
+    }
+}
+
+#[test]
+fn u16_the_panel_opens_with_its_first_cue_and_covers_nothing() {
+    let mut s = Stage::new();
+    let controls = |s: &Stage| ["GO", "Fade and stop all", "STOP NOW"].map(|n| s.place(n));
+    let before = controls(&s);
+    s.button("Horn");
+    assert_eq!(controls(&s), before);
+    let button = s.place("Fire Horn");
+    assert!(s.row("1.1").rect().right() <= button.left());
+    s.click("Show or hide the panel");
+    assert!(!s.sees("Fire Horn"));
+    s.click("Show or hide the panel");
+    assert!(s.sees("Fire Horn"));
+}
+
+#[test]
+fn u16_a_button_acts_when_it_is_pressed_in_both_modes() {
+    let mut s = Stage::new();
+    let horn = s.button("Horn");
+    let at = s.place("Fire Horn").left_center() + vec2(20.0, 0.0);
+    for _ in 0..2 {
+        s.h.hover_at(at);
+        s.h.step();
+        s.press(at, true);
+        assert_eq!(s.commands(), [Command::Press(horn)], "when it goes down");
+        s.press(at, false);
+        assert_eq!(s.commands(), [], "and once");
+        s.click("Show mode");
+        s.commands();
+    }
+}
+
+#[test]
+fn u16_the_key_of_a_button_fires_it_once_and_is_never_one_of_the_show() {
+    let mut s = Stage::new();
+    let horn = s.button("Horn");
+    s.click("Details of Horn");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    let key = |s: &Stage| s.live.show().button(horn).unwrap().key.clone();
+    s.capture_key(Key::Space);
+    assert_eq!(key(&s), "");
+    s.commands();
+    s.capture_key(Key::H);
+    assert_eq!(key(&s), "H");
+    s.commands();
+    s.key(Key::H);
+    assert_eq!(s.commands(), [Command::Press(horn)]);
+    s.click("Settings");
+    s.commands();
+    s.key(Key::H);
+    assert_eq!(s.commands(), [Command::Press(horn)], "on any page");
+}
+
+#[test]
+fn u16_a_button_is_edited_beside_the_panel_and_has_no_standby() {
+    let mut s = Stage::new();
+    let horn = s.button("Horn");
+    s.click("Details of Horn");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    assert!(s.sees("Fire Horn"));
+    assert!(!s.sees("Put on standby"));
+    s.choose("If it is pressed while it sounds", "It stops, with a fade");
+    let again = s.live.show().button(horn).unwrap().again;
+    assert_eq!(again, Again::Stop);
+}
+
+#[test]
+fn u16_a_row_is_edited_even_where_the_panel_does_not_fit() {
+    let mut s = Stage::new();
+    s.button("Horn");
+    s.h.set_size(vec2(960.0, 620.0));
+    s.settle();
+    s.click_row("1.1 Overture");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    assert!(s.sees("Put on standby"));
+    s.row("1.1 Overture");
+}
+
+#[test]
+fn files_are_added_to_the_panel_from_the_panel() {
+    let mut s = Stage::new();
+    s.button("Horn");
+    s.click("Add to the panel");
+    s.click("Audio files…");
+    assert!(s.asked.contains(&Request::PickAudio(Place::Panel)));
+    let list = s.cues();
+    s.h.state_mut()
+        .add_files(vec!["/x/Bell.wav".into()], Place::Panel);
+    s.settle();
+    assert_eq!(s.cues(), list);
+    assert_eq!(s.live.show().panel[1].cue.name, "Bell");
 }
