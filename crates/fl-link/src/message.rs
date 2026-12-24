@@ -102,6 +102,8 @@ pub enum ToInterface {
 /// The show, sent when it changes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ShowView {
+    /// What ties the show to its patch on each computer.
+    pub id: String,
     pub show: Arc<Show>,
     pub patch: Arc<Patch>,
     /// `None` until it is given a place.

@@ -336,3 +336,18 @@ check-part = some moments of its part do not fit in the file and are ignored
 check-outside = its file is not in the folder of the show
 action-check = See them
 locked = The show is locked. Change to Rehearsal to edit it
+
+## The show with its media
+menu-save-portable = Save with its media…
+portable-title = Save with its media
+portable-progress = Copy
+portable-going = The show and its media are copied to a new folder. The show that is open does not change, and you can go on working
+portable-stop = Stop the copy
+portable-done = The show is in { $folder }
+portable-done-more = That folder works on any computer. The show that is open is still the one before
+portable-missing = { $n ->
+    [one] { $n } file could not be copied:
+   *[other] { $n } files could not be copied:
+}
+portable-stopped = The copy was stopped, and nothing of it is left
+portable-failed = The copy could not be made

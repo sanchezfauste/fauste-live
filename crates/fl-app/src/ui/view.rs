@@ -46,6 +46,8 @@ pub enum Damage {
 
 pub struct View {
     pub link: Link,
+    /// That of the show.
+    pub id: String,
     pub show: Arc<Show>,
     pub patch: Arc<Patch>,
     /// Whether an engine has said which show is open.
@@ -95,6 +97,7 @@ impl Default for View {
         let show = Arc::new(Show::new(""));
         Self {
             link: Link::Starting,
+            id: String::new(),
             confirmed: show.clone(),
             show,
             patch: Arc::default(),
@@ -120,7 +123,13 @@ impl View {
     /// `clock`: the time of day, for what is saved.
     pub fn receive(&mut self, message: ToInterface, now: f64, clock: &str) {
         match message {
-            ToInterface::Show(ShowView { show, patch, path }) => {
+            ToInterface::Show(ShowView {
+                id,
+                show,
+                patch,
+                path,
+            }) => {
+                self.id = id;
                 if path != self.path {
                     self.saved = None;
                     self.save_failed = None;

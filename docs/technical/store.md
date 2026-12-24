@@ -31,3 +31,12 @@ crash; a test changes a show file byte by byte to check it.
 
 The `Saver` thread writes `store.save_debounce_ms` after the first change. A
 file that fails is tried again every 5 seconds.
+
+## The show with its media
+
+`save_portable` makes a new folder with the show file and a `media` folder, and
+copies each file once (S7). The names are good on every system: characters that
+some refuse are changed, and two that differ only in capitals get a number. The
+show file is written last, so a folder that has one is whole. If the copy is
+stopped or fails, its folder is removed, which can hold nothing else because it
+was made by it. A file that cannot be read is returned in `missing`.

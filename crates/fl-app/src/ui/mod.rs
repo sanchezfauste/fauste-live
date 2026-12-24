@@ -14,6 +14,7 @@ mod notices;
 mod outputs;
 mod panel;
 mod part;
+mod portable;
 pub mod screen;
 mod settings;
 mod sounding;

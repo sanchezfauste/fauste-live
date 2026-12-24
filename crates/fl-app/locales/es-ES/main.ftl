@@ -336,3 +336,18 @@ check-part = algunos momentos de su parte no caben en el archivo y se ignoran
 check-outside = su archivo no está en la carpeta del espectáculo
 action-check = Verlas
 locked = El espectáculo está bloqueado. Cambia a Ensayo para editarlo
+
+## The show with its media
+menu-save-portable = Guardar con sus archivos…
+portable-title = Guardar con sus archivos
+portable-progress = Copia
+portable-going = El espectáculo y sus archivos se copian a una carpeta nueva. El que está abierto no cambia, y puedes seguir trabajando
+portable-stop = Parar la copia
+portable-done = El espectáculo está en { $folder }
+portable-done-more = Esa carpeta funciona en cualquier ordenador. El que está abierto sigue siendo el de antes
+portable-missing = { $n ->
+    [one] No se ha podido copiar { $n } archivo:
+   *[other] No se han podido copiar { $n } archivos:
+}
+portable-stopped = La copia se ha parado, y no queda nada de ella
+portable-failed = No se ha podido hacer la copia
