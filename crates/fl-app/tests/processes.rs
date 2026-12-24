@@ -75,6 +75,7 @@ impl Home {
             .args(args)
             .env("FAUSTE_LIVE_HOME", self.path())
             .env("FAUSTE_LIVE_BACKEND", "null")
+            .stdout(Stdio::null())
             .stderr(Stdio::null());
         command
     }
@@ -171,6 +172,14 @@ impl Home {
 /// Nothing of a test outlives it.
 impl Drop for Home {
     fn drop(&mut self) {
+        if std::thread::panicking() {
+            for process in ["engine", "console"] {
+                let log = self.log(process);
+                let lines: Vec<_> = log.lines().collect();
+                let last = lines.len().saturating_sub(15);
+                eprintln!("{process}:\n{}", lines[last..].join("\n"));
+            }
+        }
         self.close();
     }
 }
@@ -301,10 +310,17 @@ fn p3_a_killed_interface_is_started_again_and_the_sound_goes_on() {
     // The new one writes in its log where the sound is.
     let after = wait("a new interface", || {
         let log = home.log("console");
-        let last = log.lines().rfind(|line| line.contains('@'))?;
-        Some(position(last)).filter(|after| *after > before)
+        let (_, of_new) = log
+            .split_once("connected")
+            .unwrap()
+            .1
+            .split_once("connected")?;
+        let last = of_new.lines().rfind(|line| line.contains('@'))?;
+        Some(position(last)).filter(|after| *after >= before)
     });
-    assert!(after - before <= at.elapsed().as_secs_f64() + 1.0);
+    assert!(before > 0.0 && after - before <= at.elapsed().as_secs_f64() + 1.0);
+    // The engine writes it a little after the new one starts.
+    wait("the log", || (!home.restarted().is_empty()).then_some(()));
     assert_eq!(home.restarted().len(), 1);
     assert_eq!(
         home.log("engine").matches("starts voice=").count(),
@@ -357,7 +373,9 @@ fn p4_a_frozen_interface_is_replaced_and_the_sound_goes_on() {
     first.hear(&["bye Replaced"]);
     let then = second.position();
     std::thread::sleep(Duration::from_millis(100));
-    assert!(second.position() > then);
+    wait("the sound goes on", || {
+        (second.position() > then).then_some(())
+    });
 }
 
 #[test]
@@ -372,7 +390,9 @@ fn p5_closing_while_it_sounds_asks() {
     console.hear(&["ConfirmClose"]);
     let before = console.position();
     std::thread::sleep(Duration::from_millis(50));
-    assert!(console.position() > before);
+    wait("the sound goes on", || {
+        (console.position() > before).then_some(())
+    });
     console.say("close!");
     console.hear(&["bye Closed"]);
     console.ends();
@@ -413,6 +433,78 @@ fn p5_an_interface_on_its_way_does_not_bring_the_engine_back() {
     assert!(engine.wait().unwrap().success());
     std::thread::sleep(Duration::from_millis(500));
     assert!(home.engine_is_gone(), "nobody started another");
+}
+
+/// Closing removes the endpoint. An interface that the engine had started, and
+/// that comes late, must not open the application again.
+#[test]
+fn p5_an_interface_that_comes_late_starts_nothing() {
+    let home = Home::new();
+    let mut late = home.command(&["console", "--restarted"]).spawn().unwrap();
+    let ended = wait("it ends", || late.try_wait().unwrap());
+    assert!(ended.success());
+    assert!(home.engine_is_gone());
+    assert_eq!(home.log("engine"), "", "no engine");
+}
+
+#[test]
+fn p6_an_interface_on_its_way_when_the_engine_dies_starts_another() {
+    let home = Home::new();
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    engine.kill().unwrap();
+    engine.wait().unwrap();
+    let mut late = home.command(&["console", "--restarted"]).spawn().unwrap();
+    wait("another engine", || {
+        home.log("console").contains("connected").then_some(())
+    });
+    late.kill().unwrap();
+    late.wait().unwrap();
+}
+
+/// The socket of an engine that is dying may still take a connection, and
+/// drop it.
+#[cfg(unix)]
+#[test]
+fn p6_an_engine_that_dies_while_it_is_called_is_replaced() {
+    let home = Home::new();
+    let data = home.path().join("data");
+    fs::create_dir(&data).unwrap();
+    let socket = data.join("engine.sock");
+    let dying = std::os::unix::net::UnixListener::bind(&socket).unwrap();
+    let endpoint = format!(r#"{{ "address": {socket:?}, "token": "old" }}"#);
+    fs::write(data.join("engine.json"), endpoint).unwrap();
+    let console = home.console();
+    drop(dying.accept().unwrap());
+    drop(dying);
+    console.hear(&["show"]);
+}
+
+/// A new engine listens in the place of the one that died before it can say
+/// its new token.
+#[test]
+fn p6_the_token_of_the_engine_before_is_not_the_end() {
+    let home = Home::new();
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    let file = home.path().join("data/engine.json");
+    let good = wait("whole", || {
+        let text = fs::read_to_string(&file).ok()?;
+        serde_json::from_str::<serde_json::Value>(&text).ok()
+    });
+    let mut old = good.clone();
+    old["token"] = "old".into();
+    fs::write(&file, old.to_string()).unwrap();
+    let console = home.console();
+    wait("it is refused", || {
+        home.log("engine")
+            .contains("an interface was refused")
+            .then_some(())
+    });
+    fs::write(&file, good.to_string()).unwrap();
+    console.hear(&["show"]);
+    console.say("close");
+    engine.wait().unwrap();
 }
 
 #[test]

@@ -489,7 +489,7 @@ impl Host {
     }
 
     fn start_interface(&mut self) {
-        let started = launch::process(&["console", "--no-input"]).and_then(|mut c| c.spawn());
+        let started = launch::process(&["console", "--restarted"]).and_then(|mut c| c.spawn());
         match started {
             Ok(child) => {
                 tracing::warn!(pid = child.id(), "the interface is started again");
@@ -501,7 +501,6 @@ impl Host {
 
     /// Ends in order: silence, everything saved, and goodbye (P5).
     fn close(mut self) {
-        self.interface.stop();
         self.engine(Message::Command {
             command: Command::Panic,
             asked: Instant::now(),
@@ -554,14 +553,6 @@ impl Supervisor {
 
     fn fell(&mut self) {
         self.needed = true;
-    }
-
-    /// An interface on its way would find no engine and start another.
-    fn stop(&mut self) {
-        if let Some(mut child) = self.coming.take() {
-            let _ = child.kill();
-            let _ = child.wait();
-        }
     }
 
     fn started(&mut self, child: Child) {

@@ -59,6 +59,8 @@ struct Outbox {
     show: Option<ToInterface>,
     notices: VecDeque<ToInterface>,
     state: Option<ToInterface>,
+    /// The state names cues of the show, so it waits for the first one.
+    knows_show: bool,
     /// Nothing else is written after this.
     bye: Option<Bye>,
     ended: bool,
@@ -73,6 +75,7 @@ impl Outbox {
         let queue = match message {
             ToInterface::Show(_) => {
                 self.show = Some(message);
+                self.knows_show = true;
                 return;
             }
             ToInterface::State(_) => {
@@ -96,7 +99,7 @@ impl Outbox {
         let first = self.first.pop_front().or_else(|| self.show.take());
         first
             .or_else(|| self.notices.pop_front())
-            .or_else(|| self.state.take())
+            .or_else(|| self.state.take_if(|_| self.knows_show))
             .or_else(|| self.bye.map(ToInterface::Bye))
     }
 }

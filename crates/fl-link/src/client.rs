@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crossbeam_channel::{Receiver, Sender, TryRecvError, bounded, unbounded};
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TryRecvError, bounded, unbounded};
 use interprocess::local_socket::Stream;
 use interprocess::local_socket::prelude::*;
 
@@ -20,7 +20,7 @@ const AHEAD: usize = 16;
 
 #[derive(Debug)]
 pub enum ConnectError {
-    /// No engine listens.
+    /// No engine listens, or the one that did is ending.
     NotRunning,
     Refused(Refusal),
     Io(io::Error),
@@ -66,7 +66,7 @@ impl Client {
             version: VERSION.to_owned(),
             token: endpoint.token,
         };
-        frame::write(&*stream, &hello).map_err(ConnectError::Io)?;
+        frame::write(&*stream, &hello).map_err(|_| ConnectError::NotRunning)?;
 
         let (inbox_in, inbox) = bounded(AHEAD);
         let from = stream.clone();
@@ -109,7 +109,8 @@ impl Client {
             }),
             Ok(ToInterface::Refused(why)) => Err(ConnectError::Refused(why)),
             Ok(_) => Err(ConnectError::Io(io::ErrorKind::InvalidData.into())),
-            Err(_) => Err(ConnectError::Io(io::ErrorKind::TimedOut.into())),
+            Err(RecvTimeoutError::Disconnected) => Err(ConnectError::NotRunning),
+            Err(RecvTimeoutError::Timeout) => Err(ConnectError::Io(io::ErrorKind::TimedOut.into())),
         }
     }
 

@@ -64,9 +64,11 @@ impl Endpoint {
     }
 
     pub fn save(&self, folder: &Path) -> io::Result<()> {
-        let path = endpoint_file(folder);
+        // The file is never absent nor half written: without it, an interface
+        // understands that the application was closed.
+        let new = folder.join("engine.json.new");
         // The mode only applies to a new file.
-        match fs::remove_file(&path) {
+        match fs::remove_file(&new) {
             Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
             _ => {}
         }
@@ -74,7 +76,8 @@ impl Endpoint {
         options.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        options.open(path)?.write_all(&serde_json::to_vec(self)?)
+        options.open(&new)?.write_all(&serde_json::to_vec(self)?)?;
+        fs::rename(new, endpoint_file(folder))
     }
 }
 

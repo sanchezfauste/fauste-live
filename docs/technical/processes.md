@@ -13,6 +13,9 @@ can start the other.
 3. The interface reads that file and says hello with its version and the
    token. If nobody answers, it starts an engine and tries again.
 
+An engine that is ending may drop the call, and one that is starting may not
+have written its token yet: the interface tries again for 20 seconds.
+
 Neither opens a network port. Each process is in a group of its own, so
 interrupting a terminal does not reach the other.
 
@@ -44,8 +47,10 @@ devices happen on other threads.
 | The saver falls | It is started again and writes the whole show |
 | The director falls | The engine process ends, as if it had died |
 
-Closing (P5) silences, saves, says goodbye and ends. An interface that was
-starting at that moment is stopped: it would find no engine and start one.
+Closing (P5) silences, saves, says goodbye and ends. The engine
+removes `engine.json` when it closes, and cannot when it dies. An interface
+that had an engine, or that the engine started, only starts another one if
+that file is still there: closing is never undone.
 
 ## Tests
 

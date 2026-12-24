@@ -4,7 +4,7 @@ use std::io;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use fl_link::{Client, ConnectError};
+use fl_link::{Client, ConnectError, Refusal};
 use fl_store::Paths;
 
 /// How long an engine may take to listen.
@@ -13,15 +13,37 @@ const START: Duration = Duration::from_secs(20);
 /// gives to a frozen interface before it drops it.
 const ANSWER: Duration = Duration::from_secs(70);
 
+/// When there is no engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missing {
+    /// The operator opens the application.
+    Start,
+    /// This interface had an engine. If that one was closed (P5) it stays
+    /// closed; if it died (P6) another one starts.
+    StartIfItDied,
+}
+
 /// Connects to the engine of this user, and starts one if none runs (P1).
-pub fn connect(paths: &Paths, wake: impl Fn() + Clone + Send + 'static) -> Result<Client, String> {
+/// `None`: the application was closed.
+pub fn connect(
+    paths: &Paths,
+    missing: Missing,
+    wake: impl Fn() + Clone + Send + 'static,
+) -> Result<Option<Client>, String> {
     let until = Instant::now() + START;
     let mut engine: Option<Child> = None;
     loop {
         match Client::connect(&paths.data, ANSWER, wake.clone()) {
-            Ok(client) => return Ok(client),
-            Err(ConnectError::NotRunning) => {}
+            Ok(client) => return Ok(Some(client)),
+            // The token is that of the engine before: the new one is about to
+            // write its own.
+            Err(ConnectError::NotRunning | ConnectError::Refused(Refusal::Token)) => {}
             Err(error) => return Err(error.to_string()),
+        }
+        // An engine that closes removes its endpoint. One that dies cannot.
+        let closed = !fl_link::endpoint_file(&paths.data).exists();
+        if missing == Missing::StartIfItDied && engine.is_none() && closed {
+            return Ok(None);
         }
         if Instant::now() > until {
             return Err("the engine does not start: its log says why".to_owned());
