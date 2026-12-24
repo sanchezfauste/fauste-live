@@ -310,7 +310,7 @@ impl Host {
                     self.interface.fell();
                 }
             }
-            ServerEvent::Message(message) => return self.message(message),
+            ServerEvent::Message(message) => return self.message(*message),
         }
         false
     }

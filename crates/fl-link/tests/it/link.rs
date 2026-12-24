@@ -110,10 +110,16 @@ fn a_message_goes_and_comes_back() {
     assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
     client.send(ToEngine::Select(None));
     client.send(go());
-    assert_eq!(event(&server), ServerEvent::Message(ToEngine::Select(None)));
-    assert!(matches!(
+    assert_eq!(
         event(&server),
-        ServerEvent::Message(ToEngine::Command { command: Command::Go { repeat: false }, age_us })
+        ServerEvent::Message(Box::new(ToEngine::Select(None)))
+    );
+    let ServerEvent::Message(message) = event(&server) else {
+        panic!("a message");
+    };
+    assert!(matches!(
+        *message,
+        ToEngine::Command { command: Command::Go { repeat: false }, age_us }
             if age_us < 20_000_000
     ));
     let show = ToInterface::Show(ShowView {
@@ -304,7 +310,10 @@ fn p4_a_frozen_interface_is_replaced_and_its_commands_ignored() {
         all.contains(&ToInterface::Bye(Bye::Replaced))
     });
     new.send(ToEngine::Devices);
-    assert_eq!(event(&server), ServerEvent::Message(ToEngine::Devices));
+    assert_eq!(
+        event(&server),
+        ServerEvent::Message(Box::new(ToEngine::Devices))
+    );
     drop(frozen);
     std::thread::sleep(Duration::from_millis(100));
     assert!(server.events().is_empty(), "nobody misses it");
