@@ -6,6 +6,7 @@
     clippy::unwrap_used
 )]
 
+mod chains;
 mod director;
 mod engine;
 mod files;

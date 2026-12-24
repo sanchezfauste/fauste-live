@@ -190,7 +190,7 @@ Each rule has at least one test with its number.
 ### 4.8 Rehearsal and show
 
 - **R32** The application is in one of two modes, **Rehearsal** or **Show**, and the operator changes it at any moment. The change alters nothing that sounds and is not part of undo. The mode is kept on the computer: it comes back after a failure and stays when another show is opened. The first time it is Rehearsal. The engine enforces it, not only the interface.
-- **R33** In Rehearsal any cue can be played from its row. The standby does not move, so the next GO is still the one that was due. A cue that is not loaded plays as soon as it can; meanwhile another play takes its place, and a stop, a panic or the change to Show abandons it. Another play of the same cue within `go.min_interval_ms` of its last play or stop is ignored.
+- **R33** In Rehearsal any cue can be played from its row. The standby does not move, so the next GO is still the one that was due. It does only what that cue does, at once: no wait before it and nothing after it. A cue that is not loaded plays as soon as it can; meanwhile another play takes its place, and a stop, a panic or the change to Show abandons it. Another play of the same cue within `go.min_interval_ms` of its last play or stop is ignored.
 - **R34** In Rehearsal a sounding cue can be taken to any moment of its file. It goes on with the level and the fades it had, with a de-click. A cue that is stopping cannot be moved.
 - **R35** In Show neither is possible: only GO starts a sound. GO, the standby, the stops and stopping one cue (R31) are the same in both modes. What else Show locks is Phase 3.
 
@@ -205,11 +205,11 @@ Each rule has at least one test with its number.
 ### 4.10 Waits and chains (Phase 2)
 
 - **R41** Every cue may wait before it does what it does. The wait starts with GO, which moves the standby at once. A cue that waits is seen with what sounds and can be stopped alone (R31), which discards it.
-- **R42** Every cue says what comes after it: nothing (the default), **continue** (the next cue of the list is fired a time after this one starts) or **follow** (a time after this one ends). A chain moves the standby past every cue that it will fire, so GO is always for the first one that nobody will fire.
-- **R43** Two more kinds: **Wait**, which lasts a time and does nothing, and **Group**, which fires at once cues of the list or of the panel.
+- **R42** Every cue says what comes after it: nothing (the default), **continue** (the next cue of the list is fired a time after this one starts) or **follow** (a time after this one ends by itself; one that is stopped fires nothing). A chain moves the standby past every cue that it will fire, so GO is always for the first one that nobody will fire.
+- **R43** Two more kinds: **Wait**, which lasts a time and does nothing, and **Group**, which fires at once cues of the list or of the panel, each with its wait and without what comes after them. A group ends when all it started has ended. What it fires is not after it: its chain and the standby pass over it.
 - **R44** A chain that reaches a cue that is broken says so and goes on with what comes after it. One that is loading holds its chain until it can sound.
-- **R45** Fade stop all, panic and the change of what is chained discard everything that waits (R12). Nothing that waited fires after a start, a crash or the opening of a show (R14). A chain is not a way round R5: GO is accepted as always.
-- **R46** A chain or a group that comes back to a cue already fired by the same GO stops there.
+- **R45** Fade stop all and panic discard everything that waits (R12). A stop cue of everything discards what other chains hold, and stopping one cue, what waits to fire it. A chain follows the list as it is when each moment comes; a cue that is deleted is not fired. Nothing that waited fires after a start, a crash or the opening of a show (R14). A chain is not a way round R5: GO is accepted as always.
+- **R46** A group that holds itself, also through other groups, fires each cue once.
 
 ### 4.11 The panel (Phase 2)
 

@@ -29,6 +29,22 @@ operator must see.
 - With `engine.max_voices` voices, GO gives a notice and the cue stays.
 - An audio cue is `Loading` until the engine reports on it.
 
+## Chains
+
+`chain::Chains` keeps account of what a GO left to be done (spec §4.10). Each
+entry is a cue that waits, "the next one after this cue at this moment", or a
+cue whose end matters: that of a voice, a moment, or that of the last cue of a
+group. Entries know the GO they come from, so a stop cue can spare its own
+chain.
+
+- `Live::tick` does what is due. `apply` and `on_event` call it at the end, so
+  a chain without times happens in one call. `next_due` says when to call again.
+- Which cue comes next is looked up when its moment comes: edits are followed.
+- A voice that is stopped takes its entry with it, so nothing follows it. One
+  that ends (`VoiceEnded`) hands it on.
+- `timers()` is what the operator sees; `coming()`, all that may be needed.
+- `Show::following` and `Show::after_chain` pass over what a group fires.
+
 ## Rehearsal and show
 
 `Live::mode` is one of the two modes of spec §4.8. `Command::Play` does what a

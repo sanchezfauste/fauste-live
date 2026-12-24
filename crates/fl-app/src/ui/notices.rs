@@ -180,7 +180,8 @@ impl Screen {
                 }
                 Notice::CueSounding(id) => answer(self.tr.ta("cue-sounding", &[("cue", &cue(id))])),
                 Notice::LastOutput => answer(self.tr.t("last-output")),
-                Notice::TooSoon | Notice::Broken(_) | Notice::Loading(_) => None,
+                Notice::Broken(id) => answer(self.tr.ta("left-out", &[("cue", &cue(id))])),
+                Notice::TooSoon | Notice::Loading(_) => None,
             },
             LinkNotice::Engine(EngineNotice::DeviceBack { device }) => {
                 let name = self.device_name(device, "");

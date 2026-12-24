@@ -144,6 +144,10 @@ struct Host {
     interface: Supervisor,
 }
 
+fn is_active(state: &State) -> bool {
+    !state.voices.is_empty() || !state.timers.is_empty()
+}
+
 impl Host {
     fn run(mut self, results: &Receiver<Done>) -> Result<(), String> {
         let session = load_session(&self.paths);
@@ -275,12 +279,12 @@ impl Host {
             || self
                 .open
                 .as_ref()
-                .is_some_and(|open| !open.seen.state.voices.is_empty())
+                .is_some_and(|open| is_active(&open.seen.state))
     }
 
-    /// Whether something sounds, asking the engine itself.
+    /// Whether something sounds or will by itself, asking the engine.
     fn sounds(&self) -> bool {
-        let sounding = |open: &Open| !open.engine.view().state.voices.is_empty();
+        let sounding = |open: &Open| is_active(&open.engine.view().state);
         self.open.as_ref().is_some_and(sounding)
     }
 

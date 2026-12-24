@@ -160,6 +160,11 @@ impl Console {
                 false => voice.cue.0.to_string(),
             })
             .collect();
+        let timers = state.timers.iter().map(|timer| match positions {
+            true => format!("{}@{:.3}", timer.cue.0, timer.left_secs),
+            false => timer.cue.0.to_string(),
+        });
+        let timers: Vec<String> = timers.collect();
         let standby = state.standby.map(|cue| cue.0);
         let media = state.standby.and_then(|cue| {
             let of_cue = state.media.iter().find(|(id, _)| *id == cue);
@@ -167,7 +172,7 @@ impl Console {
         });
         let lost = state.outputs.iter().filter(|output| output.lost).count();
         format!(
-            "state standby={standby:?} media={media:?} sounding={voices:?} lost={lost} mode={:?}",
+            "state standby={standby:?} media={media:?} sounding={voices:?} timers={timers:?} lost={lost} mode={:?}",
             state.mode
         )
     }

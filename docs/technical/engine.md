@@ -25,6 +25,9 @@ loads or is lost, and every 250 ms otherwise.
 
 - The standby cue, the `preload.cues` audio cues that follow and the selected
   one are kept ready (E1), the most urgent first.
+- So are the cues that what was fired will fire. Those of the standby (all, if
+  it is a group) and those that already wait are never left out for memory, or
+  a GO or a chain would wait for ever.
 - A file of up to `preload.whole_secs` is whole in memory, and its clips share
   it: the cue can be repeated at once while it is near or sounds.
 - A longer one is a head and a ring. Firing it uses them, so the cue is
@@ -62,6 +65,13 @@ and its pan (left and right into each channel of the device). Every change
 is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
 silence, counts it (`State::starved`) and goes on; its fades and stops take
 the time they should.
+
+## Waits and chains
+
+The director calls `Live::tick` in each turn, and its thread sleeps no longer
+than `next_due`, so a wait ends at its moment within the block of the device. A
+**follow** counts from when the director sees that the voice ended, some 10 ms
+later.
 
 ## Files that do not answer
 

@@ -19,7 +19,7 @@ fn go_sounds_in_the_next_block() {
     }
     assert!(out[400..].iter().all(|s| *s == 0.0));
     assert!(run.director.live().voices().is_empty());
-    let go = run.director.state().last_go.expect("measured");
+    let go = run.state().last_go.expect("measured");
     assert_eq!(go.to_director, std::time::Duration::ZERO);
 }
 
@@ -63,7 +63,7 @@ fn a_long_cue_plays_to_its_end() {
     for (i, s) in out[..frames].iter().enumerate() {
         assert_eq!(*s, sample(i), "frame {i}");
     }
-    assert_eq!(run.director.state().starved, 0);
+    assert_eq!(run.state().starved, 0);
     assert!(run.director.live().voices().is_empty());
 }
 
@@ -91,9 +91,9 @@ fn a_long_cue_fired_again_needs_its_start_again() {
         run.notices.last(),
         Some(&EngineNotice::Show(Notice::Loading(cue)))
     );
-    assert_eq!(run.director.state().waiting, Some(cue));
+    assert_eq!(run.state().waiting, Some(cue));
     run.settle();
-    assert_eq!(run.director.state().waiting, None);
+    assert_eq!(run.state().waiting, None);
     let out = run.left(3);
     assert_eq!(frame_of(out[BLOCK * 2]), BLOCK * 2);
 }
@@ -216,12 +216,12 @@ fn an_output_with_no_patch_plays_on_the_default_device() {
     rig.backend.add_device("other", 2);
     rig.cue(400);
     let mut run = rig.start();
-    let state = run.director.state();
+    let state = run.state();
     assert!(!state.outputs[0].assigned && !state.outputs[0].lost);
     assert_eq!(state.outputs[0].device.device, "main");
     run.go();
     assert_eq!(run.left(1)[0], sample(0));
-    assert_eq!(run.director.state().outputs[0].peaks, [sample(79); 2]);
+    assert_eq!(run.state().outputs[0].peaks, [sample(79); 2]);
 }
 
 #[test]
@@ -236,7 +236,7 @@ fn a_cue_on_two_devices_sounds_on_both() {
     run.go();
     assert_eq!(channel(&run.hear("fx", 1), 0, 2)[10], sample(10));
     assert_eq!(run.left(1)[10], sample(BLOCK + 10));
-    assert_eq!(run.director.state().voices.len(), 1);
+    assert_eq!(run.state().voices.len(), 1);
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn a_device_with_one_channel_gets_the_whole_sound() {
         run.hear("mono", 1).iter().all(|s| *s == 0.0),
         "opposite sides"
     );
-    assert_eq!(run.director.state().voices.len(), 1);
+    assert_eq!(run.state().voices.len(), 1);
 }
 
 #[test]
@@ -340,7 +340,7 @@ fn panic_is_silence_and_the_next_go_plays() {
     run.left(5);
     run.apply(Command::Panic);
     assert!(run.left(2)[BLOCK..].iter().all(|s| *s == 0.0));
-    assert!(run.director.state().voices.is_empty());
+    assert!(run.state().voices.is_empty());
     run.go();
     assert_eq!(run.left(1)[5], sample(5));
 }
@@ -352,7 +352,7 @@ fn a_show_with_no_device_at_all_still_runs() {
     let cue = rig.cue(400);
     let mut run = rig.start();
     assert_eq!(run.media(cue), Media::Ready);
-    assert!(run.director.state().outputs[0].lost);
+    assert!(run.state().outputs[0].lost);
     run.go();
     run.hear("main", 10);
     assert!(
@@ -391,10 +391,10 @@ fn r33_a_played_cue_is_prepared_and_sounds_and_the_standby_is_still_ready() {
     let mut run = rig.start();
     assert_eq!(run.media(cues[4]), Media::Loading);
     run.apply(Command::Play(cues[4]));
-    assert_eq!(run.director.state().asked, Some(cues[4]));
+    assert_eq!(run.state().asked, Some(cues[4]));
     run.settle();
     assert_eq!(run.left(1)[0], sample(0));
-    assert_eq!(run.director.state().asked, None);
+    assert_eq!(run.state().asked, None);
     assert_eq!(run.director.live().standby(), Some(cues[0]));
     assert_eq!(run.media(cues[0]), Media::Ready);
 }
@@ -409,9 +409,9 @@ fn r34_a_cue_goes_to_another_moment_without_a_click() {
     run.left(5);
     for (secs, blocks) in [(3.0, 20), (0.5, 20)] {
         run.apply(seek(cue, secs));
-        assert_eq!(run.director.state().voices.len(), 1);
+        assert_eq!(run.state().voices.len(), 1);
         run.settle();
-        let position = run.director.state().voices[0].position_secs;
+        let position = run.state().voices[0].position_secs;
         assert!((position - secs).abs() < 0.01, "{position}");
         let out = run.left(blocks);
         // After the de-click it is the file, from there.
@@ -471,7 +471,7 @@ fn r34_the_last_moment_asked_for_is_the_one_and_a_stop_wins() {
         run.apply(seek(cue, secs));
     }
     run.settle();
-    let position = run.director.state().voices[0].position_secs;
+    let position = run.state().voices[0].position_secs;
     assert!((position - 2.0).abs() < 0.01, "{position}");
     run.apply(seek(cue, 3.0));
     run.apply(Command::StopCue(cue));
@@ -509,7 +509,7 @@ fn r34_a_cue_on_two_devices_moves_on_both() {
     let out = channel(&run.hear("other", 5), 0, 2);
     let from = RATE as usize * 3 + BLOCK * 2;
     assert_eq!(out[BLOCK * 2], sample(from));
-    assert_eq!(run.director.state().voices.len(), 1);
+    assert_eq!(run.state().voices.len(), 1);
 }
 
 #[test]
@@ -527,7 +527,7 @@ fn r34_a_cue_whose_file_is_gone_goes_on_where_it_is_and_can_still_move() {
     run.apply(seek(cue, 4.0));
     run.settle();
     run.left(2);
-    let state = run.director.state();
+    let state = run.state();
     assert!(state.voices[0].position_secs < 1.0, "it goes on");
     // The seek that failed does not hold it to its device.
     std::fs::rename(&away, &file).unwrap();
@@ -571,7 +571,7 @@ fn r38_a_loop_goes_on_until_it_is_left() {
     let out = run.left(SECOND * 9 / 2 / BLOCK);
     assert_eq!(out[SECOND * 2], sample(SECOND));
     assert_eq!(out[SECOND * 4 + 5], sample(SECOND + 5));
-    let state = |run: &crate::support::Running| run.director.state().voices[0].clone();
+    let state = |run: &crate::support::Running| run.state().voices[0].clone();
     assert_eq!(state(&run).looping, Looping::Yes);
     let played = out.len();
     let position = state(&run).position_secs;
@@ -589,7 +589,7 @@ fn r38_a_loop_goes_on_until_it_is_left() {
     assert!((position - expected).abs() < 0.001, "{position}");
     run.left(SECOND * 5 / BLOCK);
     assert!(run.director.live().voices().is_empty());
-    assert_eq!(run.director.state().starved, 0);
+    assert_eq!(run.state().starved, 0);
 }
 
 #[test]
@@ -603,10 +603,10 @@ fn r40_moving_in_a_cue_with_a_loop() {
     run.left(5);
     run.apply(seek(cue, 3.0));
     run.settle();
-    assert_eq!(run.director.state().voices[0].looping, Looping::No);
+    assert_eq!(run.state().voices[0].looping, Looping::No);
     run.apply(seek(cue, 0.5));
     run.settle();
-    assert_eq!(run.director.state().voices[0].looping, Looping::Yes);
+    assert_eq!(run.state().voices[0].looping, Looping::Yes);
     let out = run.left(SECOND * 2 / BLOCK);
     assert_eq!(out[SECOND * 3 / 2], sample(SECOND));
 }

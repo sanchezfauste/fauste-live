@@ -2,7 +2,7 @@
 
 use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use fl_engine::director::Looping;
+use fl_engine::director::{Looping, TimerState};
 use fl_model::{Command, CueId, VoiceId};
 
 use super::screen::Screen;
@@ -40,6 +40,7 @@ impl Screen {
             .rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
         let inside = rect.shrink2(vec2(14.0, 8.0));
         let voices: Vec<Playing> = self.playing();
+        let timers = self.view.state.timers.clone();
         let dt = ui.input(|i| i.stable_dt).min(0.5);
         let levels = self.view.state.voices.iter().map(|voice| {
             let before = self.voice_meters.get(&voice.voice);
@@ -47,11 +48,14 @@ impl Screen {
         });
         self.voice_meters = levels.collect();
         let title = Rect::from_min_size(inside.min, vec2(inside.width(), 16.0));
-        let (text, colour) = if voices.is_empty() {
+        let (mut text, colour) = if voices.is_empty() {
             (self.tr.t("sounding-none"), theme::NEUTRAL_500)
         } else {
             (self.tr.tn("sounding", voices.len()), theme::ON_AIR_TEXT)
         };
+        if !timers.is_empty() {
+            text = format!("{text} · {}", self.tr.tn("waiting", timers.len()));
+        }
         let font = theme::semibold(12.0);
         widgets::line(
             ui.painter(),
@@ -73,9 +77,15 @@ impl Screen {
             ScrollArea::vertical()
                 .id_salt("voices")
                 .auto_shrink(false)
-                .show_rows(ui, ROW, voices.len(), |ui, range| {
+                .show_rows(ui, ROW, voices.len() + timers.len(), |ui, range| {
+                    let first = range.start.saturating_sub(voices.len());
+                    let last = range.end.saturating_sub(voices.len());
+                    let range = range.start.min(voices.len())..range.end.min(voices.len());
                     for voice in voices.get(range).unwrap_or_default() {
                         self.voice(ui, voice);
+                    }
+                    for (place, timer) in timers.iter().enumerate().take(last).skip(first) {
+                        self.timer(ui, place, timer);
                     }
                 });
         });
@@ -189,6 +199,54 @@ impl Screen {
         super::controls::named(&response, &says);
         if widgets::pressed(ui, &response) {
             self.command(Command::StopCue(voice.cue));
+        }
+    }
+
+    /// A cue that will be fired, with what is left (U15).
+    fn timer(&mut self, ui: &mut Ui, place: usize, timer: &TimerState) {
+        let size = vec2(ui.available_width(), ROW);
+        let (row, response) = ui.allocate_exact_size(size, Sense::hover());
+        let Some(cue) = self.view.show.cue(timer.cue) else {
+            return;
+        };
+        let name = full_name(cue);
+        let button = Rect::from_min_max(pos2(row.right() - 86.0, row.top() + 3.0), row.max)
+            .with_max_y(row.bottom() - 3.0);
+        let time = Rect::from_min_max(
+            pos2(button.left() - 100.0, row.top()),
+            pos2(button.left() - 14.0, row.bottom()),
+        );
+        let (left, right) = (Align2::LEFT_CENTER, Align2::RIGHT_CENTER);
+        let names = (row.width() * 0.26).min(300.0);
+        let who = Rect::from_min_size(row.min, vec2(names - 12.0, ROW));
+        let painter = ui.painter();
+        let text = theme::font(15.0);
+        widgets::line(painter, who, left, &name, text.clone(), theme::NEUTRAL_200);
+        let (what, left_text) = if timer.loading {
+            (self.tr.t("timer-loading"), String::new())
+        } else {
+            let left = widgets::remaining(timer.left_secs, 0.0);
+            (self.tr.t("timer-waits"), left)
+        };
+        let middle = Rect::from_min_max(
+            pos2(row.left() + names, row.top()),
+            pos2(time.left() - 10.0, row.bottom()),
+        );
+        let signed = format!("{} {what}", icon::TIMER);
+        widgets::line(painter, middle, left, &signed, text, theme::NEUTRAL_400);
+        let font = theme::semibold(18.0);
+        widgets::line(painter, time, right, &left_text, font, theme::NEUTRAL_200);
+        let spoken = format!("{name}, {what} {left_text}");
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
+        });
+        let says = self.tr.ta("timer-cancel-cue", &[("cue", &name)]);
+        let cancel = ui.push_id(("timer", place), |ui| {
+            ui.put(button, egui::Button::new(self.tr.t("timer-cancel")))
+        });
+        super::controls::named(&cancel.inner, &says);
+        if widgets::pressed(ui, &cancel.inner) {
+            self.command(Command::StopCue(timer.cue));
         }
     }
 

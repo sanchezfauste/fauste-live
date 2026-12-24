@@ -40,6 +40,9 @@ runs in a process of its own, so it goes on if the window fails.
   cannot sound never makes the next one play early.
 - **The part that you need:** start, end, fades and loops on the waveform. A loop
   goes on until the operator, or a cue, leaves it at the end of its pass.
+- **Cues that fire cues:** a wait before any cue, the next one from its start or
+  at its end, and groups that fire several at once. All that is to come is on
+  screen and can be cancelled.
 - **Rehearsal and Show modes:** in rehearsal, play any cue from its row and jump
   to any moment of it. In the show only GO starts a sound.
 - **Any number of outputs:** named outputs, assigned to the channels of each

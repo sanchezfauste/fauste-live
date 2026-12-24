@@ -1,0 +1,101 @@
+use fl_engine::director::EngineNotice;
+use fl_model::{Command, CueId, CueKind, Edit, GroupCue, Media, NewCue, Notice, Then};
+
+use crate::support::{BLOCK, Rig, Running, sample};
+
+fn chain(run: &mut Running, cue: CueId, wait_ms: u32, then: Then) {
+    let mut new = run.director.live().show().cue(cue).unwrap().clone();
+    new.wait_ms = wait_ms;
+    new.then = then;
+    run.apply(Command::Edit(Edit::UpdateCue(new)));
+    run.settle();
+}
+
+/// The blocks, of 10 ms, in which something is heard.
+fn heard(out: &[f32]) -> Vec<usize> {
+    let blocks = out.chunks(BLOCK).enumerate();
+    let loud = blocks.filter(|(_, block)| block.iter().any(|s| *s != 0.0));
+    loud.map(|(index, _)| index).collect()
+}
+
+#[test]
+fn r41_a_wait_ends_at_its_moment() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(BLOCK);
+    let mut run = rig.start();
+    chain(&mut run, cue, 50, Then::Nothing);
+    run.go();
+    let state = run.state();
+    assert_eq!(state.timers.len(), 1);
+    assert_eq!(
+        (state.timers[0].cue, state.timers[0].left_secs),
+        (cue, 0.05)
+    );
+    assert!(run.director.is_busy());
+    let due = run.director.next_due(run.now).unwrap();
+    assert_eq!(due.as_millis(), 50);
+    let out = run.left(10);
+    assert_eq!(heard(&out), [4]);
+    assert_eq!(out[BLOCK * 4], sample(0));
+    assert_eq!(run.state().timers, []);
+}
+
+#[test]
+fn r42_a_follow_sounds_after_the_end() {
+    let mut rig = Rig::new();
+    let first = rig.cue(BLOCK * 3);
+    rig.cue(BLOCK);
+    let mut run = rig.start();
+    chain(&mut run, first, 0, Then::Follow { after_ms: 100 });
+    run.go();
+    let blocks = heard(&run.left(30));
+    assert_eq!(blocks[..3], [0, 1, 2]);
+    assert_eq!(blocks.len(), 4);
+    // The end is seen by the director a moment later.
+    assert!((13..=15).contains(&blocks[3]), "{blocks:?}");
+}
+
+#[test]
+fn r43_all_that_a_group_fires_is_kept_ready() {
+    let mut rig = Rig::new();
+    rig.config.preload.cues = 1;
+    rig.config.preload.memory_mb = 0;
+    let cues: Vec<CueId> = (0..5).map(|_| rig.cue(100)).collect();
+    let mut run = rig.start();
+    let group = CueKind::Group(GroupCue {
+        cues: cues[1..].to_vec(),
+    });
+    let add = Edit::AddCue {
+        index: 0,
+        cue: NewCue::new("all", group),
+    };
+    run.apply(Command::Edit(add));
+    let first = run.director.live().show().cues[0].id;
+    run.apply(Command::Standby(first));
+    run.settle();
+    assert_eq!(run.media(first), Media::Ready);
+    run.go();
+    assert_eq!(run.director.live().voices().len(), 4);
+}
+
+#[test]
+fn r44_what_a_chain_reaches_is_loaded_even_without_memory() {
+    let mut rig = Rig::new();
+    rig.config.preload.cues = 0;
+    rig.config.preload.memory_mb = 0;
+    let first = rig.cue(100);
+    let second = rig.cue(100);
+    let last = rig.cue(100);
+    let mut run = rig.start();
+    chain(&mut run, first, 0, Then::Continue { after_ms: 0 });
+    run.go();
+    assert_eq!(run.director.live().standby(), Some(last));
+    run.left(20);
+    let started = run.director.live().voices().iter().any(|v| v.cue == second);
+    assert!(run.state().timers.is_empty());
+    assert!(!started, "it has sounded and ended");
+    assert!(
+        !run.notices
+            .contains(&EngineNotice::Show(Notice::Broken(second)))
+    );
+}

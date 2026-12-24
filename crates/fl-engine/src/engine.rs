@@ -65,7 +65,7 @@ impl Engine {
         let first = View {
             show: Arc::new(director.live().show().clone()),
             patch: Arc::new(director.patch().clone()),
-            state: Arc::new(director.state()),
+            state: Arc::new(director.state(Instant::now())),
         };
         let view = Arc::new(Mutex::new(Shown {
             view: first,
@@ -152,6 +152,10 @@ fn run(
         }
         publish(&director, view);
         wait = if director.is_busy() { BUSY } else { IDLE };
+        // A wait ends at its moment, not at the next look.
+        if let Some(due) = director.next_due(Instant::now()) {
+            wait = wait.min(due);
+        }
     }
 }
 
@@ -171,7 +175,7 @@ fn handle(director: &mut Director, message: Message) {
 
 /// The lock is only held to swap or copy three pointers.
 fn publish(director: &Director, view: &Mutex<Shown>) {
-    let mut state = director.state();
+    let mut state = director.state(Instant::now());
     let (last, seen) = {
         let shown = view.lock().unwrap_or_else(PoisonError::into_inner);
         (shown.view.clone(), shown.seen)

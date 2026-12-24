@@ -90,6 +90,16 @@ impl Stage {
         self.apply(Command::Go { repeat: false })
     }
 
+    /// Lets time go by, attending to what is due every 10 ms.
+    pub fn pass(&mut self, ms: u64) -> Vec<Action> {
+        let mut actions = Vec::new();
+        for _ in 0..ms / 10 {
+            self.wait(10);
+            actions.extend(self.live.tick(self.now, &self.config));
+        }
+        actions
+    }
+
     pub fn edit(&mut self, edit: Edit) -> Vec<Action> {
         self.apply(Command::Edit(edit))
     }
