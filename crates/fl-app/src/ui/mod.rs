@@ -2,7 +2,7 @@
 //! the operator asks for, with no process or socket, so that the tests drive
 //! it. [`window`] joins it to the engine and to the window library.
 
-mod about;
+pub mod about;
 mod check;
 mod controls;
 mod editor;

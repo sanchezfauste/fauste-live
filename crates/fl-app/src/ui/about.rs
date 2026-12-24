@@ -1,9 +1,11 @@
 //! Who made it, and under which licences. `NOTICE` asks for the attribution
 //! and its link to stay here.
 
+use std::path::{Path, PathBuf};
+
 use egui::{RichText, Ui};
 
-use super::screen::Screen;
+use super::screen::{Request, Screen};
 use super::{theme, widgets};
 
 pub const ATTRIBUTION: &str = "Fauste Live by Marc Sánchez Fauste";
@@ -31,6 +33,22 @@ const NOTICES: [(&str, &str); 3] = [
     ),
 ];
 
+/// Where the package of `program` left the notices of the libraries.
+pub fn find_notices(program: &Path) -> Option<PathBuf> {
+    let folder = program.parent()?;
+    [
+        // The archives, and Windows.
+        "licenses",
+        // Linux.
+        "../share/doc/fauste-live",
+        // macOS.
+        "../Resources/licenses",
+    ]
+    .into_iter()
+    .map(|place| folder.join(place).join("THIRD-PARTY.html"))
+    .find(|file| file.is_file())
+}
+
 impl Screen {
     pub(super) fn about(&mut self, ui: &mut Ui) {
         self.page_title(ui, "Fauste Live");
@@ -48,6 +66,12 @@ impl Screen {
             ui.hyperlink_to(name, link);
         }
         widgets::subheading(ui, &self.tr.t("about-notices"));
+        if let Some(notices) = &self.library_notices {
+            let notices = notices.clone();
+            if ui.button(self.tr.t("about-libraries")).clicked() {
+                self.ask(Request::OpenNotices(notices));
+            }
+        }
         for (name, text) in NOTICES {
             egui::CollapsingHeader::new(name).show(ui, |ui| {
                 ui.label(RichText::new(text).font(theme::font(12.0)));

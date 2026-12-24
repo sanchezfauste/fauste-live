@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.sanchezfauste.FausteLive</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Fauste Live</name>
+  <summary>Sound cues for theatre, dance and events</summary>
+  <summary xml:lang="es">Cues de sonido para teatro, danza y eventos</summary>
+  <developer id="com.sanchezfauste">
+    <name>Marc Sánchez Fauste</name>
+  </developer>
+  <description>
+    <p>
+      Fauste Live fires the sound cues of a live show. The operator prepares
+      a list of cues and presses GO to play the next one. The sound runs in a
+      process of its own, so it goes on if the window fails.
+    </p>
+    <ul>
+      <li>Audio, fade, stop, wait and group cues, in scenes</li>
+      <li>Trimming, fades and loops on the waveform</li>
+      <li>A panel of effects apart from the list</li>
+      <li>Rehearsal and Show modes, and a check before the show</li>
+      <li>Named outputs, assigned to the sound card of each computer</li>
+      <li>A lost sound card does not stop the show</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">com.sanchezfauste.FausteLive.desktop</launchable>
+  <url type="homepage">https://github.com/sanchezfauste/fauste-live</url>
+  <url type="bugtracker">https://github.com/sanchezfauste/fauste-live/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>The cue list, the controls and what sounds</caption>
+      <image>https://raw.githubusercontent.com/sanchezfauste/fauste-live/master/docs/images/main-screen.png</image>
+    </screenshot>
+  </screenshots>
+  <recommends>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </recommends>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+  </categories>
+  <provides>
+    <binary>fauste-live</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <!-- <releases> is added by scripts/package/metainfo.sh with the version being packaged. -->
+</component>

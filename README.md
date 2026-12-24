@@ -86,6 +86,10 @@ cargo run --release -p fl-app               # the window
 cargo run --release -p fl-app -- console    # a text interface: `help` lists its commands
 ```
 
+The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
+`macos.sh` and `windows.sh`: see the
+[release process](docs/technical/release-process.md).
+
 The application keeps its files in the folders of the system, or in the one that
 `FAUSTE_LIVE_HOME` names.
 
@@ -113,7 +117,7 @@ There is no release yet.
 | 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | built; being measured on real computers |
 | 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | done, except files with more than two channels |
 | 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
-| 4. Release 1.0 | Long and load tests, packages, guide, website | planned |
+| 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | planned |
 | 6. Version 1.1 | MIDI, OSC, remote control, pre-listen, ducking | planned |
 

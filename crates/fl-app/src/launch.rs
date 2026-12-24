@@ -82,10 +82,24 @@ pub fn connect(
     }
 }
 
+/// The file of this program. On Linux an update may have replaced it, and
+/// the two processes must be the same version: this path is the program that
+/// runs, even when its file is gone.
+fn program() -> io::Result<std::path::PathBuf> {
+    if cfg!(target_os = "linux") {
+        Ok("/proc/self/exe".into())
+    } else {
+        std::env::current_exe()
+    }
+}
+
 /// This program again, on its own: what ends one process, such as the key
 /// that interrupts a terminal, does not reach the other.
 pub fn process(args: &[&str]) -> io::Result<Command> {
-    let mut command = Command::new(std::env::current_exe()?);
+    let mut command = Command::new(program()?);
+    // The name that the lists of processes show.
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::arg0(&mut command, std::env::current_exe()?);
     command
         .args(args)
         .stdin(Stdio::null())

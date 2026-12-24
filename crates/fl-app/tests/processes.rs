@@ -22,6 +22,7 @@ struct Home {
     dir: tempfile::TempDir,
     /// Whether what is played is written to [`Home::recording`].
     records: bool,
+    program: PathBuf,
 }
 
 /// An interface of the test, with what it prints.
@@ -67,6 +68,7 @@ impl Home {
         Self {
             dir,
             records: false,
+            program: env!("CARGO_BIN_EXE_fauste-live").into(),
         }
     }
 
@@ -75,7 +77,7 @@ impl Home {
     }
 
     fn command(&self, args: &[&str]) -> Command {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_fauste-live"));
+        let mut command = Command::new(&self.program);
         command
             .args(args)
             .env("FAUSTE_LIVE_HOME", self.path())
@@ -393,6 +395,24 @@ fn p3_the_sound_is_whole_when_interfaces_fall() {
     let wrong = (0..FRAMES).find(|frame| sound[*frame as usize] != frame % 20_000 + 1);
     assert_eq!(wrong, None, "every sample once and in order");
     assert!(after.iter().all(|number| *number == 0), "and only once");
+}
+
+/// A package that is updated takes the file of the program away.
+#[cfg(target_os = "linux")]
+#[test]
+fn p3_the_interface_returns_after_the_program_is_replaced() {
+    let mut home = Home::new();
+    let program = home.path().join("fauste-live");
+    fs::copy(env!("CARGO_BIN_EXE_fauste-live"), &program).unwrap();
+    home.program = program.clone();
+    let mut first = home.console();
+    first.hear(&["show"]);
+    fs::remove_file(&program).unwrap();
+    fs::write(&program, "another version").unwrap();
+    first.child.kill().unwrap();
+    wait("a new interface", || {
+        (home.log("engine").matches("is connected").count() == 2).then_some(())
+    });
 }
 
 #[test]

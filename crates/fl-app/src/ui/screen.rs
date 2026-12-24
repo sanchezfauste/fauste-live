@@ -41,6 +41,8 @@ pub enum Request {
     StopCopying,
     /// Opens the folder of the reports, with the file manager.
     OpenReports,
+    /// Opens the notices of the libraries, with the browser.
+    OpenNotices(PathBuf),
     /// Tries to start the engine again.
     Retry,
     /// Closes the window, which asks if something sounds (P5).
@@ -108,6 +110,8 @@ struct Draft {
 
 pub struct Screen {
     pub view: View,
+    /// The notices of the libraries, which come with the packages.
+    pub library_notices: Option<PathBuf>,
     pub(super) tr: I18n,
     requests: Vec<Request>,
     pub(super) page: Page,
@@ -155,6 +159,7 @@ impl Screen {
     pub fn new() -> Self {
         Self {
             view: View::default(),
+            library_notices: None,
             tr: I18n::new(""),
             requests: Vec::new(),
             page: Page::List,

@@ -1614,3 +1614,37 @@ fn s7_the_copy_is_followed_stopped_and_told() {
     let save = s.h.get_by_label("Save with its media…");
     assert!(save.accesskit_node().is_disabled());
 }
+
+#[test]
+fn the_notices_of_the_libraries_are_reached_from_the_about_page() {
+    let mut s = Stage::new();
+    s.click("Show: Winter");
+    s.click("About Fauste Live");
+    // Only the packages have them.
+    assert!(s.h.query_by_label("Libraries of other authors").is_none());
+    s.h.state_mut().library_notices = Some("/licences/THIRD-PARTY.html".into());
+    s.settle();
+    s.click("Libraries of other authors");
+    let file = "/licences/THIRD-PARTY.html".into();
+    assert!(s.asked.contains(&Request::OpenNotices(file)));
+}
+
+#[test]
+fn the_notices_are_found_where_each_package_leaves_them() {
+    use fl_app::ui::about::find_notices;
+    let folder = tempfile::tempdir().unwrap();
+    for (program, notices) in [
+        ("archive/fauste-live", "archive/licenses"),
+        ("usr/bin/fauste-live", "usr/share/doc/fauste-live"),
+        ("App/MacOS/fauste-live", "App/Resources/licenses"),
+    ] {
+        let program = folder.path().join(program);
+        std::fs::create_dir_all(program.parent().unwrap()).unwrap();
+        assert_eq!(find_notices(&program), None);
+        let notices = folder.path().join(notices);
+        std::fs::create_dir_all(&notices).unwrap();
+        std::fs::write(notices.join("THIRD-PARTY.html"), "").unwrap();
+        let found = find_notices(&program).unwrap();
+        assert!(found.is_file(), "{found:?}");
+    }
+}

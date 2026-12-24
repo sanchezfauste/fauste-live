@@ -1,0 +1,127 @@
+<?xml version='1.0' encoding='windows-1252'?>
+<!--
+  Windows installer, WiX Toolset v3 source, built by cargo-wix:
+  scripts/package/windows.sh. Per-machine install, Start menu shortcut.
+  The UpgradeCode never changes: a newer MSI replaces an installed older one.
+-->
+<?if $(sys.BUILDARCH) = x64 or $(sys.BUILDARCH) = arm64 ?>
+    <?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
+<?else ?>
+    <?define PlatformProgramFilesFolder = "ProgramFilesFolder" ?>
+<?endif ?>
+
+<Wix xmlns='http://schemas.microsoft.com/wix/2006/wi'>
+    <Product
+        Id='*'
+        Name='Fauste Live'
+        UpgradeCode='9A252112-CF7F-4500-961E-6F80C03ECB9F'
+        Manufacturer='Marc Sanchez Fauste'
+        Language='1033'
+        Codepage='1252'
+        Version='$(var.Version)'>
+
+        <Package Id='*'
+            Keywords='Installer'
+            Description='Sound cues for live shows'
+            Manufacturer='Marc Sanchez Fauste'
+            InstallerVersion='450'
+            Languages='1033'
+            Compressed='yes'
+            InstallScope='perMachine'
+            SummaryCodepage='1252'
+            />
+
+        <MajorUpgrade
+            AllowSameVersionUpgrades='yes'
+            Schedule='afterInstallInitialize'
+            DowngradeErrorMessage='A newer version of [ProductName] is already installed. Setup will now exit.'/>
+
+        <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1'/>
+        <Property Id='DiskPrompt' Value='Fauste Live Installation'/>
+
+        <Directory Id='TARGETDIR' Name='SourceDir'>
+            <Directory Id='$(var.PlatformProgramFilesFolder)' Name='PFiles'>
+                <Directory Id='APPLICATIONFOLDER' Name='Fauste Live'>
+                    <Component Id='binary0' Guid='*'>
+                        <File
+                            Id='exe0'
+                            Name='fauste-live.exe'
+                            DiskId='1'
+                            Source='$(var.CargoTargetBinDir)\fauste-live.exe'
+                            KeyPath='yes'/>
+                    </Component>
+                    <Directory Id='Licenses' Name='licenses'>
+                        <!-- One file per component: WiX only generates the
+                             GUID of a component whose key path is its file. -->
+                        <Component Id='notices' Guid='*'>
+                            <File Id='thirdparty' Name='THIRD-PARTY.html' DiskId='1'
+                                Source='dist\staging\THIRD-PARTY.html' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='gpllicense' Guid='*'>
+                            <File Id='gpllicense' Name='LICENSE' DiskId='1'
+                                Source='LICENSE' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='noticefile' Guid='*'>
+                            <File Id='noticefile' Name='NOTICE' DiskId='1'
+                                Source='NOTICE' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='fontlicense' Guid='*'>
+                            <File Id='fontlicense' Name='Inter-OFL.txt' DiskId='1'
+                                Source='crates\fl-app\assets\fonts\OFL.txt' KeyPath='yes'/>
+                        </Component>
+                        <Component Id='iconlicense' Guid='*'>
+                            <File Id='iconlicense' Name='Phosphor-MIT.txt' DiskId='1'
+                                Source='crates\fl-app\assets\fonts\Phosphor-MIT.txt' KeyPath='yes'/>
+                        </Component>
+                    </Directory>
+                </Directory>
+            </Directory>
+            <Directory Id='ProgramMenuFolder'>
+                <Component Id='shortcut' Guid='03FE25D4-67DB-48A4-9118-20715CCD7EEB'>
+                    <Shortcut
+                        Id='startmenu'
+                        Name='Fauste Live'
+                        Description='Fires the sound cues of a live show'
+                        Target='[APPLICATIONFOLDER]fauste-live.exe'
+                        WorkingDirectory='APPLICATIONFOLDER'
+                        Icon='ProductICO'/>
+                    <RegistryValue
+                        Root='HKCU'
+                        Key='Software\Fauste Live'
+                        Name='startmenu'
+                        Type='integer'
+                        Value='1'
+                        KeyPath='yes'/>
+                </Component>
+            </Directory>
+        </Directory>
+
+        <Feature
+            Id='Application'
+            Title='Fauste Live'
+            Description='The application, its notices and a Start menu shortcut.'
+            Level='1'
+            ConfigurableDirectory='APPLICATIONFOLDER'
+            AllowAdvertise='no'
+            Display='expand'
+            Absent='disallow'>
+            <ComponentRef Id='binary0'/>
+            <ComponentRef Id='notices'/>
+            <ComponentRef Id='gpllicense'/>
+            <ComponentRef Id='noticefile'/>
+            <ComponentRef Id='fontlicense'/>
+            <ComponentRef Id='iconlicense'/>
+            <ComponentRef Id='shortcut'/>
+        </Feature>
+
+        <SetProperty Id='ARPINSTALLLOCATION' Value='[APPLICATIONFOLDER]' After='CostFinalize'/>
+        <Icon Id='ProductICO' SourceFile='packaging\icons\fauste-live.ico'/>
+        <Property Id='ARPPRODUCTICON' Value='ProductICO'/>
+        <Property Id='ARPHELPLINK' Value='https://github.com/sanchezfauste/fauste-live'/>
+
+        <UI>
+            <UIRef Id='WixUI_FeatureTree'/>
+        </UI>
+        <WixVariable Id='WixUILicenseRtf' Value='packaging\windows\License.rtf'/>
+    </Product>
+</Wix>

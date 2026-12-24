@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Version=1.4
+Name=Fauste Live
+GenericName=Show Sound Cues
+GenericName[es]=Cues de sonido para espectáculos
+Comment=Fire the sound cues of a live show
+Comment[es]=Lanza los cues de sonido de un espectáculo en directo
+Exec=fauste-live
+Icon=com.sanchezfauste.FausteLive
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=theatre;show;cue;sound;stage;dance;
+Keywords[es]=teatro;espectáculo;cue;sonido;escenario;danza;
+StartupNotify=true
+StartupWMClass=com.sanchezfauste.FausteLive

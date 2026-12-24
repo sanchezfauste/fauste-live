@@ -340,6 +340,13 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **Icon:** of the same family as Fauste Player's, with a motif of its own, approved by the maintainer.
 - Licence `GPL-3.0-or-later` with the attribution term in `NOTICE`, as in Fauste Player. Every dependency's licence is checked by `cargo deny`; its notices ship with every release.
 
+### 11.1 Packages (Phase 4)
+
+- **K1** Every release has, for each system: Linux `.tar.gz`, `.deb`, `.rpm` and AppImage (x86_64 and aarch64); Windows `.zip` and `.msi`; macOS `.tar.gz` and a universal `.dmg`. Each file has its SHA-256.
+- **K2** The engine outlives its interface in every package, as P3 asks. CI kills the interface of the packages of Linux and macOS and checks it. A format that runs the application in a sandbox, or a store, is only offered after the same check.
+- **K3** Every package carries the licence, `NOTICE` and the notices of the libraries, and the About page opens them.
+- **K4** A package never updates the application by itself, and one that is installed while a show is open does not harm it: on Linux both processes stay in the version that runs, and Windows asks to close it first.
+
 ## 12. Phases
 
 | Phase | Content |
@@ -356,6 +363,12 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 From Phase 1, CI also builds `fl-model`, `fl-engine` and `fl-store` for Android, so that nothing closes that door.
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 4
+
+1. The packages and the release (§11.1).
+2. The guide and the website (§11).
+3. The long run on a real computer and what version 1.0 asks for (§10).
 
 ### Plans of Phase 3
 

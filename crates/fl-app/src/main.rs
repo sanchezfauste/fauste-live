@@ -12,6 +12,7 @@ Fauste Live
   fauste-live           opens the window, and starts the engine if it does not run
   fauste-live console   the same with a text interface
   fauste-live engine    the engine, which the application starts by itself
+  fauste-live --version
 
 An interface that falls is started again by the engine, with `--restarted`.
 
@@ -22,6 +23,10 @@ FAUSTE_LIVE_BACKEND   the only audio system to use; `null` makes no sound
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    if args == ["--version"] {
+        println!("Fauste Live {}", env!("CARGO_PKG_VERSION"));
+        return ExitCode::SUCCESS;
+    }
     let Some(paths) = Paths::system() else {
         eprintln!("this user has no folder for the files of the application");
         return ExitCode::FAILURE;
