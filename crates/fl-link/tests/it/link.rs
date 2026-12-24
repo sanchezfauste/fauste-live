@@ -43,6 +43,7 @@ fn state(starved: u64) -> ToInterface {
     ToInterface::State(Arc::new(State {
         mode: fl_model::Mode::Show,
         asked: Some(fl_model::CueId(2)),
+        listening: None,
         standby: None,
         waiting: None,
         media: vec![],

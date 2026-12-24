@@ -3,6 +3,7 @@
 use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::{Looping, TimerState};
+use fl_engine::listen::ListenState;
 use fl_model::{Command, CueId, VoiceId};
 
 use super::compact::Size;
@@ -36,6 +37,16 @@ struct Playing {
     stopping: bool,
 }
 
+/// A row of something that is not a voice of the show.
+struct Aside {
+    icon: &'static str,
+    name: String,
+    what: String,
+    time: String,
+    button: String,
+    says: String,
+}
+
 impl Screen {
     pub(super) fn sounding(&mut self, ui: &mut Ui) {
         let rect = ui.max_rect();
@@ -49,6 +60,7 @@ impl Screen {
         };
         let voices: Vec<Playing> = self.playing();
         let timers = self.view.state.timers.clone();
+        let listening = self.view.state.listening;
         let dt = ui.input(|i| i.stable_dt).min(0.5);
         let levels = self.view.state.voices.iter().map(|voice| {
             let before = self.voice_meters.get(&voice.voice);
@@ -104,8 +116,9 @@ impl Screen {
                 .show_rows(
                     ui,
                     self.strip_row(),
-                    voices.len() + timers.len(),
+                    voices.len() + timers.len() + usize::from(listening.is_some()),
                     |ui, range| {
+                        let is_last = range.end > voices.len() + timers.len();
                         let first = range.start.saturating_sub(voices.len());
                         let last = range.end.saturating_sub(voices.len());
                         let range = range.start.min(voices.len())..range.end.min(voices.len());
@@ -114,6 +127,9 @@ impl Screen {
                         }
                         for (place, timer) in timers.iter().enumerate().take(last).skip(first) {
                             self.timer(ui, place, timer);
+                        }
+                        if let Some(listening) = listening.filter(|_| is_last) {
+                            self.headphones(ui, listening);
                         }
                     },
                 );
@@ -263,14 +279,54 @@ impl Screen {
 
     /// A cue that will be fired, with what is left (U15).
     fn timer(&mut self, ui: &mut Ui, place: usize, timer: &TimerState) {
-        let height = self.strip_row();
-        let size = vec2(ui.available_width(), height);
-        let is_narrow = size.x < NARROW;
-        let (row, response) = ui.allocate_exact_size(size, Sense::hover());
         let Some(cue) = self.view.show.cue(timer.cue) else {
             return;
         };
         let name = full_name(cue);
+        let (what, left) = if timer.loading {
+            (self.tr.t("timer-loading"), String::new())
+        } else {
+            let left = widgets::remaining(timer.left_secs, 0.0);
+            (self.tr.t("timer-waits"), left)
+        };
+        let row = Aside {
+            icon: icon::TIMER,
+            what,
+            time: left,
+            button: self.tr.t("timer-cancel"),
+            says: self.tr.ta("timer-cancel-cue", &[("cue", &name)]),
+            name,
+        };
+        if ui
+            .push_id(("timer", place), |ui| self.aside(ui, &row))
+            .inner
+        {
+            self.command(Command::StopCue(timer.cue));
+        }
+    }
+
+    /// What the operator hears in the headphones (R58).
+    fn headphones(&mut self, ui: &mut Ui, listening: ListenState) {
+        let cue = self.view.show.cue(listening.cue);
+        let row = Aside {
+            icon: icon::HEADPHONES,
+            what: self.tr.t("listen-on"),
+            time: widgets::time(listening.position_secs),
+            button: self.tr.t("listen-stop"),
+            says: self.tr.t("listen-stop-long"),
+            name: cue.map(full_name).unwrap_or_default(),
+        };
+        if ui.push_id("headphones", |ui| self.aside(ui, &row)).inner {
+            self.listen(None, None);
+        }
+    }
+
+    /// Returns whether its button was used.
+    fn aside(&mut self, ui: &mut Ui, aside: &Aside) -> bool {
+        let height = self.strip_row();
+        let size = vec2(ui.available_width(), height);
+        let is_narrow = size.x < NARROW;
+        let (row, response) = ui.allocate_exact_size(size, Sense::hover());
         let button = Rect::from_min_max(pos2(row.right() - 86.0, row.top() + 3.0), row.max)
             .with_max_y(row.bottom() - 3.0);
         let time = Rect::from_min_max(
@@ -285,36 +341,32 @@ impl Screen {
         let who = Rect::from_min_size(row.min, vec2(names - 12.0, height));
         let painter = ui.painter();
         let text = theme::font(15.0);
-        widgets::line(painter, who, left, &name, text.clone(), theme::NEUTRAL_200);
-        let (what, left_text) = if timer.loading {
-            (self.tr.t("timer-loading"), String::new())
-        } else {
-            let left = widgets::remaining(timer.left_secs, 0.0);
-            (self.tr.t("timer-waits"), left)
-        };
+        widgets::line(
+            painter,
+            who,
+            left,
+            &aside.name,
+            text.clone(),
+            theme::NEUTRAL_200,
+        );
         let middle = Rect::from_min_max(
             pos2(row.left() + names, row.top()),
             pos2(time.left() - 10.0, row.bottom()),
         );
         let signed = match is_narrow {
-            true => icon::TIMER.to_owned(),
-            false => format!("{} {what}", icon::TIMER),
+            true => aside.icon.to_owned(),
+            false => format!("{} {}", aside.icon, aside.what),
         };
         widgets::line(painter, middle, left, &signed, text, theme::NEUTRAL_400);
         let font = theme::semibold(18.0);
-        widgets::line(painter, time, right, &left_text, font, theme::NEUTRAL_200);
-        let spoken = format!("{name}, {what} {left_text}");
+        widgets::line(painter, time, right, &aside.time, font, theme::NEUTRAL_200);
+        let spoken = format!("{}, {} {}", aside.name, aside.what, aside.time);
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
         });
-        let says = self.tr.ta("timer-cancel-cue", &[("cue", &name)]);
-        let cancel = ui.push_id(("timer", place), |ui| {
-            ui.put(button, egui::Button::new(self.tr.t("timer-cancel")))
-        });
-        super::controls::named(&cancel.inner, &says);
-        if self.used(ui, &cancel.inner) {
-            self.command(Command::StopCue(timer.cue));
-        }
+        let button = ui.put(button, egui::Button::new(&aside.button));
+        super::controls::named(&button, &aside.says);
+        self.used(ui, &button)
     }
 
     /// Leaves the loop, in place of the end of the progress (R38). Returns

@@ -163,6 +163,6 @@ fn i1_what_happens_is_recorded_with_its_moment() {
     let records = running.director.take_records();
     assert!(records.iter().all(|record| record.at >= at));
     let what: Vec<Happened> = records.into_iter().map(|record| record.what).collect();
-    let go = Happened::Operator(Command::Go { repeat: false });
+    let go = Happened::Operator(Box::new(Command::Go { repeat: false }));
     assert_eq!(what, [go, Happened::Starts(a), Happened::Ends(a)]);
 }

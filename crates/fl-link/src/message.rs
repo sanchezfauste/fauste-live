@@ -41,6 +41,12 @@ pub enum ToEngine {
     },
     Select(Option<CueId>),
     SetPatch(Patch),
+    /// In the headphones of the operator (R58). `None`: nothing more.
+    Listen {
+        cue: Option<CueId>,
+        /// From this moment of its file; its start if there is none.
+        from_secs: Option<f64>,
+    },
     SendElsewhere {
         lost: DeviceRef,
         to: DeviceRef,

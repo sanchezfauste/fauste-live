@@ -18,8 +18,8 @@ mod show;
 pub use chain::Waiting;
 pub use check::{Problem, Seen, check};
 pub use config::{
-    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, OutputConfig,
-    PreloadConfig, ReportConfig, StopConfig, StoreConfig,
+    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, ListenConfig,
+    OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
 pub use edit::Edit;
 pub use level::Level;
@@ -28,6 +28,6 @@ pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
-    Again, AudioCue, Button, Colour, Cue, CueId, CueKind, Curve, FadeCue, GroupCue, Layout,
+    Again, AudioCue, Button, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GroupCue, Layout,
     LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget, Then, WaitCue,
 };

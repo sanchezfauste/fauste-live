@@ -12,11 +12,12 @@ use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
+use fl_engine::listen::{ListenNotice, ListenState};
 use fl_engine::wave::Whole;
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media,
-    Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
+    Action, Again, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Duck, Edit, Event, Live,
+    Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, VoiceId,
 };
 use fl_store::Portable;
 
@@ -29,6 +30,7 @@ struct Stage {
     lost: bool,
     delay_ms: Option<u32>,
     looping: Looping,
+    listening: Option<ListenState>,
     /// All that the screen asked for.
     asked: Vec<Request>,
 }
@@ -103,6 +105,7 @@ impl Stage {
             lost: false,
             delay_ms: None,
             looping: Looping::No,
+            listening: None,
             asked: Vec::new(),
         };
         for cue in stage.cues() {
@@ -167,6 +170,7 @@ impl Stage {
             waiting: self.live.waiting(),
             mode: self.live.mode(),
             asked: self.live.asked(),
+            listening: self.listening,
             media: show
                 .all_cues()
                 .map(|c| (c.id, self.live.media(c.id)))
@@ -270,6 +274,15 @@ impl Stage {
     fn click(&mut self, name: &str) {
         self.h.get_by_label(name).click();
         self.settle();
+    }
+
+    /// A click on what may be further down.
+    fn reach(&mut self, name: &str) {
+        self.h.get_by_label(name).scroll_to_me();
+        for _ in 0..8 {
+            self.h.step();
+        }
+        self.click(name);
     }
 
     fn click_row(&mut self, starts: &str) {
@@ -1359,6 +1372,105 @@ fn u15_a_row_says_what_it_waits_and_what_comes_after() {
     });
     let says = s.row("1.1").accesskit_node().label().unwrap();
     assert!(says.contains("waits 0.5 s, Follow: the next one"), "{says}");
+}
+
+#[test]
+fn r58_a_cue_is_listened_to_and_left() {
+    for mode in [Mode::Rehearsal, Mode::Show] {
+        let mut s = Stage::new();
+        let now = s.now;
+        let config = s.config.clone();
+        s.live.apply(Command::SetMode(mode), now, &config);
+        s.tell();
+        s.settle();
+        s.click_row("1.2 Rain");
+        let rain = s.cues()[1];
+        s.click("Listen in the headphones");
+        let listen = |cue| {
+            Request::Engine(ToEngine::Listen {
+                cue,
+                from_secs: None,
+            })
+        };
+        assert!(s.asked.contains(&listen(Some(rain))), "{mode:?}");
+        s.listening = Some(ListenState {
+            cue: rain,
+            position_secs: 65.0,
+            loading: false,
+        });
+        s.tell();
+        s.settle();
+        assert!(s.sees("1.2 Rain, in your headphones 01:05"));
+        // In the cue and in what sounds.
+        let buttons = s.h.get_all_by_label("Stop listening in the headphones");
+        let last = buttons.last().unwrap();
+        last.click();
+        s.settle();
+        assert!(s.asked.contains(&listen(None)));
+    }
+}
+
+#[test]
+fn r59_the_headphones_are_chosen_for_the_computer() {
+    let mut s = Stage::new();
+    s.click("Outputs");
+    let choice = |s: &Stage| {
+        let boxes = s.h.get_all_by_role(Role::ComboBox);
+        boxes
+            .filter_map(|node| node.accesskit_node().label())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        choice(&s).contains(&"Device: None".to_owned()),
+        "{:?}",
+        choice(&s)
+    );
+    s.choose("Device: None", "Headphones");
+    let config = s.asked.iter().rev().find_map(|asked| match asked {
+        Request::Engine(ToEngine::SetConfig(config)) => Some(config.clone()),
+        _ => None,
+    });
+    let route = config.unwrap().listen.route.unwrap();
+    assert_eq!(route.device, device("Headphones"));
+    assert_eq!(route.channels, [0, 1]);
+}
+
+#[test]
+fn r59_what_is_not_heard_is_explained() {
+    for (why, text) in [
+        (
+            ListenNotice::NoHeadphones,
+            "Choose the headphones in Outputs",
+        ),
+        (ListenNotice::Shared, "The show uses the channels"),
+        (ListenNotice::Lost, "The headphones are not connected"),
+    ] {
+        let mut s = Stage::new();
+        s.notice(LinkNotice::Engine(EngineNotice::Listen(why)));
+        assert!(s.sees(text), "{why:?}");
+    }
+}
+
+#[test]
+fn r55_the_editor_makes_a_cue_lower_the_others() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    let duck = |s: &Stage| {
+        let cue = s.live.show().cues.iter().find(|cue| cue.name == "Rain");
+        match &cue.unwrap().kind {
+            CueKind::Audio(audio) => audio.duck,
+            _ => None,
+        }
+    };
+    assert!(s.h.query_by_label("Time to return").is_none());
+    let far = "Lower the others while it sounds";
+    s.reach(far);
+    assert_eq!(duck(&s), Some(Duck::default()));
+    let _ = s.h.get_by_role_and_label(Role::Slider, "How much");
+    let _ =
+        s.h.get_by_role_and_label(Role::SpinButton, "Time to return");
+    s.click(far);
+    assert_eq!(duck(&s), None);
 }
 
 #[test]

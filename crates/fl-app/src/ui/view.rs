@@ -202,9 +202,8 @@ impl View {
             },
             // It is in the state.
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
-            LinkNotice::Engine(EngineNotice::DeviceBack { .. }) | LinkNotice::StillSounding => {
-                answer
-            }
+            LinkNotice::Engine(EngineNotice::DeviceBack { .. } | EngineNotice::Listen(_))
+            | LinkNotice::StillSounding => answer,
             LinkNotice::Engine(EngineNotice::NoRealtime { .. })
             | LinkNotice::NotOpened { .. }
             | LinkNotice::FromBackup(_)

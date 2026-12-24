@@ -58,6 +58,9 @@ impl Screen {
             let text = format!("{} {}", icon::WARNING, self.tr.t("devices-drift"));
             ui.add(egui::Label::new(RichText::new(text).color(theme::AMBER_TEXT)).wrap());
         }
+        ui.add_space(12.0);
+        ui.separator();
+        ui.push_id("headphones", |ui| self.choose_headphones(ui));
     }
 
     fn output(&mut self, ui: &mut Ui, output: &Output, removable: bool) {
@@ -96,11 +99,15 @@ impl Screen {
                     self.change_patch(|patch| patch.set(output.id, Some(route)));
                 }
             }
-            if let Some(new) = self.device_choice(ui, output, route.as_ref()) {
+            let unassigned = self.tr.t("device-default");
+            let count = output.layout.matrix().len();
+            if let Some(new) = self.device_choice(ui, &unassigned, count, route.as_ref()) {
                 self.change_patch(|patch| patch.set(output.id, new));
             }
-            if let Some(route) = &route {
-                self.channels(ui, output, route);
+            if let Some(route) = &route
+                && let Some(new) = self.channels(ui, output.layout, route)
+            {
+                self.change_patch(|patch| patch.set(output.id, Some(new)));
             }
             let remove = egui::Button::new(self.tr.t("output-remove"));
             if ui.add_enabled(removable && open, remove).clicked() {
@@ -128,24 +135,42 @@ impl Screen {
         }
     }
 
-    /// Returns the new route when it changes. `None` in it: not assigned
-    /// (R19).
+    /// The headphones of the operator, which are of the computer (R59).
+    fn choose_headphones(&mut self, ui: &mut Ui) {
+        widgets::subheading(ui, &self.tr.t("listen-title"));
+        widgets::note(ui, &self.tr.t("listen-text"));
+        let route = self.view.config.listen.route.clone();
+        ui.horizontal_wrapped(|ui| {
+            let none = self.tr.t("listen-no-device");
+            if let Some(new) = self.device_choice(ui, &none, 2, route.as_ref()) {
+                self.change_config(|config| config.listen.route = new);
+            }
+            if let Some(route) = &route
+                && let Some(new) = self.channels(ui, Layout::Stereo, route)
+            {
+                self.change_config(|config| config.listen.route = Some(new));
+            }
+        });
+    }
+
+    /// Returns the new route when it changes, with `count` channels. `None`
+    /// in it: not assigned (R19).
     fn device_choice(
         &self,
         ui: &mut Ui,
-        output: &Output,
+        unassigned: &str,
+        count: usize,
         route: Option<&Route>,
     ) -> Option<Option<Route>> {
-        let unassigned = self.tr.t("device-default");
         let now = route.map(|route| &route.device);
-        let shown = now.map_or_else(|| unassigned.clone(), |d| self.device_name(d, ""));
+        let shown = now.map_or_else(|| unassigned.to_owned(), |d| self.device_name(d, ""));
         let mut chosen = None;
         let choice = ComboBox::from_id_salt("device")
             .selected_text(&shown)
             .width(280.0)
             .truncate();
         let choice = choice.show_ui(ui, |ui| {
-            if ui.selectable_label(now.is_none(), &unassigned).clicked() {
+            if ui.selectable_label(now.is_none(), unassigned).clicked() {
                 chosen = Some(None);
             }
             for device in &self.view.devices {
@@ -158,7 +183,7 @@ impl Screen {
                     .clicked()
                 {
                     let last = device.channels.saturating_sub(1);
-                    let channels = (0..).take(output.layout.matrix().len());
+                    let channels = (0..).take(count);
                     chosen = Some(Some(Route {
                         device: device.device.clone(),
                         channels: channels.map(|channel: u16| channel.min(last)).collect(),
@@ -171,13 +196,14 @@ impl Screen {
     }
 
     /// The channel of the device for each one of the output, counted from 1.
-    fn channels(&mut self, ui: &mut Ui, output: &Output, route: &Route) {
+    fn channels(&self, ui: &mut Ui, layout: Layout, route: &Route) -> Option<Route> {
+        let mut chosen = None;
         let devices = self.view.devices.iter();
         let device = devices.clone().find(|device| device.device == route.device);
         let used = route.channels.iter().max().map_or(0, |last| last + 1);
         let count = device.map_or(used, |device| device.channels.max(used));
         for (side, now) in route.channels.iter().enumerate() {
-            let label = match (output.layout, side) {
+            let label = match (layout, side) {
                 (Layout::Mono, _) => self.tr.t("channel"),
                 (Layout::Stereo, 0) => self.tr.t("channel-left"),
                 (Layout::Stereo, _) => self.tr.t("channel-right"),
@@ -199,9 +225,10 @@ impl Screen {
                 if let Some(place) = route.channels.get_mut(side) {
                     *place = channel;
                 }
-                self.change_patch(|patch| patch.set(output.id, Some(route)));
+                chosen = Some(route);
             }
         }
+        chosen
     }
 }
 

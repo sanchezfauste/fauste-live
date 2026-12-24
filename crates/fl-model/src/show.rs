@@ -98,7 +98,7 @@ impl Cue {
         same_outputs && {
             let mut like = other.clone();
             like.kind = self.kind.clone();
-            like == *self && own.file == new.file && own.part == new.part
+            like == *self && own.file == new.file && own.part == new.part && own.duck == new.duck
         }
     }
 
@@ -163,6 +163,30 @@ pub struct AudioCue {
     /// What of the file is played.
     #[serde(default)]
     pub part: Part,
+    /// What it does to the others while it sounds (R55).
+    #[serde(default)]
+    pub duck: Option<Duck>,
+}
+
+/// How a cue lowers the others while it sounds (R55).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Duck {
+    /// Over the level that they have. Above 0 dB it does nothing.
+    pub level: Level,
+    /// How long they take to go down.
+    pub down_ms: u32,
+    /// How long they take to return.
+    pub up_ms: u32,
+}
+
+impl Default for Duck {
+    fn default() -> Self {
+        Self {
+            level: Level::new(-12.0),
+            down_ms: 300,
+            up_ms: 1000,
+        }
+    }
 }
 
 impl AudioCue {
@@ -181,6 +205,7 @@ impl AudioCue {
                 .into_iter()
                 .collect(),
             part: Part::default(),
+            duck: None,
         }
     }
 }

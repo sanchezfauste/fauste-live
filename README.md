@@ -124,7 +124,7 @@ There is no release yet.
 | 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
-| 6. Version 1.1 | MIDI, OSC, remote control, pre-listen, ducking | planned |
+| 6. Version 1.1 | Ducking and pre-listen (done), MIDI, OSC, remote control | in progress |
 
 ## Documentation
 

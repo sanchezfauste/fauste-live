@@ -13,7 +13,7 @@ impl Level {
     const MAX: f32 = 12.0;
 
     /// The nearest level in range; silence for a value that is not a number.
-    pub fn new(db: f32) -> Self {
+    pub const fn new(db: f32) -> Self {
         if db.is_nan() {
             Self::OFF
         } else {

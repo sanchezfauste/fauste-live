@@ -2,7 +2,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use fl_model::{AudioCue, CueKind, NewCue, NewScene};
-use fl_model::{Config, CueId, Mode, Patch, Route};
+use fl_model::{Config, CueId, DeviceRef, Mode, Patch, Route};
 use fl_store::{
     OpenError, Paths, Session, backup_path, load_audio_folder, load_config, load_patch,
     load_session, load_show, save_audio_folder, save_config, save_patch, save_session, save_show,
@@ -341,6 +341,30 @@ fn s6_the_home_moves_everything() {
     ] {
         assert!(path.starts_with(home));
     }
+}
+
+#[test]
+fn r59_the_headphones_are_kept_and_damaged_ones_are_not_used() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    let mut config = Config::default();
+    config.listen.route = Some(Route {
+        device: DeviceRef {
+            backend: "test".into(),
+            device: "phones".into(),
+        },
+        channels: vec![2, 3],
+    });
+    config.go.min_interval_ms = 500;
+    save_config(&path, &config).unwrap();
+    assert_eq!(load_config(&path), (config.clone(), vec![]));
+    change(&path, |file| {
+        file["listen"]["route"]["channels"] = json!("both");
+    });
+    let (loaded, warnings) = load_config(&path);
+    assert_eq!(loaded.listen.route, None);
+    assert_eq!(loaded.go, config.go, "the others stay");
+    assert_eq!(warnings, ["listen.route: it cannot be used"]);
 }
 
 #[test]

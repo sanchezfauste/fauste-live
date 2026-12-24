@@ -9,6 +9,7 @@ It plays the show of `fl-model` on real devices.
 | `mixer` | The sound of one device, on its callback |
 | `bus` | One device: its stream, its mixer and the virtual clock |
 | `director` | Takes the actions of the model to the mixers and prepares the next cues |
+| `listen` | What the operator hears in the headphones, apart from the show (R58) |
 | `engine` | The thread of the director, and the `View` that the interface draws |
 
 ## From GO to the sound
@@ -20,6 +21,14 @@ the next block.
 
 The director looks after everything else every 10 ms while something sounds,
 loads or is lost, and every 250 ms otherwise.
+
+## Pre-listen
+
+`listen` adds to the director a voice that `Live` does not know. Its route is in
+`Config::listen`, and is compared with the channels of every output before it starts and
+after each change of the show, the patch or the configuration (R59). It uses the mixer of
+the card when the show has it open, and opens a device only while it is needed. Its file
+is asked for when a reader is free (R60).
 
 ## Preparing cues
 
@@ -62,8 +71,8 @@ de-click and frees its identity, and the new part rises in the same block with
 the level and the fade of that moment. Only the last seek asked for counts, and
 if the file cannot be read the voice stays where it is.
 
-A voice has three gains, multiplied: its level, a stop that only goes down,
-and its pan (left and right into each channel of the device). Every change
+A voice has four gains, multiplied: its level, what another cue lowers it
+(`Mix::Duck`, R55), a stop that only goes down, and its pan (left and right into each channel of the device). Every change
 is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
 silence, counts it (`State::starved`) and goes on; its fades and stops take
 the time they should.

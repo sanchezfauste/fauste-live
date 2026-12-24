@@ -25,6 +25,11 @@ pub enum Message {
     },
     Select(Option<CueId>),
     SetPatch(Patch),
+    /// In the headphones (R58). `None`: nothing more.
+    Listen {
+        cue: Option<CueId>,
+        from_secs: Option<f64>,
+    },
     SetConfig(Config),
     /// It could not be read, and now it can.
     FileIsBack(PathBuf),
@@ -178,6 +183,7 @@ fn handle(director: &mut Director, message: Message) {
         Message::Select(cue) => director.select(cue, now),
         Message::FileIsBack(file) => director.file_is_back(&file, now),
         Message::SetConfig(config) => director.set_config(config),
+        Message::Listen { cue, from_secs } => director.listen(cue, from_secs, now),
         Message::SetPatch(patch) => director.set_patch(patch, now),
         Message::SendElsewhere { lost, to, channels } => {
             director.send_elsewhere(&lost, &to, channels, now);
