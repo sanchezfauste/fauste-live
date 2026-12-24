@@ -10,16 +10,26 @@ use fl_link::{Bye, Client, ShowView, ToEngine, ToInterface};
 use fl_model::{AudioCue, Command, CueKind, Edit, NewCue};
 use fl_store::Paths;
 
-use crate::{launch, logging};
+use crate::launch::{self, Missing};
+use crate::logging;
 
 const HELP: &str = "go, next, previous, stop, panic, add <file>, undo, redo, status, \
 devices, new <name>, open <file>, save <file>, close, close! (also stops the sound), leave";
 
-pub fn run(paths: &Paths, input: bool) -> Result<(), String> {
+/// `restarted`: the engine started it, and nobody writes orders.
+pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
     let _log = logging::start(&paths.logs, "console");
-    let lines = if input { read_lines() } else { None };
+    let lines = if restarted { None } else { read_lines() };
+    let missing = if restarted {
+        Missing::StartIfItDied
+    } else {
+        Missing::Start
+    };
+    let Some(client) = launch::connect(paths, missing, || {})? else {
+        return Ok(());
+    };
     let mut console = Console {
-        client: launch::connect(paths, || {})?,
+        client,
         show: None,
         state: None,
         told: String::new(),
@@ -34,8 +44,18 @@ pub fn run(paths: &Paths, input: bool) -> Result<(), String> {
         }
         if !console.client.is_connected() {
             // The engine died (P6).
-            say("the engine ended: another one starts");
-            console.client = launch::connect(paths, || {})?;
+            // One that was closing says nothing to the interface that arrives.
+            let missing = match console.show {
+                Some(_) => Missing::StartIfItDied,
+                None => missing,
+            };
+            let again = launch::connect(paths, missing, || {})?;
+            let Some(client) = again else {
+                say("the application was closed");
+                return Ok(());
+            };
+            say("the engine ended: another one started");
+            console.client = client;
             say("connected");
         }
         match lines.as_ref().map(Receiver::try_recv) {

@@ -63,7 +63,7 @@ A slow interface receives the last `Show` and the last `State`, and up to 256 no
 
 **Files:** `crates/fl-app/src/{lib,main,host,launch,logging,console}.rs`, `tests/processes.rs`
 
-`fauste-live engine` holds a lock file while it runs; a second engine leaves. `fauste-live console` connects, starting an engine if there is none (P1), prints what changes, and reads commands: `go`, `next`, `previous`, `stop`, `panic`, `add <file>`, `undo`, `redo`, `open <file>`, `save <file>`, `close`, `close!`. `--no-input` only shows.
+`fauste-live engine` holds a lock file while it runs; a second engine leaves. `fauste-live console` connects, starting an engine if there is none (P1), prints what changes, and reads commands: `go`, `next`, `previous`, `stop`, `panic`, `add <file>`, `undo`, `redo`, `open <file>`, `save <file>`, `close`, `close!`. `--restarted`, for the one that the engine starts, only shows.
 
 - [x] Tests, with real processes and a device with no sound card (`FAUSTE_LIVE_BACKEND=null`): `p1_the_engine_starts_by_itself_and_only_once`, `p2_a_second_interface_sees_the_same_show`, `p3_a_killed_interface_is_started_again_and_the_sound_goes_on`, `p3_an_interface_that_keeps_falling_is_not_started_for_ever`, `p5_closing_while_it_sounds_asks`, `p5_closing_saves`, `p6_after_the_engine_dies_the_show_is_as_it_was_and_silent`.
 
@@ -79,3 +79,4 @@ A slow interface receives the last `Show` and the last `State`, and up to 256 no
 - **If the director falls, the engine process ends** and P6 applies, instead of a second way to recover inside the process that no test could reach.
 - **Writing files atomically is written again here**, simpler than in Fauste Player. It can move to Fauste Core when the player uses it (rule 12). Cost: two versions meanwhile.
 - **Drafts are not deleted** when a show is given a place. Cost: small files that stay in the data folder.
+- **An interface that had an engine starts another only if `engine.json` is still there.** Closing removes that file and dying cannot. Killing the interface on its way, the first solution, lost sight of it when another one connected first. Cost if wrong: after a failure the operator opens the application by hand.

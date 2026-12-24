@@ -7,7 +7,7 @@ const HELP: &str = "\
 Fauste Live
 
   fauste-live [console]    opens the show, and starts the engine if it does not run
-  fauste-live console --no-input    only shows what happens
+  fauste-live console --restarted    the same without orders: the engine starts it again so
   fauste-live engine       the engine, which the application starts by itself
 
 FAUSTE_LIVE_HOME      a folder for every file of the application
@@ -23,8 +23,8 @@ fn main() -> ExitCode {
     };
     let result = match args.as_slice() {
         ["engine"] => host::run(&paths),
-        [] | ["console"] => console::run(&paths, true),
-        ["console", "--no-input"] => console::run(&paths, false),
+        [] | ["console"] => console::run(&paths, false),
+        ["console", "--restarted"] => console::run(&paths, true),
         _ => {
             println!("{HELP}");
             return ExitCode::SUCCESS;

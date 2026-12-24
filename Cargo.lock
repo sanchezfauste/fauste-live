@@ -481,6 +481,7 @@ dependencies = [
  "fl-model",
  "fl-store",
  "hound",
+ "serde_json",
  "tempfile",
  "tracing",
  "tracing-appender",

@@ -228,6 +228,26 @@ fn p7_a_frozen_interface_does_not_hold_the_engine() {
     assert!(got.len() < 2000, "{}", got.len());
 }
 
+/// The state names cues of the show.
+#[test]
+fn p2_the_state_waits_for_the_show() {
+    let folder = tempfile::tempdir().unwrap();
+    let server = server(folder.path(), 1000);
+    let mut client = client(folder.path());
+    assert_eq!(event(&server), ServerEvent::Connected);
+    server.send(state(1));
+    std::thread::sleep(Duration::from_millis(100));
+    assert_eq!(client.poll(), vec![]);
+    let view = ShowView {
+        show: Arc::new(Show::new("a")),
+        patch: Arc::new(Patch::default()),
+        path: None,
+    };
+    server.send(ToInterface::Show(view.clone()));
+    let all = receive(&mut client, |all| all.len() == 2);
+    assert_eq!(all, vec![ToInterface::Show(view), state(1)]);
+}
+
 #[test]
 fn p4_a_live_interface_is_raised_and_the_second_refused() {
     let dir = tempfile::tempdir().unwrap();
