@@ -30,6 +30,26 @@ enum Action {
     SendElsewhere(DeviceRef),
     Retry,
     SaveAs,
+    /// What would fail in the show.
+    Check,
+}
+
+/// What the button that closes a notice does.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Close {
+    News(u64),
+    Check,
+}
+
+enum Asked {
+    Request(Box<Request>),
+    Check,
+}
+
+impl Asked {
+    fn request(request: Request) -> Self {
+        Self::Request(Box::new(request))
+    }
 }
 
 struct Shown {
@@ -37,8 +57,8 @@ struct Shown {
     title: String,
     detail: String,
     actions: Vec<Action>,
-    /// It can be closed.
-    id: Option<u64>,
+    /// `None`: it lasts as long as its cause.
+    id: Option<Close>,
 }
 
 impl Screen {
@@ -84,7 +104,7 @@ impl Screen {
         {
             let name = self.view.short_name(cue.id).unwrap_or_default();
             let mut actions = vec![Action::Skip];
-            if cue.file().is_some() {
+            if cue.file().is_some() && !self.view.is_locked() {
                 actions.insert(0, Action::FindFile(cue.id));
             }
             add(
@@ -118,8 +138,24 @@ impl Screen {
         }
         for news in &self.view.news {
             if let Some((gravity, title, detail)) = self.news(news) {
-                add(gravity, title, detail, Vec::new(), Some(news.id));
+                add(
+                    gravity,
+                    title,
+                    detail,
+                    Vec::new(),
+                    Some(Close::News(news.id)),
+                );
             }
+        }
+        let fails = self.view.fails();
+        if self.view.is_locked() && fails > 0 && !self.check_closed {
+            add(
+                Gravity::Warning,
+                self.tr.tn("check-fails", fails),
+                self.tr.t("check-fails-more"),
+                vec![Action::Check],
+                Some(Close::Check),
+            );
         }
         let cues = self.view.show.all_cues().map(|cue| cue.id);
         let broken = cues
@@ -179,6 +215,7 @@ impl Screen {
                     answer(self.tr.ta("too-many-voices", &[("cue", &cue(id))]))
                 }
                 Notice::CueSounding(id) => answer(self.tr.ta("cue-sounding", &[("cue", &cue(id))])),
+                Notice::Locked => answer(self.tr.t("locked")),
                 Notice::LastOutput => answer(self.tr.t("last-output")),
                 Notice::Broken(id) => answer(self.tr.ta("left-out", &[("cue", &cue(id))])),
                 Notice::TooSoon | Notice::Loading(_) => None,
@@ -309,10 +346,18 @@ impl Screen {
         response.on_hover_text(&spoken);
 
         if let Some(id) = closed {
-            self.view.news.retain(|news| news.id != id);
+            match id {
+                Close::News(id) => self.view.news.retain(|news| news.id != id),
+                Close::Check => self.check_closed = true,
+            }
         }
-        if let Some(request) = asked {
-            self.ask(request);
+        match asked {
+            Some(Asked::Request(request)) => self.ask(*request),
+            Some(Asked::Check) => {
+                self.check_closed = true;
+                self.open_check();
+            }
+            None => {}
         }
     }
 
@@ -357,7 +402,7 @@ impl Screen {
         widgets::say(ui, rect, "notice", &text);
     }
 
-    fn action(&self, ui: &mut Ui, action: &Action, asked: &mut Option<Request>) {
+    fn action(&self, ui: &mut Ui, action: &Action, asked: &mut Option<Asked>) {
         match action {
             Action::Skip => {
                 let key = self.key_name(&self.view.config.interface.keys.next);
@@ -366,22 +411,27 @@ impl Screen {
                     .clicked()
                 {
                     let skip = ToEngine::command(Command::StandbyNext, std::time::Instant::now());
-                    *asked = Some(Request::Engine(skip));
+                    *asked = Some(Asked::request(Request::Engine(skip)));
                 }
             }
             Action::FindFile(cue) => {
                 if ui.button(self.tr.t("action-find-file")).clicked() {
-                    *asked = Some(Request::PickFileFor(*cue));
+                    *asked = Some(Asked::request(Request::PickFileFor(*cue)));
+                }
+            }
+            Action::Check => {
+                if ui.button(self.tr.t("action-check")).clicked() {
+                    *asked = Some(Asked::Check);
                 }
             }
             Action::Retry => {
                 if ui.button(self.tr.t("action-retry")).clicked() {
-                    *asked = Some(Request::Retry);
+                    *asked = Some(Asked::request(Request::Retry));
                 }
             }
             Action::SaveAs => {
                 if ui.button(self.tr.t("menu-save-as")).clicked() {
-                    *asked = Some(Request::SaveShowAs);
+                    *asked = Some(Asked::request(Request::SaveShowAs));
                 }
             }
             Action::SendElsewhere(lost) => {
@@ -391,11 +441,12 @@ impl Screen {
                     for device in others {
                         none = false;
                         if ui.button(&device.name).clicked() {
-                            *asked = Some(Request::Engine(ToEngine::SendElsewhere {
-                                lost: lost.clone(),
-                                to: device.device.clone(),
-                                channels: device.channels,
-                            }));
+                            *asked =
+                                Some(Asked::request(Request::Engine(ToEngine::SendElsewhere {
+                                    lost: lost.clone(),
+                                    to: device.device.clone(),
+                                    channels: device.channels,
+                                })));
                         }
                     }
                     if none {

@@ -301,3 +301,38 @@ closing-title = Hay algo sonando
 closing-text = Al cerrar se para el sonido.
 closing-cancel = Cancelar
 closing-stop = Parar y cerrar
+
+## The check
+bar-check = Comprobar
+check-title = Comprobación antes de la función
+check-good = Todo está listo
+check-look = { $n ->
+    [one] No fallaría nada, y hay { $n } cosa que mirar
+   *[other] No fallaría nada, y hay { $n } cosas que mirar
+}
+check-fails = { $n ->
+    [one] { $n } cosa fallaría en esta función
+   *[other] { $n } cosas fallarían en esta función
+}
+check-fails-more = La función sigue sin ellas
+check-to-look = PARA MIRAR
+check-read = Leer todos los archivos hasta el final
+check-read-help = Encuentra daños que el principio de un archivo no enseña. Puede tardar unos minutos
+check-read-done = { $n ->
+    [one] Se ha leído { $n } archivo
+   *[other] Se han leído { $n } archivos
+}
+check-reading = Leyendo: { $done } de { $total }
+check-stop = Dejar de leer
+check-lost = su dispositivo no está
+check-unassigned = sin asignar, va al dispositivo predeterminado
+check-broken = su archivo falta o no se puede leer
+check-damaged = su archivo está dañado
+check-short = su archivo está cortado: acaba en { $secs } y debería llegar a { $says }
+check-no-target = actúa sobre un cue que no está
+check-empty-group = el grupo no tiene nada que lanzar
+check-no-output = no tiene salida
+check-part = algunos momentos de su parte no caben en el archivo y se ignoran
+check-outside = su archivo no está en la carpeta del espectáculo
+action-check = Verlas
+locked = El espectáculo está bloqueado. Cambia a Ensayo para editarlo

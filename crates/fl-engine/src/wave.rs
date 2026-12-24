@@ -26,6 +26,37 @@ pub fn read(file: &Path, goes_on: impl Fn() -> bool) -> Result<Option<Wave>, Str
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", file.display())))
 }
 
+/// What reading a file to its end says of it (R53).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Whole {
+    Yes,
+    /// It ends before it says, in seconds.
+    Short {
+        secs: f64,
+        says: f64,
+    },
+    /// `goes_on` said that it is no longer wanted.
+    Stopped,
+}
+
+/// What a file may lack without a word: a tenth of a second, which is more
+/// than what the formats leave out at their ends.
+const SHORT: f64 = 0.1;
+
+pub fn read_whole(file: &Path, goes_on: impl Fn() -> bool) -> Result<Whole, String> {
+    let says = crate::reader::length_secs(file)?;
+    let Some(wave) = read(file, goes_on)? else {
+        return Ok(Whole::Stopped);
+    };
+    Ok(match says {
+        Some(says) if wave.secs + SHORT < says => Whole::Short {
+            secs: wave.secs,
+            says,
+        },
+        _ => Whole::Yes,
+    })
+}
+
 fn look(file: &Path, goes_on: &impl Fn() -> bool) -> Result<Option<Wave>, String> {
     let mut decoder = FileDecoder::open(file)?;
     let rate = u64::from(decoder.sample_rate().max(1));

@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use egui::{Frame, Margin, Panel, Stroke};
-use fl_link::{ToEngine, ToInterface};
+use fl_engine::director::EngineNotice;
+use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    AudioCue, Command, Config, Cue, CueId, CueKind, Edit, NewCue, NewScene, OutputId, Patch, Row,
-    SceneId, VoiceId,
+    AudioCue, Command, Config, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice, OutputId,
+    Patch, Row, SceneId, VoiceId,
 };
 
 use super::i18n::I18n;
@@ -28,6 +29,9 @@ pub enum Request {
     PickFileFor(CueId),
     /// Asks for the waveform of a file.
     Wave(PathBuf),
+    /// Reads files to their end, one by one, to see that they are whole.
+    ReadWhole(Vec<PathBuf>),
+    StopReading,
     /// Files or folders that were dropped.
     Add(Vec<PathBuf>),
     OpenShow,
@@ -66,6 +70,8 @@ pub(super) enum Page {
     Part(CueId),
     Outputs,
     Settings,
+    /// What would not work (R52).
+    Check,
     About,
     /// Closing while something sounds (P5).
     Closing,
@@ -123,6 +129,12 @@ pub struct Screen {
     /// The last cue that was played from its row, and when.
     pub(super) played: Option<(CueId, f64)>,
     pub(super) shape: super::part::Shape,
+    pub(super) reading: Option<super::check::Reading>,
+    /// Whether the notice of what would fail was closed, since the last
+    /// change to Show.
+    pub(super) check_closed: bool,
+    /// The time of the window library, in seconds.
+    now: f64,
 }
 
 impl Default for Screen {
@@ -154,6 +166,9 @@ impl Screen {
             voice_meters: HashMap::new(),
             played: None,
             shape: super::part::Shape::default(),
+            reading: None,
+            check_closed: false,
+            now: 0.0,
         }
     }
 
@@ -166,6 +181,7 @@ impl Screen {
         }
         let language = self.view.config.interface.language.clone();
         let before = self.view.show.clone();
+        let was_locked = self.view.is_locked();
         self.view.receive(message, now, &widgets::clock());
         if self.view.config.interface.language != language {
             self.tr = I18n::new(&self.view.config.interface.language);
@@ -179,6 +195,9 @@ impl Screen {
                 Selected::Cue(cue) => show.cue(*cue).is_some(),
                 Selected::Scene(scene) => show.scene(*scene).is_some(),
             });
+        }
+        if self.view.is_locked() && !was_locked {
+            self.check_closed = false;
         }
         if self.standby != self.view.state.standby {
             self.standby = self.view.state.standby;
@@ -231,6 +250,22 @@ impl Screen {
 
     pub(super) fn command(&mut self, command: Command) {
         self.ask(Request::Engine(ToEngine::command(command, Instant::now())));
+    }
+
+    /// Whether the show can be changed. If not, it says so (R51).
+    pub(super) fn can_change(&mut self) -> bool {
+        if self.view.is_locked() {
+            let locked = EngineNotice::Show(Notice::Locked);
+            let notice = ToInterface::Notice(LinkNotice::Engine(locked));
+            self.view.receive(notice, self.now, "");
+        }
+        !self.view.is_locked()
+    }
+
+    pub(super) fn open_show(&mut self) {
+        if self.can_change() {
+            self.ask(Request::OpenShow);
+        }
     }
 
     pub(super) fn edit(&mut self, edit: Edit) {
@@ -484,6 +519,7 @@ impl Screen {
     pub fn ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         let now = ctx.input(|i| i.time);
+        self.now = now;
         if let Some(wait) = self.view.expire(now) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
         }
@@ -500,7 +536,7 @@ impl Screen {
                 })
                 .collect()
         });
-        if !dropped.is_empty() {
+        if !dropped.is_empty() && self.can_change() {
             self.ask(Request::Add(dropped));
         }
 
@@ -582,6 +618,7 @@ impl Screen {
                 }
                 Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
                 Page::Settings => self.scroll(ui, "settings", Self::settings),
+                Page::Check => self.scroll(ui, "check", Self::check_page),
                 Page::About => self.scroll(ui, "about", Self::about),
                 Page::Closing => self.closing(ui),
             });

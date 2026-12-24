@@ -1,12 +1,15 @@
 //! What the window knows of the show, and what follows from it.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
-use fl_model::{Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Row, SceneId, Show};
+use fl_model::{
+    Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Problem, Row, SceneId, Seen, Show,
+    check,
+};
 use fl_store::SaveEvent;
 
 /// How long an answer to the operator is shown, in seconds.
@@ -30,6 +33,17 @@ pub struct News {
     until: Option<f64>,
 }
 
+/// What reading a file to its end found (R53).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Damage {
+    /// It ends before it says, in seconds.
+    Short {
+        secs: f64,
+        says: f64,
+    },
+    Unreadable(String),
+}
+
 pub struct View {
     pub link: Link,
     pub show: Arc<Show>,
@@ -46,6 +60,9 @@ pub struct View {
     pub saved: Option<String>,
     pub save_failed: Option<(PathBuf, String, Option<PathBuf>)>,
     pub news: Vec<News>,
+    /// What would not work (R52).
+    pub problems: Vec<Problem>,
+    damaged: HashMap<PathBuf, Damage>,
     /// When a GO was ignored for being too close to another one (R5).
     pub too_soon: Option<f64>,
     /// As the engine has it, without what was just changed here.
@@ -91,6 +108,8 @@ impl Default for View {
             saved: None,
             save_failed: None,
             news: Vec::new(),
+            problems: Vec::new(),
+            damaged: HashMap::new(),
             too_soon: None,
             next_news: 0,
         }
@@ -111,10 +130,21 @@ impl View {
                 self.show = show;
                 self.patch = patch;
                 self.path = path;
+                self.examine();
             }
-            ToInterface::State(state) => self.state = state,
+            ToInterface::State(state) => {
+                let lost = |state: &State| -> Vec<bool> {
+                    state.outputs.iter().map(|output| output.lost).collect()
+                };
+                let same = state.media == self.state.media && lost(&state) == lost(&self.state);
+                self.state = state;
+                if !same {
+                    self.examine();
+                }
+            }
             ToInterface::Files(files) => {
                 self.files = files.into_iter().map(|file| (file.cue, file)).collect();
+                self.examine();
             }
             ToInterface::Devices(devices) => self.devices = devices,
             ToInterface::Config(config) => self.config = config,
@@ -154,7 +184,7 @@ impl View {
                 Notice::Broken(cue) if Some(*cue) != self.state.standby => answer,
                 // They are seen in the state, for as long as they last.
                 Notice::Broken(_) | Notice::Loading(_) => return,
-                Notice::CueSounding(_) | Notice::LastOutput => {
+                Notice::CueSounding(_) | Notice::LastOutput | Notice::Locked => {
                     // The change was refused.
                     self.show = self.confirmed.clone();
                     answer
@@ -214,6 +244,48 @@ impl View {
         if let Some(old) = show.all_cues_mut().find(|old| old.id == cue.id) {
             *old = Arc::new(cue.clone());
         }
+    }
+
+    /// Looks again at what would not work.
+    fn examine(&mut self) {
+        let lost = self.state.outputs.iter().filter(|output| output.lost);
+        let lost: Vec<_> = lost.map(|output| output.output).collect();
+        let ms = |cue| Some((self.length(cue)? * 1000.0).ceil() as u32);
+        let seen = Seen {
+            broken: &|cue| self.broken(cue).is_some(),
+            damaged: &|cue| self.damage(cue).is_some(),
+            length_ms: &ms,
+            lost: &lost,
+            folder: self.path.as_deref().and_then(Path::parent),
+        };
+        self.problems = check(&self.show, &self.patch, &seen);
+    }
+
+    /// How many things would fail in the show.
+    pub fn fails(&self) -> usize {
+        self.problems.iter().filter(|p| p.fails()).count()
+    }
+
+    pub fn damage(&self, cue: CueId) -> Option<&Damage> {
+        self.damaged.get(self.show.cue(cue)?.file()?)
+    }
+
+    pub fn set_damage(&mut self, file: &Path, damage: Option<Damage>) {
+        match damage {
+            Some(damage) => self.damaged.insert(file.to_owned(), damage),
+            None => self.damaged.remove(file),
+        };
+        self.examine();
+    }
+
+    pub fn forget_damage(&mut self) {
+        self.damaged.clear();
+        self.examine();
+    }
+
+    /// Whether the show cannot be changed (R51).
+    pub fn is_locked(&self) -> bool {
+        self.state.mode == Mode::Show
     }
 
     pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {

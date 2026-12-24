@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
 use fc_decode::priority::{Priority, set_current};
-use fl_engine::wave::{self, Wave};
+use fl_engine::wave::{self, Wave, Whole};
 use fl_link::{Client, Kind, ToEngine, ToInterface};
 use fl_model::CueId;
 use fl_store::{EXTENSION as SHOW, Paths, load_audio_folder, save_audio_folder};
@@ -38,6 +38,9 @@ enum Done {
     SaveAs(PathBuf),
     /// `None`: another one was asked for.
     Wave(PathBuf, Result<Option<Wave>, String>),
+    Whole(PathBuf, Result<Whole, String>),
+    /// All were read, or it was stopped.
+    AllWhole,
     /// A dialog was closed without an answer.
     Nothing,
 }
@@ -67,6 +70,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         results,
         dialog: false,
         waves: Arc::default(),
+        readings: Arc::default(),
         closing: Closing::default(),
         drawn: false,
     };
@@ -177,6 +181,8 @@ struct Window {
     dialog: bool,
     /// How many waveforms were asked for.
     waves: Arc<AtomicU64>,
+    /// How many times the reading of whole files was asked for or stopped.
+    readings: Arc<AtomicU64>,
     closing: Closing,
     /// Whether it has been seen.
     drawn: bool,
@@ -234,7 +240,11 @@ impl Window {
     /// Takes all that has arrived.
     fn attend(&mut self, ctx: &egui::Context) {
         while let Ok(done) = self.results.try_recv() {
-            if !matches!(done, Done::Connected(_) | Done::Wave(..)) {
+            let of_dialog = !matches!(
+                done,
+                Done::Connected(_) | Done::Wave(..) | Done::Whole(..) | Done::AllWhole
+            );
+            if of_dialog {
                 self.dialog = false;
             }
             match done {
@@ -245,6 +255,8 @@ impl Window {
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
                 Done::Wave(file, Ok(Some(wave))) => self.screen.set_wave(&file, Ok(wave)),
                 Done::Wave(file, Err(error)) => self.screen.set_wave(&file, Err(error)),
+                Done::Whole(file, whole) => self.screen.set_whole(&file, whole),
+                Done::AllWhole => self.screen.end_reading(),
                 Done::Wave(_, Ok(None)) | Done::Nothing => {}
             }
         }
@@ -310,6 +322,27 @@ impl Window {
                         let read = wave::read(&file, || waves.load(Ordering::Relaxed) == wave);
                         Done::Wave(file, read)
                     });
+                }
+                Request::ReadWhole(files) => {
+                    let reading = self.readings.fetch_add(1, Ordering::Relaxed) + 1;
+                    let readings = self.readings.clone();
+                    let (done, waker) = (self.done.clone(), self.waker.clone());
+                    self.away("fl-whole", move || {
+                        set_current(Priority::Low, "whole files");
+                        let goes_on = || readings.load(Ordering::Relaxed) == reading;
+                        for file in files {
+                            if !goes_on() {
+                                break;
+                            }
+                            let whole = wave::read_whole(&file, goes_on);
+                            let _ = done.send(Done::Whole(file, whole));
+                            waker.wake();
+                        }
+                        Done::AllWhole
+                    });
+                }
+                Request::StopReading => {
+                    self.readings.fetch_add(1, Ordering::Relaxed);
                 }
                 Request::Retry => {
                     self.screen.set_link(Link::Starting);

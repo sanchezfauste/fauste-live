@@ -623,10 +623,13 @@ fn p6_an_engine_that_dies_in_the_last_cue_comes_back_at_the_end() {
     console.hear(&["standby=None", "mode=Show"]);
     console.say("go");
     console.hear(&["EndOfList"]);
+    // Nor is another show opened by mistake (R51).
+    console.say("new Other");
+    console.hear(&["Locked"]);
+    console.say("mode rehearsal");
+    console.hear(&["mode=Rehearsal"]);
     console.say("new Other");
     console.hear(&["show", "cues=0"]);
-    console.say("status");
-    console.hear(&["mode=Show"]);
 }
 
 #[test]

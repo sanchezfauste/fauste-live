@@ -221,6 +221,16 @@ Each rule has at least one test with its number.
 
 - **R50** For a file with more than two channels, the cue says which of them go to the left and to the right of what it plays. By default they are reduced to stereo as in R3.
 
+### 4.13 Editing in Show (Phase 3)
+
+- **R51** In Show the show cannot be changed: edits, undo, redo, and opening or starting another show are refused with a notice. Going to Rehearsal takes one click and interrupts nothing, so a real need is never far. What belongs to the computer stays open, because it may be what saves the show: the device and the channels of each output, and the settings. So does saving a copy.
+
+### 4.14 Check before the show (Phase 3)
+
+- **R52** The check lists what would not work, the gravest first. **It will fail:** a file that is missing or cannot be read, a cue that acts on one that is not there, a group with nothing to fire, an audio cue with no output, an output whose device is not there. **To be looked at:** values of a part that are ignored (R39), an output with no assignment (R19), files outside the folder of the show (S2). Each one leads to its cue or its output.
+- **R53** On request it also reads every file to its end, which finds the damage that its first seconds do not show. The interface does it, away from the engine, and it can be stopped.
+- **R54** Going to Show is never refused because of the check. It says how many things would fail, and leads to them.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -239,6 +249,7 @@ Each rule has at least one test with its number.
 - **S3** Every edit is saved by itself within `store.save_debounce_ms` (1000). Writing is atomic, and the last `store.backups` (10) versions are kept. A new show is kept in the application's data folder until it is given a place.
 - **S4** If the file cannot be written, the show goes on, the screen warns, and a copy goes to the data folder.
 - **S5** Unknown or damaged values fall back to their defaults with a log line; a damaged file opens the newest good backup and says so.
+- **S7** (Phase 3) **Save with its media** writes the show and a copy of every file that it uses to a new folder, with relative paths, so that the folder works on any computer. It runs away from the engine, shows its progress and can be stopped. The show that is open does not change. A file that is missing is said, and the rest is copied.
 - **S6** `FAUSTE_LIVE_HOME` moves every file of the application to one folder, for tests and portable use.
 
 ## 7. Interface
@@ -298,6 +309,15 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - Crash reports are local files. Nothing is sent anywhere.
 - The engine contains a panic of a reader, the store or the link, and goes on: a file that makes a decoder panic is a broken cue, the saver is started again, and a connection that falls is only that one. The log records it. If the director itself falls, the engine process ends and P6 applies.
 
+### 9.1 Awake (Phase 3)
+
+- **A1** While the show is in Show, or something sounds or waits, the computer is kept from sleeping and its screen from turning off, by the means of the system. If the system refuses, the log says so and the screen warns in Show.
+
+### 9.2 Report of the show (Phase 3)
+
+- **I1** From the moment that the mode changes to Show until it leaves it, the engine writes a report: each GO, start, stop, end and notice, with the time of day, the number and the name of the cue. It is a text table (CSV) in the data folder, one for each show, written as it happens, so a failure loses nothing of it.
+- **I2** The last `report.kept` (100) reports are kept. The window opens their folder.
+
 ## 10. Testing
 
 - **Rules:** one test per rule of §4, on the pure model, plus random sequences that check invariants (nothing sounds without a GO, or a play in Rehearsal; one GO never fires two cues; after a panic everything is silent).
@@ -337,12 +357,18 @@ From Phase 1, CI also builds `fl-model`, `fl-engine` and `fl-store` for Android,
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
 
+### Plans of Phase 3
+
+1. Editing locked in Show and the check before the show (§4.13, §4.14).
+2. The show with its media (S7).
+3. The computer awake and the report of the show (§9.1, §9.2).
+
 ### Plans of Phase 2
 
 1. The part that plays: start, end, fades, loop and its leaving, and the page of the waveform (§4.9).
 2. Waits and chains, and the kinds Wait and Group (§4.10).
 3. The panel (§4.11).
-4. Files with more than two channels (§4.12), with what it needs in Fauste Core.
+4. Files with more than two channels (§4.12). **Waiting for the maintainer:** it needs an option in Fauste Core that only this application would use, which its admission rule does not allow.
 
 ### Plans of Phase 1
 

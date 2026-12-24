@@ -28,7 +28,7 @@ impl Screen {
             bar_menu(ui, &button, |ui| self.show_menu(ui));
             let button = ui.button(format!("{} {}", icon::PLUS, self.tr.t("bar-add")));
             named(&button, &self.tr.t("bar-add"));
-            bar_menu(ui, &button, |ui| self.add_menu(ui));
+            bar_menu(ui, &button, |ui| self.when_open(ui, Self::add_menu));
             let (saved, colour) = self.saved();
             ui.label(RichText::new(saved).color(colour));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -50,6 +50,7 @@ impl Screen {
                 if ui.button(self.tr.t("bar-outputs")).clicked() {
                     self.toggle(Page::Outputs);
                 }
+                self.check_button(ui);
                 ui.add_space(14.0);
                 ui.spacing_mut().item_spacing.x = 0.0;
                 let keys = ["mode-show", "mode-show-name", "mode-show-hint"];
@@ -66,6 +67,36 @@ impl Screen {
         let wait = 1.0 - jiff::Timestamp::now().subsec_millisecond() as f32 / 1000.0;
         let wait = std::time::Duration::from_secs_f32(wait.clamp(0.01, 1.0));
         ui.ctx().request_repaint_after(wait);
+    }
+
+    fn check_button(&mut self, ui: &mut Ui) {
+        let (text, fails) = (self.tr.t("bar-check"), self.view.fails());
+        let (shown, name) = match fails {
+            0 => (RichText::new(&text), text.clone()),
+            fails => (
+                RichText::new(format!("{text}  {} {fails}", icon::WARNING))
+                    .color(theme::AMBER_TEXT),
+                format!("{text}. {}", self.tr.tn("check-fails", fails)),
+            ),
+        };
+        let button = ui.button(shown);
+        named(&button, &name);
+        if button.clicked() {
+            if self.page == Page::Check {
+                self.page = Page::List;
+            } else {
+                self.open_check();
+            }
+        }
+    }
+
+    /// What changes the show, switched off while it is locked (R51).
+    pub(super) fn when_open(&mut self, ui: &mut Ui, content: impl FnOnce(&mut Self, &mut Ui)) {
+        let open = !self.view.is_locked();
+        if !open {
+            super::widgets::note(ui, &self.tr.t("locked"));
+        }
+        ui.add_enabled_ui(open, |ui| content(self, ui));
     }
 
     /// One side of the switch between the two modes (U11).
@@ -89,6 +120,8 @@ impl Screen {
         });
         let response = response.on_hover_text(hint);
         if response.clicked() && !chosen {
+            // What is being typed is kept, before the show is locked.
+            self.finish();
             self.command(Command::SetMode(mode));
         }
     }
@@ -113,25 +146,29 @@ impl Screen {
     }
 
     fn show_menu(&mut self, ui: &mut Ui) {
-        if ui.button(self.tr.t("menu-new")).clicked() {
-            self.new_show();
-        }
-        if ui.button(self.tr.t("menu-open")).clicked() {
-            self.ask(Request::OpenShow);
-        }
+        self.when_open(ui, |s, ui| {
+            if ui.button(s.tr.t("menu-new")).clicked() {
+                s.new_show();
+            }
+            if ui.button(s.tr.t("menu-open")).clicked() {
+                s.open_show();
+            }
+        });
         if ui.button(self.tr.t("menu-save-as")).clicked() {
             self.ask(Request::SaveShowAs);
         }
         ui.separator();
-        if ui.button(self.tr.t("menu-undo")).clicked() {
-            self.command(Command::Undo);
-        }
-        if ui.button(self.tr.t("menu-redo")).clicked() {
-            self.command(Command::Redo);
-        }
-        if ui.button(self.tr.t("menu-renumber")).clicked() {
-            self.edit(Edit::Renumber(None));
-        }
+        ui.add_enabled_ui(!self.view.is_locked(), |ui| {
+            if ui.button(self.tr.t("menu-undo")).clicked() {
+                self.command(Command::Undo);
+            }
+            if ui.button(self.tr.t("menu-redo")).clicked() {
+                self.command(Command::Redo);
+            }
+            if ui.button(self.tr.t("menu-renumber")).clicked() {
+                self.edit(Edit::Renumber(None));
+            }
+        });
         ui.separator();
         if ui.button(self.tr.t("menu-fold")).clicked() {
             self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();

@@ -3,6 +3,7 @@
 //! it. [`window`] joins it to the engine and to the window library.
 
 mod about;
+mod check;
 mod controls;
 mod editor;
 pub mod i18n;
