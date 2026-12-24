@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fl_engine::director::{EngineNotice, State, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
-use fl_model::{Config, Cue, CueId, Media, Mode, Notice, Patch, Row, SceneId, Show};
+use fl_model::{Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Row, SceneId, Show};
 use fl_store::SaveEvent;
 
 /// How long an answer to the operator is shown, in seconds.
@@ -226,6 +226,17 @@ impl View {
     /// How long its file is, when it is known.
     pub fn length(&self, cue: CueId) -> Option<f64> {
         self.files.get(&cue)?.secs
+    }
+
+    /// Where in its file it starts and ends, in seconds.
+    pub fn span(&self, cue: CueId) -> Option<(f64, f64)> {
+        let length = self.length(cue)?;
+        let CueKind::Audio(audio) = &self.show.cue(cue)?.kind else {
+            return None;
+        };
+        let part = audio.part.valid(Some((length * 1000.0).ceil() as u32));
+        let secs = |ms: u32| f64::from(ms) / 1000.0;
+        Some((secs(part.from_ms), part.to_ms.map_or(length, secs)))
     }
 
     fn media(&self, cue: CueId) -> Option<Media> {

@@ -1450,6 +1450,7 @@ dependencies = [
  "egui-phosphor",
  "egui_kittest",
  "fc-backends",
+ "fc-decode",
  "fl-engine",
  "fl-link",
  "fl-model",

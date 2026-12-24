@@ -42,6 +42,15 @@ loads or is lost, and every 250 ms otherwise.
 tests render under `assert_no_alloc`. What it no longer needs goes back to the
 director through a second queue.
 
+The part that a cue plays (spec §4.9) is made by the reader, not by the mixer:
+`Cut` starts and ends at a frame and applies the fades by the place in the file,
+so they are the same after a seek or on another device. With a loop the clip has
+no end: `Passes` writes one pass after another, each with an exact number of
+frames, and `Clip::looped` holds a second clip, already in memory, with what
+follows. The mixer changes to it at the end of a pass, when `Mix::Leave` asked
+for it or no passes are left, and gives the old one back to be freed. `Place`
+turns the time that has sounded into the place in the file.
+
 A seek (R34) prepares the clip of the new moment on every device while the
 voice goes on. When all are ready, `Mix::Release` ends the old part with a
 de-click and frees its identity, and the new part rises in the same block with

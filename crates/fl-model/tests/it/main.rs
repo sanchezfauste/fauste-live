@@ -5,6 +5,7 @@
 mod editing;
 mod go;
 mod invariants;
+mod part;
 mod patch;
 mod rehearsal;
 mod scenes;

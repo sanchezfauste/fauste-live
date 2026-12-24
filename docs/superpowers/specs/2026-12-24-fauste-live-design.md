@@ -194,6 +194,33 @@ Each rule has at least one test with its number.
 - **R34** In Rehearsal a sounding cue can be taken to any moment of its file. It goes on with the level and the fades it had, with a de-click. A cue that is stopping cannot be moved.
 - **R35** In Show neither is possible: only GO starts a sound. GO, the standby, the stops and stopping one cue (R31) are the same in both modes. What else Show locks is Phase 3.
 
+### 4.9 The part that plays (Phase 2)
+
+- **R36** An audio cue may have a start and an end inside its file, a fade in and a fade out. Without them it plays whole. The fade out ends at the end of the part; if the length of the file is not known and there is no end, there is none.
+- **R37** An audio cue may have one loop, with its own start and end inside the part, and a number of passes or none, which is for ever. The passes join without a gap. The fade in is heard only the first time, and the fade out only after the loop.
+- **R38** The operator can **leave the loop** of a cue that sounds: the pass in progress ends and the sound goes on to what follows the loop. It works in both modes, from the strip of what sounds and with a cue of its own kind, **Leave loop**, which GO fires. It cannot be taken back.
+- **R39** Changes of R36 and R37 on a cue that sounds are heard the next time it is fired. A start after the end, a loop outside the part or one shorter than 50 ms plays as if it were not there, and the editor says so.
+- **R40** Moving in a cue with a loop (R34): before the end of the loop it loops again, with all its passes; after it, it does not.
+
+### 4.10 Waits and chains (Phase 2)
+
+- **R41** Every cue may wait before it does what it does. The wait starts with GO, which moves the standby at once. A cue that waits is seen with what sounds and can be stopped alone (R31), which discards it.
+- **R42** Every cue says what comes after it: nothing (the default), **continue** (the next cue of the list is fired a time after this one starts) or **follow** (a time after this one ends). A chain moves the standby past every cue that it will fire, so GO is always for the first one that nobody will fire.
+- **R43** Two more kinds: **Wait**, which lasts a time and does nothing, and **Group**, which fires at once cues of the list or of the panel.
+- **R44** A chain that reaches a cue that is broken says so and goes on with what comes after it. One that is loading holds its chain until it can sound.
+- **R45** Fade stop all, panic and the change of what is chained discard everything that waits (R12). Nothing that waited fires after a start, a crash or the opening of a show (R14). A chain is not a way round R5: GO is accepted as always.
+- **R46** A chain or a group that comes back to a cue already fired by the same GO stops there.
+
+### 4.11 The panel (Phase 2)
+
+- **R47** A show has a panel of cues that are fired freely, in both modes, each with a button and, if the operator wants, a key. They are not in the list: GO never reaches them, and firing one never moves the standby.
+- **R48** The first `panel.ready` (32) cues of the panel are kept ready besides those of E1, within the limit of memory and after them.
+- **R49** A press on a panel cue that sounds does what the cue says: start again (the default), stop with its fade, or another one over it.
+
+### 4.12 Files with more channels (Phase 2)
+
+- **R50** For a file with more than two channels, the cue says which of them go to the left and to the right of what it plays. By default they are reduced to stereo as in R3.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -254,6 +281,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U11** The mode is always seen in the bar and changes with one click. Going from one mode to the other moves no control.
 - **U12** Each row has one small button at its left, apart from where the row is selected: stop on a cue that sounds, in both modes, and play on the others, only in Rehearsal. The press that follows a play does not stop it by accident.
 - **U13** In Rehearsal a click on the progress of a sounding cue takes it there (R34); a drag does nothing. In Show the progress only informs.
+- **U14** The waveform of a cue has a page that takes the place of the list, with the marks of its start, end and loop to be dragged, its fades, and the same values as numbers. In Rehearsal a click takes there the cue, if it sounds. The waveform is drawn by the interface, away from the engine; until it is ready the numbers work.
+- **U15** What waits (R41) is in the strip of what sounds, with the time that is left. The rows of a chain are joined by a sign.
+- **U16** The panel is opened beside or in place of the list and covers no control. Its buttons act when they are pressed.
 
 ## 8. Latency of GO
 
@@ -306,6 +336,13 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 From Phase 1, CI also builds `fl-model`, `fl-engine` and `fl-store` for Android, so that nothing closes that door.
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 2
+
+1. The part that plays: start, end, fades, loop and its leaving, and the page of the waveform (§4.9).
+2. Waits and chains, and the kinds Wait and Group (§4.10).
+3. The panel (§4.11).
+4. Files with more than two channels (§4.12), with what it needs in Fauste Core.
 
 ### Plans of Phase 1
 

@@ -8,6 +8,7 @@ mod edit;
 pub mod file_name;
 mod level;
 mod live;
+mod part;
 mod patch;
 mod scene;
 mod show;
@@ -19,9 +20,10 @@ pub use config::{
 pub use edit::Edit;
 pub use level::Level;
 pub use live::{Action, Command, Event, Live, Media, Mode, Notice, Voice, VoiceId};
+pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
-    AudioCue, Colour, Cue, CueId, CueKind, Curve, FadeCue, Layout, NewCue, Output, OutputId, Send,
-    Show, StopCue, StopTarget,
+    AudioCue, Colour, Cue, CueId, CueKind, Curve, FadeCue, Layout, LeaveCue, NewCue, Output,
+    OutputId, Send, Show, StopCue, StopTarget,
 };

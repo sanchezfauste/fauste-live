@@ -3,7 +3,7 @@ use std::time::Instant;
 
 use assert_no_alloc::assert_no_alloc;
 use fc_dsp::ramp::Curve;
-use fl_engine::clip::{Clip, Tail};
+use fl_engine::clip::{Clip, Looped, Tail};
 use fl_engine::mixer::{Mix, Mixer, MixerHandle, Pan, Shared, Voice};
 use fl_model::VoiceId;
 
@@ -31,6 +31,13 @@ fn counting(from: usize, frames: usize) -> Vec<f32> {
     (from..from + frames)
         .flat_map(|i| [(i + 1) as f32, 0.0])
         .collect()
+}
+
+fn long(head: std::sync::Arc<[f32]>, tail: Tail) -> Clip {
+    let mut clip = Clip::whole(Vec::new());
+    clip.head = head;
+    clip.tail = Some(tail);
+    clip
 }
 
 impl Desk {
@@ -100,13 +107,7 @@ fn the_head_and_the_tail_join_without_a_gap() {
         writer.push(s).unwrap();
     }
     end.reach(false);
-    let shared = desk.start(
-        1,
-        Clip {
-            head: counting(0, 100).into(),
-            tail: Some(tail),
-        },
-    );
+    let shared = desk.start(1, long(counting(0, 100).into(), tail));
     let out = desk.left(700);
     let expected: Vec<f32> = (1..=600).map(|i| i as f32).collect();
     assert_eq!(out[..600], expected);
@@ -245,13 +246,7 @@ fn a_new_pan_is_reached_without_a_jump() {
 fn a_starved_voice_is_silent_counts_and_goes_on() {
     let mut desk = Desk::new(2, 4);
     let (mut writer, end, tail) = Tail::new(1000);
-    let shared = desk.start(
-        1,
-        Clip {
-            head: counting(0, 10).into(),
-            tail: Some(tail),
-        },
-    );
+    let shared = desk.start(1, long(counting(0, 10).into(), tail));
     let out = desk.left(20);
     assert_eq!((out[9], out[10]), (10.0, 0.0));
     assert_eq!(shared.starved(), 1);
@@ -268,10 +263,7 @@ fn a_starved_voice_is_silent_counts_and_goes_on() {
 fn a_starved_voice_can_be_stopped() {
     let mut desk = Desk::new(2, 4);
     let (_writer, _end, tail) = Tail::new(1000);
-    let clip = Clip {
-        head: [].into(),
-        tail: Some(tail),
-    };
+    let clip = long([].into(), tail);
     let shared = desk.start(1, clip);
     desk.left(20);
     desk.send(Mix::Silence);
@@ -307,10 +299,7 @@ fn skipped_frames_are_not_heard() {
         writer.push(s).unwrap();
     }
     end.reach(false);
-    let clip = Clip {
-        head: counting(0, 10).into(),
-        tail: Some(tail),
-    };
+    let clip = long(counting(0, 10).into(), tail);
     let (voice, shared) = Voice::new(VoiceId(1), clip, 1.0, stereo());
     desk.send(Mix::Start(voice.skipping(50)));
     assert_eq!(desk.left(2), [51.0, 52.0]);
@@ -390,4 +379,61 @@ fn a_voice_that_is_let_go_ends_by_itself_and_its_place_is_taken_smoothly() {
     });
     desk.render(50);
     assert!(shared.ended());
+}
+
+/// Counts up to 25, then passes of 15 to 25, and after it from 26 on.
+fn looping(times: Option<u32>) -> Clip {
+    let mut samples = counting(0, 25);
+    for _ in 0..9 {
+        samples.extend(counting(14, 11));
+    }
+    let mut clip = Clip::whole(samples);
+    clip.looped = Some(Looped {
+        next_end: 25,
+        pass: 11,
+        times,
+        after: Box::new(Clip::whole(counting(25, 20))),
+    });
+    clip
+}
+
+fn heard(desk: &mut Desk, frames: usize) -> Vec<f32> {
+    channel(&desk.render(frames), 0, 2)
+}
+
+#[test]
+fn r38_a_loop_is_left_at_the_end_of_its_pass_and_not_before() {
+    let mut desk = Desk::new(2, 1);
+    let shared = desk.start(1, looping(None));
+    let mut out = heard(&mut desk, 30);
+    desk.send(Mix::Leave {
+        voice: VoiceId(1),
+        from: 30,
+    });
+    out.extend(heard(&mut desk, 60));
+    let passes = (1..=25).chain(15..=25).chain(26..=45);
+    let expected: Vec<f32> = passes.map(|i| i as f32).collect();
+    assert_eq!(out[..56], expected);
+    assert!(out[56..].iter().all(|s| *s == 0.0));
+    assert_eq!(shared.left(), Some(36));
+    assert!(shared.ended());
+    assert_eq!(shared.starved(), 0);
+}
+
+#[test]
+fn r37_a_loop_with_passes_leaves_by_itself() {
+    let mut desk = Desk::new(2, 1);
+    desk.start(1, looping(Some(3)));
+    let out = heard(&mut desk, 100);
+    let passes = (1..=25).chain(15..=25).chain(15..=25).chain(26..=45);
+    let expected: Vec<f32> = passes.map(|i| i as f32).collect();
+    assert_eq!(out[..expected.len()], expected);
+}
+
+#[test]
+fn a_voice_that_skips_into_a_loop_counts_its_passes() {
+    let mut desk = Desk::new(2, 1);
+    let (voice, _) = Voice::new(VoiceId(1), looping(Some(2)), 1.0, stereo());
+    desk.send(Mix::Start(voice.skipping(38)));
+    assert_eq!(heard(&mut desk, 3), [28.0, 29.0, 30.0]);
 }

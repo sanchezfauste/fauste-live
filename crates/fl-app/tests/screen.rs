@@ -11,7 +11,7 @@ use egui_kittest::kittest::{NodeT, Queryable};
 use fl_app::ui::screen::{Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
-use fl_engine::director::{EngineNotice, OutputState, State, VoiceState};
+use fl_engine::director::{EngineNotice, Looping, OutputState, State, VoiceState};
 use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, Mode,
@@ -25,6 +25,7 @@ struct Stage {
     patch: Patch,
     now: Duration,
     lost: bool,
+    looping: Looping,
     /// All that the screen asked for.
     asked: Vec<Request>,
 }
@@ -82,6 +83,7 @@ impl Stage {
             patch: Patch::default(),
             now: Duration::ZERO,
             lost: false,
+            looping: Looping::No,
             asked: Vec::new(),
         };
         for cue in stage.cues() {
@@ -160,6 +162,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: 80.0,
                     stopping: voice.stops_at.is_some(),
+                    looping: self.looping,
                     peaks: [0.5, 0.25],
                 })
                 .collect(),
@@ -1037,4 +1040,169 @@ fn u11_the_mode_is_still_seen_when_the_engine_is_lost() {
     assert!(!s.sees("Play "));
     let chosen = s.h.get_by_label("Show mode").accesskit_node().toggled();
     assert_eq!(chosen, Some(egui::accesskit::Toggled::True));
+}
+
+impl Stage {
+    fn part(&self, cue: CueId) -> fl_model::Part {
+        match &self.live.show().cue(cue).unwrap().kind {
+            CueKind::Audio(audio) => audio.part.clone(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// Opens the page of the first cue, whose file lasts 200 s.
+    fn open_part(&mut self) -> CueId {
+        self.click_row("1.1 Overture");
+        for _ in 0..5 {
+            self.h.step();
+        }
+        self.click("Part, fades and loop…");
+        let wave = fl_engine::wave::Wave {
+            secs: 200.0,
+            per_sec: 1,
+            peaks: vec![[-60, 60]; 200],
+        };
+        let file = std::path::Path::new("/Overture.wav");
+        self.h.state_mut().set_wave(file, Ok(wave));
+        self.settle();
+        self.cues()[0]
+    }
+
+    /// The place of a mark, by what it says first.
+    fn mark(&self, name: &str) -> egui::Rect {
+        let mut nodes = self.h.root().children_recursive();
+        let mark = nodes.find(|node| {
+            let node = node.accesskit_node();
+            node.role() == Role::Slider && node.label().is_some_and(|l| l.starts_with(name))
+        });
+        mark.unwrap_or_else(|| panic!("no mark {name}")).rect()
+    }
+}
+
+#[test]
+fn u14_the_marks_are_dragged_and_a_drag_is_one_step() {
+    let mut s = Stage::new();
+    let cue = s.open_part();
+    assert!(
+        s.asked.contains(&Request::Wave("/Overture.wav".into())),
+        "the window reads it"
+    );
+    let wave = s.place("Waveform");
+    let x = |secs: f32| wave.left() + wave.width() * secs / 200.0;
+    let mark = s.mark("Start");
+    s.drag(mark.center(), pos2(x(50.0), mark.center().y));
+    let from = s.part(cue).from_ms;
+    assert!((49_000..=51_000).contains(&from), "{from}");
+    s.live.apply(Command::Undo, s.now, &Config::default());
+    assert_eq!(s.part(cue).from_ms, 0);
+}
+
+#[test]
+fn u14_a_loop_is_put_with_its_marks_and_its_passes() {
+    let mut s = Stage::new();
+    let cue = s.open_part();
+    s.click("Loop");
+    let looped = s.part(cue).looped.unwrap();
+    assert_eq!(
+        (looped.from_ms, looped.to_ms, looped.times),
+        (0, 200_000, None)
+    );
+    let wave = s.place("Waveform");
+    let mark = s.mark("Loop end");
+    let there = pos2(wave.center().x, mark.center().y);
+    s.drag(mark.center(), there);
+    let to = s.part(cue).looped.unwrap().to_ms;
+    assert!((98_000..=102_000).contains(&to), "{to}");
+    s.click("Until it is left");
+    assert_eq!(s.part(cue).looped.unwrap().times, Some(2));
+}
+
+#[test]
+fn u14_a_click_on_the_wave_takes_there_what_sounds_and_only_in_rehearsal() {
+    let mut s = Stage::new();
+    let cue = s.open_part();
+    let wave = s.place("Waveform");
+    s.drag(wave.center(), wave.center());
+    s.key(Key::Space);
+    s.commands();
+    s.drag(wave.center(), wave.center());
+    match s.commands()[..] {
+        [Command::Seek { cue: of, secs }] => {
+            assert!(of == cue && (secs - 100.0).abs() < 1.0, "{secs}");
+        }
+        ref other => panic!("{other:?}"),
+    }
+    s.click("Show mode");
+    s.commands();
+    s.drag(wave.center(), wave.center());
+    assert_eq!(s.commands(), []);
+}
+
+#[test]
+fn u14_a_wave_that_cannot_be_read_says_so_and_the_numbers_are_there() {
+    let mut s = Stage::new();
+    s.open_part();
+    let file = std::path::Path::new("/Overture.wav");
+    s.h.state_mut().set_wave(file, Err("no disk".into()));
+    s.settle();
+    for name in ["Start", "Fade in", "End", "Fade out"] {
+        let mut nodes = s.h.root().children_recursive();
+        assert!(
+            nodes.any(|node| {
+                let node = node.accesskit_node();
+                node.role() == Role::SpinButton && node.label().is_some_and(|l| l == name)
+            }),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn r38_the_strip_leaves_the_loop_and_its_stop_does_not_move() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.commands();
+    let stop = s.place("Stop 1.1 Overture");
+    s.looping = Looping::Yes;
+    s.tell();
+    s.settle();
+    assert_eq!(s.place("Stop 1.1 Overture"), stop);
+    s.click("Leave the loop of 1.1 Overture");
+    assert_eq!(s.commands(), [Command::LeaveLoop(s.cues()[0])]);
+    s.looping = Looping::Leaving;
+    s.tell();
+    s.settle();
+    assert!(s.sees("Last pass"));
+}
+
+#[test]
+fn r36_the_progress_and_the_time_are_those_of_the_part() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    let mut new = s.live.show().cue(cue).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut new.kind {
+        audio.part.from_ms = 60_000;
+        audio.part.to_ms = Some(100_000);
+    }
+    s.live.apply(
+        Command::Edit(Edit::UpdateCue(new)),
+        s.now,
+        &Config::default(),
+    );
+    s.tell();
+    s.settle();
+    assert!(
+        s.row("1.1")
+            .accesskit_node()
+            .label()
+            .unwrap()
+            .contains("00:40")
+    );
+    s.key(Key::Space);
+    s.commands();
+    // It is at 80 s of the file.
+    assert!(s.sees("1.1 Overture, -00:20"));
+    let bar = s.place("Position of 1.1 Overture").center();
+    s.drag(bar, bar);
+    assert!(matches!(s.commands()[..], [Command::Seek { secs, .. }] if (secs - 80.0).abs() < 0.5));
 }

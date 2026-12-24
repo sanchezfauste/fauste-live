@@ -2,6 +2,7 @@
 
 use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
+use fl_engine::director::Looping;
 use fl_model::{Command, CueId, VoiceId};
 
 use super::screen::Screen;
@@ -23,8 +24,9 @@ struct Playing {
     name: String,
     /// What is played, from 0 to 1.
     done: Option<f32>,
-    /// In seconds, when it is known.
-    length: Option<f64>,
+    /// Where it starts and ends in its file, when it is known.
+    span: Option<(f64, f64)>,
+    looping: Looping,
     time: String,
     stopping: bool,
 }
@@ -84,16 +86,20 @@ impl Screen {
         let voices = self.view.state.voices.iter();
         let describe = |voice: &fl_engine::director::VoiceState| {
             let cue = self.view.show.cue(voice.cue)?;
-            let length = self.view.length(voice.cue).filter(|length| *length > 0.0);
+            let span = self.view.span(voice.cue).filter(|(from, to)| to > from);
+            let done = |(from, to): (f64, f64)| (voice.position_secs - from) / (to - from);
             Some(Playing {
                 voice: voice.voice,
                 cue: voice.cue,
                 number: cue.number.clone(),
                 name: name_of(cue),
-                done: length.map(|length| (voice.position_secs / length).clamp(0.0, 1.0) as f32),
-                length,
-                time: match length {
-                    Some(length) => widgets::remaining(length, voice.position_secs),
+                done: span.map(|span| done(span).clamp(0.0, 1.0) as f32),
+                span,
+                looping: voice.looping,
+                time: match span {
+                    // Nobody knows when it ends.
+                    _ if voice.looping == Looping::Yes => "∞".to_owned(),
+                    Some((_, end)) => widgets::remaining(end, voice.position_secs),
                     None => widgets::time(voice.position_secs),
                 },
                 stopping: voice.stopping,
@@ -138,11 +144,16 @@ impl Screen {
             let response = ui.interact(meter, id, Sense::hover());
             level_bars(ui, meter, &response, who.trim(), levels);
         }
-        let painter = ui.painter();
         let bar = Rect::from_min_max(
             pos2(meter.right() + 16.0, row.center().y - 5.0),
             pos2(time.left() - 10.0, row.center().y + 5.0),
         );
+        let bar = if voice.looping == Looping::No || voice.stopping {
+            bar
+        } else {
+            self.leave_button(ui, row, bar, voice)
+        };
+        let painter = ui.painter();
         painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
         let colour = if voice.stopping {
             theme::AMBER
@@ -153,9 +164,9 @@ impl Screen {
             let done = bar.with_max_x(bar.left() + bar.width() * done);
             painter.rect_filled(done, 0.0, colour);
         }
-        let length = voice.length.filter(|_| !voice.stopping);
-        if let Some(length) = length.filter(|_| self.view.rehearses()) {
-            self.seek(ui, bar, voice, length);
+        let span = voice.span.filter(|_| !voice.stopping);
+        if let Some(span) = span.filter(|_| self.view.rehearses()) {
+            self.seek(ui, bar, voice, span);
         }
         let painter = ui.painter();
         let font = theme::semibold(18.0);
@@ -181,14 +192,36 @@ impl Screen {
         }
     }
 
+    /// Leaves the loop, in place of the end of the progress (R38). Returns
+    /// what is left of it.
+    fn leave_button(&mut self, ui: &mut Ui, row: Rect, bar: Rect, voice: &Playing) -> Rect {
+        let place = Rect::from_min_max(
+            pos2(bar.right() - 126.0, row.top() + 3.0),
+            pos2(bar.right(), row.bottom() - 3.0),
+        );
+        let going = voice.looping == Looping::Yes;
+        let text = self.tr.t(if going { "voice-leave" } else { "voice-last" });
+        let response = ui.put(place, egui::Button::new(text).sense(Sense::click()));
+        if going {
+            let who = format!("{} {}", voice.number, voice.name);
+            let says = self.tr.ta("voice-leave-cue", &[("cue", who.trim())]);
+            super::controls::named(&response, &says);
+            if widgets::pressed(ui, &response) {
+                self.command(Command::LeaveLoop(voice.cue));
+            }
+        }
+        bar.with_max_x(place.left() - 12.0)
+    }
+
     /// A click on the progress takes the cue there; a drag does not (U13).
-    fn seek(&mut self, ui: &Ui, bar: Rect, voice: &Playing, length: f64) {
+    fn seek(&mut self, ui: &Ui, bar: Rect, voice: &Playing, (from, to): (f64, f64)) {
         let id = ui.scope_id().with(("seek", voice.voice));
         let response = ui.interact(bar.expand2(vec2(0.0, 8.0)), id, Sense::click());
         let who = format!("{} {}", voice.number, voice.name);
         let says = self.tr.ta("voice-position", &[("cue", who.trim())]);
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &says));
-        let secs = |x: f32| f64::from((x - bar.left()) / bar.width().max(1.0)) * length;
+        let part = |x: f32| f64::from((x - bar.left()) / bar.width().max(1.0));
+        let secs = |x: f32| from + part(x) * (to - from);
         if let Some(at) = response
             .hover_pos()
             .filter(|at| bar.x_range().contains(at.x))
@@ -203,7 +236,7 @@ impl Screen {
             .interact_pointer_pos()
             .filter(|_| response.clicked());
         if let Some(at) = at {
-            let secs = secs(at.x).clamp(0.0, length);
+            let secs = secs(at.x).clamp(from, to);
             self.command(Command::Seek {
                 cue: voice.cue,
                 secs,

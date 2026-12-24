@@ -46,6 +46,8 @@ pub enum Command {
         secs: f64,
     },
     SetMode(Mode),
+    /// The loop of a cue that sounds ends with the pass in progress (R38).
+    LeaveLoop(CueId),
     Panic,
     Edit(Edit),
     Undo,
@@ -92,6 +94,10 @@ pub enum Action {
     Seek {
         voice: VoiceId,
         secs: f64,
+    },
+    /// The pass in progress is the last one.
+    LeaveLoop {
+        voice: VoiceId,
     },
     SilenceAll,
     Notice(Notice),
@@ -226,7 +232,7 @@ impl Live {
     /// engine says otherwise.
     pub fn media(&self, id: CueId) -> Media {
         match self.show.cue(id).map(|cue| &cue.kind) {
-            Some(CueKind::Fade(_) | CueKind::Stop(_)) => Media::Ready,
+            Some(CueKind::Fade(_) | CueKind::Stop(_) | CueKind::Leave(_)) => Media::Ready,
             Some(CueKind::Audio(_)) => self.media.get(&id).copied().unwrap_or(Media::Loading),
             None => Media::Broken,
         }
@@ -268,6 +274,7 @@ impl Live {
                 }
                 Vec::new()
             }
+            Command::LeaveLoop(id) => self.leave_loop(id).into_iter().collect(),
             Command::Panic => self.panic(),
             Command::Edit(edit) => self.edit(edit, now, config),
             Command::Undo => self.undo(),
@@ -403,6 +410,10 @@ impl Live {
                 .ok_or_else(|| vec![Action::Notice(Notice::TooManyVoices(id))])?,
             CueKind::Fade(fade) => self.fade(id, &fade),
             CueKind::Stop(stop) => self.stop(id, stop, now),
+            CueKind::Leave(leave) => {
+                let left = self.leave_loop(leave.target);
+                vec![left.unwrap_or(Action::Notice(Notice::NothingSounding(id)))]
+            }
         })
     }
 
@@ -507,6 +518,13 @@ impl Live {
         let fade_ms = config.stop.fade_ms;
         self.stop_all_until = Some(now + Duration::from_millis(fade_ms.into()));
         self.stop_voices(|_| true, fade_ms, now)
+    }
+
+    /// `None` when the cue does not sound.
+    fn leave_loop(&self, id: CueId) -> Option<Action> {
+        let of_cue = |voice: &&Voice| voice.cue == id && voice.stops_at.is_none();
+        let voice = self.voices.iter().find(of_cue)?;
+        Some(Action::LeaveLoop { voice: voice.id })
     }
 
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
@@ -630,7 +648,8 @@ impl Live {
             else {
                 continue;
             };
-            if before == after {
+            // Another part of the file is for the next time (R39).
+            if before.level == after.level && before.sends == after.sends {
                 continue;
             }
             // A level that only a fade moved stays where it is.

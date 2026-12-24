@@ -17,6 +17,7 @@ eframe.workspace = true
 egui.workspace = true
 egui-phosphor.workspace = true
 fc-backends.workspace = true
+fc-decode.workspace = true
 fl-engine.workspace = true
 fl-link.workspace = true
 fl-model.workspace = true

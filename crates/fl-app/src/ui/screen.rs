@@ -25,6 +25,8 @@ pub enum Request {
     PickAudio,
     /// Asks for another file for a cue.
     PickFileFor(CueId),
+    /// Asks for the waveform of a file.
+    Wave(PathBuf),
     /// Files or folders that were dropped.
     Add(Vec<PathBuf>),
     OpenShow,
@@ -45,6 +47,8 @@ pub enum Selected {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Page {
     List,
+    /// The part of its file that a cue plays.
+    Part(CueId),
     Outputs,
     Settings,
     About,
@@ -102,6 +106,7 @@ pub struct Screen {
     pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
     /// The last cue that was played from its row, and when.
     pub(super) played: Option<(CueId, f64)>,
+    pub(super) shape: super::part::Shape,
 }
 
 impl Default for Screen {
@@ -131,6 +136,7 @@ impl Screen {
             meters: HashMap::new(),
             voice_meters: HashMap::new(),
             played: None,
+            shape: super::part::Shape::default(),
         }
     }
 
@@ -522,6 +528,12 @@ impl Screen {
             })
             .show(ui, |ui| match self.page {
                 Page::List => self.list(ui),
+                Page::Part(cue) => {
+                    egui::ScrollArea::vertical()
+                        .id_salt("part")
+                        .auto_shrink(false)
+                        .show(ui, |ui| self.part_page(ui, cue));
+                }
                 Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
                 Page::Settings => self.scroll(ui, "settings", Self::settings),
                 Page::About => self.scroll(ui, "about", Self::about),

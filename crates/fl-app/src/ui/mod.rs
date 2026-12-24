@@ -11,6 +11,7 @@ mod list;
 pub mod media;
 mod notices;
 mod outputs;
+mod part;
 pub mod screen;
 mod settings;
 mod sounding;

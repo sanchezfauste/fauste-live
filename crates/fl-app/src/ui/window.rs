@@ -2,11 +2,14 @@
 //! that may take long happens on its thread (U4).
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
+use fc_decode::priority::{Priority, set_current};
+use fl_engine::wave::{self, Wave};
 use fl_link::{Client, Kind, ToEngine, ToInterface};
 use fl_model::CueId;
 use fl_store::{EXTENSION as SHOW, Paths, load_audio_folder, save_audio_folder};
@@ -33,6 +36,8 @@ enum Done {
     File(CueId, PathBuf),
     Open(PathBuf),
     SaveAs(PathBuf),
+    /// `None`: another one was asked for.
+    Wave(PathBuf, Result<Option<Wave>, String>),
     /// A dialog was closed without an answer.
     Nothing,
 }
@@ -61,6 +66,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
         done,
         results,
         dialog: false,
+        waves: Arc::default(),
         closing: Closing::default(),
         drawn: false,
     };
@@ -169,6 +175,8 @@ struct Window {
     results: Receiver<Done>,
     /// Whether a dialog of the system is open.
     dialog: bool,
+    /// How many waveforms were asked for.
+    waves: Arc<AtomicU64>,
     closing: Closing,
     /// Whether it has been seen.
     drawn: bool,
@@ -226,7 +234,7 @@ impl Window {
     /// Takes all that has arrived.
     fn attend(&mut self, ctx: &egui::Context) {
         while let Ok(done) = self.results.try_recv() {
-            if !matches!(done, Done::Connected(_)) {
+            if !matches!(done, Done::Connected(_) | Done::Wave(..)) {
                 self.dialog = false;
             }
             match done {
@@ -235,7 +243,9 @@ impl Window {
                 Done::File(cue, file) => self.screen.set_file(cue, file),
                 Done::Open(path) => self.send(ToEngine::Open(path)),
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
-                Done::Nothing => {}
+                Done::Wave(file, Ok(Some(wave))) => self.screen.set_wave(&file, Ok(wave)),
+                Done::Wave(file, Err(error)) => self.screen.set_wave(&file, Err(error)),
+                Done::Wave(_, Ok(None)) | Done::Nothing => {}
             }
         }
         let now = ctx.input(|i| i.time);
@@ -288,6 +298,16 @@ impl Window {
                 Request::Engine(message) => self.send(message),
                 Request::Add(paths) => {
                     self.away("fl-files", move || Done::Add(audio_files(&paths)));
+                }
+                Request::Wave(file) => {
+                    // Only the last one is wanted.
+                    let wave = self.waves.fetch_add(1, Ordering::Relaxed) + 1;
+                    let waves = self.waves.clone();
+                    self.away("fl-wave", move || {
+                        set_current(Priority::Low, "waveform");
+                        let read = wave::read(&file, || waves.load(Ordering::Relaxed) == wave);
+                        Done::Wave(file, read)
+                    });
                 }
                 Request::Retry => {
                     self.screen.set_link(Link::Starting);

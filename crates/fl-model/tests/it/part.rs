@@ -1,0 +1,106 @@
+use fl_model::{
+    Action, AudioCue, Command, CueKind, Edit, LeaveCue, Loop, NewCue, Notice, Part, Show,
+};
+
+use crate::support::{Stage, audio, notice, started_voice};
+
+fn part(from_ms: u32, to_ms: Option<u32>) -> Part {
+    Part {
+        from_ms,
+        to_ms,
+        ..Part::default()
+    }
+}
+
+fn looped(from_ms: u32, to_ms: u32) -> Option<Loop> {
+    Some(Loop {
+        from_ms,
+        to_ms,
+        times: None,
+    })
+}
+
+#[test]
+fn r39_what_cannot_be_played_is_as_if_it_were_not_there() {
+    let good = Part {
+        looped: looped(2000, 4000),
+        ..part(1000, Some(5000))
+    };
+    assert_eq!(good.valid(Some(9000)), good);
+    assert_eq!(good.valid(None), good);
+    // The end is past that of the file, or before the start.
+    assert_eq!(part(1000, Some(9500)).valid(Some(9000)), part(1000, None));
+    assert_eq!(part(3000, Some(3000)).valid(None), part(3000, None));
+    assert_eq!(part(9000, None).valid(Some(9000)), part(0, None));
+    // A loop outside the part, too short, backwards or never heard.
+    for (from, to) in [(500, 4000), (2000, 5001), (2000, 2049), (4000, 2000)] {
+        let bad = Part {
+            looped: looped(from, to),
+            ..good.clone()
+        };
+        assert_eq!(bad.valid(Some(9000)).looped, None, "{from} {to}");
+    }
+    let late = Part {
+        looped: looped(2000, 9001),
+        ..part(0, None)
+    };
+    assert_eq!(late.valid(Some(9000)).looped, None);
+    assert_eq!(late.valid(None).looped, late.looped);
+    let never = Part {
+        looped: good.looped.map(|l| Loop {
+            times: Some(0),
+            ..l
+        }),
+        ..good
+    };
+    assert_eq!(never.valid(None).looped, None);
+}
+
+#[test]
+fn r38_the_loop_is_left_by_the_operator_or_by_a_cue() {
+    let mut stage = Stage::with(1);
+    let id = stage.ids()[0];
+    let cue = NewCue::new("leave", CueKind::Leave(LeaveCue { target: id }));
+    stage.edit(Edit::AddCue { index: 9, cue });
+    let leave = stage.ids()[1];
+    stage.apply(Command::Play(leave));
+    assert_eq!(stage.apply(Command::LeaveLoop(id)), []);
+    let voice = started_voice(&stage.go());
+    assert_eq!(
+        stage.apply(Command::LeaveLoop(id)),
+        [Action::LeaveLoop { voice }]
+    );
+    assert_eq!(stage.go(), [Action::LeaveLoop { voice }]);
+    // One that is stopping has no more loop to leave.
+    stage.apply(Command::StopCue(id));
+    stage.wait(1000);
+    assert_eq!(
+        stage.apply(Command::Play(leave)),
+        notice(Notice::NothingSounding(leave))
+    );
+}
+
+#[test]
+fn r39_a_new_part_does_not_touch_what_sounds() {
+    let mut stage = Stage::with(1);
+    let id = stage.ids()[0];
+    stage.go();
+    let actions = stage.update(id, |cue| {
+        if let CueKind::Audio(audio) = &mut cue.kind {
+            audio.part = part(1000, None);
+        }
+    });
+    assert_eq!(actions, []);
+}
+
+#[test]
+fn a_show_from_before_the_parts_plays_whole() {
+    let NewCue { kind, .. } = audio("a");
+    let mut old = serde_json::to_value(&kind).unwrap();
+    old["audio"].as_object_mut().unwrap().remove("part");
+    let kind: CueKind = serde_json::from_value(old).unwrap();
+    assert_eq!(
+        kind,
+        CueKind::Audio(AudioCue::new("a.wav".into(), &Show::new("x")))
+    );
+}

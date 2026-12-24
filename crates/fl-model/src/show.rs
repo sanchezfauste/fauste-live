@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::scene::Item;
-use crate::{Level, NewScene, Scene, SceneId};
+use crate::{Level, NewScene, Part, Scene, SceneId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -79,7 +79,7 @@ impl Cue {
         same_outputs && {
             let mut like = other.clone();
             like.kind = self.kind.clone();
-            like == *self && own.file == new.file
+            like == *self && own.file == new.file && own.part == new.part
         }
     }
 
@@ -87,7 +87,7 @@ impl Cue {
     pub fn file(&self) -> Option<&PathBuf> {
         match &self.kind {
             CueKind::Audio(audio) => Some(&audio.file),
-            CueKind::Fade(_) | CueKind::Stop(_) => None,
+            CueKind::Fade(_) | CueKind::Stop(_) | CueKind::Leave(_) => None,
         }
     }
 }
@@ -120,6 +120,8 @@ pub enum CueKind {
     Audio(AudioCue),
     Fade(FadeCue),
     Stop(StopCue),
+    /// Leaves the loop of a cue (R38).
+    Leave(LeaveCue),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -129,6 +131,9 @@ pub struct AudioCue {
     pub level: Level,
     /// An output with no send gets nothing.
     pub sends: Vec<Send>,
+    /// What of the file is played.
+    #[serde(default)]
+    pub part: Part,
 }
 
 impl AudioCue {
@@ -146,6 +151,7 @@ impl AudioCue {
                 })
                 .into_iter()
                 .collect(),
+            part: Part::default(),
         }
     }
 }
@@ -171,6 +177,11 @@ pub struct FadeCue {
     pub duration_ms: u32,
     pub curve: Curve,
     pub stop_target: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeaveCue {
+    pub target: CueId,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
