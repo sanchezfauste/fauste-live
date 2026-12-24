@@ -6,15 +6,15 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, TryRecvError, unbounded};
 use fl_engine::director::State;
-use fl_link::{Bye, Client, ShowView, ToEngine, ToInterface};
-use fl_model::{AudioCue, Command, CueKind, Edit, NewCue, NewScene};
+use fl_link::{Bye, Client, Kind, ShowView, ToEngine, ToInterface};
+use fl_model::{AudioCue, Command, Config, CueKind, Edit, NewCue, NewScene};
 use fl_store::Paths;
 
 use crate::launch::{self, Missing};
 use crate::logging;
 
 const HELP: &str = "go, next, previous, stop, panic, add <file>, scene <name>, undo, redo, status, \
-devices, new <name>, open <file>, save <file>, close, close! (also stops the sound), leave";
+devices, new <name>, open <file>, save <file>, interval <ms>, close, close! (also stops the sound), leave";
 
 /// `restarted`: the engine started it, and nobody writes orders.
 pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
@@ -25,13 +25,17 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
     } else {
         Missing::Start
     };
-    let Some(client) = launch::connect(paths, missing, || {})? else {
+    let connect = |missing| {
+        launch::connect(paths, missing, Kind::Text, || {}).map_err(|error| error.to_string())
+    };
+    let Some(client) = connect(missing)? else {
         return Ok(());
     };
     let mut console = Console {
         client,
         show: None,
         state: None,
+        config: Config::default(),
         told: String::new(),
     };
     say("connected");
@@ -49,8 +53,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
                 Some(_) => Missing::StartIfItDied,
                 None => missing,
             };
-            let again = launch::connect(paths, missing, || {})?;
-            let Some(client) = again else {
+            let Some(client) = connect(missing)? else {
                 say("the application was closed");
                 return Ok(());
             };
@@ -96,6 +99,7 @@ struct Console {
     client: Client,
     show: Option<ShowView>,
     state: Option<State>,
+    config: Config,
     /// The last state that was printed.
     told: String,
 }
@@ -122,6 +126,19 @@ impl Console {
                     say(&now);
                 }
                 self.told = now;
+            }
+            ToInterface::Files(files) => {
+                for file in files {
+                    let (cue, secs) = (file.cue.0, file.secs.unwrap_or(-1.0));
+                    say(&format!(
+                        "file cue={cue} secs={secs:.1} error={:?}",
+                        file.error
+                    ));
+                }
+            }
+            ToInterface::Config(config) => {
+                say(&format!("config interval={}", config.go.min_interval_ms));
+                self.config = config;
             }
             ToInterface::Bye(bye) => return Some(bye),
             other => say(&format!("{other:?}")),
@@ -197,6 +214,11 @@ impl Console {
             "new" => Some(ToEngine::NewShow { name: rest.into() }),
             "open" => file().map(ToEngine::Open),
             "save" => file().map(ToEngine::SaveAs),
+            "interval" => rest.parse().ok().map(|ms| {
+                let mut config = self.config.clone();
+                config.go.min_interval_ms = ms;
+                ToEngine::SetConfig(Box::new(config))
+            }),
             "close" => Some(ToEngine::Close { stop: false }),
             "close!" => Some(ToEngine::Close { stop: true }),
             _ => None,

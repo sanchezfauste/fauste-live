@@ -112,6 +112,22 @@ fn a_short_cue_that_sounds_can_be_repeated_at_once() {
 }
 
 #[test]
+fn a_file_that_is_back_is_not_broken_even_if_its_turn_passed() {
+    let mut rig = Rig::new();
+    let file = rig.dir.path().join("late.wav");
+    let late = rig.cue_of(file.clone());
+    let last = rig.cue(400);
+    let mut run = rig.start();
+    assert_eq!(run.media(late), Media::Broken);
+    run.apply(Command::Standby(last));
+    indexed_wav(file.parent().unwrap(), "late.wav", RATE, 400);
+    run.left(600);
+    assert_eq!(run.media(late), Media::Broken, "nobody looks at it");
+    run.director.file_is_back(&file, run.now);
+    assert_eq!(run.media(late), Media::Loading);
+}
+
+#[test]
 fn a_broken_file_is_a_broken_cue_and_the_others_play() {
     let mut rig = Rig::new();
     let file = rig.dir.path().join("broken.wav");

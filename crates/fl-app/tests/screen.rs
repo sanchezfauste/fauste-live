@@ -1,0 +1,873 @@
+//! The screen, driven as an operator does. A real `Live` answers it.
+#![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use egui::accesskit::Role;
+use egui::{Key, Modifiers, PointerButton, pos2, vec2};
+use egui_kittest::Harness;
+use egui_kittest::kittest::{NodeT, Queryable};
+use fl_app::ui::screen::{Request, Screen};
+use fl_app::ui::theme;
+use fl_app::ui::view::Link;
+use fl_engine::director::{EngineNotice, OutputState, State, VoiceState};
+use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToEngine, ToInterface};
+use fl_model::{
+    Action, AudioCue, Command, Config, CueId, CueKind, DeviceRef, Edit, Event, Live, Media, NewCue,
+    NewScene, Notice, Patch, Row, SceneId, Show, VoiceId,
+};
+
+struct Stage {
+    h: Harness<'static, Screen>,
+    live: Live,
+    config: Config,
+    patch: Patch,
+    now: Duration,
+    lost: bool,
+    /// All that the screen asked for.
+    asked: Vec<Request>,
+}
+
+fn device(name: &str) -> DeviceRef {
+    DeviceRef {
+        backend: "test".into(),
+        device: name.into(),
+    }
+}
+
+/// Two scenes, with two and `more` audio cues.
+fn show(more: usize) -> Show {
+    let mut show = Show::new("Winter");
+    let scene = |number: &str, name: &str| NewScene {
+        number: number.into(),
+        name: name.into(),
+        depth: 0,
+    };
+    let cue = |show: &mut Show, number: String, name: String| {
+        let audio = AudioCue::new(format!("/{name}.wav").into(), show);
+        let mut cue = NewCue::new(&name, CueKind::Audio(audio));
+        cue.number = number;
+        show.push(cue);
+    };
+    show.insert_scene(usize::MAX, scene("1", "Arrival"));
+    cue(&mut show, "1.1".into(), "Overture".into());
+    cue(&mut show, "1.2".into(), "Rain".into());
+    show.insert_scene(usize::MAX, scene("2", "Storm"));
+    for n in 1..=more {
+        cue(&mut show, format!("2.{n}"), format!("Thunder{n}"));
+    }
+    show
+}
+
+impl Stage {
+    fn new() -> Self {
+        Self::with(show(2))
+    }
+
+    fn with(show: Show) -> Self {
+        let mut config = Config::default();
+        config.interface.language = "en-US".into();
+        let mut screen = Screen::new();
+        screen.set_link(Link::Ready);
+        let h = Harness::builder()
+            .with_size(vec2(1200.0, 820.0))
+            .with_step_dt(0.1)
+            .with_context_setup(theme::apply)
+            .build_ui_state(|ui, screen: &mut Screen| screen.ui(ui), screen);
+        let mut stage = Self {
+            h,
+            live: Live::new(show, None),
+            config,
+            patch: Patch::default(),
+            now: Duration::ZERO,
+            lost: false,
+            asked: Vec::new(),
+        };
+        for cue in stage.cues() {
+            stage
+                .live
+                .on_event(Event::MediaReady(cue), stage.now, &stage.config);
+        }
+        stage.send(ToInterface::Config(stage.config.clone()));
+        let files = stage.cues().into_iter().map(|cue| FileInfo {
+            cue,
+            secs: Some(200.0),
+            error: None,
+        });
+        stage.send(ToInterface::Files(files.collect()));
+        stage.send(ToInterface::Devices(
+            ["Desk", "Headphones"]
+                .map(|name| Device {
+                    device: device(name),
+                    name: name.into(),
+                    detail: None,
+                    channels: 4,
+                    default: name == "Desk",
+                })
+                .to_vec(),
+        ));
+        stage.tell();
+        stage.settle();
+        stage
+    }
+
+    fn cues(&self) -> Vec<CueId> {
+        self.live.show().cues.iter().map(|cue| cue.id).collect()
+    }
+
+    fn scene(&self, n: usize) -> SceneId {
+        self.live.show().scenes[n].id
+    }
+
+    fn names(&self) -> Vec<String> {
+        let name = |row: Row<'_>| match row {
+            Row::Scene(scene) => scene.name.clone(),
+            Row::Cue(cue) => cue.name.clone(),
+        };
+        self.live.show().rows().map(name).collect()
+    }
+
+    fn send(&mut self, message: ToInterface) {
+        let now = self.h.ctx.input(|i| i.time);
+        self.h.state_mut().receive(message, now);
+    }
+
+    fn notice(&mut self, notice: LinkNotice) {
+        self.send(ToInterface::Notice(notice));
+        self.settle();
+    }
+
+    /// Sends the show and the state, as the engine does.
+    fn tell(&mut self) {
+        let show = Arc::new(self.live.show().clone());
+        let state = State {
+            standby: self.live.standby(),
+            waiting: self.live.waiting(),
+            media: show
+                .cues
+                .iter()
+                .map(|c| (c.id, self.live.media(c.id)))
+                .collect(),
+            voices: self
+                .live
+                .voices()
+                .iter()
+                .map(|voice| VoiceState {
+                    voice: voice.id,
+                    cue: voice.cue,
+                    position_secs: 80.0,
+                    stopping: voice.stops_at.is_some(),
+                })
+                .collect(),
+            outputs: show
+                .outputs
+                .iter()
+                .map(|output| OutputState {
+                    output: output.id,
+                    device: device("Desk"),
+                    device_name: "Desk".into(),
+                    assigned: self.patch.route(output.id).is_some(),
+                    lost: self.lost,
+                    peaks: vec![0.0, 0.0],
+                })
+                .collect(),
+            ..State::default()
+        };
+        self.send(ToInterface::Show(ShowView {
+            show,
+            patch: Arc::new(self.patch.clone()),
+            path: None,
+        }));
+        self.send(ToInterface::State(Arc::new(state)));
+    }
+
+    /// Draws, and the engine attends to what the screen asks for.
+    fn settle(&mut self) {
+        for _ in 0..4 {
+            self.h.step();
+            let requests = self.h.state_mut().take_requests();
+            let mut notices = Vec::new();
+            for request in &requests {
+                match request {
+                    Request::Engine(ToEngine::Command { command, .. }) => {
+                        let done = self.live.apply(command.clone(), self.now, &self.config);
+                        notices.extend(done.into_iter().filter_map(|action| match action {
+                            Action::Notice(notice) => Some(notice),
+                            _ => None,
+                        }));
+                    }
+                    Request::Engine(ToEngine::SetPatch(patch)) => self.patch = patch.clone(),
+                    Request::Engine(ToEngine::SetConfig(config)) => {
+                        self.config = Config::clone(config);
+                    }
+                    _ => {}
+                }
+            }
+            let answered = !requests.is_empty();
+            self.asked.extend(requests);
+            if answered {
+                self.tell();
+            }
+            for notice in notices {
+                let notice = LinkNotice::Engine(EngineNotice::Show(notice));
+                self.send(ToInterface::Notice(notice));
+            }
+        }
+    }
+
+    fn commands(&mut self) -> Vec<Command> {
+        let asked = std::mem::take(&mut self.asked).into_iter();
+        let command = asked.filter_map(|request| match request {
+            Request::Engine(ToEngine::Command { command, .. }) => Some(command),
+            _ => None,
+        });
+        command.collect()
+    }
+
+    fn key(&mut self, key: Key) {
+        self.h.key_press(key);
+        self.settle();
+    }
+
+    fn click(&mut self, name: &str) {
+        self.h.get_by_label(name).click();
+        self.settle();
+    }
+
+    fn click_row(&mut self, starts: &str) {
+        self.row(starts).click();
+        self.settle();
+    }
+
+    /// A row of the list, by what it says first.
+    fn row(&self, starts: &str) -> egui_kittest::Node<'_> {
+        let mut rows = self.h.root().children_recursive().filter(|node| {
+            let node = node.accesskit_node();
+            node.role() == Role::Row && node.label().is_some_and(|l| l.starts_with(starts))
+        });
+        rows.next().unwrap_or_else(|| panic!("no row {starts}"))
+    }
+
+    fn sees(&self, text: &str) -> bool {
+        let mut nodes = self.h.root().children_recursive();
+        nodes.any(|node| {
+            let node = node.accesskit_node();
+            let says = |said: Option<String>| said.is_some_and(|said| said.contains(text));
+            says(node.label()) || says(node.value())
+        })
+    }
+
+    fn field(&self, name: &'static str) -> egui_kittest::Node<'_> {
+        let role = match name {
+            "Notes" => Role::MultilineTextInput,
+            _ => Role::TextInput,
+        };
+        self.h.get_by_role_and_label(role, name)
+    }
+}
+
+const GO: Command = Command::Go { repeat: false };
+
+#[test]
+fn u1_the_keys_of_the_show() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::ArrowDown);
+    s.key(Key::ArrowUp);
+    s.key(Key::Escape);
+    let expected = [
+        GO,
+        Command::StandbyNext,
+        Command::StandbyPrevious,
+        Command::FadeStopAll,
+    ];
+    assert_eq!(s.commands(), expected);
+}
+
+#[test]
+fn u1_a_key_held_down_is_not_another_press() {
+    let mut s = Stage::new();
+    s.h.key_down(Key::Space);
+    s.h.key_down(Key::Space);
+    s.h.key_down(Key::Escape);
+    s.h.key_down(Key::Escape);
+    s.settle();
+    let held = Command::Go { repeat: true };
+    assert_eq!(s.commands(), [GO, held, Command::FadeStopAll]);
+}
+
+#[test]
+fn u1_keys_with_ctrl_are_not_of_the_show() {
+    let mut s = Stage::new();
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::Space);
+    s.settle();
+    assert_eq!(s.commands(), []);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    s.settle();
+    assert_eq!(s.commands(), [Command::Undo]);
+}
+
+#[test]
+fn u1_while_typing_the_keys_are_text_and_escape_leaves_the_field() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.field("Notes").click();
+    s.settle();
+    s.commands();
+    s.key(Key::Space);
+    s.key(Key::ArrowDown);
+    s.key(Key::Escape);
+    assert_eq!(s.commands(), [], "only the field sees them");
+    s.key(Key::Escape);
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [Command::FadeStopAll, GO]);
+}
+
+#[test]
+fn u1_space_never_presses_the_button_that_has_the_focus() {
+    let mut s = Stage::new();
+    s.h.get_by_label("STOP NOW").focus();
+    s.settle();
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO]);
+    // Enter does, for who works with the keyboard alone.
+    s.h.get_by_label("STOP NOW").focus();
+    s.settle();
+    s.key(Key::Enter);
+    assert_eq!(s.commands(), [Command::Panic]);
+}
+
+#[test]
+fn u1_the_keys_can_be_changed_and_none_does_two_things() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    s.click("GO: Space");
+    s.commands();
+    s.key(Key::Escape);
+    assert_eq!(s.commands(), [], "it is being chosen");
+    let keys = &s.config.interface.keys;
+    assert_eq!((keys.go.as_str(), keys.stop.as_str()), ("Escape", "Space"));
+    s.key(Key::Escape);
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO, Command::FadeStopAll]);
+}
+
+#[test]
+fn u1_a_key_is_chosen_only_while_the_settings_are_seen() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    s.click("GO: Space");
+    s.send(ToInterface::ConfirmClose);
+    s.settle();
+    s.commands();
+    s.key(Key::Escape);
+    assert_eq!(s.commands(), [Command::FadeStopAll]);
+    assert_eq!(s.config.interface.keys.go, "Space");
+}
+
+#[test]
+fn delete_removes_only_what_is_seen() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.click("Settings");
+    s.commands();
+    s.key(Key::Delete);
+    assert_eq!(s.commands(), []);
+    s.click("Back to the list");
+    s.key(Key::Delete);
+    assert!(matches!(
+        s.commands()[..],
+        [Command::Edit(Edit::RemoveCue(_))]
+    ));
+}
+
+#[test]
+fn p5_what_is_being_typed_is_kept_when_the_window_closes() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.field("Notes").click();
+    s.settle();
+    s.field("Notes").type_text("softly");
+    s.settle();
+    s.commands();
+    s.h.state_mut().finish();
+    s.settle();
+    assert_eq!(s.commands().len(), 1);
+    assert_eq!(s.live.show().cues[1].notes, "softly");
+}
+
+#[test]
+fn u3_go_and_the_stops_are_there_in_every_page() {
+    let mut s = Stage::new();
+    for page in ["Settings", "Outputs"] {
+        s.click(page);
+        s.commands();
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        s.key(Key::Space);
+        s.h.get_by_label("Fade and stop all").click();
+        s.settle();
+        assert_eq!(s.commands(), [GO, GO, Command::FadeStopAll], "{page}");
+    }
+}
+
+#[test]
+fn u3_no_menu_covers_the_controls() {
+    let mut s = Stage::new();
+    s.h.set_size(vec2(960.0, 620.0));
+    s.settle();
+    for (menu, item) in [("Show: Winter", "About Fauste Live"), ("Add", "Scene")] {
+        s.click(menu);
+        let item = s.h.get_by_label(item).rect();
+        for name in ["GO", "Fade and stop all", "STOP NOW"] {
+            let control = s.h.get_by_label(name).rect();
+            assert!(
+                item.right() + 8.0 < control.left() || control.right() < item.left(),
+                "{menu}: {name}"
+            );
+        }
+        s.key(Key::Escape);
+        assert_eq!(s.commands(), [], "Escape closes the menu first");
+    }
+}
+
+#[test]
+fn a_control_of_the_show_acts_when_the_button_goes_down_and_once() {
+    let mut s = Stage::new();
+    let at = s.h.get_by_label("GO").rect().center();
+    let button = |pressed| egui::Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed,
+        modifiers: Modifiers::NONE,
+    };
+    s.h.hover_at(at);
+    s.settle();
+    s.h.event(button(true));
+    s.settle();
+    assert_eq!(s.commands(), [GO]);
+    s.h.event(button(false));
+    s.settle();
+    assert_eq!(s.commands(), []);
+    // Assistive technology has no pointer.
+    s.h.get_by_label("GO").click_accesskit();
+    s.settle();
+    assert_eq!(s.commands(), [GO]);
+}
+
+#[test]
+fn u2_what_is_typed_goes_to_the_show_when_the_field_is_left() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.field("Name").click();
+    s.settle();
+    s.field("Name").type_text("y night");
+    s.settle();
+    assert_eq!(s.names()[2], "Rain", "not at each letter");
+    // Another row takes its place at the same time.
+    s.click_row("1.1 Overture");
+    assert_eq!(s.names()[2], "Rainy night");
+    s.key(Key::Escape);
+}
+
+#[test]
+fn u2_a_cue_that_is_gone_or_was_changed_is_not_written_back() {
+    let mut s = Stage::new();
+    let cue = s.cues()[1];
+    s.click_row("1.2 Rain");
+    s.field("Name").click();
+    s.settle();
+    s.field("Name").type_text("y");
+    s.settle();
+    let mut other = s.live.show().cue(cue).unwrap().clone();
+    other.name = "Hail".into();
+    let (now, config) = (s.now, s.config.clone());
+    s.live
+        .apply(Command::Edit(Edit::UpdateCue(other)), now, &config);
+    s.tell();
+    s.settle();
+    s.click_row("1.1 Overture");
+    assert_eq!(s.names()[2], "Hail");
+
+    s.click_row("1.2 Hail");
+    s.field("Name").click();
+    s.settle();
+    s.field("Name").type_text("storm");
+    s.settle();
+    s.live
+        .apply(Command::Edit(Edit::RemoveCue(cue)), now, &config);
+    s.tell();
+    s.settle();
+    assert_eq!(s.live.show().cues.len(), 3);
+    assert!(s.h.query_by_label("Name").is_none(), "its details close");
+}
+
+#[test]
+fn u5_every_control_has_a_name() {
+    let mut s = Stage::new();
+    s.lost = true;
+    s.tell();
+    s.click_row("1.2 Rain");
+    let check = |s: &Stage, place: &str| {
+        let roles = [
+            Role::Button,
+            Role::CheckBox,
+            Role::ComboBox,
+            Role::RadioButton,
+            Role::Row,
+            Role::Slider,
+            Role::SpinButton,
+            Role::TextInput,
+            Role::MultilineTextInput,
+        ];
+        let mut controls = 0;
+        for node in s.h.root().children_recursive() {
+            let node = node.accesskit_node();
+            if roles.contains(&node.role()) {
+                controls += 1;
+                let name = node.label().unwrap_or_default();
+                let named = name.chars().any(char::is_alphanumeric);
+                assert!(named, "{place}: {:?} {name:?}", node.role());
+            }
+        }
+        assert!(controls > 8, "{place}: {controls}");
+    };
+    check(&s, "list");
+    s.click_row("1 Arrival");
+    check(&s, "scene");
+    for page in ["Outputs", "Settings"] {
+        s.click(page);
+        check(&s, page);
+    }
+}
+
+#[test]
+fn u6_a_notice_moves_nothing() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    let places = |s: &Stage| {
+        [
+            "GO",
+            "Fade and stop all",
+            "STOP NOW",
+            "Add",
+            "Put on standby",
+        ]
+        .map(|name| s.h.get_by_label(name).rect())
+        .into_iter()
+        .chain([s.row("1.2 Rain").rect()])
+        .collect::<Vec<_>>()
+    };
+    let before = places(&s);
+    assert!(s.sees("No notices"));
+    s.lost = true;
+    s.tell();
+    s.notice(LinkNotice::Repaired(vec!["a value".into()]));
+    s.notice(LinkNotice::StillSounding);
+    assert!(s.sees("“Desk” is not there"), "the gravest one");
+    assert!(s.sees("2 more notices"));
+    assert_eq!(places(&s), before);
+    s.click("2 more notices");
+    assert!(s.sees("Stop the sound to open another show"));
+}
+
+#[test]
+fn u6_an_answer_goes_away_by_itself_and_the_rest_can_be_closed() {
+    let mut s = Stage::new();
+    s.notice(LinkNotice::Engine(EngineNotice::Show(Notice::EndOfList)));
+    s.notice(LinkNotice::FromBackup(1));
+    assert!(s.sees("an earlier version was opened"));
+    s.click("Close the notice");
+    assert!(s.sees("The list has ended"));
+    for _ in 0..40 {
+        s.h.input_mut().predicted_dt = 0.2;
+        s.h.input_mut().time = Some(s.h.ctx.input(|i| i.time) + 0.2);
+        s.h.step();
+    }
+    assert!(s.sees("No notices"));
+}
+
+#[test]
+fn u7_a_folded_scene_says_what_it_hides() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    // Its first cue sounds and the second one is on standby.
+    let row = s.row("1 Arrival").rect();
+    let sign = pos2(row.left() + 87.0, row.center().y);
+    s.h.hover_at(sign);
+    s.h.event(egui::Event::PointerButton {
+        pos: sign,
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    });
+    s.h.event(egui::Event::PointerButton {
+        pos: sign,
+        button: PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
+    });
+    s.settle();
+    let says = s.row("1 Arrival").accesskit_node().label().unwrap();
+    assert_eq!(says, "1 Arrival, scene, 2 cues, on standby, sounding");
+    assert!(!s.sees("1.2 Rain, audio"));
+    // It changes nothing that GO does.
+    s.commands();
+    s.now += Duration::from_secs(1);
+    s.key(Key::Space);
+    assert_eq!(s.live.voices().len(), 2);
+}
+
+#[test]
+fn u8_go_with_a_broken_cue_says_why_and_how_to_go_on() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    assert!(!s.h.state().view.go_is_off());
+    let config = s.config.clone();
+    s.live.on_event(Event::MediaBroken(cue), s.now, &config);
+    s.send(ToInterface::Files(vec![FileInfo {
+        cue,
+        secs: None,
+        error: Some("the file is missing".into()),
+    }]));
+    s.tell();
+    s.settle();
+    assert!(s.h.state().view.go_is_off());
+    assert!(s.sees("Cue 1.1 cannot sound"));
+    assert!(s.sees("the file is missing"));
+    s.key(Key::Space);
+    assert_eq!(s.live.standby(), Some(cue), "R7");
+    s.click("Go to the next one  ↓");
+    assert_eq!(s.live.standby(), Some(s.cues()[1]));
+}
+
+#[test]
+fn r5_a_go_that_is_ignored_is_seen_in_its_button() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::Space);
+    assert_eq!(s.live.voices().len(), 1);
+    assert!(s.h.state().view.too_soon.is_some());
+}
+
+#[test]
+fn r6_two_clicks_put_a_cue_on_standby() {
+    let mut s = Stage::new();
+    // At the right, where the details will open.
+    let at = s.row("2.2 Thunder2").rect().right_center() - vec2(40.0, 0.0);
+    s.h.hover_at(at);
+    for pressed in [true, false, true, false] {
+        s.h.event(egui::Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        });
+        s.h.step();
+    }
+    s.settle();
+    assert_eq!(s.live.standby(), Some(s.cues()[3]));
+    assert!(s.live.voices().is_empty());
+}
+
+#[test]
+fn r15_a_sounding_cue_offers_no_way_to_delete_it() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.click_row("1.1 Overture");
+    let disabled = |name| s.h.get_by_label(name).accesskit_node().is_disabled();
+    assert!(disabled("Delete"));
+    assert!(disabled("Change the file…"));
+}
+
+#[test]
+fn r25_the_outputs_of_a_lost_device_are_sent_to_another() {
+    let mut s = Stage::new();
+    s.lost = true;
+    s.tell();
+    s.settle();
+    s.click("Send to another output");
+    assert!(
+        s.h.query_by_label("Desk").is_none(),
+        "the lost one is not offered"
+    );
+    s.click("Headphones");
+    let sent = ToEngine::SendElsewhere {
+        lost: device("Desk"),
+        to: device("Headphones"),
+        channels: 4,
+    };
+    assert!(s.asked.contains(&Request::Engine(sent)));
+}
+
+#[test]
+fn r29_files_go_after_what_is_selected_with_the_next_numbers() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.h.state_mut()
+        .add_files(vec!["/x/Wind.wav".into(), "/x/Bell.wav".into()]);
+    s.settle();
+    let rows = ["Arrival", "Overture", "Rain", "Wind", "Bell", "Storm"];
+    assert_eq!(s.names()[..6], rows);
+    let numbers: Vec<_> = s
+        .live
+        .show()
+        .cues
+        .iter()
+        .map(|c| c.number.clone())
+        .collect();
+    assert_eq!(numbers[..4], ["1.1", "1.2", "1.3", "1.4"]);
+}
+
+#[test]
+fn a_scene_is_added_after_the_whole_of_the_one_before() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    s.click("Add");
+    s.click("Scene");
+    let rows = ["Arrival", "Overture", "Rain", "New scene", "Storm"];
+    assert_eq!(s.names()[..5], rows);
+}
+
+#[test]
+fn r31_a_sounding_cue_stops_and_then_is_cut() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.commands();
+    let cue = s.cues()[0];
+    s.click("Stop 1.1 Overture");
+    s.click("Cut 1.1 Overture");
+    let stop = Command::StopCue(cue);
+    assert_eq!(s.commands(), [stop.clone(), stop]);
+    s.live
+        .on_event(Event::VoiceEnded(VoiceId(1)), s.now, &Config::default());
+}
+
+#[test]
+fn a_row_is_moved_with_the_mouse_and_a_scene_with_all_it_holds() {
+    let mut s = Stage::new();
+    let drag = |s: &mut Stage, row: &str, to: egui::Pos2| {
+        let from = s.row(row).rect().center();
+        s.h.drag_at(from);
+        s.h.step();
+        s.h.hover_at(from + vec2(0.0, 12.0));
+        s.h.step();
+        s.h.hover_at(to);
+        s.h.step();
+        s.h.drop_at(to);
+        s.settle();
+    };
+    let top = s.row("1.1 Overture").rect().center_top();
+    drag(&mut s, "1.2 Rain", top);
+    assert_eq!(s.names()[..3], ["Arrival", "Rain", "Overture"]);
+    let top = s.row("1 Arrival").rect().center_top();
+    drag(&mut s, "2 Storm", top);
+    let rows = [
+        "Storm", "Thunder1", "Thunder2", "Arrival", "Rain", "Overture",
+    ];
+    assert_eq!(s.names(), rows);
+}
+
+#[test]
+fn rows_move_one_place_with_the_buttons() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    s.click("Move down");
+    assert_eq!(s.names()[..3], ["Arrival", "Rain", "Overture"]);
+    s.click("Move up");
+    s.click("Move up");
+    assert_eq!(s.names()[..3], ["Overture", "Arrival", "Rain"]);
+    let scene = s.scene(1);
+    s.click_row("2 Storm");
+    s.click("Move up");
+    assert_eq!(s.names()[..3], ["Overture", "Storm", "Thunder1"]);
+    s.click("Move down");
+    assert_eq!(s.scene(1), scene);
+}
+
+#[test]
+fn only_the_rows_that_are_seen_are_drawn() {
+    let mut s = Stage::with(show(1000));
+    let rows = |s: &Stage| {
+        let nodes = s.h.root().children_recursive();
+        nodes
+            .filter(|n| n.accesskit_node().role() == Role::Row)
+            .count()
+    };
+    assert!(rows(&s) < 40, "{}", rows(&s));
+    // The standby cue is always brought into view.
+    let far = s.cues()[700];
+    let config = s.config.clone();
+    s.live.apply(Command::Standby(far), s.now, &config);
+    s.tell();
+    s.settle();
+    assert!(s.sees("Thunder699, audio"));
+    assert!(rows(&s) < 40);
+}
+
+#[test]
+fn p5_closing_while_it_sounds_asks_without_covering_the_controls() {
+    let mut s = Stage::new();
+    s.send(ToInterface::ConfirmClose);
+    s.settle();
+    s.click("Cancel");
+    assert!(s.sees("1.1 Overture"));
+    s.send(ToInterface::ConfirmClose);
+    s.settle();
+    s.h.get_by_label("GO");
+    s.click("Stop and close");
+    let close = Request::Engine(ToEngine::Close { stop: true });
+    assert!(s.asked.contains(&close));
+}
+
+#[test]
+fn p6_without_an_engine_the_show_is_seen_and_nothing_sounds() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.h.state_mut().set_link(Link::Lost);
+    s.h.run_steps(2);
+    assert!(s.sees("The sound engine ended"));
+    assert!(s.sees("NOTHING IS SOUNDING"));
+    assert!(s.sees("1.2 Rain"));
+    assert!(s.h.state().view.go_is_off());
+}
+
+#[test]
+fn a_change_that_the_engine_refuses_is_undone_on_the_screen() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    s.h.state_mut().set_file(cue, "/other.wav".into());
+    let file = |s: &Stage| s.h.state().view.show.cue(cue).unwrap().file().cloned();
+    assert_eq!(file(&s), Some("/other.wav".into()));
+    s.h.state_mut().take_requests();
+    s.send(ToInterface::Notice(LinkNotice::Engine(EngineNotice::Show(
+        Notice::CueSounding(cue),
+    ))));
+    assert_eq!(file(&s), Some("/Overture.wav".into()));
+}
+
+#[test]
+fn an_output_goes_to_the_channels_that_are_chosen() {
+    let mut s = Stage::new();
+    s.click("Outputs");
+    s.click("Device: Not assigned: device of the system");
+    s.click("Headphones");
+    let output = s.live.show().outputs[0].id;
+    let route = s.patch.route(output).unwrap().clone();
+    assert_eq!(
+        (route.device, route.channels),
+        (device("Headphones"), vec![0, 1])
+    );
+    s.click("Right: 2");
+    s.click("4");
+    assert_eq!(s.patch.route(output).unwrap().channels, [0, 3]);
+}
+
+#[test]
+fn the_media_of_a_cue_is_not_asked_of_the_disk() {
+    // U4: a show whose files are not there is drawn all the same.
+    let s = Stage::new();
+    assert_eq!(s.live.media(s.cues()[0]), Media::Ready);
+    assert!(s.sees("1.1 Overture, audio, 03:20, Main, on standby"));
+}

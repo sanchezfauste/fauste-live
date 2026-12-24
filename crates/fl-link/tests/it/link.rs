@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use fl_engine::director::State;
 use fl_link::{
-    Bye, Client, ConnectError, LinkNotice, Refusal, Server, ServerEvent, ShowView, ToEngine,
+    Bye, Client, ConnectError, Kind, LinkNotice, Refusal, Server, ServerEvent, ShowView, ToEngine,
     ToInterface, endpoint_file,
 };
 use fl_model::{Command, Patch, Show};
@@ -20,7 +20,7 @@ fn server(folder: &Path, unresponsive_ms: u64) -> Server {
 }
 
 fn client(folder: &Path) -> Client {
-    Client::connect(folder, LONG, || {}).unwrap()
+    Client::connect(folder, LONG, Kind::Text, || {}).unwrap()
 }
 
 fn event(server: &Server) -> ServerEvent {
@@ -92,6 +92,7 @@ impl Raw {
         raw.write(&ToEngine::Hello {
             version: fl_link::VERSION.into(),
             token,
+            kind: Kind::Text,
         });
         assert_eq!(raw.read(), Some(ToInterface::Welcome));
         raw
@@ -103,7 +104,7 @@ fn a_message_goes_and_comes_back() {
     let dir = tempfile::tempdir().unwrap();
     let server = server(dir.path(), 1000);
     let mut client = client(dir.path());
-    assert_eq!(event(&server), ServerEvent::Connected);
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
     client.send(ToEngine::Select(None));
     client.send(go());
     assert_eq!(event(&server), ServerEvent::Message(ToEngine::Select(None)));
@@ -126,9 +127,25 @@ fn a_message_goes_and_comes_back() {
 }
 
 #[test]
+fn p3_an_interface_that_panics_says_no_goodbye() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = server(dir.path(), 1000);
+    let client = client(dir.path());
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
+    let fallen = std::thread::spawn(move || {
+        let _client = client;
+        panic!("on purpose");
+    });
+    assert!(fallen.join().is_err());
+    // Its socket closes with its process, which here goes on.
+    let said = server.events().recv_timeout(Duration::from_millis(300));
+    assert!(said.is_err(), "{said:?}");
+}
+
+#[test]
 fn no_engine_is_told_at_once() {
     let dir = tempfile::tempdir().unwrap();
-    let connect = || Client::connect(dir.path(), LONG, || {});
+    let connect = || Client::connect(dir.path(), LONG, Kind::Text, || {});
     assert!(matches!(connect(), Err(ConnectError::NotRunning)));
     // An engine that fell leaves its file.
     let file = r#"{"address":"/nowhere/engine.sock","token":""}"#;
@@ -144,6 +161,7 @@ fn p8_another_version_is_refused() {
     raw.write(&ToEngine::Hello {
         version: "0.0.0-other".into(),
         token,
+        kind: Kind::Text,
     });
     let version = Refusal::Version(fl_link::VERSION.into());
     assert_eq!(raw.read(), Some(ToInterface::Refused(version)));
@@ -159,6 +177,7 @@ fn p8_a_wrong_token_is_refused() {
     raw.write(&ToEngine::Hello {
         version: fl_link::VERSION.into(),
         token: String::new(),
+        kind: Kind::Text,
     });
     assert_eq!(raw.read(), Some(ToInterface::Refused(Refusal::Token)));
     // And nobody commands before the greeting.
@@ -188,7 +207,7 @@ fn garbage_ends_the_connection_and_the_server_goes_on() {
         b"\x02\0\0\0{}",
     ] {
         let mut raw = Raw::hello(dir.path());
-        assert_eq!(event(&server), ServerEvent::Connected);
+        assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
         raw.0.write_all(garbage).unwrap();
         assert_eq!(raw.read(), None);
         assert_eq!(event(&server), ServerEvent::Gone { goodbye: false });
@@ -197,7 +216,7 @@ fn garbage_ends_the_connection_and_the_server_goes_on() {
     raw.0.write_all(b"\xff\xff\xff\xff").unwrap();
     assert_eq!(raw.read(), None);
     client(dir.path());
-    assert_eq!(event(&server), ServerEvent::Connected);
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
 }
 
 #[test]
@@ -234,7 +253,7 @@ fn p2_the_state_waits_for_the_show() {
     let folder = tempfile::tempdir().unwrap();
     let server = server(folder.path(), 1000);
     let mut client = client(folder.path());
-    assert_eq!(event(&server), ServerEvent::Connected);
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
     server.send(state(1));
     std::thread::sleep(Duration::from_millis(100));
     assert_eq!(client.poll(), vec![]);
@@ -254,7 +273,8 @@ fn p4_a_live_interface_is_raised_and_the_second_refused() {
     let server = server(dir.path(), 20_000);
     let mut first = client(dir.path());
     let folder = dir.path().to_owned();
-    let second = std::thread::spawn(move || Client::connect(&folder, LONG, || {}).map(drop));
+    let second =
+        std::thread::spawn(move || Client::connect(&folder, LONG, Kind::Text, || {}).map(drop));
     receive(&mut first, |all| all.contains(&ToInterface::Raise));
     let second = second.join().unwrap();
     assert!(matches!(
@@ -262,7 +282,7 @@ fn p4_a_live_interface_is_raised_and_the_second_refused() {
         Err(ConnectError::Refused(Refusal::AlreadyOpen))
     ));
     first.send(go());
-    assert_eq!(event(&server), ServerEvent::Connected);
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
     assert!(matches!(event(&server), ServerEvent::Message(_)));
     assert!(server.events().is_empty());
 }
@@ -273,8 +293,8 @@ fn p4_a_frozen_interface_is_replaced_and_its_commands_ignored() {
     let server = server(dir.path(), 200);
     let mut frozen = client(dir.path());
     let new = client(dir.path());
-    assert_eq!(event(&server), ServerEvent::Connected);
-    assert_eq!(event(&server), ServerEvent::Connected);
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
     // The old one wakes up with a GO in its hands.
     frozen.send(go());
     receive(&mut frozen, |all| {

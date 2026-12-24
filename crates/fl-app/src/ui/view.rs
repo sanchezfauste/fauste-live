@@ -1,0 +1,330 @@
+//! What the window knows of the show, and what follows from it.
+
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use fl_engine::director::{EngineNotice, State, VoiceState};
+use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
+use fl_model::{Config, Cue, CueId, Media, Notice, Patch, Row, SceneId, Show};
+use fl_store::SaveEvent;
+
+/// How long an answer to the operator is shown, in seconds.
+const ANSWER: f64 = 4.0;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Link {
+    Starting,
+    Ready,
+    /// The engine died, and another one starts (P6).
+    Lost,
+    Failed(String),
+}
+
+/// Something that the engine said.
+#[derive(Debug, Clone)]
+pub struct News {
+    pub id: u64,
+    pub what: LinkNotice,
+    /// When it stops being shown. `None`: when the operator closes it.
+    until: Option<f64>,
+}
+
+pub struct View {
+    pub link: Link,
+    pub show: Arc<Show>,
+    pub patch: Arc<Patch>,
+    /// Whether an engine has said which show is open.
+    pub known: bool,
+    pub path: Option<PathBuf>,
+    pub state: Arc<State>,
+    pub files: HashMap<CueId, FileInfo>,
+    /// Why each file failed when it was going to sound.
+    pub failures: HashMap<CueId, String>,
+    pub devices: Vec<Device>,
+    pub config: Config,
+    pub saved: Option<String>,
+    pub save_failed: Option<(PathBuf, String, Option<PathBuf>)>,
+    pub news: Vec<News>,
+    /// When a GO was ignored for being too close to another one (R5).
+    pub too_soon: Option<f64>,
+    /// As the engine has it, without what was just changed here.
+    confirmed: Arc<Show>,
+    next_news: u64,
+}
+
+/// A row that is not inside a folded scene.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Shown<'a> {
+    /// Among all the rows of the show, as the edits count them.
+    pub index: usize,
+    pub row: Row<'a>,
+    /// How many scenes hold it.
+    pub depth: u8,
+    /// Of a folded scene.
+    pub folded: Option<Folded>,
+}
+
+/// What a folded scene hides (U7).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Folded {
+    pub cues: usize,
+    pub standby: bool,
+    pub sounding: bool,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        let show = Arc::new(Show::new(""));
+        Self {
+            link: Link::Starting,
+            confirmed: show.clone(),
+            show,
+            patch: Arc::default(),
+            known: false,
+            path: None,
+            state: Arc::default(),
+            files: HashMap::new(),
+            failures: HashMap::new(),
+            devices: Vec::new(),
+            config: Config::default(),
+            saved: None,
+            save_failed: None,
+            news: Vec::new(),
+            too_soon: None,
+            next_news: 0,
+        }
+    }
+}
+
+impl View {
+    /// `clock`: the time of day, for what is saved.
+    pub fn receive(&mut self, message: ToInterface, now: f64, clock: &str) {
+        match message {
+            ToInterface::Show(ShowView { show, patch, path }) => {
+                if path != self.path {
+                    self.saved = None;
+                    self.save_failed = None;
+                }
+                self.known = true;
+                self.confirmed = show.clone();
+                self.show = show;
+                self.patch = patch;
+                self.path = path;
+            }
+            ToInterface::State(state) => self.state = state,
+            ToInterface::Files(files) => {
+                self.files = files.into_iter().map(|file| (file.cue, file)).collect();
+            }
+            ToInterface::Devices(devices) => self.devices = devices,
+            ToInterface::Config(config) => self.config = config,
+            ToInterface::Notice(notice) => self.notice(notice, now, clock),
+            // The window attends to these.
+            ToInterface::Welcome
+            | ToInterface::Refused(_)
+            | ToInterface::Raise
+            | ToInterface::Ping(_)
+            | ToInterface::ConfirmClose
+            | ToInterface::Bye(_) => {}
+        }
+    }
+
+    fn notice(&mut self, what: LinkNotice, now: f64, clock: &str) {
+        let answer = Some(now + ANSWER);
+        let until = match &what {
+            LinkNotice::Save(SaveEvent::Saved(_)) => {
+                self.saved = Some(clock.get(..5).unwrap_or(clock).to_owned());
+                self.save_failed = None;
+                return;
+            }
+            LinkNotice::Save(SaveEvent::Failed { path, error, copy }) => {
+                self.save_failed = Some((path.clone(), error.clone(), copy.clone()));
+                return;
+            }
+            LinkNotice::Engine(EngineNotice::FileFailed { cue, error }) => {
+                self.failures.insert(*cue, error.clone());
+                return;
+            }
+            LinkNotice::Engine(EngineNotice::Show(notice)) => match notice {
+                Notice::TooSoon => {
+                    self.too_soon = Some(now);
+                    return;
+                }
+                // They are seen in the state, for as long as they last.
+                Notice::Broken(_) | Notice::Loading(_) => return,
+                Notice::CueSounding(_) | Notice::LastOutput => {
+                    // The change was refused.
+                    self.show = self.confirmed.clone();
+                    answer
+                }
+                Notice::EndOfList | Notice::NothingSounding(_) | Notice::TooManyVoices(_) => answer,
+            },
+            // It is in the state.
+            LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
+            LinkNotice::Engine(EngineNotice::DeviceBack { .. }) | LinkNotice::StillSounding => {
+                answer
+            }
+            LinkNotice::Engine(EngineNotice::NoRealtime { .. })
+            | LinkNotice::NotOpened { .. }
+            | LinkNotice::FromBackup(_)
+            | LinkNotice::Repaired(_) => None,
+        };
+        self.news.retain(|news| news.what != what);
+        self.next_news += 1;
+        self.news.push(News {
+            id: self.next_news,
+            what,
+            until,
+        });
+    }
+
+    /// Forgets the answers that were shown long enough. Returns when the next
+    /// one ends.
+    pub fn expire(&mut self, now: f64) -> Option<f64> {
+        self.news
+            .retain(|news| news.until.is_none_or(|until| now < until));
+        if self.too_soon.is_some_and(|at| now - at > 1.0) {
+            self.too_soon = None;
+        }
+        let ends = self.news.iter().filter_map(|news| news.until);
+        ends.chain(self.too_soon.map(|at| at + 1.0))
+            .min_by(f64::total_cmp)
+            .map(|until| (until - now).max(0.0))
+    }
+
+    /// Without an engine nothing sounds, and what was going to be known of
+    /// it is not known.
+    pub fn lose(&mut self, link: Link) {
+        self.link = link;
+        self.state = Arc::new(State {
+            standby: self.state.standby,
+            ..State::default()
+        });
+        self.show = self.confirmed.clone();
+        self.too_soon = None;
+    }
+
+    /// Shows a change at once, before the engine confirms it, so that the
+    /// next one starts from it.
+    pub fn change_cue(&mut self, cue: &Cue) {
+        let show = Arc::make_mut(&mut self.show);
+        if let Some(old) = show.cues.iter_mut().find(|old| old.id == cue.id) {
+            *old = Arc::new(cue.clone());
+        }
+    }
+
+    pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {
+        self.state.voices.iter().find(|voice| voice.cue == cue)
+    }
+
+    /// How long its file is, when it is known.
+    pub fn length(&self, cue: CueId) -> Option<f64> {
+        self.files.get(&cue)?.secs
+    }
+
+    fn media(&self, cue: CueId) -> Option<Media> {
+        let of_cue = self.state.media.iter().find(|(id, _)| *id == cue);
+        of_cue.map(|(_, media)| *media)
+    }
+
+    /// Why a cue cannot sound.
+    pub fn broken(&self, cue: CueId) -> Option<&str> {
+        let looked = self.files.get(&cue).and_then(|file| file.error.as_deref());
+        let failed = self.failures.get(&cue).map(String::as_str);
+        match self.media(cue) {
+            Some(Media::Ready) => None,
+            Some(Media::Broken) => Some(looked.or(failed).unwrap_or_default()),
+            Some(Media::Loading) | None => looked,
+        }
+    }
+
+    pub fn standby(&self) -> Option<&Cue> {
+        self.show.cue(self.state.standby?)
+    }
+
+    /// Whether GO would do nothing with the standby cue (U8).
+    pub fn go_is_off(&self) -> bool {
+        self.link != Link::Ready
+            || self
+                .standby()
+                .is_none_or(|cue| self.broken(cue.id).is_some())
+    }
+
+    /// A cue in few words: its number, or its name.
+    pub fn short_name(&self, cue: CueId) -> Option<String> {
+        let cue = self.show.cue(cue)?;
+        Some(if cue.number.is_empty() {
+            name_of(cue)
+        } else {
+            cue.number.clone()
+        })
+    }
+}
+
+/// The rows to draw, and what the folded scenes hide.
+pub fn shown<'a>(show: &'a Show, state: &State, folded: &HashSet<SceneId>) -> Vec<Shown<'a>> {
+    let mut shown: Vec<Shown<'a>> = Vec::new();
+    let sounding: HashSet<CueId> = state.voices.iter().map(|v| v.cue).collect();
+    // The place in `shown` and the level of the folded scene that holds
+    // the row.
+    let mut hiding: Option<(usize, u8)> = None;
+    let mut depth = 0;
+    for (index, row) in show.rows().enumerate() {
+        if let Row::Scene(scene) = row
+            && hiding.is_some_and(|(_, level)| scene.depth <= level)
+        {
+            hiding = None;
+        }
+        if let Some((title, _)) = hiding {
+            let hides = shown.get_mut(title).and_then(|row| row.folded.as_mut());
+            if let (Some(hides), Row::Cue(cue)) = (hides, row) {
+                hides.cues += 1;
+                hides.standby |= state.standby == Some(cue.id);
+                hides.sounding |= sounding.contains(&cue.id);
+            }
+            continue;
+        }
+        let mut hides = None;
+        let own = match row {
+            Row::Scene(scene) => {
+                depth = scene.depth.saturating_add(1);
+                if folded.contains(&scene.id) {
+                    hiding = Some((shown.len(), scene.depth));
+                    hides = Some(Folded::default());
+                }
+                scene.depth
+            }
+            Row::Cue(_) => depth,
+        };
+        shown.push(Shown {
+            index,
+            row,
+            depth: own,
+            folded: hides,
+        });
+    }
+    shown
+}
+
+/// The name of a cue, or that of its file.
+pub fn name_of(cue: &Cue) -> String {
+    let file = || {
+        let stem = cue.file().and_then(|file| file.file_stem());
+        stem.map(|stem| stem.to_string_lossy().into_owned())
+    };
+    if cue.name.is_empty() {
+        file().unwrap_or_default()
+    } else {
+        cue.name.clone()
+    }
+}
+
+/// The number and the name of a cue.
+pub fn full_name(cue: &Cue) -> String {
+    let name = name_of(cue);
+    if cue.number.is_empty() {
+        name
+    } else {
+        format!("{} {name}", cue.number).trim_end().to_owned()
+    }
+}

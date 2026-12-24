@@ -11,6 +11,7 @@ mod server;
 pub use client::{Client, ConnectError};
 pub use endpoint::endpoint_file;
 pub use message::{
-    Bye, Device, LinkNotice, Refusal, ShowView, ToEngine, ToInterface, VERSION, asked,
+    Bye, Device, FileInfo, Kind, LinkNotice, Refusal, ShowView, ToEngine, ToInterface, VERSION,
+    asked,
 };
 pub use server::{Server, ServerEvent};

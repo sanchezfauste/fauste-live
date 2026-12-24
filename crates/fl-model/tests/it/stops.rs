@@ -127,6 +127,23 @@ fn r11_fade_stop_all_uses_the_configured_time() {
 }
 
 #[test]
+fn r31_one_cue_stops_with_a_fade_and_then_at_once() {
+    let mut s = Stage::with(3);
+    s.go();
+    let voice = started_voice(&s.go());
+    let (id, standby) = (s.ids()[1], s.live.standby());
+    s.config.stop.fade_ms = 700;
+    let stop = |fade_ms| vec![Action::Stop { voice, fade_ms }];
+    assert_eq!(s.apply(Command::StopCue(id)), stop(700));
+    s.wait(100);
+    assert_eq!(s.apply(Command::StopCue(id)), stop(0));
+    assert_eq!(s.apply(Command::StopCue(id)), vec![]);
+    assert_eq!(s.live.standby(), standby);
+    let silent = s.ids()[2];
+    assert_eq!(s.apply(Command::StopCue(silent)), vec![]);
+}
+
+#[test]
 fn r11_twice_is_a_panic() {
     let mut s = Stage::with(1);
     s.go();

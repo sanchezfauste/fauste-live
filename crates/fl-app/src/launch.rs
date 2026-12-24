@@ -1,10 +1,11 @@
 //! Starting the other process.
 
+use std::fmt;
 use std::io;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-use fl_link::{Client, ConnectError, Refusal};
+use fl_link::{Client, ConnectError, Kind, Refusal};
 use fl_store::Paths;
 
 /// How long an engine may take to listen.
@@ -23,22 +24,41 @@ pub enum Missing {
     StartIfItDied,
 }
 
+/// Why there is no connection.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Failure {
+    /// Another interface is open. It was brought to the front (P4).
+    AlreadyOpen,
+    Other(String),
+}
+
+impl fmt::Display for Failure {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::AlreadyOpen => f.write_str("refused: another interface is already open"),
+            Self::Other(why) => f.write_str(why),
+        }
+    }
+}
+
 /// Connects to the engine of this user, and starts one if none runs (P1).
 /// `None`: the application was closed.
 pub fn connect(
     paths: &Paths,
     missing: Missing,
+    kind: Kind,
     wake: impl Fn() + Clone + Send + 'static,
-) -> Result<Option<Client>, String> {
+) -> Result<Option<Client>, Failure> {
     let until = Instant::now() + START;
     let mut engine: Option<Child> = None;
     loop {
-        match Client::connect(&paths.data, ANSWER, wake.clone()) {
+        match Client::connect(&paths.data, ANSWER, kind, wake.clone()) {
             Ok(client) => return Ok(Some(client)),
             // The token is that of the engine before: the new one is about to
             // write its own.
             Err(ConnectError::NotRunning | ConnectError::Refused(Refusal::Token)) => {}
-            Err(error) => return Err(error.to_string()),
+            Err(ConnectError::Refused(Refusal::AlreadyOpen)) => return Err(Failure::AlreadyOpen),
+            Err(error) => return Err(Failure::Other(error.to_string())),
         }
         // An engine that closes removes its endpoint. One that dies cannot.
         let closed = !fl_link::endpoint_file(&paths.data).exists();
@@ -46,7 +66,8 @@ pub fn connect(
             return Ok(None);
         }
         if Instant::now() > until {
-            return Err("the engine does not start: its log says why".to_owned());
+            let why = "the engine does not start: its log says why";
+            return Err(Failure::Other(why.to_owned()));
         }
         // One that ended may have met another that was closing.
         let ended = match &mut engine {
@@ -55,7 +76,7 @@ pub fn connect(
         };
         if ended {
             let started = process(&["engine"]).and_then(|mut command| command.spawn());
-            engine = Some(started.map_err(|error| format!("no engine: {error}"))?);
+            engine = Some(started.map_err(|error| Failure::Other(format!("no engine: {error}")))?);
         }
         std::thread::sleep(Duration::from_millis(30));
     }

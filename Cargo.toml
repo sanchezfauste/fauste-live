@@ -22,17 +22,29 @@ fl-store = { path = "crates/fl-store" }
 assert_no_alloc = "1.1.2"
 crossbeam-channel = "0.5.17"
 directories = "6.0.0"
+eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "persistence", "wayland", "x11"] }
+egui = "0.38.1"
+egui-phosphor = { version = "0.15.0", features = ["regular", "fill"] }
+egui_kittest = "0.38.1"
+fluent-bundle = "0.16.0"
+fluent-syntax = "0.12.0"
 getrandom = "0.4.4"
 hound = "3.5.1"
 interprocess = "2.4.11"
+jiff = "0.2.46"
+pollster = "1.0.3"
 proptest = "1.11.0"
+rfd = "0.18.0"
 rtrb = "0.4.0"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.151"
+sys-locale = "0.3.2"
 tempfile = "3.27.0"
 tracing = "0.1.44"
 tracing-appender = "0.2.6"
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+unic-langid = "0.9.6"
+winit = { version = "0.30", default-features = false }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

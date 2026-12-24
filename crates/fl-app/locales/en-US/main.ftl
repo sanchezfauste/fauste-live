@@ -1,0 +1,220 @@
+# Fauste Live, English (United States). It is the source of the other languages.
+
+show-unnamed = Unnamed show
+scene-unnamed = New scene
+
+## The bar
+menu-show = Show: { $name }
+menu-new = New show
+menu-open = Open…
+menu-save-as = Save as…
+menu-undo = Undo
+menu-redo = Redo
+menu-renumber = Renumber the whole show
+menu-fold = Fold every scene
+menu-unfold = Unfold every scene
+menu-about = About Fauste Live
+menu-close = Close
+bar-add = Add
+bar-outputs = Outputs
+bar-settings = Settings
+saved-at = Saved { $time }
+saved-failed = Not saved
+page-back = Back to the list
+
+## The controls
+standby = STANDBY
+standby-broken = STANDBY, CANNOT SOUND
+standby-empty = Add the first audio file
+standby-end = End of the list
+go-too-soon = Ignored: too soon
+go-loading = Loading…
+fade-stop = Fade and stop all
+panic = STOP NOW
+panic-key = { $key } twice
+key-space = Space
+key-escape = Escape
+
+## The list
+column-number = No.
+column-cue = CUE
+column-kind = KIND
+column-time = TIME
+column-target = OUTPUT
+list-empty = Add audio files with the button, or drop them here
+kind-audio = audio
+kind-fade = fade
+kind-stop = stop
+kind-scene = scene
+time-cut = cut
+target-all = everything
+target-missing = missing cue
+target-no-output = no output
+row-standby = on standby
+row-sounding = sounding
+row-broken = cannot sound
+scene-cues = { $n ->
+    [one] { $n } cue
+   *[other] { $n } cues
+}
+
+## Adding
+add-audio = Audio files…
+add-fade = Fade
+add-stop = Stop
+add-scene = Scene
+add-scene-inside = Scene inside this one
+fade-named = Fade out { $cue }
+stop-named = Silence
+
+## The details
+editor-cue = Cue
+editor-scene = Scene
+editor-close = Close the details
+field-number = Number
+field-name = Name
+field-notes = Notes
+field-colour = Colour
+field-file = File
+field-level = Level
+field-sends = Outputs
+send-level = Level into { $output }
+field-target = Acts on
+field-to-level = Down or up to
+field-duration = Duration
+field-curve = Curve
+field-stop-target = Stop it at the end
+field-fade = Fade time (0 cuts)
+file-change = Change the file…
+file-broken = It cannot sound:
+curve-linear = Linear
+curve-equal-power = Equal power
+colour-none = No colour
+colour-red = Red
+colour-orange = Orange
+colour-yellow = Yellow
+colour-green = Green
+colour-blue = Blue
+colour-violet = Violet
+colour-grey = Grey
+cue-to-standby = Put on standby
+cue-remove = Delete
+move-up = Move up
+move-down = Move down
+scene-in = Put inside the one before
+scene-out = Take out
+scene-renumber = Renumber what it holds
+scene-remove = Delete the title only
+scene-remove-all = Delete it with all its cues
+
+## What sounds
+sounding-none = NOTHING IS SOUNDING
+sounding = SOUNDING: { $n }
+voice-stop = Stop
+voice-cut = Cut
+voice-stop-cue = Stop { $cue }
+voice-cut-cue = Cut { $cue }
+output-lost = no sound
+
+## Notices
+no-notices = No notices
+notices-more = { $n ->
+    [one] { $n } more notice
+   *[other] { $n } more notices
+}
+notice-close = Close the notice
+outputs-on = { $outputs } on “{ $device }”
+output-unassigned = { $output } (not assigned)
+link-starting = Starting…
+link-lost = The sound engine ended and another one is starting
+link-lost-more = What was sounding has stopped. The show opens again where it was, and nothing plays by itself.
+link-failed = The sound engine does not start
+device-lost = “{ $device }” is not there
+device-lost-more = Without sound: { $outputs }. The show goes on and the sound returns with the device.
+device-back = “{ $device }” is back
+standby-is-broken = Cue { $cue } cannot sound
+standby-is-broken-more = GO does nothing while it is on standby.
+cues-broken = { $n ->
+    [one] { $n } cue of the list cannot sound
+   *[other] { $n } cues of the list cannot sound
+}
+cue-loading = Cue { $cue } is loading
+cue-loading-more = It sounds as soon as it is ready.
+save-failed = The show is not being saved in { $path }
+save-failed-copy = There is a copy in { $copy }
+end-of-list = The list has ended: there is no cue on standby
+nothing-sounding = Cue { $cue } did nothing: its target is not sounding
+too-many-voices = Cue { $cue } did not start: too many are sounding
+cue-sounding = Cue { $cue } is sounding and cannot be changed like that
+last-output = A show needs at least one output
+no-realtime = The system gives no priority to the sound
+no-realtime-more = It may be cut if the computer is very busy.
+not-opened = { $path } was not opened
+not-opened-newer = It was made by a newer version of Fauste Live.
+from-backup = The show was damaged, and an earlier version was opened
+from-backup-more = Check the last changes.
+repaired = Some values of the show were wrong and were corrected
+still-sounding = Stop the sound to open another show
+action-skip = Go to the next one  { $key }
+action-find-file = Find the file…
+action-retry = Try again
+action-send-elsewhere = Send to another output
+devices-none = There is no other device
+
+## Outputs
+outputs-title = Show and outputs
+field-show-name = Name of the show
+show-no-place = Kept in the folder of the application. “Save as…” gives it a place.
+outputs-text = Each output of the show leaves through the channels that you choose. The choice stays on this computer, so in another place the show only needs its outputs to be assigned.
+output-add = Add an output
+output-named = Output { $n }
+output-remove = Delete
+field-output-name = Name of the output
+field-layout = Channels
+layout-mono = Mono
+layout-stereo = Stereo
+field-device = Device
+device-default = Not assigned: device of the system
+devices-refresh = Look for devices again
+devices-drift = There are outputs on several devices. Each one has its own clock: two long sounds can drift apart. What must stay together should use a single device.
+channel = Channel
+channel-left = Left
+channel-right = Right
+
+## Settings
+settings-title = Settings
+set-language = Language
+language-system = That of the system
+settings-keys = KEYS
+settings-keys-more = Press a key of the list to change it.
+key-go = GO
+key-stop = Fade and stop all (twice: stop now)
+key-next = Next cue on standby
+key-previous = Previous cue on standby
+key-press = Press a key…
+settings-show = SHOW
+set-go-interval = Ignore a second GO within
+set-stop-fade = Fade of the stops
+set-undo = Steps that can be undone
+settings-files = FILES
+set-preload = Cues that are kept ready
+set-memory = Memory for them
+set-backups = Earlier versions of the show to keep
+settings-sound = SOUND
+settings-sound-more = It takes effect the next time that the application starts.
+set-rate = Sample rate
+set-buffer = Buffer, in samples
+
+## About
+about-version = Version { $version }
+about-licence = Free software under the GNU General Public License, version 3 or later.
+about-warranty = It comes with no warranty of any kind, and you use it at your own risk.
+about-ai = The program, its documentation and its translations are made with substantial help from AI tools.
+about-family = THE FAUSTE FAMILY
+about-notices = LEGAL NOTICES
+
+## Closing
+closing-title = Something is sounding
+closing-text = Closing stops the sound.
+closing-cancel = Cancel
+closing-stop = Stop and close

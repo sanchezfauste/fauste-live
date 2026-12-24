@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <defs>
+    <linearGradient id="fl-bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2230"/>
+      <stop offset="1" stop-color="#16151f"/>
+    </linearGradient>
+    <linearGradient id="fl-beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff8a80"/>
+      <stop offset="1" stop-color="#d23c40"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="92" height="92" rx="21" fill="url(#fl-bg)"/>
+  <rect x="4.5" y="4.5" width="91" height="91" rx="20.5" fill="none" stroke="#ffffff" stroke-opacity="0.08"/>
+  <path d="M34 30 L84 58 A30 30 0 0 1 46 84 Z" fill="url(#fl-beam)"/>
+  <rect x="-14" y="-10" width="28" height="20" rx="5" transform="translate(29 25) rotate(45)" fill="#f0eff7"/>
+  <path d="M56.05 55.65 L71.35 65 L56.05 74.35 Z" fill="#f0eff7" stroke="#f0eff7" stroke-width="3.4" stroke-linejoin="round"/>
+</svg>

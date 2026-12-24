@@ -1,0 +1,20 @@
+//! The window (spec §7). [`screen::Screen`] draws what is known and says what
+//! the operator asks for, with no process or socket, so that the tests drive
+//! it. [`window`] joins it to the engine and to the window library.
+
+mod about;
+mod controls;
+mod editor;
+pub mod i18n;
+mod keys;
+mod list;
+pub mod media;
+mod notices;
+mod outputs;
+pub mod screen;
+mod settings;
+mod sounding;
+pub mod theme;
+pub mod view;
+mod widgets;
+pub mod window;

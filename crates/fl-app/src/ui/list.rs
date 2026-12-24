@@ -1,0 +1,632 @@
+//! The list of cues, parted into scenes (U7). Only what is seen is drawn.
+
+use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui_phosphor::regular as icon;
+use fl_model::{
+    Command, Cue, CueId, CueKind, Edit, FadeCue, Level, Row, Scene, StopCue, StopTarget,
+};
+
+use super::screen::{Request, Screen, Selected};
+use super::view::{Folded, full_name, name_of, shown};
+use super::{theme, widgets};
+
+const ROW: f32 = 34.0;
+const HEADER: f32 = 28.0;
+
+/// A row, as it is drawn.
+struct Line {
+    selected: Selected,
+    depth: u8,
+    number: String,
+    name: String,
+    kind: String,
+    time: String,
+    /// The outputs, or the cue that it acts on, and whether it is missing.
+    target: (String, bool),
+    colour: Option<Color32>,
+    standby: bool,
+    sounding: bool,
+    broken: bool,
+    /// Of a scene: whether it is folded, and what it hides.
+    scene: Option<Option<Folded>>,
+}
+
+/// Where each column is.
+struct Columns {
+    number: Rect,
+    sign: Rect,
+    name: Rect,
+    kind: Rect,
+    time: Rect,
+    target: Rect,
+}
+
+impl Columns {
+    fn of(row: Rect) -> Self {
+        let column = |left: f32, right: f32| {
+            Rect::from_min_max(
+                pos2(row.left() + left, row.top()),
+                pos2(row.left() + right.max(left), row.bottom()),
+            )
+        };
+        let width = row.width();
+        // In a narrow list the name is what matters.
+        let (kind, target) = if width < 760.0 {
+            (80.0, 110.0)
+        } else {
+            (110.0, 180.0)
+        };
+        let time = 80.0;
+        let targets = width - target;
+        let times = targets - 20.0 - time;
+        let kinds = times - 10.0 - kind;
+        Self {
+            number: column(10.0, 74.0),
+            sign: column(74.0, 100.0),
+            name: column(108.0, kinds - 10.0),
+            kind: column(kinds, kinds + kind),
+            time: column(times, times + time),
+            target: column(targets, width - 10.0),
+        }
+    }
+}
+
+impl Screen {
+    pub(super) fn kind_name(&self, kind: &CueKind) -> String {
+        match kind {
+            CueKind::Audio(_) => self.tr.t("kind-audio"),
+            CueKind::Fade(_) => self.tr.t("kind-fade"),
+            CueKind::Stop(_) => self.tr.t("kind-stop"),
+        }
+    }
+
+    /// How long it is, or what is left of it.
+    pub(super) fn time_text(&self, cue: &Cue) -> String {
+        match &cue.kind {
+            CueKind::Audio(_) => match (self.view.voice(cue.id), self.view.length(cue.id)) {
+                (Some(voice), Some(length)) => widgets::remaining(length, voice.position_secs),
+                (Some(voice), None) => widgets::time(voice.position_secs),
+                (None, Some(length)) => widgets::time(length),
+                (None, None) => String::new(),
+            },
+            CueKind::Fade(fade) => widgets::short_time(fade.duration_ms),
+            CueKind::Stop(StopCue { fade_ms: 0, .. }) => self.tr.t("time-cut"),
+            CueKind::Stop(stop) => widgets::short_time(stop.fade_ms),
+        }
+    }
+
+    /// Where it sounds, or what it acts on, and whether that is missing.
+    pub(super) fn target_text(&self, cue: &Cue) -> (String, bool) {
+        let target = |id: CueId| match self.view.short_name(id) {
+            Some(name) => (format!("→ {name}"), false),
+            None => (format!("→ {}", self.tr.t("target-missing")), true),
+        };
+        match &cue.kind {
+            CueKind::Audio(audio) => {
+                let outputs = self.view.show.outputs.iter();
+                let on = outputs.filter(|o| audio.sends.iter().any(|send| send.output == o.id));
+                let names: Vec<&str> = on.map(|output| output.name.as_str()).collect();
+                if names.is_empty() {
+                    (self.tr.t("target-no-output"), true)
+                } else {
+                    (names.join(", "), false)
+                }
+            }
+            CueKind::Fade(fade) => target(fade.target),
+            CueKind::Stop(stop) => match stop.target {
+                StopTarget::Cue(id) => target(id),
+                StopTarget::All => (self.tr.t("target-all"), false),
+            },
+        }
+    }
+
+    pub(super) fn list(&mut self, ui: &mut Ui) {
+        ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        let area = ui.available_rect_before_wrap();
+        let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
+        ui.allocate_rect(header, Sense::hover());
+        self.header(ui, header);
+        let area = ui.available_rect_before_wrap();
+
+        let folded = self.folded.clone();
+        let (show, state) = (self.view.show.clone(), self.view.state.clone());
+        let shown = shown(&show, &state, &folded);
+        let total = show.rows().count();
+        if shown.is_empty() {
+            let text = self.tr.t("list-empty");
+            let font = theme::font(17.0);
+            let center = Align2::CENTER_CENTER;
+            widgets::line(ui.painter(), area, center, &text, font, theme::NEUTRAL_500);
+            widgets::say(ui, area, "empty", &text);
+            self.drop_hint(ui, area);
+            return;
+        }
+
+        // The rows are built only for what is seen, so the places are found
+        // before.
+        let place = |wanted: Selected| {
+            shown.iter().position(|row| match (row.row, wanted) {
+                (Row::Cue(cue), Selected::Cue(id)) => cue.id == id,
+                (Row::Scene(scene), Selected::Scene(id)) => scene.id == id,
+                _ => false,
+            })
+        };
+        let mut scroll = ScrollArea::vertical().id_salt("list").auto_shrink(false);
+        if let Some(row) = self.reveal.and_then(place) {
+            let (offset, height) = self.list_seen;
+            let top = row as f32 * ROW;
+            // With the next one, that the operator also wants to see.
+            let bottom = top + 2.0 * ROW;
+            if height > 0.0 && top < offset {
+                scroll = scroll.vertical_scroll_offset(top);
+            } else if height > 0.0 && bottom > offset + height {
+                scroll = scroll.vertical_scroll_offset(bottom - height);
+            }
+        }
+        let rows = shown.len();
+        let ends: Vec<usize> = shown.iter().map(|row| row.index).collect();
+        let mut lines: Vec<Line> = Vec::new();
+        let output = scroll.show_rows(ui, ROW, rows, |ui, range| {
+            let first = range.start;
+            for row in shown.get(range).unwrap_or_default() {
+                lines.push(match row.row {
+                    Row::Cue(cue) => self.cue_line(cue, row.depth),
+                    Row::Scene(scene) => scene_line(scene, row.folded),
+                });
+            }
+            let mut asked = Vec::new();
+            for line in &lines {
+                let size = vec2(ui.available_width(), ROW);
+                let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
+                self.draw(ui, rect, line);
+                self.attend(ui, rect, &response, line, &mut asked);
+            }
+            (first, ui.min_rect(), asked)
+        });
+        if self.list_seen.1 > 0.0 {
+            self.reveal = None;
+        }
+        self.list_seen = (output.state.clamped_offset().y, output.inner_rect.height());
+        let (first, seen, asked) = output.inner;
+        self.drag(ui, seen, first, &ends, total);
+        for asked in asked {
+            self.attend_menu(asked);
+        }
+        self.drop_hint(ui, area);
+    }
+
+    fn header(&self, ui: &Ui, rect: Rect) {
+        let painter = ui.painter();
+        painter.rect_filled(rect, 0.0, theme::SURFACE);
+        let columns = Columns::of(rect);
+        let texts = [
+            (columns.number, "column-number", Align2::LEFT_CENTER),
+            (columns.name, "column-cue", Align2::LEFT_CENTER),
+            (columns.kind, "column-kind", Align2::LEFT_CENTER),
+            (columns.time, "column-time", Align2::RIGHT_CENTER),
+            (columns.target, "column-target", Align2::LEFT_CENTER),
+        ];
+        for (place, key, align) in texts {
+            let (text, font) = (self.tr.t(key), theme::font(12.0));
+            widgets::line(painter, place, align, &text, font, theme::NEUTRAL_400);
+        }
+    }
+
+    /// Where the files that are being dragged will go.
+    fn drop_hint(&self, ui: &Ui, area: Rect) {
+        if ui.input(|i| !i.raw.hovered_files.is_empty()) {
+            let stroke = Stroke::new(3.0, theme::ACCENT_300);
+            ui.painter()
+                .rect_stroke(area, 0.0, stroke, StrokeKind::Inside);
+        }
+    }
+
+    fn cue_line(&self, cue: &Cue, depth: u8) -> Line {
+        Line {
+            selected: Selected::Cue(cue.id),
+            depth,
+            number: cue.number.clone(),
+            name: name_of(cue),
+            kind: self.kind_name(&cue.kind),
+            time: self.time_text(cue),
+            target: self.target_text(cue),
+            colour: cue.colour.map(theme::colour),
+            standby: self.view.state.standby == Some(cue.id),
+            sounding: self.view.voice(cue.id).is_some(),
+            broken: self.view.broken(cue.id).is_some(),
+            scene: None,
+        }
+    }
+
+    /// What a row says to assistive technology: all that the colours say.
+    fn spoken(&self, line: &Line) -> String {
+        let mut parts = vec![format!("{} {}", line.number, line.name).trim().to_owned()];
+        if let Some(folded) = line.scene {
+            parts.push(self.tr.t("kind-scene"));
+            if let Some(folded) = folded {
+                parts.push(self.tr.tn("scene-cues", folded.cues));
+            }
+        }
+        parts.extend([line.kind.clone(), line.time.clone(), line.target.0.clone()]);
+        for (is, key) in [
+            (line.standby, "row-standby"),
+            (line.sounding, "row-sounding"),
+            (line.broken, "row-broken"),
+        ] {
+            if is {
+                parts.push(self.tr.t(key));
+            }
+        }
+        parts.retain(|part| !part.is_empty());
+        parts.join(", ")
+    }
+
+    fn draw(&self, ui: &Ui, rect: Rect, line: &Line) {
+        let columns = Columns::of(rect);
+        let painter = ui.painter();
+        let is_scene = line.scene.is_some();
+        let fill = if line.sounding && !is_scene {
+            theme::ON_AIR
+        } else if line.standby && !is_scene {
+            if line.broken {
+                theme::AMBER_BG
+            } else {
+                theme::STANDBY
+            }
+        } else if is_scene {
+            theme::ACCENT_900
+        } else if ui.rect_contains_pointer(rect) {
+            theme::SURFACE
+        } else {
+            theme::PANEL
+        };
+        painter.rect_filled(rect, 0.0, fill);
+        let hairline = Stroke::new(1.0, theme::NEUTRAL_900);
+        painter.hline(rect.x_range(), rect.bottom() - 0.5, hairline);
+        // Both at once: red, with a green edge.
+        if line.sounding && line.standby && !is_scene {
+            painter.rect_filled(rect.with_max_x(rect.left() + 6.0), 0.0, theme::STANDBY_TEXT);
+        }
+        if self.selected == Some(line.selected) {
+            let stroke = Stroke::new(1.5, theme::ACCENT_300);
+            painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
+        }
+
+        let strong = is_scene || line.sounding || line.standby;
+        let font = |size| {
+            if strong {
+                theme::semibold(size)
+            } else {
+                theme::font(size)
+            }
+        };
+        let left = Align2::LEFT_CENTER;
+        let indent = f32::from(line.depth.min(6)) * 10.0;
+        let number = columns.number.with_min_x(columns.number.left() + indent);
+        widgets::line(painter, number, left, &line.number, font(15.0), theme::TEXT);
+        let sign = match line.scene {
+            Some(Some(_)) => icon::CARET_RIGHT,
+            Some(None) => icon::CARET_DOWN,
+            None if line.broken => icon::WARNING,
+            None if line.standby => icon::PLAY,
+            None if line.sounding => icon::SPEAKER_HIGH,
+            None => "",
+        };
+        let colour = if line.broken {
+            theme::AMBER
+        } else {
+            theme::TEXT
+        };
+        let center = Align2::CENTER_CENTER;
+        widgets::line(
+            painter,
+            columns.sign,
+            center,
+            sign,
+            theme::font(17.0),
+            colour,
+        );
+
+        let mut name = columns.name.with_min_x(columns.name.left() + indent);
+        if !is_scene {
+            if let Some(colour) = line.colour {
+                let at = pos2(name.left() + 5.0, rect.center().y);
+                painter.rect_filled(Rect::from_center_size(at, vec2(9.0, 9.0)), 0.0, colour);
+            }
+            name.min.x += 18.0;
+        }
+        let width = widgets::line(painter, name, left, &line.name, font(15.0), theme::TEXT);
+        if let Some(Some(folded)) = line.scene {
+            name.min.x += width + 14.0;
+            self.draw_folded(ui, name, folded);
+        }
+        let plain = font(15.0);
+        widgets::line(painter, columns.kind, left, &line.kind, plain, theme::TEXT);
+        let right = Align2::RIGHT_CENTER;
+        widgets::line(
+            painter,
+            columns.time,
+            right,
+            &line.time,
+            font(15.0),
+            theme::TEXT,
+        );
+        let (target, missing) = &line.target;
+        let colour = if *missing {
+            theme::AMBER_TEXT
+        } else {
+            theme::TEXT
+        };
+        widgets::line(painter, columns.target, left, target, font(15.0), colour);
+    }
+
+    /// What a folded scene hides, in its title (U7).
+    fn draw_folded(&self, ui: &Ui, mut rect: Rect, folded: Folded) {
+        let left = Align2::LEFT_CENTER;
+        let mut put = |text: &str, colour| {
+            let width = widgets::line(ui.painter(), rect, left, text, theme::font(14.0), colour);
+            rect.min.x += width + 14.0;
+        };
+        put(&self.tr.tn("scene-cues", folded.cues), theme::NEUTRAL_400);
+        if folded.sounding {
+            let text = format!("{} {}", icon::SPEAKER_HIGH, self.tr.t("row-sounding"));
+            put(&text, theme::ON_AIR_TEXT);
+        }
+        if folded.standby {
+            let text = format!("{} {}", icon::PLAY, self.tr.t("row-standby"));
+            put(&text, theme::STANDBY_LIGHT);
+        }
+    }
+
+    fn attend(
+        &mut self,
+        ui: &Ui,
+        rect: Rect,
+        response: &egui::Response,
+        line: &Line,
+        asked: &mut Vec<MenuItem>,
+    ) {
+        let spoken = self.spoken(line);
+        let chosen = self.selected == Some(line.selected);
+        response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Row, true, chosen, &spoken));
+        let on_sign = Columns::of(rect).sign.expand2(vec2(6.0, 0.0));
+        let pointer = response.interact_pointer_pos();
+        let at_sign = pointer.is_some_and(|at| on_sign.contains(at));
+        if response.drag_started() {
+            self.dragging = Some(line.selected);
+        }
+        if let Selected::Scene(scene) = line.selected
+            && ((response.clicked() && at_sign) || (response.double_clicked() && !at_sign))
+        {
+            if !self.folded.remove(&scene) {
+                self.folded.insert(scene);
+            }
+        } else if response.double_clicked()
+            && let Selected::Cue(cue) = line.selected
+        {
+            self.command(Command::Standby(cue));
+        } else if response.clicked() {
+            self.select(ui, line.selected);
+        }
+        Popup::context_menu(response).show(|ui| self.row_menu(ui, line, asked));
+    }
+
+    fn row_menu(&self, ui: &mut Ui, line: &Line, asked: &mut Vec<MenuItem>) {
+        let mut item = |key: &str, what: MenuItem| {
+            if ui.button(self.tr.t(key)).clicked() {
+                asked.push(what);
+            }
+        };
+        match line.selected {
+            Selected::Cue(cue) => {
+                item("cue-to-standby", MenuItem::Standby(cue));
+                item("move-up", MenuItem::Move(line.selected, true));
+                item("move-down", MenuItem::Move(line.selected, false));
+                item("cue-remove", MenuItem::Remove(line.selected, false));
+            }
+            Selected::Scene(_) => {
+                item("scene-renumber", MenuItem::Renumber(line.selected));
+                item("move-up", MenuItem::Move(line.selected, true));
+                item("move-down", MenuItem::Move(line.selected, false));
+                item("scene-remove", MenuItem::Remove(line.selected, false));
+                item("scene-remove-all", MenuItem::Remove(line.selected, true));
+            }
+        }
+    }
+
+    fn attend_menu(&mut self, item: MenuItem) {
+        match item {
+            MenuItem::Standby(cue) => self.command(Command::Standby(cue)),
+            MenuItem::Move(selected, up) => self.move_by_one(selected, up),
+            MenuItem::Renumber(Selected::Scene(scene)) => self.edit(Edit::Renumber(Some(scene))),
+            MenuItem::Renumber(Selected::Cue(_)) => {}
+            MenuItem::Remove(Selected::Cue(cue), _) => self.remove_cue(cue),
+            MenuItem::Remove(Selected::Scene(scene), all) => self.remove_scene(scene, all),
+        }
+    }
+
+    /// The rows of what moves: the first one, and the first that is not of it.
+    fn block(&self, selected: Selected) -> Option<(usize, usize)> {
+        let show = &self.view.show;
+        match selected {
+            Selected::Cue(cue) => show.cue_row(cue).map(|row| (row, row + 1)),
+            Selected::Scene(scene) => show.scene_rows(scene),
+        }
+    }
+
+    /// Moves a row to be before the one that is now in `before`.
+    fn move_before(&mut self, selected: Selected, before: usize) {
+        let Some((start, end)) = self.block(selected) else {
+            return;
+        };
+        let to = if before >= end {
+            before - (end - start)
+        } else if before < start {
+            before
+        } else {
+            return;
+        };
+        if to == start {
+            return;
+        }
+        self.reveal = Some(selected);
+        self.edit(match selected {
+            Selected::Cue(cue) => Edit::MoveCue { cue, to },
+            Selected::Scene(scene) => Edit::MoveScene { scene, to },
+        });
+    }
+
+    pub(super) fn move_by_one(&mut self, selected: Selected, up: bool) {
+        let Some((start, end)) = self.block(selected) else {
+            return;
+        };
+        let before = match selected {
+            Selected::Cue(_) if up => start.checked_sub(1),
+            Selected::Cue(_) => Some(end + 1),
+            // Past a whole scene of its level.
+            Selected::Scene(scene) => self.beside(scene, start, end, up),
+        };
+        let total = self.view.show.rows().count();
+        if let Some(before) = before.filter(|before| *before <= total) {
+            self.move_before(selected, before);
+        }
+    }
+
+    fn beside(
+        &self,
+        scene: fl_model::SceneId,
+        start: usize,
+        end: usize,
+        up: bool,
+    ) -> Option<usize> {
+        let show = &self.view.show;
+        let depth = show.scene(scene)?.depth;
+        let is_beside = |row: &Row<'_>| matches!(row, Row::Scene(s) if s.depth <= depth);
+        let rows: Vec<Row<'_>> = show.rows().collect();
+        if up {
+            rows.get(..start)?.iter().rposition(is_beside)
+        } else {
+            let next = rows.get(end)?;
+            let Row::Scene(next) = next else { return None };
+            // The end of the one below, or what is after the one that holds it.
+            Some(match next.depth == depth {
+                true => show.scene_rows(next.id)?.1,
+                false => end + 1,
+            })
+        }
+    }
+
+    /// Follows a row that is being dragged, and says where it will go.
+    fn drag(&mut self, ui: &Ui, seen: Rect, first: usize, ends: &[usize], total: usize) {
+        let Some(moved) = self.dragging else { return };
+        let (at, released) = ui.input(|i| (i.pointer.interact_pos(), i.pointer.any_released()));
+        if let Some(at) = at.filter(|at| ui.clip_rect().contains(*at)) {
+            let below = ((at.y - seen.top()) / ROW).round().max(0.0) as usize;
+            let row = (first + below).min(ends.len());
+            let y = seen.top() + (row - first.min(row)) as f32 * ROW;
+            let stroke = Stroke::new(3.0, theme::ACCENT_300);
+            ui.painter().hline(seen.x_range(), y, stroke);
+            if released {
+                let before = ends.get(row).copied().unwrap_or(total);
+                self.move_before(moved, before);
+            }
+        }
+        if released || at.is_none() {
+            self.dragging = None;
+        }
+    }
+
+    pub(super) fn add_menu(&mut self, ui: &mut Ui) {
+        if ui.button(self.tr.t("add-audio")).clicked() {
+            self.ask(Request::PickAudio);
+        }
+        // A fade acts on another cue, so there must be one.
+        let target = self.default_target();
+        let fade = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-fade")));
+        if fade.clicked()
+            && let Some(target) = target
+        {
+            let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
+            let name = self.tr.ta("fade-named", &[("cue", &cue)]);
+            self.add_cue(
+                &name,
+                CueKind::Fade(FadeCue {
+                    target,
+                    level: Level::OFF,
+                    duration_ms: 3000,
+                    curve: fl_model::Curve::EqualPower,
+                    stop_target: true,
+                }),
+            );
+        }
+        if ui.button(self.tr.t("add-stop")).clicked() {
+            let name = self.tr.t("stop-named");
+            let fade_ms = self.view.config.stop.fade_ms;
+            let target = StopTarget::All;
+            self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }));
+        }
+        ui.separator();
+        if ui.button(self.tr.t("add-scene")).clicked() {
+            self.add_scene(false);
+        }
+        if ui.button(self.tr.t("add-scene-inside")).clicked() {
+            self.add_scene(true);
+        }
+    }
+
+    /// The audio cue that is selected, or the last one before the place where
+    /// the fade goes.
+    fn default_target(&self) -> Option<CueId> {
+        let cues = &self.view.show.cues;
+        let until = match self.selected {
+            Some(Selected::Cue(cue)) => self.view.show.position(cue).map(|at| at + 1),
+            _ => None,
+        };
+        let is_audio = |cue: &&std::sync::Arc<Cue>| cue.file().is_some();
+        let before = cues.get(..until.unwrap_or(cues.len())).unwrap_or_default();
+        let found = before.iter().rev().find(is_audio);
+        found
+            .or_else(|| cues.iter().find(is_audio))
+            .map(|cue| cue.id)
+    }
+
+    /// The cues that sound, to choose one.
+    pub(super) fn audio_cues(&self) -> Vec<(CueId, String)> {
+        let audio = self
+            .view
+            .show
+            .cues
+            .iter()
+            .filter(|cue| cue.file().is_some());
+        audio.map(|cue| (cue.id, full_name(cue))).collect()
+    }
+}
+
+/// What was chosen in the menu of a row.
+#[derive(Debug, Clone, Copy)]
+enum MenuItem {
+    Standby(CueId),
+    /// `true`: up.
+    Move(Selected, bool),
+    Renumber(Selected),
+    /// `true`: with all that a scene holds.
+    Remove(Selected, bool),
+}
+
+fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
+    let hides = folded.unwrap_or_default();
+    Line {
+        selected: Selected::Scene(scene.id),
+        depth: scene.depth,
+        number: scene.number.clone(),
+        name: scene.name.clone(),
+        kind: String::new(),
+        time: String::new(),
+        target: (String::new(), false),
+        colour: None,
+        standby: hides.standby,
+        sounding: hides.sounding,
+        broken: false,
+        scene: Some(folded),
+    }
+}

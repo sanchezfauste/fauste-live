@@ -38,6 +38,10 @@ pub fn load_config(path: &Path) -> (Config, Vec<String>) {
     (config, warnings)
 }
 
+pub fn save_config(path: &Path, config: &Config) -> io::Result<()> {
+    atomic::write(path, &serde_json::to_vec_pretty(config)?, 0)
+}
+
 /// Takes from `user` every value that `all` has and that is of its kind.
 fn merge(all: &mut Value, user: &Value, at: &str, warnings: &mut Vec<String>) {
     let (Value::Object(all), Value::Object(user)) = (all, user) else {
@@ -53,6 +57,8 @@ fn merge(all: &mut Value, user: &Value, at: &str, warnings: &mut Vec<String>) {
         match all.get_mut(key) {
             None => warnings.push(format!("{name}: unknown, ignored")),
             Some(place @ Value::Object(_)) => merge(place, value, &name, warnings),
+            Some(place @ Value::String(_)) if value.is_string() => *place = value.clone(),
+            Some(Value::String(_)) => warnings.push(format!("{name}: a text was expected")),
             Some(place) => match value.as_u64().map(u32::try_from) {
                 Some(Ok(number)) => *place = number.into(),
                 Some(Err(_)) => *place = u32::MAX.into(),

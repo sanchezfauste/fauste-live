@@ -1,0 +1,431 @@
+//! The window: joins the screen to the engine and to the desktop. Nothing
+//! that may take long happens on its thread (U4).
+
+use std::path::PathBuf;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{Receiver, Sender, unbounded};
+use egui::{UserAttentionType, ViewportCommand};
+use fl_link::{Client, Kind, ToEngine, ToInterface};
+use fl_model::CueId;
+use fl_store::{EXTENSION as SHOW, Paths};
+
+use super::media::{EXTENSIONS, audio_files};
+use super::screen::{Request, Screen};
+use super::theme;
+use super::view::Link;
+use crate::launch::{self, Failure, Missing};
+use crate::logging;
+
+/// How long an engine may take to be there before the window opens without it.
+const FIRST: Duration = Duration::from_secs(2);
+/// An engine that does not answer in this time does not stop the window from
+/// closing.
+const CLOSE: Duration = Duration::from_secs(3);
+
+type Connected = Result<Option<Client>, Failure>;
+
+/// What another thread did.
+enum Done {
+    Connected(Connected),
+    Add(Vec<PathBuf>),
+    File(CueId, PathBuf),
+    Open(PathBuf),
+    SaveAs(PathBuf),
+    /// A dialog was closed without an answer.
+    Nothing,
+}
+
+/// Wakes the window up, once there is one.
+#[derive(Clone, Default)]
+struct Waker(Arc<OnceLock<egui::Context>>);
+
+impl Waker {
+    fn wake(&self) {
+        if let Some(ctx) = self.0.get() {
+            ctx.request_repaint();
+        }
+    }
+}
+
+/// `restarted`: the engine started it.
+pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
+    let _log = logging::start(&paths.logs, "window");
+    let (done, results) = unbounded();
+    let mut window = Window {
+        paths: paths.clone(),
+        screen: Screen::new(),
+        client: None,
+        waker: Waker::default(),
+        done,
+        results,
+        dialog: false,
+        closing: Closing::default(),
+        drawn: false,
+    };
+    window.connect(if restarted {
+        Missing::StartIfItDied
+    } else {
+        Missing::Start
+    });
+    // Another window may be open, which comes to the front (P4): then this
+    // one is never seen.
+    let mut first = window.results.recv_timeout(FIRST).ok();
+    match first.take() {
+        Some(Done::Connected(Ok(None) | Err(Failure::AlreadyOpen))) => return Ok(()),
+        Some(Done::Connected(connected)) => window.connected(connected),
+        Some(_) | None => {}
+    }
+
+    let icon = include_bytes!("../../../../packaging/icons/fauste-live-256.png");
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_app_id("com.sanchezfauste.FausteLive")
+        .with_title("Fauste Live")
+        .with_inner_size([1440.0, 860.0])
+        .with_min_inner_size([960.0, 620.0]);
+    if let Ok(icon) = eframe::icon_data::from_png_bytes(icon) {
+        viewport = viewport.with_icon(icon);
+    }
+    let mut options = eframe::NativeOptions {
+        viewport,
+        event_loop_builder: event_loop(),
+        persist_window: true,
+        persistence_path: Some(paths.data.join("window.ron")),
+        ..Default::default()
+    };
+    // Drawing never waits for the screen, so that a key is attended to at
+    // once. The window only draws when something changes.
+    options.glow_options.vsync = false;
+    let result = eframe::run_native(
+        "fauste-live",
+        options,
+        Box::new(move |cc| {
+            theme::apply(&cc.egui_ctx);
+            let _ = window.waker.0.set(cc.egui_ctx.clone());
+            Ok(Box::new(window))
+        }),
+    );
+    result.map_err(|error| format!("the window does not open: {error}"))
+}
+
+/// Files that are dropped on the window arrive only through X11.
+#[cfg(target_os = "linux")]
+fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
+    let x11 = std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty());
+    x11.then(|| -> eframe::EventLoopBuilderHook {
+        Box::new(|builder| {
+            winit::platform::x11::EventLoopBuilderExtX11::with_x11(builder);
+        })
+    })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
+    None
+}
+
+/// Whether the window may close (P5).
+#[derive(Debug, Default)]
+struct Closing {
+    /// When the engine was asked.
+    asked: Option<Instant>,
+    /// Everything ended.
+    ended: bool,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Step {
+    /// The window closes.
+    Close,
+    /// The engine is asked, and the window waits.
+    Ask,
+}
+
+impl Closing {
+    /// The operator closes the window.
+    fn wanted(&mut self, connected: bool, now: Instant) -> Step {
+        let deaf = self.asked.is_some_and(|at| now - at > CLOSE);
+        if self.ended || !connected || deaf {
+            self.ended = true;
+            return Step::Close;
+        }
+        self.asked.get_or_insert(now);
+        Step::Ask
+    }
+
+    /// The engine answered, so it is not deaf.
+    fn answered(&mut self) {
+        self.asked = None;
+    }
+}
+
+struct Window {
+    paths: Paths,
+    screen: Screen,
+    client: Option<Client>,
+    waker: Waker,
+    done: Sender<Done>,
+    results: Receiver<Done>,
+    /// Whether a dialog of the system is open.
+    dialog: bool,
+    closing: Closing,
+    /// Whether it has been seen.
+    drawn: bool,
+}
+
+/// A window that could not open leaves no engine behind, unless it sounds.
+impl Drop for Window {
+    fn drop(&mut self) {
+        if !self.drawn && !self.closing.ended && !std::thread::panicking() {
+            self.send(ToEngine::Close { stop: false });
+        }
+    }
+}
+
+impl Window {
+    /// Does something slow on a thread of its own.
+    fn away(&self, name: &str, work: impl FnOnce() -> Done + Send + 'static) {
+        let (done, waker) = (self.done.clone(), self.waker.clone());
+        let work = move || {
+            let _ = done.send(work());
+            waker.wake();
+        };
+        let thread = std::thread::Builder::new().name(name.to_owned());
+        if let Err(error) = thread.spawn(work) {
+            tracing::error!(%error, name, "no thread");
+            let _ = self.done.send(Done::Nothing);
+        }
+    }
+
+    fn connect(&self, missing: Missing) {
+        let (paths, waker) = (self.paths.clone(), self.waker.clone());
+        self.away("fl-connect", move || {
+            let wake = move || waker.wake();
+            Done::Connected(launch::connect(&paths, missing, Kind::Window, wake))
+        });
+    }
+
+    fn connected(&mut self, connected: Connected) {
+        match connected {
+            Ok(Some(client)) => {
+                tracing::info!("connected");
+                client.send(ToEngine::Devices);
+                self.client = Some(client);
+                self.screen.set_link(Link::Ready);
+            }
+            // The application was closed, or another window took this place.
+            Ok(None) | Err(Failure::AlreadyOpen) => self.closing.ended = true,
+            Err(Failure::Other(error)) => {
+                tracing::error!(error, "no engine");
+                self.screen.set_link(Link::Failed(error));
+            }
+        }
+    }
+
+    /// Takes all that has arrived.
+    fn attend(&mut self, ctx: &egui::Context) {
+        while let Ok(done) = self.results.try_recv() {
+            if !matches!(done, Done::Connected(_)) {
+                self.dialog = false;
+            }
+            match done {
+                Done::Connected(connected) => self.connected(connected),
+                Done::Add(files) => self.screen.add_files(files),
+                Done::File(cue, file) => self.screen.set_file(cue, file),
+                Done::Open(path) => self.send(ToEngine::Open(path)),
+                Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
+                Done::Nothing => {}
+            }
+        }
+        let now = ctx.input(|i| i.time);
+        let Some(client) = &mut self.client else {
+            return;
+        };
+        let messages = client.poll();
+        let connected = client.is_connected();
+        for message in messages {
+            match &message {
+                ToInterface::Bye(bye) => {
+                    tracing::info!(?bye, "the window closes");
+                    self.closing.ended = true;
+                }
+                ToInterface::Raise => {
+                    ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(ViewportCommand::Focus);
+                    let attention = UserAttentionType::Informational;
+                    ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(attention));
+                }
+                ToInterface::ConfirmClose => self.closing.answered(),
+                ToInterface::Notice(fl_link::LinkNotice::Engine(
+                    fl_engine::director::EngineNotice::DeviceLost { .. }
+                    | fl_engine::director::EngineNotice::DeviceBack { .. },
+                )) => self.send(ToEngine::Devices),
+                _ => {}
+            }
+            self.screen.receive(message, now);
+        }
+        if !connected && !self.closing.ended {
+            // The engine died (P6).
+            tracing::error!("the engine ended");
+            self.client = None;
+            self.screen.set_link(Link::Lost);
+            self.connect(Missing::StartIfItDied);
+        }
+    }
+
+    /// Without an engine it is lost, and never done later: an old GO must not
+    /// sound.
+    fn send(&self, message: ToEngine) {
+        if let Some(client) = &self.client {
+            client.send(message);
+        }
+    }
+
+    fn requests(&mut self, ctx: &egui::Context) {
+        for request in self.screen.take_requests() {
+            match request {
+                Request::Engine(message) => self.send(message),
+                Request::Add(paths) => {
+                    self.away("fl-files", move || Done::Add(audio_files(&paths)));
+                }
+                Request::Retry => {
+                    self.screen.set_link(Link::Starting);
+                    self.connect(Missing::Start);
+                }
+                Request::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
+                Request::PickAudio
+                | Request::PickFileFor(_)
+                | Request::OpenShow
+                | Request::SaveShowAs => self.dialog(request),
+            }
+        }
+    }
+
+    /// Opens a dialog of the system, one at a time.
+    fn dialog(&mut self, request: Request) {
+        if std::mem::replace(&mut self.dialog, true) {
+            return;
+        }
+        let folder = self.screen.view.path.as_deref().and_then(|p| p.parent());
+        let mut dialog = rfd::AsyncFileDialog::new();
+        if let Some(folder) = folder {
+            dialog = dialog.set_directory(folder);
+        }
+        let name = self.screen.view.show.name.clone();
+        self.away("fl-dialog", move || {
+            use pollster::block_on as wait;
+            let path = |file: rfd::FileHandle| file.path().to_path_buf();
+            let audio = |dialog: rfd::AsyncFileDialog| dialog.add_filter("Audio", EXTENSIONS);
+            let done = match request {
+                Request::PickAudio => wait(audio(dialog).pick_files())
+                    .map(|files| Done::Add(files.into_iter().map(path).collect())),
+                Request::PickFileFor(cue) => {
+                    wait(audio(dialog).pick_file()).map(|file| Done::File(cue, path(file)))
+                }
+                Request::OpenShow => {
+                    let dialog = dialog.add_filter("Fauste Live", &[SHOW]);
+                    wait(dialog.pick_file()).map(|file| Done::Open(path(file)))
+                }
+                Request::SaveShowAs => {
+                    let dialog = dialog
+                        .add_filter("Fauste Live", &[SHOW])
+                        .set_file_name(format!("{}.{SHOW}", file_name(&name)));
+                    wait(dialog.save_file()).map(|file| Done::SaveAs(with_extension(path(file))))
+                }
+                _ => None,
+            };
+            done.unwrap_or(Done::Nothing)
+        });
+    }
+}
+
+/// The name of a show as that of a file: some characters cannot be in one.
+fn file_name(show: &str) -> String {
+    let clean = |c: char| match c {
+        '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '-',
+        c if c.is_control() => '-',
+        c => c,
+    };
+    let name: String = show.trim().chars().map(clean).collect();
+    if name.is_empty() {
+        "show".to_owned()
+    } else {
+        name
+    }
+}
+
+/// Some systems give the name as it was typed.
+fn with_extension(path: PathBuf) -> PathBuf {
+    if path.extension().is_some() {
+        return path;
+    }
+    path.with_extension(SHOW)
+}
+
+impl eframe::App for Window {
+    /// Also when the window is hidden: the engine must know that it lives.
+    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        self.attend(ctx);
+        if ctx.input(|i| i.viewport().close_requested()) {
+            self.screen.finish();
+            self.requests(ctx);
+            let connected = self.client.is_some();
+            match self.closing.wanted(connected, Instant::now()) {
+                Step::Close => {}
+                Step::Ask => {
+                    ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+                    self.send(ToEngine::Close { stop: false });
+                }
+            }
+        } else if self.closing.ended {
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        self.drawn = true;
+        self.screen.ui(ui);
+        let ctx = ui.ctx().clone();
+        self.requests(&ctx);
+    }
+
+    fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        theme::BG.to_normalized_gamma_f32()
+    }
+
+    /// Only the place of the window is remembered.
+    fn persist_egui_memory(&self) -> bool {
+        false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn p5_the_window_waits_for_the_engine_but_not_for_ever() {
+        let start = Instant::now();
+        let mut closing = Closing::default();
+        assert_eq!(closing.wanted(true, start), Step::Ask);
+        assert_eq!(closing.wanted(true, start + CLOSE / 2), Step::Ask);
+        // Something sounds: the operator is asked, and cancels.
+        closing.answered();
+        let later = start + CLOSE * 3;
+        assert_eq!(closing.wanted(true, later), Step::Ask);
+        assert_eq!(closing.wanted(true, later + CLOSE * 2), Step::Close);
+        assert_eq!(Closing::default().wanted(false, start), Step::Close);
+    }
+
+    #[test]
+    fn a_show_has_a_name_that_every_system_takes() {
+        assert_eq!(file_name(" Acto 1/2: ¿fin? "), "Acto 1-2- ¿fin-");
+        assert_eq!(file_name(""), "show");
+        assert_eq!(
+            with_extension("a/b".into()),
+            PathBuf::from("a/b.fauste-live")
+        );
+        assert_eq!(with_extension("a/b.json".into()), PathBuf::from("a/b.json"));
+    }
+}

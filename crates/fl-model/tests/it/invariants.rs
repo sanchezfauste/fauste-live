@@ -58,6 +58,7 @@ fn step() -> impl Strategy<Value = Step> {
         1 => Just(Step::Do(Command::StandbyNext)),
         1 => Just(Step::Do(Command::StandbyPrevious)),
         1 => Just(Step::Do(Command::FadeStopAll)),
+        1 => cue().prop_map(|id| Step::Do(Command::StopCue(id))),
         1 => Just(Step::Do(Command::Panic)),
         3 => edit.prop_map(|edit| Step::Do(Command::Edit(edit))),
         1 => Just(Step::Do(Command::Undo)),

@@ -13,8 +13,8 @@ mod scene;
 mod show;
 
 pub use config::{
-    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, OutputConfig, PreloadConfig,
-    StopConfig, StoreConfig,
+    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, OutputConfig,
+    PreloadConfig, StopConfig, StoreConfig,
 };
 pub use edit::Edit;
 pub use level::Level;

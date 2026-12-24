@@ -1,4 +1,4 @@
-use fl_model::{Action, Command, CueKind, Edit, Layout, Level, Media, Notice, Output};
+use fl_model::{Action, Command, Cue, CueKind, Edit, Layout, Level, Media, Notice, Output};
 
 use crate::support::{Stage, audio, notice, started_voice};
 
@@ -143,6 +143,39 @@ fn r16_undo_does_not_touch_the_standby_or_the_sound() {
     assert_eq!(s.apply(Command::Undo), []);
     assert_eq!(s.live.standby(), Some(ids[1]));
     assert_eq!(s.live.voices().len(), 1);
+}
+
+#[test]
+fn r16_a_turn_of_a_level_is_one_step() {
+    let mut s = Stage::with(2);
+    let start = s.live.show().clone();
+    let turn = |s: &mut Stage, cue: usize, db: f32| {
+        let mut cue = Cue::clone(&s.live.show().cues[cue]);
+        if let CueKind::Audio(audio) = &mut cue.kind {
+            audio.level = Level::new(db);
+        }
+        s.edit(Edit::UpdateCue(cue));
+    };
+    for step in 1..=5 {
+        turn(&mut s, 0, -(step as f32));
+        s.wait(500);
+    }
+    // Another cue, or later, is another step.
+    turn(&mut s, 1, -6.0);
+    s.wait(1000);
+    turn(&mut s, 1, -7.0);
+    s.apply(Command::Undo);
+    assert_eq!(s.live.show().cues[1].kind, {
+        let mut kind = start.cues[1].kind.clone();
+        if let CueKind::Audio(audio) = &mut kind {
+            audio.level = Level::new(-6.0);
+        }
+        kind
+    });
+    s.apply(Command::Undo);
+    s.apply(Command::Undo);
+    assert_eq!(s.live.show().cues, start.cues);
+    assert_eq!(s.apply(Command::Undo), [], "nothing left");
 }
 
 #[test]

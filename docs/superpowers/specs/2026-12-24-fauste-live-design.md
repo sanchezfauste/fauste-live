@@ -156,12 +156,13 @@ Each rule has at least one test with its number.
 - **R11** **Fade stop all** fades every voice to silence in `stop.fade_ms` (2000) and stops it. It also abandons a cue waiting to load (R8). Used again while it fades, it is a panic.
 - **R12** **Panic** silences everything with a de-click (`engine.declick_ms`, 5) and discards every pending action.
 - **R13** Neither moves the standby, so GO can go on with the show.
+- **R31** The operator can also stop one sounding cue, with the same fade of `stop.fade_ms`. Used again on it while it fades, it cuts it.
 
 ### 4.4 Safety
 
 - **R14** Nothing plays by itself after a start, a crash or the opening of a show.
 - **R15** A sounding cue cannot be deleted, and its file cannot be changed, not even by undo. Its levels change at once, smoothly.
-- **R16** Undo and redo cover editing only, never GO, stops, fades or the standby. `edit.undo_levels` is 200.
+- **R16** Undo and redo cover editing only, never GO, stops, fades or the standby. `edit.undo_levels` is 200. Turning the levels of one cue is one step while the changes are closer than `edit.merge_ms` (1000).
 
 ### 4.5 Outputs
 
@@ -232,9 +233,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-- **U1** Keys: Space is GO, Escape is fade stop all and a second Escape is panic, the up and down arrows move the standby. They work from anywhere in the main window except while typing in a text field; there Escape first leaves the field. They can be changed.
+- **U1** Keys: Space is GO, Escape is fade stop all and a second Escape is panic, the up and down arrows move the standby. They work from anywhere in the main window except while typing in a text field; there Escape first leaves the field, and with a menu open it first closes the menu. A held key counts once. They can be changed.
 - **U2** Selecting a cue opens its details to edit. Files are added with a button or dropped from the file manager.
-- **U3** GO, stop and the state of the devices are always visible, whatever window is open.
+- **U3** GO, stop and the state of the devices are always visible. Outputs, settings and the other pages take the place of the list, and no menu covers GO or the stops.
 - **U4** The interface never waits for files or devices.
 - **U5** Every control has a name for assistive technology, and colour is never the only sign.
 

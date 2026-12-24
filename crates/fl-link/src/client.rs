@@ -4,6 +4,7 @@ use std::fmt;
 use std::io;
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, TryRecvError, bounded, unbounded};
@@ -12,7 +13,7 @@ use interprocess::local_socket::prelude::*;
 
 use crate::endpoint::Endpoint;
 use crate::frame;
-use crate::message::{Refusal, ToEngine, ToInterface, VERSION};
+use crate::message::{Kind, Refusal, ToEngine, ToInterface, VERSION};
 
 /// Messages read ahead of the interface. When it does not take them, the
 /// engine notices and keeps only the last ones.
@@ -44,6 +45,8 @@ pub struct Client {
     connected: bool,
     /// Closes when everything is written.
     written: Receiver<()>,
+    /// It ends because of a panic, so the engine must start another one (P3).
+    fell: Arc<AtomicBool>,
 }
 
 /// How long a goodbye may take.
@@ -56,6 +59,7 @@ impl Client {
     pub fn connect(
         folder: &Path,
         limit: Duration,
+        kind: Kind,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, ConnectError> {
         let endpoint = Endpoint::load(folder).map_err(|_| ConnectError::NotRunning)?;
@@ -65,6 +69,7 @@ impl Client {
         let hello = ToEngine::Hello {
             version: VERSION.to_owned(),
             token: endpoint.token,
+            kind,
         };
         frame::write(&*stream, &hello).map_err(|_| ConnectError::NotRunning)?;
 
@@ -82,6 +87,8 @@ impl Client {
         };
         let (out, outbox) = unbounded::<ToEngine>();
         let (writing, written) = bounded::<()>(0);
+        let fell = Arc::new(AtomicBool::new(false));
+        let falls = fell.clone();
         let writer = move || {
             let _writing = writing;
             for message in outbox {
@@ -89,8 +96,10 @@ impl Client {
                     return;
                 }
             }
-            // The interface leaves in order. One that dies says nothing.
-            let _ = frame::write(&*stream, &ToEngine::Leave);
+            // The interface leaves in order. One that falls says nothing.
+            if !falls.load(Ordering::Acquire) {
+                let _ = frame::write(&*stream, &ToEngine::Leave);
+            }
         };
         let thread = |name: &str| std::thread::Builder::new().name(name.to_owned());
         thread("fl-link-reader")
@@ -106,6 +115,7 @@ impl Client {
                 inbox,
                 connected: true,
                 written,
+                fell,
             }),
             Ok(ToInterface::Refused(why)) => Err(ConnectError::Refused(why)),
             Ok(_) => Err(ConnectError::Io(io::ErrorKind::InvalidData.into())),
@@ -148,6 +158,7 @@ impl Client {
 /// without it the engine would start the interface again.
 impl Drop for Client {
     fn drop(&mut self) {
+        self.fell.store(std::thread::panicking(), Ordering::Release);
         self.out = None;
         let _ = self.written.recv_timeout(GOODBYE);
     }
