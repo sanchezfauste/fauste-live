@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use fl_model::{Cue, CueKind, Show};
+use fl_model::{Cue, CueKind, Scene, Show};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -123,6 +123,7 @@ fn load_one(path: &Path) -> Result<(ShowDoc, Vec<String>), OpenError> {
     });
     let mut show = show.map_err(damaged)?;
     show.check().map_err(OpenError::Damaged)?;
+    show.tidy_scenes();
     let folder = path.parent().unwrap_or(Path::new(""));
     change_files(&mut show, |file| folder.join(file));
     let id = file.get("id").and_then(Value::as_str);
@@ -133,6 +134,7 @@ fn load_one(path: &Path) -> Result<(ShowDoc, Vec<String>), OpenError> {
 /// Gives their default to the values of a cue that only inform. The others
 /// say what sounds: a show that lacks them is damaged, and is not guessed.
 fn repair(show: &mut Value, warnings: &mut Vec<String>) {
+    repair_scenes(show, warnings);
     let Some(Value::Array(cues)) = show.get_mut("cues") else {
         return;
     };
@@ -150,6 +152,27 @@ fn repair(show: &mut Value, warnings: &mut Vec<String>) {
             cue.insert("colour".to_owned(), Value::Null);
         }
     }
+}
+
+/// A scene only informs. The good ones stay.
+fn repair_scenes(show: &mut Value, warnings: &mut Vec<String>) {
+    let Some(scenes) = show.get_mut("scenes") else {
+        return;
+    };
+    let Value::Array(all) = scenes else {
+        warnings.push("the scenes were damaged".to_owned());
+        *scenes = Value::Array(Vec::new());
+        return;
+    };
+    let mut n = 0;
+    all.retain(|scene| {
+        n += 1;
+        let good = Scene::deserialize(scene).is_ok();
+        if !good {
+            warnings.push(format!("scene {n} was damaged"));
+        }
+        good
+    });
 }
 
 pub fn save_show(path: &Path, doc: &ShowDoc, backups: u32) -> io::Result<()> {

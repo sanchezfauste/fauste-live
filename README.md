@@ -29,7 +29,7 @@ runs in a process of its own, so it goes on if the window fails.
 
 Planned for the first version:
 
-- **A cue list with GO:** a cue on standby, notes, numbers and colours. Audio,
+- **A cue list with GO:** scenes, a cue on standby, notes, numbers and colours. Audio,
   fade and stop cues, several at once.
 - **GO never surprises:** a second press by accident is ignored, and a cue that
   cannot sound never makes the next one play early.

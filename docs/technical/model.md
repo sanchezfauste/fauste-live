@@ -53,6 +53,18 @@ When the standby cue is deleted, the next one that is left takes its place, or
 the last of the list. In a show that had no cues, the first one added goes on
 standby.
 
+## Scenes
+
+`Show::scenes` is kept beside `Show::cues`. Each `Scene` says how many cues
+come before it (`at`) and its level (`depth`). GO, the standby and the engine
+only know the cues, so no rule of the show can meet a scene.
+
+`Show::rows` joins both lists in the order that the operator sees. The indexes
+of `Edit` count rows, because only a row says on which side of a title a cue
+falls. After every edit the levels are made whole: none skips one.
+
+`Show::next_cue_number` and `Show::next_scene_number` are the offers of R29.
+
 ## Outputs and patch
 
 `Layout::matrix` gives the gains of the left and right sides into each channel

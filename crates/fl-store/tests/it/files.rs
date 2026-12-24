@@ -1,6 +1,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use fl_model::NewScene;
 use fl_model::{Config, CueId, Patch, Route};
 use fl_store::{
     OpenError, Paths, Session, backup_path, load_config, load_patch, load_session, load_show,
@@ -143,6 +144,55 @@ fn s5_a_damaged_value_takes_its_default() {
     // What sounds is never guessed.
     change(&path, |file| file["show"]["cues"][1]["kind"] = json!(null));
     assert!(matches!(load_show(&path, 0), Err(OpenError::Damaged(_))));
+}
+
+#[test]
+fn s5_damaged_scenes_do_not_lose_the_show() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("show");
+    // `/a.wav` has no drive on Windows, and would not come back the same.
+    let mut doc = doc(&[&dir.path().join("a.wav"), &dir.path().join("b.wav")]);
+    for (index, name) in [(0, "One"), (2, "Two"), (4, "Three")] {
+        let scene = NewScene {
+            number: "1".into(),
+            name: name.into(),
+            depth: 0,
+        };
+        doc.show.insert_scene(index, scene);
+    }
+    save_show(&path, &doc, 0).unwrap();
+    assert_eq!(load_show(&path, 0).unwrap().doc, doc);
+
+    change(&path, |file| {
+        let id = file["show"]["cues"][0]["id"].clone();
+        let scenes = &mut file["show"]["scenes"];
+        scenes[0]["id"] = id;
+        scenes[0]["at"] = json!(99);
+        scenes[1]["name"] = json!(7);
+        scenes[2]["depth"] = json!(9);
+    });
+    let opened = load_show(&path, 0).unwrap();
+    assert_eq!(opened.warnings.len(), 1, "{:?}", opened.warnings);
+    let show = opened.doc.show;
+    assert_eq!(show.cues, doc.show.cues);
+    let names: Vec<_> = show.scenes.iter().map(|s| (&*s.name, s.depth)).collect();
+    assert_eq!(names, [("Three", 0), ("One", 0)]);
+    assert_eq!(show.rows().count(), 4);
+    assert!(show.cue(fl_model::CueId(show.scenes[1].id.0)).is_none());
+
+    // From before there were scenes, or beyond repair.
+    for bad in [json!(null), json!("x")] {
+        change(&path, |file| file["show"]["scenes"] = bad);
+        let opened = load_show(&path, 0).unwrap();
+        assert_eq!(
+            (opened.doc.show.cues.len(), opened.doc.show.scenes.len()),
+            (2, 0)
+        );
+    }
+    change(&path, |file| {
+        file["show"].as_object_mut().unwrap().remove("scenes");
+    });
+    assert_eq!(load_show(&path, 0).unwrap().warnings, Vec::<String>::new());
 }
 
 #[test]
