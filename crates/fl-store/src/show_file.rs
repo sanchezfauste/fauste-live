@@ -107,8 +107,14 @@ fn load_one(path: &Path) -> Result<(ShowDoc, Vec<String>), OpenError> {
         io::ErrorKind::NotFound => OpenError::Missing,
         _ => OpenError::Io(error.to_string()),
     })?;
+    read_show(&bytes, path.parent().unwrap_or(Path::new("")))
+}
+
+/// The show in the bytes of a file of `folder`, and the values that took their
+/// default.
+pub fn read_show(bytes: &[u8], folder: &Path) -> Result<(ShowDoc, Vec<String>), OpenError> {
     let damaged = |error: serde_json::Error| OpenError::Damaged(error.to_string());
-    let mut file: Value = serde_json::from_slice(&bytes).map_err(damaged)?;
+    let mut file: Value = serde_json::from_slice(bytes).map_err(damaged)?;
     let version = file.get("schema_version").and_then(Value::as_u64);
     match version {
         Some(version) if version > SCHEMA => return Err(OpenError::TooNew(version)),
@@ -124,7 +130,6 @@ fn load_one(path: &Path) -> Result<(ShowDoc, Vec<String>), OpenError> {
     let mut show = show.map_err(damaged)?;
     show.check().map_err(OpenError::Damaged)?;
     show.tidy_scenes();
-    let folder = path.parent().unwrap_or(Path::new(""));
     change_files(&mut show, |file| folder.join(file));
     let id = file.get("id").and_then(Value::as_str);
     let id = id.filter(|id| is_id(id)).map_or_else(new_id, str::to_owned);

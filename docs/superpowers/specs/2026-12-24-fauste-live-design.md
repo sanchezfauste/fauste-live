@@ -263,7 +263,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **Provoked failures**, on the three systems in CI where possible:
   - the interface killed, frozen and restarted while something sounds, with the rendered audio compared to a run without the failure;
   - a device lost and returned in the middle of a cue;
-  - slow, missing, truncated and damaged files; a full disk; a read-only folder.
+  - slow, missing, truncated and damaged files; a folder that becomes read-only. A full disk takes the same path.
 - **Load:** 64 voices on several outputs with no empty buffer on the reference computer.
 - **Long run:** 8 simulated hours with random GOs (run on demand) and 2 real hours on a real device before each release.
 - **Interface:** `egui_kittest`, as in Fauste Player.

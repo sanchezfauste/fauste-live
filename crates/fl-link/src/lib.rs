@@ -15,3 +15,10 @@ pub use message::{
     asked,
 };
 pub use server::{Server, ServerEvent};
+
+/// Reads a message as either side does, for the fuzzing of `fuzz/`.
+#[doc(hidden)]
+pub fn read_any(bytes: &[u8]) {
+    let _ = frame::read::<ToEngine>(bytes);
+    let _ = frame::read::<ToInterface>(bytes);
+}

@@ -48,6 +48,12 @@ is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
 silence, counts it (`State::starved`) and goes on; its fades and stops take
 the time they should.
 
+## Files that do not answer
+
+Each long file is read on a thread of its own, so a disk that hangs silences
+only its cue. Three threads prepare cues, one of them always for the standby;
+when all of them wait, another one starts, up to 32.
+
 ## Devices
 
 - Outputs with no patch use the default device, chosen once when the show

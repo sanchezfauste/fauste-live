@@ -11,4 +11,5 @@ These pages describe what is **implemented**.
 | [Files](store.md) | `fl-store`: the show file, backups, what stays on each computer |
 | [The two processes](processes.md) | `fl-link` and `fl-app`: how the engine and the interface find each other, talk and fall |
 | [The interface](interface.md) | The window of `fl-app`: its parts, what protects the show, drawing, texts |
+| [Testing](testing.md) | What each kind of test proves, what runs on demand, what is not proved |
 | [Latency of GO](latency.md) | What was measured, how, and what is pending |

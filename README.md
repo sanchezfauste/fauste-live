@@ -20,8 +20,8 @@ runs in a process of its own, so it goes on if the window fails.
 ![Main screen](docs/images/main-screen.png)
 
 > **In development: do not use it in a real show yet.** There is no release. It
-> can be built and tried, and its load and failure tests are pending. See the
-> [Roadmap](#roadmap).
+> can be built and tried, but it has not run for hours on real computers. See
+> the [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Live, its documentation
 > and its translations are developed with substantial help from AI tools. It
@@ -94,7 +94,7 @@ There is no release yet.
 | Phase | Content | Status |
 |---|---|---|
 | 0. Fauste Core | The shared audio libraries, in their own repository | done |
-| 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | in progress |
+| 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | built; being measured on real computers |
 | 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | planned |
 | 3. Safety of the show | Show mode, check before the show, portable project, show report | planned |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | planned |
