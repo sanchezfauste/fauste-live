@@ -1,0 +1,16 @@
+/target
+/.superpowers
+
+# Local git worktrees
+.worktrees/
+
+# Local CodeGraph index (see CLAUDE.md)
+/.codegraph/
+
+# Python bytecode of the scripts
+__pycache__/
+
+# Claude Code: personal settings and runtime files (the shared ones are in .claude/)
+/.claude/settings.local.json
+/.claude/worktrees/
+/.claude/scheduled_tasks.lock

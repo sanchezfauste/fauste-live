@@ -1,0 +1,149 @@
+<h1 align="center">Fauste Live</h1>
+
+<p align="center"><strong>Sound cues for theatre, dance and events, made not to fail during the show.</strong></p>
+
+<p align="center">
+  <a href="https://github.com/sanchezfauste/fauste-live/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/sanchezfauste/fauste-live/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue.svg"></a>
+  <img alt="Platforms: Linux, Windows, macOS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-lightgrey.svg">
+</p>
+
+**Fauste Live** is a desktop application for Linux, Windows and macOS,
+written in Rust, that fires sound cues during a live show. The operator
+prepares a list of cues and presses **GO** to play the next one. The sound
+runs in a process of its own, so it goes on if the window fails.
+
+> **In development: it cannot be used yet.** This page describes what is being
+> built. See the [Roadmap](#roadmap).
+
+> **Built with AI assistance, provided as is.** Fauste Live, its documentation
+> and its translations are developed with substantial help from AI tools. It
+> comes without any warranty and you use it at your own risk: see the
+> [Disclaimer](#disclaimer).
+
+## Contents
+
+[Features](#features) · [Platform support](#platform-support) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Working with AI agents](#working-with-ai-agents) · [The Fauste family](#the-fauste-family) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
+
+## Features
+
+Planned for the first version:
+
+- **A cue list with GO:** a cue on standby, notes, numbers and colours. Audio,
+  fade and stop cues, several at once.
+- **GO never surprises:** a second press by accident is ignored, and a cue that
+  cannot sound never makes the next one play early.
+- **Any number of outputs:** named outputs, assigned to the channels of each
+  computer's sound card, or everything through a single one.
+- **A lost sound card does not stop the show:** it goes on in silence and the
+  sound returns where it should be.
+- **Stop with a fade, and an emergency stop.**
+- **No internet connection, accounts or updates** during the show.
+
+## Platform support
+
+Linux, Windows and macOS. An Android version is planned after 1.0.
+
+## Develop
+
+The Rust version is pinned in `rust-toolchain.toml`.
+
+```sh
+cargo fmt --all                                        # format
+cargo clippy --workspace --all-targets -- -D warnings  # lint (CI fails on any warning)
+cargo test --workspace                                 # all tests: no sound card or display needed
+cargo deny check                                       # licences, advisories, sources
+git config core.hooksPath .githooks                    # enable the hooks (see CONTRIBUTING.md)
+```
+
+## How it is built
+
+The [design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) is
+binding: the rules of the show, the two processes, the engine, the latency
+objective and the phases. Each phase is split into plans in
+[`docs/superpowers/plans`](docs/superpowers/plans), executed with test-driven
+development and reviewed, and reaches `master` through a pull request once CI
+is green on every system. The audio code shared with the other applications
+is in [Fauste Core](https://github.com/sanchezfauste/fauste-core).
+
+## Versioning and releases
+
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+There is no release yet.
+
+## Roadmap
+
+| Phase | Content | Status |
+|---|---|---|
+| 0. Fauste Core | The shared audio libraries, in their own repository | in progress |
+| 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | in progress |
+| 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | planned |
+| 3. Safety of the show | Show mode, check before the show, portable project, show report | planned |
+| 4. Release 1.0 | Long and load tests, packages, guide, website | planned |
+| 5. Android | The show plays on the phone or tablet | planned |
+| 6. Version 1.1 | MIDI, OSC, remote control, pre-listen, ducking | planned |
+
+## Documentation
+
+- [Technical documentation](docs/technical/README.md)
+- [Design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) and [implementation plans](docs/superpowers/plans)
+
+## Working with AI agents
+
+The project is developed with Claude Code and the **superpowers** skills.
+[`CLAUDE.md`](CLAUDE.md) is the canonical guide for agents (rules, commands,
+workflow). [`AGENTS.md`](AGENTS.md) points other agents to it.
+
+## The Fauste family
+
+- [**Fauste Player**](https://github.com/sanchezfauste/fauste-player): radio playout for the desktop.
+- [**Fauste Keys**](https://github.com/sanchezfauste/fauste-keys): an arranger keyboard for the desktop.
+- **Fauste Live**: sound cues for theatre, dance and events.
+- [**Fauste Core**](https://github.com/sanchezfauste/fauste-core): the audio libraries they share.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security
+
+See [SECURITY.md](SECURITY.md).
+
+## Disclaimer
+
+Fauste Live, its documentation and all its interface texts and translations
+are developed with substantial help from AI tools and may contain errors.
+
+The program is provided "AS IS", without warranty of any kind, express or
+implied, including the warranties of merchantability, fitness for a
+particular purpose and non-infringement. You use it entirely at your own
+risk. To the maximum extent permitted by applicable law, the author and the
+contributors are not liable for any damages of any kind, whether direct,
+indirect, incidental or consequential, including interrupted or wrong shows,
+loss of data, loss of revenue or audience, and damage to equipment or hearing
+caused by audio levels.
+
+The operator is solely responsible for checking that the program is fit for
+their use, for supervising the show, and for holding the rights and licences
+for the content they play.
+
+This notice summarises, and does not replace, sections 15 and 16 of the
+[GNU General Public License](LICENSE) (disclaimer of warranty and limitation
+of liability).
+
+## Licence
+
+Fauste Live is free software, released under the
+[GNU General Public License](LICENSE) version 3 or (at your option) any later
+version (`GPL-3.0-or-later`). Copyright (C) 2026 Marc Sánchez Fauste.
+
+[`NOTICE`](NOTICE) adds one term, under section 7(b) of the licence: anyone
+who conveys the program, modified or not, must keep this attribution, with
+its link, in the program's About window (or the equivalent screen that shows
+credits to users):
+
+> [Fauste Live](https://github.com/sanchezfauste/fauste-live) by Marc Sánchez Fauste
+
+A modified version may present it as "Based on Fauste Live by Marc Sánchez
+Fauste".

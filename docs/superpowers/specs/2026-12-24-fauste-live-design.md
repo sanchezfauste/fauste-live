@@ -1,0 +1,310 @@
+# Fauste Live — Design Spec
+
+- **Date:** 2026-12-24
+- **Status:** Draft for review
+- **Scope of this document:** the product vision and the architecture for every phase, and the full detail of **Phase 1**. Later phases get their own spec → plan → implementation cycle; only their boundaries are fixed here.
+- **Related:** the [Fauste Core design](https://github.com/sanchezfauste/fauste-core/blob/master/docs/superpowers/specs/2026-12-24-fauste-core-design.md), which is Phase 0.
+
+---
+
+## 1. Purpose
+
+Fauste Live is a desktop application that fires sound cues during a live show: theatre, dance, events or any other performance. An operator prepares a list of cues and, during the show, presses **GO** to play the next one.
+
+**The absolute priority is that it does not fail during the show.** Where a feature and reliability conflict, reliability wins.
+
+It is a sibling of Fauste Player: same method, same documentation, same visual identity, same technology.
+
+### Goals
+
+- Linux, Windows and macOS from one Rust codebase; Android after 1.0 on the same core.
+- The audio goes on if the interface freezes, crashes or is killed.
+- GO is immediate and its latency is measured, not assumed.
+- Any number of outputs. Music can leave through output 1 and an effect through output 2, each on its own channel of the mixing desk, or everything through one. The show decides; the application sets no limit.
+- A simple show stays simple: one stereo output and nothing to configure.
+- No internet connection, account or update is ever needed or attempted during a show.
+
+### Non-goals
+
+- Multitrack audio editing.
+- Radio playout: that is Fauste Player.
+- Video, timecode, lighting, plugins and a synchronised backup computer: possible later, with their own specs. The backup computer is the answer to a failed computer; Phase 1 does not protect from that.
+
+### Anti-goals (a failure even if it technically works)
+
+- A sound that starts by itself after a start, a crash or a reconnection.
+- Sound that jumps to an output nobody chose, such as the laptop's speaker.
+- An operator who cannot stop the sound because the window does not answer.
+- A cue that fails silently: every failure is seen, before the show if possible.
+
+### 1.1 Language rule
+
+The same as Fauste Player: all code, comments, documents and commits in English. Interface texts are Fluent messages; `en-US` is the source, `es-ES` is written with every change, and the other languages of the family are translated in bulk with AI before each release and marked as such.
+
+### 1.2 Product names
+
+The rule, the allowed exceptions and the checks are those of the Fauste Core design, §3. They apply from the first commit. Hardware is described by what it is ("an 8-output USB interface").
+
+### 1.3 Glossary
+
+| Concept | Code term | Notes |
+|---|---|---|
+| The document: cues, outputs, notes | `Show` | |
+| One step of the list | `Cue` | |
+| The list, in order | `CueList` | one per show in Phase 1 |
+| The cue GO will fire | `standby` | theatre practice |
+| Fire the standby cue | `go` | |
+| A named destination of the sound | `Output` | "Main", "Effects"; part of the show |
+| Which device channels an output uses on this computer | `Patch` | not part of the show |
+| A cue's level into an output | `Send` | mixing desk term |
+| A sounding instance of a cue | `Voice` | |
+| Stop everything with a fade | `fade_stop_all` | |
+| Stop everything now | `panic` | |
+| The process that plays | engine | |
+| The process with the window | interface | |
+
+## 2. Approaches considered
+
+1. **One process, as in Fauste Player.** The simplest. It survives a freeze or an error of the interface code, but a crash inside the graphics driver ends the process and the sound.
+2. **Two processes, engine and interface (chosen by the maintainer).** The sound survives any failure of the interface. The cost is a link between them, with its start, its end and its failures to design and test on every system.
+3. **One process and a watchdog that restarts it.** Cheap, but it leaves seconds of silence, and something would have to start playing by itself.
+
+The technology is Rust and egui, as in Fauste Player. Its real-time path is already proven there not to allocate (`assert_no_alloc` around the render), and it survives the loss of a device. Nothing found so far disqualifies it; the GO latency (§8) is still to be measured, and a bad result reopens this decision.
+
+## 3. Architecture
+
+```
+  Interface process                         Engine process
+ ┌──────────────────────┐   commands      ┌──────────────────────────────┐
+ │ egui window          │ ──────────────► │ director: the show, the rules│
+ │ no state of its own  │                 │ undo, saving, log            │
+ │ beyond the view      │ ◄────────────── │        │                     │
+ └──────────────────────┘ state, meters   │        ▼                     │
+                                          │ readers ──► voices ──► mixer │
+                                          │             per device ──► 🔊│
+                                          └──────────────────────────────┘
+```
+
+### 3.1 Crates
+
+| Crate | Responsibility |
+|---|---|
+| `fl-model` | The show, the rules of §4 as pure functions, configuration. No I/O, no threads |
+| `fl-engine` | Director thread, preloading, voices, mixer, device loss, latency measurement |
+| `fl-store` | Show files, patches, configuration, backups, migrations |
+| `fl-link` | The messages between the processes and the local connection |
+| `fl-app` | The `fauste-live` binary: the interface, and the engine when started as `fauste-live engine` |
+
+From Fauste Core: `fc-backends`, `fc-dsp`, `fc-decode`. The resampler and the ramps of Fauste Player move to Fauste Core with the plan that needs them here.
+
+`unsafe_code` is forbidden in every crate. `unwrap`, `expect` and `panic` are denied outside tests.
+
+### 3.2 The two processes
+
+- **P1** The user starts `fauste-live`. It becomes the interface, looks for a running engine of the same user and connects to it; without one, it starts one.
+- **P2** The engine owns everything that matters: the show, the standby cue, undo, saving and the log. The interface sends commands and draws what it receives. Losing the interface loses nothing but the view.
+- **P3** If the connection ends without a goodbye, the engine goes on and starts a new interface, which shows the show as it is. After `interface.max_restarts` (3) in `interface.restart_window_secs` (60) it stops trying and keeps playing; starting `fauste-live` by hand always reconnects.
+- **P4** If the interface freezes, the operator starts `fauste-live` again: the engine drops the interface that has not answered for `interface.unresponsive_ms` (3000) and accepts the new one. If the old one does answer, it is brought to the front instead.
+- **P5** Closing the window while something sounds asks first and offers **Stop and close** or **Cancel**. Closing ends both processes, after saving.
+- **P6** If the engine dies, the sound stops. The interface says so and starts another, with the show open, the standby cue where it was, and nothing playing.
+- **P7** The engine never waits for the interface. Outgoing messages go through a bounded queue; if the interface is slow, only the latest state is kept.
+- **P8** The link is local to the computer and the user (a Unix socket, a named pipe on Windows). It opens no network port. Messages have a maximum size and a version; both processes are the same program, and a different version is refused with an explanation.
+- **P9** Reading an audio file can only damage the cue it belongs to: a decoder error or panic marks that cue as broken.
+
+On Android both parts run in one process, with the same messages through a channel. The sound there already survives the end of the activity, as in Fauste Player.
+
+### 3.3 Threads of the engine
+
+| Thread | Priority | Work |
+|---|---|---|
+| Device callback, one per device | real time | the mixer; never allocates, frees, locks, logs, does I/O or panics |
+| Director | above normal | receives commands and events, applies the rules, sends commands to the mixers. It sleeps until something arrives, never on a fixed poll |
+| Readers | above normal | decode, resample, keep the buffers full |
+| Store | normal | saving and the log |
+| Link | normal | the connection with the interface |
+
+The mixer receives memory through a lock-free queue and gives it back through another, as in Fauste Player. While a device is lost, a virtual clock renders its mixer.
+
+## 4. Rules of the show (normative, Phase 1)
+
+Each rule has at least one test with its number.
+
+### 4.1 Cues
+
+- **R1** Every cue has: a number (free text, such as `12.5`), a name, notes, a colour and a kind. The order in the list is what counts; the number is a label and may repeat or be empty.
+- **R2** Kinds in Phase 1:
+  - **Audio:** a file, a level in dB, and a send level for each output (by default, 0 dB to the show's first output and off to the others).
+  - **Fade:** a target cue, a final level, a duration, a curve, and whether to stop the target at the end.
+  - **Stop:** a target cue, or everything, with a fade time (0 is a cut with a de-click).
+- **R3** Audio cues play whole and in stereo in Phase 1. A mono file sounds on both sides; a file with more channels is reduced to stereo. Trimming, fades in, loops and more channels are Phase 2.
+
+### 4.2 GO and standby
+
+- **R4** GO fires the standby cue and, once it has fired, moves the standby to the next cue in the list. After the last cue there is no standby, and GO does nothing but say so.
+- **R5** A second GO within `go.min_interval_ms` (300; 0–2000, 0 turns it off) of an accepted one is ignored, and the screen shows it. A key held down counts once.
+- **R6** The operator can put any cue on standby. That never changes what sounds.
+- **R7** GO on a broken cue (missing or unreadable file) plays nothing, and the cue **stays on standby**, however many times GO is pressed. A large notice says why and which key skips it. An operator who hears nothing tends to press GO again, and that must never fire the next cue early. Skipping is always deliberate (R6).
+- **R8** GO on a cue that is not loaded yet plays it as soon as it can. Until it sounds it stays on standby, a notice says it is loading, and further GOs are ignored. If it turns out to be broken, R7 applies. Putting another cue on standby abandons the waiting one, which then never sounds. The log records how late it was.
+- **R9** Firing a cue that is already sounding starts it again from the beginning; the previous voice ends with a de-click. Different cues overlap without limit but the configured capacity (`engine.max_voices`, 64).
+
+### 4.3 Fades and stops
+
+- **R10** A fade starts from the level the voice has at that moment and replaces a fade in progress on it. With no voice sounding it does nothing but say so.
+- **R11** **Fade stop all** fades every voice to silence in `stop.fade_ms` (2000) and stops it. It also abandons a cue waiting to load (R8). Used again while it fades, it is a panic.
+- **R12** **Panic** silences everything with a de-click (`engine.declick_ms`, 5) and discards every pending action.
+- **R13** Neither moves the standby, so GO can go on with the show.
+
+### 4.4 Safety
+
+- **R14** Nothing plays by itself after a start, a crash or the opening of a show.
+- **R15** A sounding cue cannot be deleted, and its file cannot be changed, not even by undo. Its levels change at once, smoothly.
+- **R16** Undo and redo cover editing only, never GO, stops, fades or the standby. `edit.undo_levels` is 200.
+
+### 4.5 Outputs
+
+- **R17** A show has one or more named outputs, mono or stereo. A new show has one, **Main**, in stereo. There is no maximum but memory.
+- **R18** The patch says, for each output, the device and its channels **on this computer**. It is kept on the computer, by show, never in the show file. In another theatre only the patch changes.
+- **R19** An output with no patch plays on the system's default device, and the screen marks it as not assigned. So a show with four outputs opens anywhere, sounds complete and loses no cue.
+- **R20** A stereo cue sent to a mono output is summed at −6 dB per side. Several outputs may share channels; they are added.
+- **R21** Outputs may be on different devices at once. Each device has its own clock, so two long sounds on two devices can drift apart. The patch screen says it and recommends one device for what must stay together.
+
+### 4.6 A lost device
+
+- **R22** If a device disappears, the show goes on in silence on it. Voices keep advancing on a virtual clock, other devices are not affected, and GO works as always.
+- **R23** A large notice names the device and the outputs it leaves without sound, until it returns.
+- **R24** When the same device returns, the sound comes back by itself, at the place where it would be. This is not a new start in the sense of R14.
+- **R25** Sound never moves to another device by itself. The notice has a button, **Send to another output**, which changes the patch for the affected outputs at once.
+
+## 5. Playing without delay
+
+- **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
+- **E2** Ready means that the first `preload.head_secs` (2) are decoded, converted to the device's rate and in memory, and the reader has filled the buffer that follows. A file of up to `preload.whole_secs` (30) is kept whole.
+- **E3** The rest is read ahead from disk, `preload.buffer_secs` (5) in advance. The callback never touches the disk.
+- **E4** `preload.memory_mb` (1024) limits the total. The standby cue always has priority; when the limit is reached, the furthest cues wait and the screen shows they are not ready.
+- **E5** The interface marks each cue as ready, loading or broken.
+- **E6** A cue sent to outputs on two devices has one voice per device, each at that device's rate.
+- **E7** Changing the patch or a device's rate prepares the affected cues again.
+- **E8** If the operating system refuses real-time priority, the screen shows a warning.
+
+## 6. The show file
+
+- **S1** A show is one JSON file with a `schema_version`. A file from a newer version is refused with an explanation, never half-read.
+- **S2** Media files stay where they are in Phase 1. Their paths are relative when they are under the show's folder, so that a copied folder still works. The portable project is Phase 3.
+- **S3** Every edit is saved by itself within `store.save_debounce_ms` (1000). Writing is atomic, and the last `store.backups` (10) versions are kept. A new show is kept in the application's data folder until it is given a place.
+- **S4** If the file cannot be written, the show goes on, the screen warns, and a copy goes to the data folder.
+- **S5** Unknown or damaged values fall back to their defaults with a log line; a damaged file opens the newest good backup and says so.
+- **S6** `FAUSTE_LIVE_HOME` moves every file of the application to one folder, for tests and portable use.
+
+## 7. Interface
+
+Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter and Phosphor, and the same meaning of colours. Red is sounding, green is on standby, amber warns.
+
+```
+┌ The Winter Play ─────────────────────────── ⚙ Settings  21:04:37 ┐
+│ ┌──────────┐  STANDBY                                            │
+│ │    GO    │  12  Storm begins                                   │
+│ │  (space) │  "When Anna closes the window"                      │
+│ └──────────┘                              [Fade stop] [PANIC]    │
+├──────┬───────────────────────────┬────────┬────────┬─────────────┤
+│  #   │ CUE                       │ KIND   │ TIME   │ OUTPUTS     │
+│ 10   │ Overture                  │ audio  │ 03:20  │ Main        │
+│ 11 ● │ Rain (red)                │ audio  │ -01:12 │ Main        │
+│ 12 ▶ │ Storm begins (green)      │ audio  │ 00:45  │ Effects     │
+│ 13   │ Rain down                 │ fade   │ 00:05  │ → 11        │
+│ 14   │ Silence                   │ stop   │ 00:02  │ everything  │
+├──────┴───────────────────────────┴────────┴────────┴─────────────┤
+│ SOUNDING   11 Rain  ▓▓▓▓▓▓░░░░  -01:12        Main ▮▮▮  Eff ▯▯▯  │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+- **U1** Keys: Space is GO, Escape is fade stop all and a second Escape is panic, the up and down arrows move the standby. They work from anywhere in the main window except while typing in a text field; there Escape first leaves the field. They can be changed.
+- **U2** Selecting a cue opens its details to edit. Files are added with a button or dropped from the file manager.
+- **U3** GO, stop and the state of the devices are always visible, whatever window is open.
+- **U4** The interface never waits for files or devices.
+- **U5** Every control has a name for assistive technology, and colour is never the only sign.
+
+The visual detail is decided with mockups at the start of the interface plan.
+
+## 8. Latency of GO
+
+- **L1** Objective: **under 30 ms at the 99th percentile** from the key press received by the interface to the sound leaving the device, with the cue ready, at 48 kHz with 256 frames, on a direct output.
+- **L2** The engine measures each GO: key to engine, engine to first sample rendered, and the delay the device reports. The log keeps them, and Settings shows the current estimate for each device.
+- **L3** Shared outputs (a sound server or a system mixer) and Bluetooth add a delay outside our control. The screen shows it and warns when it is above the objective; the objective does not apply to them.
+- **L4** The first engine plan ends with a real measurement, recorded in `docs/technical/latency.md`: at least 1000 GOs per system on real computers, plus a loop-back recording through a cable to check what the device reports. If the objective is not met, the design is reviewed before the interface is built.
+
+## 9. Errors and log
+
+- The log of each run is a local file with rotation. It records every GO, stop, fade, notice, device loss and return, and every counter that grows (late cues, empty buffers, device underruns). Exporting a show report is Phase 3.
+- Crash reports are local files. Nothing is sent anywhere.
+- The engine contains a panic of a reader, the store or the link, and restarts that thread. A counter shows it.
+
+## 10. Testing
+
+- **Rules:** one test per rule of §4, on the pure model, plus random sequences that check invariants (nothing sounds without a GO; one GO never fires two cues; after a panic everything is silent).
+- **Engine:** the Offline backend, with time driven by the test. Sample-exact starts, fades, stops and de-clicks. `assert_no_alloc` around the render.
+- **Provoked failures**, on the three systems in CI where possible:
+  - the interface killed, frozen and restarted while something sounds, with the rendered audio compared to a run without the failure;
+  - a device lost and returned in the middle of a cue;
+  - slow, missing, truncated and damaged files; a full disk; a read-only folder.
+- **Load:** 64 voices on several outputs with no empty buffer on the reference computer.
+- **Long run:** 8 simulated hours with random GOs (run on demand) and 2 real hours on a real device before each release.
+- **Interface:** `egui_kittest`, as in Fauste Player.
+- **Untrusted data:** fuzz targets for the show file and for the link messages.
+
+## 11. Repository, README and website
+
+- The workflow, CI, releases, hooks, review agents and documents are those of Fauste Player, adapted. `CLAUDE.md` is the canonical guide. The main branch is `master`.
+- **README:** the same order of sections as Fauste Player: icon, name, one-line description, badges, links, introduction, AI-assistance notice, screenshot, contents, features, platform support, install, build from source, develop, how it is built, versioning, roadmap, documentation, working with AI agents, contributing, security, disclaimer, licence.
+- **Website:** the landing page uses Fauste Player's template and style sheet: header, description, two buttons, screenshot, features, downloads by system, footer. Its texts live in one file per language.
+- **The Fauste family:** the same block in every README and in the footer of every landing page, with a line and a link for each sibling. Adding it to Fauste Player and Fauste Keys needs the maintainer's separate approval.
+- **Icon:** of the same family as Fauste Player's, with a motif of its own, approved by the maintainer.
+- Licence `GPL-3.0-or-later` with the attribution term in `NOTICE`, as in Fauste Player. Every dependency's licence is checked by `cargo deny`; its notices ship with every release.
+
+## 12. Phases
+
+| Phase | Content |
+|---|---|
+| 0. Fauste Core | The shared audio crates, in their own repository |
+| 1. A simple show, end to end | This document, §3–§10 |
+| 2. Building a show | Trimming on the waveform, fades in and out, loops and leaving a loop on request, waits before and after, auto-continue and auto-follow, wait and group cues, free-fire panel for effects, files with more than two channels |
+| 3. Safety of the show | Show mode with editing locked, check before the show (missing files, absent outputs, broken cues), portable project with its media, blocking of the computer's sleep, show report |
+| 4. Release 1.0 | Long and load tests on real computers, packages for the three systems, guide, website |
+| 5. Android | The show plays on the phone or tablet, through its output, as Fauste Player does |
+| 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
+| Later | Video, timecode, lighting, plugins, a synchronised backup computer |
+
+From Phase 1, CI also builds `fl-model`, `fl-engine` and `fl-store` for Android, so that nothing closes that door.
+
+A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 1
+
+1. Repository, hooks, CI and `fl-model` with the rules of §4.
+2. Engine: preloading, voices, mixer, device loss, and the measurement of §8.
+3. Store and link; the two processes and their failures.
+4. Interface.
+5. Provoked failures, load, long run and documentation.
+
+## 13. Risks
+
+- **Starting the interface again from the engine** may be restricted by some systems or sandboxes. Plan 3 tests it on each one; if a system refuses, the operator starts it by hand (P3).
+- **An interface crash caused by the graphics driver** may repeat at once. P3's limit stops the loop, and the sound goes on.
+- **Memory** of preloaded audio on small computers: E4 limits it and the screen shows the consequence.
+- **Measured latency** may miss the objective on some system: L4 finds it before the interface exists.
+
+## 14. Decided by the designer, open to correction
+
+The maintainer decided: two processes, named outputs without limit, behaviour on device loss, the phases, a broken or loading cue holding the standby (R7, R8), Android scope, the product-name rule and the shared core. These are proposals of this document:
+
+- every default value;
+- firing a sounding cue starts it again (R9);
+- Escape and double Escape (U1);
+- edits are saved by themselves, with backups, instead of a Save button (S3);
+- an output with no patch uses the default device (R19).
+
+## 15. Left to the builder
+
+- The library for the local link, its message format, and how a frozen interface is detected.
+- The internal structure of the mixer and the number of readers.
+- The exact layout, within §7.
+- The file extension of a show.
