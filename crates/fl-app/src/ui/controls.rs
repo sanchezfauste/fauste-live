@@ -161,6 +161,9 @@ impl Screen {
         if ui.add_enabled(!self.view.is_locked(), portable).clicked() {
             self.save_portable();
         }
+        if ui.button(self.tr.t("menu-reports")).clicked() {
+            self.ask(Request::OpenReports);
+        }
         ui.separator();
         ui.add_enabled_ui(!self.view.is_locked(), |ui| {
             if ui.button(self.tr.t("menu-undo")).clicked() {

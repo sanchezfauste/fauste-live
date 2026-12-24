@@ -1,4 +1,4 @@
-use fl_engine::director::EngineNotice;
+use fl_engine::director::{EngineNotice, Happened};
 use fl_model::{
     Again, AudioCue, Command, CueId, CueKind, Edit, GroupCue, Media, NewCue, Notice, Show, Then,
 };
@@ -147,4 +147,22 @@ fn r48_the_first_cues_of_the_panel_are_kept_ready_after_those_of_the_list() {
     run.apply(Command::Press(panel[2]));
     run.settle();
     assert_eq!(run.director.live().voices().last().unwrap().cue, panel[2]);
+}
+
+#[test]
+fn i1_what_happens_is_recorded_with_its_moment() {
+    let mut rig = Rig::new();
+    let a = rig.cue(4800);
+    let mut running = rig.open();
+    running.director.take_records();
+    let at = running.now;
+    running.apply(Command::Undo);
+    running.go();
+    running.hear("main", 100);
+    running.settle();
+    let records = running.director.take_records();
+    assert!(records.iter().all(|record| record.at >= at));
+    let what: Vec<Happened> = records.into_iter().map(|record| record.what).collect();
+    let go = Happened::Operator(Command::Go { repeat: false });
+    assert_eq!(what, [go, Happened::Starts(a), Happened::Ends(a)]);
 }

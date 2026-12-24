@@ -17,11 +17,13 @@ use fl_engine::reader::Readers;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{Command, Config, DeviceRef, Live, Mode, Notice, Patch, Show};
 use fl_store::{
-    OpenError, Opened, Paths, SaveEvent, Saver, Session, ShowDoc, load_config, load_patch,
-    load_session, load_show, save_config,
+    OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
+    load_patch, load_session, load_show, save_config,
 };
 
+use crate::awake::Awake;
 use crate::files::Files;
+use crate::report::Report;
 use crate::{audio, launch, logging};
 
 /// How often the interface gets the state while something moves.
@@ -65,6 +67,8 @@ pub fn run(paths: &Paths) -> Result<(), String> {
             }
         }
     });
+    let awake = Awake::spawn().map_err(text)?;
+    let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
     let host = Host {
         paths: paths.clone(),
@@ -81,6 +85,8 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         mode: Mode::default(),
         notices: VecDeque::new(),
         interface: Supervisor::default(),
+        awake,
+        report,
     };
     let result = host.run(&results);
     tracing::info!("the engine ends");
@@ -142,6 +148,8 @@ struct Host {
     mode: Mode,
     notices: VecDeque<LinkNotice>,
     interface: Supervisor,
+    awake: Awake,
+    report: Report,
 }
 
 fn is_active(state: &State) -> bool {
@@ -454,6 +462,7 @@ impl Host {
             self.notice(LinkNotice::Repaired(opened.warnings));
         }
         let seen = engine.view();
+        self.report.open(seen.state.mode, &seen.show, &self.config);
         self.saver.session(Session {
             show: Some(file.clone()),
             standby: seen.state.standby,
@@ -528,16 +537,41 @@ impl Host {
     }
 
     fn saved(&mut self, event: SaveEvent) {
+        if let Some(open) = &self.open {
+            self.report.save(&event, &open.seen.show);
+        }
         self.notice(LinkNotice::Save(event));
+    }
+
+    /// While there is a show, the computer does not sleep (A1).
+    fn keep_awake(&mut self) {
+        let mode = self.mode;
+        let active = self
+            .open
+            .as_ref()
+            .is_some_and(|open| is_active(&open.seen.state));
+        self.awake.want(mode == Mode::Show || active);
+        while let Ok(_error) = self.awake.refused.try_recv() {
+            // The log has why. Out of the show it is no trouble.
+            if mode == Mode::Show {
+                self.notice(LinkNotice::MaySleep);
+            }
+        }
     }
 
     /// Takes what is new in the engine to the disk and to the interface.
     fn follow(&mut self) {
+        self.keep_awake();
         let Some(open) = &mut self.open else { return };
+        let records = open.engine.records();
         let notices = open.engine.notices();
         let new = open.engine.view();
         let before = std::mem::replace(&mut open.seen, new);
         let new = &open.seen;
+        self.report.records(records, &new.show, &self.config);
+        for notice in &notices {
+            self.report.notice(notice, &new.show);
+        }
         let show = !Arc::ptr_eq(&before.show, &new.show);
         let patch = !Arc::ptr_eq(&before.patch, &new.patch);
         if patch {
@@ -607,6 +641,8 @@ impl Host {
 
     /// Ends in order: silence, everything saved, and goodbye (P5).
     fn close(mut self) {
+        self.follow();
+        self.report.end();
         self.engine(Message::Command {
             command: Command::Panic,
             asked: Instant::now(),

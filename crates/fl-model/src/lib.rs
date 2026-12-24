@@ -19,7 +19,7 @@ pub use chain::Waiting;
 pub use check::{Problem, Seen, check};
 pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, OutputConfig,
-    PreloadConfig, StopConfig, StoreConfig,
+    PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
 pub use edit::Edit;
 pub use level::Level;

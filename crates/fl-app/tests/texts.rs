@@ -42,6 +42,8 @@ fn the_screen_uses_every_message_and_no_other() {
     for file in std::fs::read_dir(folder).unwrap() {
         source += &std::fs::read_to_string(file.unwrap().path()).unwrap();
     }
+    // The report of the show is in the language of the screen too.
+    source += include_str!("../src/report.rs");
     let english = messages(LOCALES[0].source);
     for key in english.keys() {
         assert!(source.contains(&format!("\"{key}\"")), "{key} is not used");

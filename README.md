@@ -52,6 +52,8 @@ runs in a process of its own, so it goes on if the window fails.
   reading of every file to its end.
 - **A show that travels:** it is saved with all its media in one folder that works
   on any computer.
+- **A report of each show:** every GO, start, stop and notice with its time, as a
+  table. Meanwhile, the computer does not go to sleep by itself.
 - **Any number of outputs:** named outputs, assigned to the channels of each
   computer's sound card, or everything through a single one.
 - **A lost sound card does not stop the show:** it goes on in silence and the
@@ -110,7 +112,7 @@ There is no release yet.
 | 0. Fauste Core | The shared audio libraries, in their own repository | done |
 | 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | built; being measured on real computers |
 | 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | done, except files with more than two channels |
-| 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | in progress |
+| 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | planned |
 | 5. Android | The show plays on the phone or tablet | planned |
 | 6. Version 1.1 | MIDI, OSC, remote control, pre-listen, ducking | planned |

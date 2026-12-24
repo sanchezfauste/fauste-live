@@ -14,6 +14,7 @@ pub struct Config {
     pub preload: PreloadConfig,
     pub panel: PanelConfig,
     pub store: StoreConfig,
+    pub report: ReportConfig,
     pub interface: InterfaceConfig,
 }
 
@@ -28,6 +29,20 @@ pub struct PanelConfig {
 impl Default for PanelConfig {
     fn default() -> Self {
         Self { ready: 32 }
+    }
+}
+
+/// What is written of each show (spec §9.2).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ReportConfig {
+    /// How many reports, from the last one, are kept.
+    pub kept: u32,
+}
+
+impl Default for ReportConfig {
+    fn default() -> Self {
+        Self { kept: 100 }
     }
 }
 
@@ -219,7 +234,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 21] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 22] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -243,6 +258,7 @@ impl Config {
                 &mut self.store.save_debounce_ms,
                 0..=60_000,
             ),
+            ("report.kept", &mut self.report.kept, 1..=10_000),
             ("store.backups", &mut self.store.backups, 0..=100),
             (
                 "interface.max_restarts",

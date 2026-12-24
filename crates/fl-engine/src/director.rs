@@ -48,6 +48,24 @@ pub enum EngineNotice {
     },
 }
 
+/// Something of the show, for its report (I1).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Happened {
+    /// What the operator did. Never an edit.
+    Operator(Command),
+    Starts(CueId),
+    Fades(CueId),
+    Stops(CueId),
+    /// It is no longer heard, by itself or not.
+    Ends(CueId),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Record {
+    pub at: Instant,
+    pub what: Happened,
+}
+
 /// Whether a voice goes round a loop.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -295,6 +313,7 @@ pub struct Director {
     broken_until: HashMap<CueId, Instant>,
     sounding: Vec<Sounding>,
     notices: Vec<EngineNotice>,
+    records: Vec<Record>,
     last_go: Option<(Instant, Instant, VoiceId)>,
     go_timing: Option<GoTiming>,
     starved: u64,
@@ -338,6 +357,7 @@ impl Director {
             broken_until: HashMap::new(),
             sounding: Vec::new(),
             notices: Vec::new(),
+            records: Vec::new(),
             last_go: None,
             go_timing: None,
             starved: 0,
@@ -362,6 +382,9 @@ impl Director {
         match &command {
             Command::Edit(_) => tracing::debug!(?command, "operator"),
             _ => tracing::info!(?command, "operator"),
+        }
+        if !changes && !matches!(command, Command::Go { repeat: true }) {
+            self.record(asked.min(now), Happened::Operator(command.clone()));
         }
         let actions = self.live.apply(command, self.time(now), &self.config);
         if is_go {
@@ -480,6 +503,14 @@ impl Director {
         self.config = config;
     }
 
+    pub fn take_records(&mut self) -> Vec<Record> {
+        std::mem::take(&mut self.records)
+    }
+
+    fn record(&mut self, at: Instant, what: Happened) {
+        self.records.push(Record { at, what });
+    }
+
     pub fn take_notices(&mut self) -> Vec<EngineNotice> {
         std::mem::take(&mut self.notices)
     }
@@ -567,6 +598,7 @@ impl Director {
                 }
                 action => tracing::info!(?action, "show"),
             }
+            self.record_action(&action, now);
             match action {
                 Action::Start {
                     voice,
@@ -603,6 +635,22 @@ impl Director {
                 }
                 Action::Notice(notice) => self.notices.push(EngineNotice::Show(notice)),
             }
+        }
+    }
+
+    fn record_action(&mut self, action: &Action, now: Instant) {
+        let cue_of = |voice: &VoiceId| {
+            let mut sounding = self.sounding.iter();
+            sounding.find(|s| s.voice == *voice).map(|s| s.cue)
+        };
+        let what = match action {
+            Action::Start { cue, .. } => Some(Happened::Starts(*cue)),
+            Action::Fade { voice, .. } => cue_of(voice).map(Happened::Fades),
+            Action::Stop { voice, .. } => cue_of(voice).map(Happened::Stops),
+            _ => None,
+        };
+        if let Some(what) = what {
+            self.record(now, what);
         }
     }
 
@@ -1327,19 +1375,21 @@ impl Director {
                 }
             }
         }
-        let ended: Vec<VoiceId> = self
+        let ended: Vec<(VoiceId, CueId)> = self
             .sounding
             .iter()
             .filter(|s| s.parts.iter().all(|part| part.shared.ended()))
-            .map(|s| s.voice)
-            .filter(|voice| !moving.contains(voice))
+            .map(|s| (s.voice, s.cue))
+            .filter(|(voice, _)| !moving.contains(voice))
             .collect();
         if ended.is_empty() {
             return;
         }
-        self.sounding.retain(|s| !ended.contains(&s.voice));
-        for voice in ended {
+        self.sounding
+            .retain(|s| !ended.iter().any(|(voice, _)| *voice == s.voice));
+        for (voice, cue) in ended {
             tracing::info!(voice = voice.0, "ended");
+            self.record(now, Happened::Ends(cue));
             self.event(Event::VoiceEnded(voice), now);
         }
         let in_use = self.devices_in_use();

@@ -351,3 +351,32 @@ portable-missing = { $n ->
 }
 portable-stopped = The copy was stopped, and nothing of it is left
 portable-failed = The copy could not be made
+
+## The report of the show
+menu-reports = Reports of the shows
+report-time = Time
+report-what = What
+report-number = No.
+report-cue = Cue
+report-more = Detail
+report-show-starts = Show mode starts
+report-show-ends = Show mode ends
+report-standby = Put on standby
+report-next = Next on standby
+report-previous = Previous on standby
+report-stop-cue = Stop of one cue
+report-press = Button of the panel
+report-leave = Exit from the loop
+report-starts = Starts
+report-fades = Fades
+report-stops = Stops
+report-ends = Ends
+report-broken = Cannot sound
+report-loading = Still loading: it starts when it is ready
+report-no-target = Did nothing: its target is not sounding
+report-too-many = Did not start: too many are sounding
+report-lost = Device lost
+report-back = Device back
+report-file = Its file failed
+may-sleep = The computer may go to sleep by itself
+may-sleep-more = The system does not let the application prevent it. Turn off the sleep in its settings.

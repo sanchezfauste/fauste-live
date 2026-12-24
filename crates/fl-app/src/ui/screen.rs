@@ -39,6 +39,8 @@ pub enum Request {
     /// Asks for a folder, to save the show there with its media.
     SavePortable,
     StopCopying,
+    /// Opens the folder of the reports, with the file manager.
+    OpenReports,
     /// Tries to start the engine again.
     Retry,
     /// Closes the window, which asks if something sounds (P5).

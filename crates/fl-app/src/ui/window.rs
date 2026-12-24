@@ -51,6 +51,8 @@ enum Done {
     CopyTo(PathBuf),
     Copying(u64, u64),
     Copied(Result<Portable, CopyError>),
+    /// A folder was shown.
+    Shown,
     /// A dialog was closed without an answer.
     Nothing,
 }
@@ -261,6 +263,7 @@ impl Window {
                     | Done::AllWhole
                     | Done::Copying(..)
                     | Done::Copied(_)
+                    | Done::Shown
             );
             if of_dialog {
                 self.dialog = false;
@@ -278,7 +281,7 @@ impl Window {
                 Done::CopyTo(folder) => self.copy_to(folder),
                 Done::Copying(done, total) => self.screen.set_copying(done, total),
                 Done::Copied(end) => self.screen.end_copying(end),
-                Done::Wave(_, Ok(None)) | Done::Nothing => {}
+                Done::Wave(_, Ok(None)) | Done::Shown | Done::Nothing => {}
             }
         }
         let now = ctx.input(|i| i.time);
@@ -360,6 +363,15 @@ impl Window {
                             waker.wake();
                         }
                         Done::AllWhole
+                    });
+                }
+                Request::OpenReports => {
+                    let folder = self.paths.reports();
+                    self.away("fl-reports", move || {
+                        if let Err(error) = open_folder(&folder) {
+                            tracing::warn!(%error, "the reports cannot be shown");
+                        }
+                        Done::Shown
                     });
                 }
                 Request::StopCopying => {
@@ -461,6 +473,22 @@ impl Window {
             done.unwrap_or(Done::Nothing)
         });
     }
+}
+
+/// Shows a folder with the file manager of the system.
+fn open_folder(folder: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(folder)?;
+    let opener = if cfg!(target_os = "windows") {
+        "explorer"
+    } else if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    std::process::Command::new(opener)
+        .arg(folder)
+        .status()
+        .map(drop)
 }
 
 /// Some systems give the name as it was typed.

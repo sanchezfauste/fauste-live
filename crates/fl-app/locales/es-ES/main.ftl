@@ -351,3 +351,32 @@ portable-missing = { $n ->
 }
 portable-stopped = La copia se ha parado, y no queda nada de ella
 portable-failed = No se ha podido hacer la copia
+
+## The report of the show
+menu-reports = Informes de las funciones
+report-time = Hora
+report-what = Qué
+report-number = N.º
+report-cue = Cue
+report-more = Detalle
+report-show-starts = Empieza el modo Función
+report-show-ends = Acaba el modo Función
+report-standby = Preparado
+report-next = Preparado el siguiente
+report-previous = Preparado el anterior
+report-stop-cue = Parada de un cue
+report-press = Botón del panel
+report-leave = Salida del bucle
+report-starts = Empieza
+report-fades = Se funde
+report-stops = Se para
+report-ends = Acaba
+report-broken = No puede sonar
+report-loading = Aún se carga: empieza cuando esté listo
+report-no-target = No ha hecho nada: su objetivo no suena
+report-too-many = No ha empezado: suenan demasiados
+report-lost = Dispositivo perdido
+report-back = Dispositivo recuperado
+report-file = Su archivo ha fallado
+may-sleep = El ordenador puede suspenderse solo
+may-sleep-more = El sistema no deja que la aplicación lo impida. Desactiva la suspensión en sus ajustes.
