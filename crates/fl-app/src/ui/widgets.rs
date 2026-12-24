@@ -127,9 +127,10 @@ pub fn big_button(
     response
 }
 
-/// Says a text that is painted, for assistive technology (U5).
-pub fn say(ui: &Ui, rect: Rect, salt: &str, text: &str) {
-    let response = ui.interact(rect, ui.scope_id().with(salt), Sense::hover());
+/// Says a text that is painted, for assistive technology (U5). `part` names it
+/// among those of the same place.
+pub fn say(ui: &Ui, rect: Rect, part: &str, text: &str) {
+    let response = ui.interact(rect, ui.scope_id().with(part), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
 }
 
