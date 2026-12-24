@@ -8,11 +8,14 @@
 
 mod director;
 mod engine;
+mod files;
+mod load;
 mod lost;
 mod mixer;
 mod reader;
 mod support;
 
-// It only acts inside `assert_no_alloc` blocks.
+// It only acts inside `assert_no_alloc` blocks, and is not there in a release.
+#[cfg(debug_assertions)]
 #[global_allocator]
 static ALLOCATOR: assert_no_alloc::AllocDisabler = assert_no_alloc::AllocDisabler;

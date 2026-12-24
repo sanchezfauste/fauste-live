@@ -41,6 +41,10 @@ moment of the block each time.
 Milliseconds. One underrun in the ALSA run, none in the others. No file
 arrived late.
 
+With 64 long files sounding at once (`--voices 64`, 400 GOs, 256 frames) the
+same device gave 31.48, 34.18, 34.55 and 34.76 ms from key to sound, with no
+underrun and no file late: the load does not delay GO.
+
 The engine adds 5 to 8 ms at the 99th percentile. The rest is the sound
 server, which keeps its own buffer whatever is asked. A shared output is
 outside the objective (L3).

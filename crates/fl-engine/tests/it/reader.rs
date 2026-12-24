@@ -140,7 +140,7 @@ fn threads_and_hands_give_the_same() {
     assert!(by_hand.finished().is_empty());
     by_hand.run();
     let hand = by_hand.finished();
-    let mut threads = Readers::spawn(1).unwrap();
+    let mut threads = Readers::spawn().unwrap();
     threads.submit(7, job(file, 8000));
     let limit = std::time::Instant::now() + std::time::Duration::from_secs(20);
     let spawned = loop {

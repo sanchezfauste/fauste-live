@@ -467,7 +467,7 @@ impl Host {
         patch: Patch,
         default_device: Option<DeviceRef>,
     ) -> Option<Engine> {
-        let readers = Readers::spawn(self.config.engine.feeders as usize);
+        let readers = Readers::spawn();
         let engine = readers.and_then(|readers| {
             // The show before leaves the devices free.
             self.open = None;

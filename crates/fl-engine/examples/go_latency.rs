@@ -6,6 +6,7 @@
 //! - `--backend <id>` and `--device <id>`: default, those of the system.
 //! - `--count <n>`: how many GOs (1000).
 //! - `--buffer <frames>` (256).
+//! - `--voices <n>`: long files that sound meanwhile (0).
 #![allow(clippy::print_stdout, clippy::unwrap_used, clippy::expect_used)]
 
 use std::time::{Duration, Instant};
@@ -54,24 +55,34 @@ fn main() {
 
     let dir = tempfile::tempdir().expect("a temporary directory");
     let file = dir.path().join("silence.wav");
+    let long = dir.path().join("long.wav");
+    let voices: u32 = option("--voices").map_or(0, |n| n.parse().expect("a number"));
+    config.engine.max_voices = voices + 8;
     let spec = hound::WavSpec {
         channels: 2,
         sample_rate: config.output.sample_rate,
         bits_per_sample: 16,
         sample_format: hound::SampleFormat::Int,
     };
-    let mut writer = hound::WavWriter::create(&file, spec).expect("a file");
-    for _ in 0..config.output.sample_rate * 2 {
-        writer.write_sample(0_i16).expect("written");
+    // Three minutes are more than what is kept whole in memory.
+    for (path, secs) in [(&file, 1), (&long, 180)] {
+        let mut writer = hound::WavWriter::create(path, spec).expect("a file");
+        for _ in 0..config.output.sample_rate * 2 * secs {
+            writer.write_sample(0_i16).expect("written");
+        }
+        writer.finalize().expect("written");
     }
-    writer.finalize().expect("written");
 
     let mut show = Show::new("Latency");
+    for _ in 0..voices {
+        let audio = AudioCue::new(long.clone(), &show);
+        show.push(NewCue::new("", CueKind::Audio(audio)));
+    }
     let cue = show.push(NewCue::new("", CueKind::Audio(AudioCue::new(file, &show))));
     let setup = Setup {
         live: Live::new(show, None),
         patch: Patch::default(),
-        readers: Readers::spawn(config.engine.feeders as usize).expect("threads"),
+        readers: Readers::spawn().expect("threads"),
         config,
         backends,
         default_device: Some(device),
@@ -86,21 +97,27 @@ fn main() {
         }
     };
     let last = || engine.view().state.last_go;
-    wait("the cue is not ready", &|| {
-        engine
-            .view()
-            .state
-            .media
-            .iter()
-            .all(|(_, m)| *m == Media::Ready)
-    });
+    let ready = || {
+        let state = engine.view().state;
+        let mut media = state.media.iter();
+        media.any(|(cue, media)| Some(*cue) == state.standby && *media == Media::Ready)
+    };
+    wait("the cue is not ready", &ready);
     std::thread::sleep(Duration::from_millis(1500));
     let lost = engine.view().state.outputs.iter().any(|o| o.lost);
     assert!(!lost, "the device does not open");
 
+    for n in 0..voices as usize {
+        wait("a long file is not ready", &ready);
+        engine.command(Command::Go { repeat: false });
+        wait("a long file does not sound", &|| {
+            engine.view().state.voices.len() > n
+        });
+    }
     let mut all: Vec<GoTiming> = Vec::with_capacity(count);
     for index in 0..count {
         engine.command(Command::Standby(cue));
+        wait("the cue is not ready", &ready);
         let before = last().map(|go| go.voice);
         engine.command(Command::Go { repeat: false });
         wait("a GO was not rendered", &|| {
@@ -124,8 +141,10 @@ fn main() {
     }
     let state = engine.view().state;
     println!(
-        "xruns {}, blocks without file {}",
-        state.xruns, state.starved
+        "sounding {}, xruns {}, blocks without file {}",
+        state.voices.len(),
+        state.xruns,
+        state.starved
     );
 }
 

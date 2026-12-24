@@ -25,6 +25,7 @@ fluent-bundle.workspace = true
 jiff.workspace = true
 pollster.workspace = true
 rfd.workspace = true
+rtrb.workspace = true
 sys-locale.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true

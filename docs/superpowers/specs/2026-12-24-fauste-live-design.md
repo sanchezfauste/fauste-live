@@ -120,8 +120,8 @@ On Android both parts run in one process, with the same messages through a chann
 |---|---|---|
 | Device callback, one per device | real time | the mixer; never allocates, frees, locks, logs, does I/O or panics |
 | Director | above normal | receives commands and events, applies the rules, sends commands to the mixers. It wakes at once when something arrives, so a GO never waits for a poll. It also looks at the sound every 10 ms while something sounds, loads or is lost, and every 250 ms otherwise |
-| Preparers | above normal | decode and resample the start of the next cues. One of them is always left for the standby cue |
-| Feeders | above normal | keep the buffers of long files full, away from the preparers, so that a slow file being prepared never starves a sound |
+| Preparers | above normal | decode and resample the start of the next cues. One of them is always left for the standby cue, and there are more when all of them wait for disks that do not answer |
+| Feeders, one per long file | above normal | keep its buffer full, so that a disk that hangs silences only its file |
 | Devices | normal | opening and closing a device, which may take long; one short-lived thread each time |
 | Store | normal | saving and the log |
 | Link | normal | the connection with the interface |
@@ -263,7 +263,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **Provoked failures**, on the three systems in CI where possible:
   - the interface killed, frozen and restarted while something sounds, with the rendered audio compared to a run without the failure;
   - a device lost and returned in the middle of a cue;
-  - slow, missing, truncated and damaged files; a full disk; a read-only folder.
+  - slow, missing, truncated and damaged files; a folder that becomes read-only. A full disk takes the same path.
 - **Load:** 64 voices on several outputs with no empty buffer on the reference computer.
 - **Long run:** 8 simulated hours with random GOs (run on demand) and 2 real hours on a real device before each release.
 - **Interface:** `egui_kittest`, as in Fauste Player.

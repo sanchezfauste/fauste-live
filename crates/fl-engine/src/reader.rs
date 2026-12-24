@@ -5,9 +5,10 @@ use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
-use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
+use crossbeam_channel::{Receiver, Sender, unbounded};
 use fc_decode::FileDecoder;
 use fc_decode::priority::{Priority, set_current};
 use fc_dsp::resample::{StreamResampler, aligned_preroll};
@@ -67,7 +68,7 @@ fn prepare_file(job: &Job) -> Result<(Clip, Option<Feed>), String> {
     let rest = head.split_off(wanted.min(head.len()));
     let (writer, end, tail) = Tail::new(job.buffer_secs as usize * job.rate as usize);
     let mut feed = Feed {
-        source,
+        source: Box::new(source),
         writer,
         end,
         pending: rest,
@@ -80,6 +81,12 @@ fn prepare_file(job: &Job) -> Result<(Clip, Option<Feed>), String> {
         tail: Some(tail),
     };
     Ok((clip, Some(feed)))
+}
+
+/// Where the samples of a long file come from.
+trait Blocks: Send {
+    /// Adds the next block to `out`. `false` at the end of the file.
+    fn next_block(&mut self, out: &mut Vec<f32>) -> Result<bool, String>;
 }
 
 /// A file as stereo at the rate of the device.
@@ -128,8 +135,9 @@ impl Source {
             length_secs,
         })
     }
+}
 
-    /// Adds the next block to `out`. `false` at the end of the file.
+impl Blocks for Source {
     fn next_block(&mut self, out: &mut Vec<f32>) -> Result<bool, String> {
         let start = out.len();
         let more = match &mut self.resampler {
@@ -163,7 +171,7 @@ pub enum FeedState {
 
 /// The writing end of a long file.
 pub struct Feed {
-    source: Source,
+    source: Box<dyn Blocks>,
     writer: Producer<f32>,
     end: Arc<End>,
     pending: Vec<f32>,
@@ -218,9 +226,7 @@ pub struct Readers {
 }
 
 enum Work {
-    Threads {
-        jobs: Sender<(Key, Job)>,
-    },
+    Threads(Preparers),
     ByHand {
         jobs: VecDeque<(Key, Job)>,
         feeds: Vec<Feed>,
@@ -228,51 +234,79 @@ enum Work {
     },
 }
 
-/// Threads that prepare clips. The last one is always left for the standby
-/// cue, so that a disk that hangs on other files does not hold it.
+/// Threads that prepare clips.
+struct Preparers {
+    jobs: Sender<(Key, Job)>,
+    /// What a new thread needs.
+    jobs_in: Receiver<(Key, Job)>,
+    finished: Sender<(Key, Result<Clip, String>)>,
+    threads: usize,
+    /// Jobs that did not finish yet.
+    busy: Arc<AtomicUsize>,
+}
+
+/// Threads that there are from the start. The last one is always left for the
+/// standby cue, so that a disk that hangs on other files does not hold it.
 pub(crate) const PREPARERS: usize = 3;
-/// How often a feeder looks at its files. They are seconds ahead.
-const FEED_EVERY: Duration = Duration::from_millis(10);
+/// With this many files that do not answer, the rest wait too.
+const MOST_PREPARERS: usize = 32;
+/// How often a feeder looks at its file, which is a second ahead or more.
+const FEED_EVERY: Duration = Duration::from_millis(50);
+
+impl Preparers {
+    fn add(&mut self) -> std::io::Result<()> {
+        let (jobs, finished) = (self.jobs_in.clone(), self.finished.clone());
+        let busy = self.busy.clone();
+        std::thread::Builder::new()
+            .name(format!("fl-preparer-{}", self.threads))
+            .spawn(move || {
+                set_current(Priority::AboveNormal, "preparer");
+                for (key, job) in jobs {
+                    let clip = prepare(&job).map(|(clip, feed)| {
+                        if let Some(feed) = feed {
+                            start(feed);
+                        }
+                        clip
+                    });
+                    busy.fetch_sub(1, Ordering::AcqRel);
+                    if finished.send((key, clip)).is_err() {
+                        return;
+                    }
+                }
+            })?;
+        self.threads += 1;
+        Ok(())
+    }
+
+    fn submit(&mut self, key: Key, job: Job) {
+        // The others may be held by a disk that does not answer.
+        let busy = self.busy.fetch_add(1, Ordering::AcqRel);
+        if busy >= self.threads
+            && self.threads < MOST_PREPARERS
+            && let Err(error) = self.add()
+        {
+            tracing::error!(%error, "no thread to prepare a file");
+        }
+        let _ = self.jobs.send((key, job));
+    }
+}
 
 impl Readers {
-    /// `feeders`: threads for the long files that sound.
-    pub fn spawn(feeders: usize) -> std::io::Result<Self> {
-        let (jobs, jobs_in) = unbounded::<(Key, Job)>();
+    pub fn spawn() -> std::io::Result<Self> {
+        let (jobs, jobs_in) = unbounded();
         let (finished_out, finished) = unbounded();
-        let mut feeds_out = Vec::new();
-        for index in 0..feeders.max(1) {
-            let (feed_out, feed_in) = unbounded();
-            feeds_out.push(feed_out);
-            std::thread::Builder::new()
-                .name(format!("fl-feeder-{index}"))
-                .spawn(move || {
-                    set_current(Priority::AboveNormal, "feeder");
-                    feed_all(&feed_in);
-                })?;
-        }
-        for index in 0..PREPARERS {
-            let (jobs, finished, feeds) =
-                (jobs_in.clone(), finished_out.clone(), feeds_out.clone());
-            std::thread::Builder::new()
-                .name(format!("fl-preparer-{index}"))
-                .spawn(move || {
-                    set_current(Priority::AboveNormal, "preparer");
-                    for (key, job) in jobs {
-                        let clip = prepare(&job).map(|(clip, feed)| {
-                            let feeder = key as usize % feeds.len().max(1);
-                            if let (Some(feed), Some(feeder)) = (feed, feeds.get(feeder)) {
-                                let _ = feeder.send(feed);
-                            }
-                            clip
-                        });
-                        if finished.send((key, clip)).is_err() {
-                            return;
-                        }
-                    }
-                })?;
+        let mut preparers = Preparers {
+            jobs,
+            jobs_in,
+            finished: finished_out,
+            threads: 0,
+            busy: Arc::new(AtomicUsize::new(0)),
+        };
+        for _ in 0..PREPARERS {
+            preparers.add()?;
         }
         Ok(Self {
-            work: Work::Threads { jobs },
+            work: Work::Threads(preparers),
             finished,
         })
     }
@@ -292,9 +326,7 @@ impl Readers {
 
     pub fn submit(&mut self, key: Key, job: Job) {
         match &mut self.work {
-            Work::Threads { jobs } => {
-                let _ = jobs.send((key, job));
-            }
+            Work::Threads(preparers) => preparers.submit(key, job),
             Work::ByHand { jobs, .. } => jobs.push_back((key, job)),
         }
     }
@@ -335,35 +367,75 @@ fn fill(feed: &mut Feed) -> FeedState {
     }
 }
 
-fn feed_all(new: &Receiver<Feed>) {
-    let mut feeds: Vec<Feed> = Vec::new();
-    loop {
-        let next = if feeds.is_empty() {
-            new.recv().map_err(|_| RecvTimeoutError::Disconnected)
-        } else {
-            new.recv_timeout(FEED_EVERY)
+/// Keeps a long file ahead of the sound on a thread of its own, so that a disk
+/// that hangs silences only its file.
+fn start(feed: Feed) {
+    let end = feed.end.clone();
+    let work = move || {
+        set_current(Priority::AboveNormal, "feeder");
+        let mut feed = feed;
+        while fill(&mut feed) != FeedState::Done {
+            std::thread::sleep(FEED_EVERY);
+        }
+    };
+    let thread = std::thread::Builder::new().name("fl-feeder".to_owned());
+    if let Err(error) = thread.spawn(work) {
+        tracing::error!(%error, "no thread to read a file");
+        end.reach(true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::mpsc;
+    use std::time::Instant;
+
+    use super::*;
+
+    /// A disk that never answers.
+    struct Hangs(mpsc::Receiver<()>);
+
+    impl Blocks for Hangs {
+        fn next_block(&mut self, _: &mut Vec<f32>) -> Result<bool, String> {
+            let _ = self.0.recv();
+            Ok(false)
+        }
+    }
+
+    struct Ends;
+
+    impl Blocks for Ends {
+        fn next_block(&mut self, out: &mut Vec<f32>) -> Result<bool, String> {
+            out.extend([0.5; 8]);
+            Ok(false)
+        }
+    }
+
+    fn feed(source: impl Blocks + 'static) -> (Feed, Tail) {
+        let (writer, end, tail) = Tail::new(100);
+        let feed = Feed {
+            source: Box::new(source),
+            writer,
+            end,
+            pending: Vec::new(),
+            sent: 0,
+            ended: false,
         };
-        match next {
-            Ok(feed) => feeds.push(feed),
-            Err(RecvTimeoutError::Timeout) => {}
-            Err(RecvTimeoutError::Disconnected) if feeds.is_empty() => return,
-            Err(RecvTimeoutError::Disconnected) => std::thread::sleep(FEED_EVERY),
+        (feed, tail)
+    }
+
+    #[test]
+    fn a_disk_that_hangs_silences_only_its_own_file() {
+        let (_never, answer) = mpsc::channel();
+        let (hangs, _tail) = feed(Hangs(answer));
+        start(hangs);
+        let (good, tail) = feed(Ends);
+        start(good);
+        let limit = Instant::now() + Duration::from_secs(5);
+        while !tail.end.reached() {
+            assert!(Instant::now() < limit, "the other file waits");
+            std::thread::sleep(Duration::from_millis(1));
         }
-        while let Ok(feed) = new.try_recv() {
-            feeds.push(feed);
-        }
-        // One step each in turn, so that a slow file does not hold the rest.
-        let mut fed = true;
-        while fed {
-            fed = false;
-            feeds.retain_mut(|feed| match feed.step() {
-                FeedState::Fed => {
-                    fed = true;
-                    true
-                }
-                FeedState::Full => true,
-                FeedState::Done => false,
-            });
-        }
+        assert_eq!(tail.samples.slots(), 8);
     }
 }

@@ -57,6 +57,7 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run
 cargo run -p fl-app                             # the window; `-- console` for the text interface
 cargo deny check                                # after dependency changes
+cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after changes to the engine
 python3 -m unittest discover -s scripts/tests   # script tests
 scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
 scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
@@ -135,6 +136,7 @@ this file say the same as the code, in the same PR.
 | `packaging/icons` | The icon and its sizes, made by `scripts/package/icons.sh` |
 | `docs/technical` | Technical documentation |
 | `docs/superpowers` | Specs and plans |
+| `fuzz` | Fuzz targets, outside the workspace ([testing](docs/technical/testing.md)) |
 | `scripts` | The checks that CI and the hooks run |
 
 The crates still to come are in spec §3.1.

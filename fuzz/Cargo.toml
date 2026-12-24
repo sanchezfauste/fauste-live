@@ -1,0 +1,29 @@
+[package]
+name = "fauste-live-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "GPL-3.0-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+fl-link = { path = "../crates/fl-link" }
+fl-model = { path = "../crates/fl-model" }
+fl-store = { path = "../crates/fl-store" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "show_file"
+path = "fuzz_targets/show_file.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "link_message"
+path = "fuzz_targets/link_message.rs"
+test = false
+doc = false
+bench = false
