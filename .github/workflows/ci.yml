@@ -76,6 +76,10 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Install Linux system packages
+        uses: ./.github/actions/apt-install
+        with:
+          packages: pkg-config libasound2-dev libdbus-1-dev
       - run: rustup toolchain install nightly --profile minimal
       - uses: Swatinem/rust-cache@v2
         with:

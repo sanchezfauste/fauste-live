@@ -1,7 +1,6 @@
 //! Files that fail while they sound (spec §10).
 
 use std::path::Path;
-use std::time::{Duration, Instant};
 
 use fl_engine::reader::{Job, Readers};
 use proptest::prelude::*;
@@ -23,6 +22,7 @@ fn long(file: std::path::PathBuf) -> Job {
 #[cfg(unix)]
 #[test]
 fn files_that_do_not_answer_hold_no_other() {
+    use std::time::{Duration, Instant};
     let dir = tempfile::tempdir().unwrap();
     let mut readers = Readers::spawn().unwrap();
     for key in 0..5 {
