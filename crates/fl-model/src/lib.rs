@@ -1,0 +1,21 @@
+//! The show and its rules (spec §4), as pure functions: no I/O, no threads
+//! and no clock. [`Live`] takes commands and events with the current time and
+//! returns what the engine must do.
+#![deny(clippy::indexing_slicing)]
+
+mod config;
+mod edit;
+mod level;
+mod live;
+mod patch;
+mod show;
+
+pub use config::{Config, EditConfig, EngineConfig, GoConfig, StopConfig};
+pub use edit::Edit;
+pub use level::Level;
+pub use live::{Action, Command, Event, Live, Media, Notice, Voice, VoiceId};
+pub use patch::{DeviceRef, Patch, Route};
+pub use show::{
+    AudioCue, Colour, Cue, CueId, CueKind, Curve, FadeCue, Layout, NewCue, Output, OutputId, Send,
+    Show, StopCue, StopTarget,
+};

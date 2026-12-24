@@ -1,0 +1,134 @@
+# CLAUDE.md
+
+The canonical guide for AI agents and people working on Fauste Live, a
+desktop application that fires sound cues during live shows. The binding
+design is
+[`docs/superpowers/specs/2026-12-24-fauste-live-design.md`](docs/superpowers/specs/2026-12-24-fauste-live-design.md).
+
+**It must not fail during the show.** Where a feature and reliability
+conflict, reliability wins.
+
+## Rules
+
+1. **Language.** All code, identifiers, comments, docs, specs, plans and
+   commit messages are in **English**. Answer the maintainer in the language
+   they write in (usually Spanish).
+2. **Product names.** Never name a third-party product anywhere: code,
+   comments, docs, specs, plans, commits, branches, issues, PRs, releases,
+   images or metadata. Describe behaviour in its own terms. The only
+   exceptions, where they are needed: dependencies; standards, protocols and
+   formats; operating systems, audio systems and stores; development tools
+   needed to build or contribute; and legal notices, always complete. Other
+   applications and hardware brands or models are never allowed. If the
+   maintainer mentions one in a conversation, it does not reach a file.
+3. **Conventions over invention.** Use established names: theatre (cue,
+   standby, GO), audio (voice, send, output, patch), the Rust API guidelines,
+   Conventional Commits, SemVer.
+4. **No hardcoded product limits.** What an operator may want to change is a
+   `Config` field (`crates/fl-model/src/config.rs`) with a default and a range
+   in `Config::clamp`.
+5. **Behaviour lives in `fl-model`.** The rules of spec §4 are pure functions,
+   with at least one test per rule, named after it (`r7_…`). The engine and
+   the interface only execute and display.
+6. **Nothing plays by itself** after a start, a crash or the opening of a
+   show, and one GO never fires two cues.
+7. **Real-time safety.** Code on the device callback never allocates, frees,
+   locks, logs, does I/O or panics.
+8. **The engine never waits for the interface**, and the interface never
+   blocks.
+9. **Safety lints.** `unsafe_code` is forbidden. `unwrap`, `expect` and
+   `panic` are denied outside tests. `fl-model` and the audio code deny
+   `clippy::indexing_slicing`: use `get`.
+10. **Never crash on bad data.** Show files and audio files are untrusted.
+11. **Interface texts** are Fluent messages; `en-US` is the source and `es-ES`
+    is written with each change.
+12. **Shared code** lives in Fauste Core, and enters it only when two
+    applications use it.
+13. **Licence.** `GPL-3.0-or-later` plus the attribution term in `NOTICE`: the
+    About window shows the author's attribution with its link. New crates
+    inherit `license.workspace = true`.
+
+## Commands
+
+```sh
+cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace                          # no audio device or display needed
+cargo test -p <crate> --test it <file>::<name>  # focused run
+cargo deny check                                # after dependency changes
+python3 -m unittest discover -s scripts/tests   # script tests
+scripts/check_names.py range origin/master..HEAD  # rule 2, on every commit of the branch
+scripts/check-commits.sh origin/master          # commit subjects vs Conventional Commits
+```
+
+Only commit when fmt, clippy and the whole test suite pass.
+
+## Workflow and skills
+
+The project uses the **superpowers** skills in Claude Code:
+
+| When | Skill |
+|---|---|
+| New feature, phase or behaviour change | `superpowers:brainstorming` → update the spec in `docs/superpowers/specs/` |
+| Turning a spec into work | `superpowers:writing-plans` → `docs/superpowers/plans/YYYY-MM-DD-phaseN-planM-<topic>.md` |
+| Implementing a plan | `superpowers:executing-plans` (inline, the default here) or `superpowers:subagent-driven-development` |
+| Any code | `superpowers:test-driven-development`: watch every new test fail first |
+| Any bug or unexpected output | `superpowers:systematic-debugging` |
+| Before saying "done" | `superpowers:verification-before-completion` |
+| End of a plan | `superpowers:requesting-code-review` with a fresh reviewer; fix Critical and Important findings test-first, and defer the Minor ones in the ledger |
+| Merging | `superpowers:finishing-a-development-branch` |
+
+Progress ledgers live in `.superpowers/sdd/<plan>/progress.md` (git-ignored).
+Record every deviation from a plan as
+`Ruling: <decision> — <why> — <cost if wrong>`.
+
+### Hooks and project agents
+
+- **Git hooks** (`.githooks`, on with `git config core.hooksPath .githooks`):
+  `pre-commit`, `commit-msg` and `pre-push` run `scripts/check_names.py`
+  (rule 2), and `commit-msg` checks Conventional Commits. They fail without
+  the local list of names (see [CONTRIBUTING.md](CONTRIBUTING.md#product-names)).
+- **Claude Code hooks** (`.claude/settings.json`, bash and `jq`):
+  `rustfmt-on-edit.sh` formats edited Rust files; `guard-protected-files.sh`
+  protects what release-please owns;
+  `guard-product-names.sh` requires the git hooks to be on and checks the
+  text that `gh` sends.
+- **Review agent** (`.claude/agents/`, read-only): `docs-sync-checker` before
+  a PR.
+
+### Pull requests
+
+Every change reaches `master` through a pull request.
+
+1. Branch from an up-to-date `master`: `feat/…`, `fix/…`, `docs/…`, `ci/…`,
+   `chore/…`.
+2. Commit with fmt, clippy and the whole suite green.
+3. Open the PR with `gh pr create`, following
+   `.github/pull_request_template.md`. The title is a Conventional Commit.
+4. Wait for CI (`gh pr checks --watch`). A red check is fixed on the branch,
+   never bypassed.
+5. When it is reviewed and green, `gh pr merge --merge --delete-branch`.
+
+### Documentation is part of every change
+
+`README.md` (with its roadmap), `docs/technical/`, the spec and the plan, and
+this file say the same as the code, in the same PR.
+
+## Commits and releases
+
+- Conventional Commits: `type(scope)!: summary`. Scopes are crate or area
+  names (`model`, `engine`, `store`, `link`, `app`, `ui`, `deps`, `ci`, `docs`). The body
+  explains *why*. Agent commits end with the trailer the harness provides.
+- SemVer. There are no releases yet: release-please arrives with the first
+  version that can be run.
+
+## Where things are
+
+| Path | Content |
+|---|---|
+| `crates/fl-model` | The show, the rules of spec §4 (`live.rs`), editing and undo, the patch, configuration |
+| `docs/technical` | Technical documentation |
+| `docs/superpowers` | Specs and plans |
+| `scripts` | The checks that CI and the hooks run |
+
+The crates still to come are in spec §3.1.
