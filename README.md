@@ -76,7 +76,7 @@ There is no release yet.
 
 | Phase | Content | Status |
 |---|---|---|
-| 0. Fauste Core | The shared audio libraries, in their own repository | in progress |
+| 0. Fauste Core | The shared audio libraries, in their own repository | done |
 | 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | in progress |
 | 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | planned |
 | 3. Safety of the show | Show mode, check before the show, portable project, show report | planned |

@@ -1,0 +1,69 @@
+# The show model (`fl-model`)
+
+`fl-model` holds the show and every rule of spec §4. It does no I/O, starts no
+thread and never reads the clock: the caller passes the time.
+
+```rust
+let mut live = Live::new(show, standby);
+let actions = live.apply(Command::Go { repeat: false }, now, &config);
+let actions = live.on_event(Event::MediaReady(cue), now, &config);
+```
+
+A `Command` is what the operator does, an `Event` what the engine reports, and
+an `Action` what the engine must do. A `Notice` is an action too: what the
+operator must see.
+
+## GO
+
+| Standby cue | GO |
+|---|---|
+| Ready | Fires, and the standby moves on |
+| Loading | It waits (`waiting()`), and fires when `MediaReady` arrives. Further GOs only repeat the notice |
+| Broken | Nothing but a notice. The cue stays |
+| None left | A notice |
+
+- The interval of R5 counts from the moment a cue fires. A cue that had to
+  load fires late, just when an operator who heard nothing may press again.
+- Another standby, **Fade stop all**, **Panic**, or a change of its file
+  abandon a waiting cue. It needs a new GO.
+- With `engine.max_voices` voices, GO gives a notice and the cue stays.
+- An audio cue is `Loading` until the engine reports on it.
+
+## Voices
+
+The model keeps the voices it started, with the level each one has or fades
+to, until `VoiceEnded` or a panic.
+
+- A voice with a stop in progress (`stops_at`) never comes back: fades and
+  level changes do not reach it. Another stop applies only if it ends sooner.
+- A fade cue that stops its target at the end is a fade, not a stop: another
+  fade can replace it before it ends (R10).
+
+## Editing
+
+Every edit, undo and redo goes through `Live::replace`. It takes the whole new
+show, refuses it if a sounding cue would disappear or play another file (R15),
+and sends `SetLevels` for the voices whose cue changed its level or sends. A
+change of the sends alone keeps the level that a fade left.
+
+Undo keeps whole shows. Cues are shared (`Arc`), so a step costs one pointer
+per cue. Ids are never used twice, not even after an undo.
+
+When the standby cue is deleted, the next one that is left takes its place, or
+the last of the list. In a show that had no cues, the first one added goes on
+standby.
+
+## Outputs and patch
+
+`Layout::matrix` gives the gains of the left and right sides into each channel
+of an output. `Patch` maps outputs to the channels of a device of this
+computer, and is stored apart from the show. An output with no route plays on
+the default device. `Patch::send_elsewhere` moves the outputs of a lost device
+to another one; nothing else does.
+
+## Tests
+
+`tests/it` has at least one test per rule, with its number. `invariants.rs`
+runs random commands and events and checks that only a GO makes a sound, that
+one GO fires one cue at most, that nothing is left after a panic, and that the
+standby and the voices always belong to the show.
