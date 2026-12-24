@@ -8,7 +8,7 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_link::{ToEngine, ToInterface};
 use fl_model::{
     AudioCue, Command, Config, Cue, CueId, CueKind, Edit, NewCue, NewScene, OutputId, Patch, Row,
-    SceneId,
+    SceneId, VoiceId,
 };
 
 use super::i18n::I18n;
@@ -99,6 +99,7 @@ pub struct Screen {
     adding: bool,
     /// The level shown of each output, which falls slowly.
     pub(super) meters: HashMap<OutputId, Vec<f32>>,
+    pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
 }
 
 impl Default for Screen {
@@ -126,6 +127,7 @@ impl Screen {
             standby: None,
             adding: false,
             meters: HashMap::new(),
+            voice_meters: HashMap::new(),
         }
     }
 

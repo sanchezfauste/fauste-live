@@ -126,6 +126,20 @@ fn voices_add_up() {
 }
 
 #[test]
+fn each_voice_tells_its_own_level_with_its_fades() {
+    let mut desk = Desk::new(2, 4);
+    let loud = desk.start(1, ones(1000));
+    let faded = desk.start(2, ones(1000));
+    desk.send(level(2, 0.25, 1, false));
+    desk.render(100);
+    assert_eq!(loud.take_peaks(), [1.0; 2]);
+    faded.take_peaks();
+    desk.render(100);
+    assert_eq!(faded.take_peaks(), [0.25; 2]);
+    assert_eq!(faded.take_peaks(), [0.0; 2]);
+}
+
+#[test]
 fn a_fade_starts_from_the_level_of_the_moment() {
     let mut desk = Desk::new(2, 4);
     desk.start(1, ones(10_000));

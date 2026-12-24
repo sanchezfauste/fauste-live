@@ -54,6 +54,8 @@ pub struct VoiceState {
     pub cue: CueId,
     pub position_secs: f64,
     pub stopping: bool,
+    /// The highest sample of each side since the last state, with its fades.
+    pub peaks: [f32; 2],
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -173,6 +175,14 @@ impl Fade {
 }
 
 impl Sounding {
+    /// The loudest of its parts: they play the same on each device.
+    fn take_peaks(&self) -> [f32; 2] {
+        let peaks = self.parts.iter().map(|part| part.shared.take_peaks());
+        peaks.fold([0.0; 2], |[l, r], [left, right]| {
+            [l.max(left), r.max(right)]
+        })
+    }
+
     fn position_secs(&self) -> f64 {
         let position = |part: &Part| {
             part.from_secs + part.shared.position() as f64 / f64::from(part.rate.max(1))
@@ -413,6 +423,7 @@ impl Director {
                 cue: sounding.cue,
                 position_secs: sounding.position_secs(),
                 stopping: voice.is_none_or(|v| v.stops_at.is_some()),
+                peaks: sounding.take_peaks(),
             }
         };
         let show = self.live.show();

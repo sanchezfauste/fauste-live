@@ -2,19 +2,22 @@
 
 use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use fl_model::{Command, CueId};
+use fl_model::{Command, CueId, VoiceId};
 
 use super::screen::Screen;
 use super::view::{full_name, name_of};
 use super::{theme, widgets};
 
 const ROW: f32 = 32.0;
+/// The width of a meter.
+const METER: f32 = 150.0;
 /// The bottom of the meters, in decibels.
 const FLOOR: f32 = -60.0;
 /// How fast a level falls, in decibels per second.
 const FALL: f32 = 30.0;
 
 struct Playing {
+    voice: VoiceId,
     cue: CueId,
     number: String,
     name: String,
@@ -33,6 +36,12 @@ impl Screen {
             .rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
         let inside = rect.shrink2(vec2(14.0, 8.0));
         let voices: Vec<Playing> = self.playing();
+        let dt = ui.input(|i| i.stable_dt).min(0.5);
+        let levels = self.view.state.voices.iter().map(|voice| {
+            let before = self.voice_meters.get(&voice.voice);
+            (voice.voice, fall(before, &voice.peaks, dt))
+        });
+        self.voice_meters = levels.collect();
         let title = Rect::from_min_size(inside.min, vec2(inside.width(), 16.0));
         let (text, colour) = if voices.is_empty() {
             (self.tr.t("sounding-none"), theme::NEUTRAL_500)
@@ -75,6 +84,7 @@ impl Screen {
             let cue = self.view.show.cue(voice.cue)?;
             let length = self.view.length(voice.cue).filter(|length| *length > 0.0);
             Some(Playing {
+                voice: voice.voice,
                 cue: voice.cue,
                 number: cue.number.clone(),
                 name: name_of(cue),
@@ -98,7 +108,7 @@ impl Screen {
             pos2(button.left() - 100.0, row.top()),
             pos2(button.left() - 14.0, row.bottom()),
         );
-        let names = (row.width() * 0.3).min(320.0);
+        let names = (row.width() * 0.26).min(300.0);
         let mut name = Rect::from_min_size(row.min, vec2(names - 12.0, ROW));
         let painter = ui.painter();
         let left = Align2::LEFT_CENTER;
@@ -115,8 +125,19 @@ impl Screen {
             theme::font(15.0),
             theme::TEXT,
         );
+        let meter = Rect::from_min_size(
+            pos2(row.left() + names, row.center().y - 7.0),
+            vec2(METER.min(row.width() * 0.14), 14.0),
+        );
+        if let Some(levels) = self.voice_meters.get(&voice.voice) {
+            let who = format!("{} {}", voice.number, voice.name);
+            let id = ui.scope_id().with(("meter", voice.voice));
+            let response = ui.interact(meter, id, Sense::hover());
+            level_bars(ui, meter, &response, who.trim(), levels);
+        }
+        let painter = ui.painter();
         let bar = Rect::from_min_max(
-            pos2(row.left() + names, row.center().y - 5.0),
+            pos2(meter.right() + 16.0, row.center().y - 5.0),
             pos2(time.left() - 10.0, row.center().y + 5.0),
         );
         painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
@@ -169,15 +190,8 @@ impl Screen {
         let old = &self.meters;
         let shown: Vec<_> = outputs
             .map(|state| {
-                let before = old.get(&state.output);
-                let levels = state.peaks.iter().enumerate().map(|(channel, peak)| {
-                    let new = 20.0 * peak.max(1.0e-6).log10();
-                    let before = before.and_then(|levels| levels.get(channel)).copied();
-                    let level = new.max(before.unwrap_or(FLOOR) - FALL * dt).max(FLOOR);
-                    falling |= level > FLOOR;
-                    level
-                });
-                let levels: Vec<f32> = levels.collect();
+                let levels = fall(old.get(&state.output), &state.peaks, dt);
+                falling |= levels.iter().any(|level| *level > FLOOR);
                 meters.insert(state.output, levels.clone());
                 let name = names.get(&state.output).cloned().unwrap_or_default();
                 (name, state.lost, levels)
@@ -204,6 +218,16 @@ impl Screen {
     }
 }
 
+/// The levels to show, in decibels: they rise at once and fall slowly.
+fn fall(before: Option<&Vec<f32>>, peaks: &[f32], dt: f32) -> Vec<f32> {
+    let level = |(channel, peak): (usize, &f32)| {
+        let new = 20.0 * peak.max(1.0e-6).log10();
+        let before = before.and_then(|levels| levels.get(channel)).copied();
+        new.max(before.unwrap_or(FLOOR) - FALL * dt).max(FLOOR)
+    };
+    peaks.iter().enumerate().map(level).collect()
+}
+
 fn meter(ui: &mut Ui, name: &str, lost: Option<&str>, levels: &[f32]) {
     let text = match lost {
         Some(lost) => format!("{} {name}: {lost}", icon::WARNING),
@@ -219,7 +243,13 @@ fn meter(ui: &mut Ui, name: &str, lost: Option<&str>, levels: &[f32]) {
             .font(theme::font(13.0))
             .color(colour),
     );
-    let (rect, response) = ui.allocate_exact_size(vec2(150.0, 14.0), Sense::hover());
+    let (rect, response) = ui.allocate_exact_size(vec2(METER, 14.0), Sense::hover());
+    level_bars(ui, rect, &response, name, levels);
+    ui.add_space(18.0);
+}
+
+/// A bar for each channel.
+fn level_bars(ui: &Ui, rect: Rect, response: &egui::Response, name: &str, levels: &[f32]) {
     let loudest = levels.iter().copied().fold(FLOOR, f32::max);
     let spoken = format!("{name}: {loudest:.0} dB");
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Meter, true, &spoken));
@@ -241,5 +271,4 @@ fn meter(ui: &mut Ui, name: &str, lost: Option<&str>, levels: &[f32]) {
             }
         }
     }
-    ui.add_space(18.0);
 }
