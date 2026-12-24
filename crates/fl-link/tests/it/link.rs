@@ -127,6 +127,22 @@ fn a_message_goes_and_comes_back() {
 }
 
 #[test]
+fn p3_an_interface_that_panics_says_no_goodbye() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = server(dir.path(), 1000);
+    let client = client(dir.path());
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
+    let fallen = std::thread::spawn(move || {
+        let _client = client;
+        panic!("on purpose");
+    });
+    assert!(fallen.join().is_err());
+    // Its socket closes with its process, which here goes on.
+    let said = server.events().recv_timeout(Duration::from_millis(300));
+    assert!(said.is_err(), "{said:?}");
+}
+
+#[test]
 fn no_engine_is_told_at_once() {
     let dir = tempfile::tempdir().unwrap();
     let connect = || Client::connect(dir.path(), LONG, Kind::Text, || {});

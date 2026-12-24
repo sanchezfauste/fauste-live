@@ -81,7 +81,7 @@ pub struct GoTiming {
 }
 
 /// What the interface draws.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub standby: Option<CueId>,
     pub waiting: Option<CueId>,
@@ -354,6 +354,21 @@ impl Director {
     /// Whether something moves by itself: it sounds, loads or is lost.
     pub fn is_busy(&self) -> bool {
         !self.sounding.is_empty() || !self.pending.is_empty() || self.buses.iter().any(Bus::is_away)
+    }
+
+    /// A file that could not be read can be read now. Its cues are not broken
+    /// until they are tried again.
+    pub fn file_is_back(&mut self, file: &std::path::Path, now: Instant) {
+        let cues = self.live.show().cues.iter();
+        let of_file = cues.filter(|cue| cue.file().is_some_and(|own| own == file));
+        let broken = of_file.map(|cue| cue.id);
+        let broken: Vec<CueId> = broken
+            .filter(|cue| self.live.media(*cue) == Media::Broken)
+            .collect();
+        for cue in broken {
+            self.broken_until.remove(&cue);
+            self.event(Event::MediaLoading(cue), now);
+        }
     }
 
     /// Takes effect at once. What a device takes when it opens waits until it

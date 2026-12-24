@@ -1,5 +1,6 @@
 //! The thread of the director. Whoever talks to it never waits.
 
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -25,6 +26,8 @@ pub enum Message {
     Select(Option<CueId>),
     SetPatch(Patch),
     SetConfig(Config),
+    /// It could not be read, and now it can.
+    FileIsBack(PathBuf),
     SendElsewhere {
         lost: DeviceRef,
         to: DeviceRef,
@@ -157,6 +160,7 @@ fn handle(director: &mut Director, message: Message) {
     match message {
         Message::Command { command, asked } => director.apply(command, asked, now),
         Message::Select(cue) => director.select(cue, now),
+        Message::FileIsBack(file) => director.file_is_back(&file, now),
         Message::SetConfig(config) => director.set_config(config),
         Message::SetPatch(patch) => director.set_patch(patch, now),
         Message::SendElsewhere { lost, to, channels } => {
