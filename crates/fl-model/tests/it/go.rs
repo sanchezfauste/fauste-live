@@ -1,4 +1,6 @@
-use fl_model::{Action, Command, Event, Level, Live, Media, Notice};
+use fl_model::{
+    Action, AudioCue, Command, CueId, CueKind, Event, Level, Live, Media, NewCue, Notice, Show,
+};
 
 use crate::support::{Stage, audio, notice, show, started, started_voice};
 
@@ -230,4 +232,18 @@ fn r14_opening_a_show_sounds_nothing() {
     let mut s = Stage::loading(vec![audio("a")]);
     let id = s.ids()[0];
     assert_eq!(s.event(Event::MediaReady(id)), []);
+}
+
+/// Otherwise an operator who insists on GO after a failure in the last cue
+/// would start the show again.
+#[test]
+fn p6_a_show_that_had_ended_comes_back_ended() {
+    let mut show = Show::new("Test");
+    let file = std::path::PathBuf::from("a.wav");
+    let first = show.push(NewCue::new("", CueKind::Audio(AudioCue::new(file, &show))));
+    let resumed = |standby| Live::resume(show.clone(), standby).standby();
+    assert_eq!(resumed(None), None);
+    assert_eq!(resumed(Some(first)), Some(first));
+    // One that is not there says nothing about where the show was.
+    assert_eq!(resumed(Some(CueId(99))), Some(first));
 }

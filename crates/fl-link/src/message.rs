@@ -1,0 +1,140 @@
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use fl_engine::director::{EngineNotice, State};
+use fl_model::{Command, CueId, DeviceRef, Patch, Show};
+use fl_store::{OpenError, SaveEvent};
+use serde::{Deserialize, Serialize};
+
+/// Both processes are the same program (P8).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// From the interface.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ToEngine {
+    /// The first one.
+    Hello {
+        version: String,
+        token: String,
+    },
+    Pong(u64),
+    /// Goodbye: the interface leaves and the engine stays.
+    Leave,
+    Command {
+        command: Command,
+        /// How long ago the operator did it: clocks are not shared.
+        age_us: u64,
+    },
+    Select(Option<CueId>),
+    SetPatch(Patch),
+    SendElsewhere {
+        lost: DeviceRef,
+        to: DeviceRef,
+        channels: u16,
+    },
+    NewShow {
+        name: String,
+    },
+    Open(#[serde(with = "fl_model::file_name")] PathBuf),
+    SaveAs(#[serde(with = "fl_model::file_name")] PathBuf),
+    /// Asks for the devices of the computer.
+    Devices,
+    /// Ends both processes. Without `stop`, only when nothing sounds (P5).
+    Close {
+        stop: bool,
+    },
+}
+
+impl ToEngine {
+    /// The operator did it at `asked`.
+    pub fn command(command: Command, asked: Instant) -> Self {
+        let age_us = u64::try_from(asked.elapsed().as_micros()).unwrap_or(u64::MAX);
+        Self::Command { command, age_us }
+    }
+}
+
+/// When the operator did something, on the clock of the engine.
+pub fn asked(age_us: u64) -> Instant {
+    let now = Instant::now();
+    now.checked_sub(Duration::from_micros(age_us))
+        .unwrap_or(now)
+}
+
+/// From the engine.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ToInterface {
+    Welcome,
+    Refused(Refusal),
+    Show(ShowView),
+    State(Arc<State>),
+    Notice(LinkNotice),
+    Devices(Vec<Device>),
+    /// Somebody started the application again: come to the front.
+    Raise,
+    /// To be answered from the thread that draws.
+    Ping(u64),
+    /// Something sounds: `Close { stop: true }` closes anyway (P5).
+    ConfirmClose,
+    Bye(Bye),
+}
+
+/// The show, sent when it changes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShowView {
+    pub show: Arc<Show>,
+    pub patch: Arc<Patch>,
+    /// `None` until it is given a place.
+    #[serde(with = "fl_model::file_name::option")]
+    pub path: Option<PathBuf>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LinkNotice {
+    Engine(EngineNotice),
+    Save(SaveEvent),
+    /// The show was not opened, and the one before stays.
+    NotOpened {
+        #[serde(with = "fl_model::file_name")]
+        path: PathBuf,
+        error: OpenError,
+    },
+    /// The file is damaged and an earlier version was opened.
+    FromBackup(u32),
+    /// Values of the show that took their default.
+    Repaired(Vec<String>),
+    /// Another show cannot be opened while something sounds.
+    StillSounding,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Device {
+    pub device: DeviceRef,
+    pub name: String,
+    pub detail: Option<String>,
+    pub channels: u16,
+    /// The one the system uses by default.
+    pub default: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Refusal {
+    /// The engine that runs is of this other version.
+    Version(String),
+    Token,
+    /// Another interface is open and answers. It was brought to the front.
+    AlreadyOpen,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Bye {
+    /// The engine ends, with everything saved.
+    Closed,
+    /// It did not answer and another interface took its place.
+    Replaced,
+}

@@ -1,0 +1,480 @@
+//! The real processes (spec §3.2), on a device with no sound card.
+#![allow(
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::panic,
+    clippy::unwrap_used
+)]
+
+use std::fs;
+use std::io::{BufRead, BufReader, Write};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{Receiver, channel};
+use std::time::{Duration, Instant};
+
+use fl_link::{Client, ToEngine};
+
+/// No machine needs this long.
+const LONG: Duration = Duration::from_secs(40);
+
+struct Home {
+    dir: tempfile::TempDir,
+}
+
+/// An interface of the test, with what it prints.
+struct Console {
+    child: Child,
+    lines: Receiver<String>,
+}
+
+fn kill(pid: u32) {
+    let pid = pid.to_string();
+    let mut command = if cfg!(windows) {
+        let mut command = Command::new("taskkill");
+        command.args(["/F", "/PID", &pid]);
+        command
+    } else {
+        let mut command = Command::new("kill");
+        command.args(["-KILL", &pid]);
+        command
+    };
+    command.output().unwrap();
+}
+
+fn wait<T>(what: &str, mut find: impl FnMut() -> Option<T>) -> T {
+    let limit = Instant::now() + LONG;
+    loop {
+        if let Some(found) = find() {
+            return found;
+        }
+        assert!(Instant::now() < limit, "it does not happen: {what}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+impl Home {
+    fn new() -> Self {
+        Self::with_config("{}")
+    }
+
+    fn with_config(config: &str) -> Self {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir(dir.path().join("config")).unwrap();
+        fs::write(dir.path().join("config/config.json"), config).unwrap();
+        Self { dir }
+    }
+
+    fn path(&self) -> &Path {
+        self.dir.path()
+    }
+
+    fn command(&self, args: &[&str]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_fauste-live"));
+        command
+            .args(args)
+            .env("FAUSTE_LIVE_HOME", self.path())
+            .env("FAUSTE_LIVE_BACKEND", "null")
+            .stderr(Stdio::null());
+        command
+    }
+
+    fn console(&self) -> Console {
+        let mut child = self
+            .command(&["console"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let out = BufReader::new(child.stdout.take().unwrap());
+        let (send, lines) = channel();
+        std::thread::spawn(move || {
+            for line in out.lines().map_while(Result::ok) {
+                let _ = send.send(line);
+            }
+        });
+        Console { child, lines }
+    }
+
+    /// A silent file, at the rate of the device: without optimisations a
+    /// conversion takes long.
+    fn sound(&self, name: &str, secs: u32) -> PathBuf {
+        let path = self.path().join(name);
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 48_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(&path, spec).unwrap();
+        for _ in 0..secs * 48_000 {
+            writer.write_sample(0_i16).unwrap();
+        }
+        writer.finalize().unwrap();
+        path
+    }
+
+    fn log(&self, process: &str) -> String {
+        let files = fs::read_dir(self.path().join("logs"));
+        let mut paths: Vec<_> = files
+            .into_iter()
+            .flatten()
+            .map(|file| file.unwrap().path())
+            .filter(|path| {
+                path.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with(process)
+            })
+            .collect();
+        paths.sort();
+        let read = |path: &PathBuf| fs::read_to_string(path).unwrap();
+        paths.iter().map(read).collect()
+    }
+
+    /// The processes that the engine started, in order.
+    fn restarted(&self) -> Vec<u32> {
+        let log = self.log("engine");
+        let of_line = |line: &str| {
+            let (_, pid) = line.split_once("is started again pid=")?;
+            pid.trim().parse().ok()
+        };
+        log.lines().filter_map(of_line).collect()
+    }
+
+    /// Closes the application, whatever interfaces there are.
+    fn close(&self) {
+        let limit = Instant::now() + LONG;
+        while !self.engine_is_gone() && Instant::now() < limit {
+            let data = self.path().join("data");
+            let connected = Client::connect(&data, Duration::from_secs(10), || {});
+            let Ok(mut client) = connected else {
+                // Another one is open: those that the engine started.
+                self.restarted().into_iter().for_each(kill);
+                std::thread::sleep(Duration::from_millis(20));
+                continue;
+            };
+            client.send(ToEngine::Close { stop: true });
+            while client.is_connected() && Instant::now() < limit {
+                client.poll();
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        }
+    }
+
+    /// The engine that runs, by the endpoint that it leaves in its folder.
+    fn engine_is_gone(&self) -> bool {
+        !self.path().join("data/engine.json").exists()
+    }
+}
+
+/// Nothing of a test outlives it.
+impl Drop for Home {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+impl Drop for Console {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+impl Console {
+    fn say(&self, line: &str) {
+        writeln!(self.child.stdin.as_ref().unwrap(), "{line}").unwrap();
+    }
+
+    /// Reads until a line has every one of `parts`.
+    fn hear(&self, parts: &[&str]) -> String {
+        let limit = Instant::now() + LONG;
+        let mut heard = Vec::new();
+        loop {
+            let left = limit.saturating_duration_since(Instant::now());
+            let line = self.lines.recv_timeout(left);
+            let line = line.unwrap_or_else(|_| panic!("no {parts:?} in {heard:#?}"));
+            if parts.iter().all(|part| line.contains(part)) {
+                return line;
+            }
+            heard.push(line);
+        }
+    }
+
+    /// Asks until the state has every one of `parts`.
+    fn until(&self, parts: &[&str]) -> String {
+        wait(&format!("{parts:?}"), || {
+            self.say("status");
+            let line = self.hear(&["state "]);
+            parts.iter().all(|part| line.contains(part)).then_some(line)
+        })
+    }
+
+    /// Adds a cue and waits until the standby one can sound.
+    fn add(&self, file: &Path) {
+        self.say(&format!("add {}", file.display()));
+        self.hear(&["show", "cues="]);
+        self.until(&["media=Some(Ready)"]);
+    }
+
+    /// Where the only voice is, in seconds.
+    fn position(&self) -> f64 {
+        while self.lines.try_recv().is_ok() {}
+        self.say("status");
+        position(&self.hear(&["sounding=[", "@"]))
+    }
+
+    fn ends(mut self) {
+        wait("the interface ends", || self.child.try_wait().unwrap());
+    }
+}
+
+fn position(line: &str) -> f64 {
+    let (_, after) = line.split_once('@').unwrap();
+    after.split('"').next().unwrap().parse().unwrap()
+}
+
+#[test]
+fn p1_the_engine_starts_by_itself_and_only_once() {
+    let home = Home::new();
+    let first = home.console();
+    first.hear(&["show", "cues=0"]);
+    // Another engine leaves at once.
+    let mut second = home.command(&["engine"]).spawn().unwrap();
+    assert!(wait("it leaves", || second.try_wait().unwrap()).success());
+    // And another interface brings the first one to the front.
+    let other = home.console();
+    first.hear(&["Raise"]);
+    other.ends();
+    assert_eq!(home.log("engine").matches("the engine starts").count(), 1);
+}
+
+#[test]
+fn p1_two_that_start_at_once_share_one_engine() {
+    let home = Home::new();
+    let both = [home.console(), home.console()];
+    wait("one of them", || {
+        both.iter().find_map(|c| {
+            c.lines
+                .try_iter()
+                .any(|line| line.starts_with("show"))
+                .then_some(())
+        })
+    });
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(home.log("engine").matches("the engine starts").count(), 1);
+}
+
+#[test]
+fn p2_a_second_interface_sees_the_same_show() {
+    let home = Home::new();
+    let first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 20));
+    first.say("go");
+    first.hear(&["sounding=[\""]);
+    first.say("leave");
+    first.ends();
+    // It said goodbye: the engine does not miss it.
+    std::thread::sleep(Duration::from_millis(400));
+    assert!(home.restarted().is_empty());
+    let second = home.console();
+    second.hear(&["show", "cues=1"]);
+    second.hear(&["standby=None", "sounding=[\""]);
+    second.say("undo");
+    second.hear(&["CueSounding"]);
+}
+
+#[test]
+fn p3_a_killed_interface_is_started_again_and_the_sound_goes_on() {
+    let home = Home::new();
+    let mut first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 30));
+    first.say("go");
+    first.hear(&["sounding=[\""]);
+    std::thread::sleep(Duration::from_millis(300));
+    let before = first.position();
+    let at = Instant::now();
+    first.child.kill().unwrap();
+    // The new one writes in its log where the sound is.
+    let after = wait("a new interface", || {
+        let log = home.log("console");
+        let last = log.lines().rfind(|line| line.contains('@'))?;
+        Some(position(last)).filter(|after| *after > before)
+    });
+    assert!(after - before <= at.elapsed().as_secs_f64() + 1.0);
+    assert_eq!(home.restarted().len(), 1);
+    assert_eq!(
+        home.log("engine").matches("starts voice=").count(),
+        1,
+        "one GO"
+    );
+    assert!(!home.log("engine").contains("arrives late"));
+}
+
+#[test]
+fn p3_an_interface_that_keeps_falling_is_not_started_for_ever() {
+    let home = Home::with_config(r#"{ "interface": { "max_restarts": 2 } }"#);
+    let mut first = home.console();
+    first.hear(&["show"]);
+    first.child.kill().unwrap();
+    for n in 1..=2 {
+        let pid = wait("a new one", || home.restarted().get(n - 1).copied());
+        // Even before it connects.
+        kill(pid);
+    }
+    wait("it gives up", || {
+        home.log("engine").contains("keeps falling").then_some(())
+    });
+    assert_eq!(home.restarted().len(), 2);
+    // By hand it always connects.
+    home.console().hear(&["show"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn p4_a_frozen_interface_is_replaced_and_the_sound_goes_on() {
+    let home = Home::with_config(r#"{ "interface": { "unresponsive_ms": 500 } }"#);
+    let first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 30));
+    first.say("go");
+    first.hear(&["sounding=[\""]);
+    let before = first.position();
+    let signal = |name: &str| {
+        let pid = first.child.id().to_string();
+        Command::new("kill").args([name, &pid]).status().unwrap();
+    };
+    signal("-STOP");
+    first.say("panic");
+    let second = home.console();
+    second.hear(&["show", "cues=1"]);
+    assert!(second.position() > before);
+    // It wakes up, and what it had to say comes too late.
+    signal("-CONT");
+    first.hear(&["bye Replaced"]);
+    let then = second.position();
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(second.position() > then);
+}
+
+#[test]
+fn p5_closing_while_it_sounds_asks() {
+    let home = Home::new();
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 30));
+    console.say("go");
+    console.hear(&["sounding=[\""]);
+    console.say("close");
+    console.hear(&["ConfirmClose"]);
+    let before = console.position();
+    std::thread::sleep(Duration::from_millis(50));
+    assert!(console.position() > before);
+    console.say("close!");
+    console.hear(&["bye Closed"]);
+    console.ends();
+    assert!(home.engine_is_gone());
+}
+
+#[test]
+fn p5_closing_saves() {
+    // Nothing is written until the end.
+    let home = Home::with_config(r#"{ "store": { "save_debounce_ms": 60000 } }"#);
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 1));
+    let file = home.path().join("my show.fauste-live");
+    console.say(&format!("save {}", file.display()));
+    console.hear(&["show", "my show"]);
+    console.say(&format!("add {}", home.sound("b.wav", 1).display()));
+    console.hear(&["show", "cues=2"]);
+    // Opening it again does not lose what was not written yet.
+    console.say(&format!("open {}", file.display()));
+    console.hear(&["show", "cues=2"]);
+    console.say("close");
+    console.hear(&["bye Closed"]);
+    assert!(fs::read_to_string(&file).unwrap().contains("\"b.wav\""));
+    home.console().hear(&["show", "cues=2", "my show"]);
+}
+
+#[test]
+fn p5_an_interface_on_its_way_does_not_bring_the_engine_back() {
+    let home = Home::new();
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    let mut first = home.console();
+    first.hear(&["show"]);
+    first.child.kill().unwrap();
+    wait("a new one", || home.restarted().first().copied());
+    home.close();
+    assert!(engine.wait().unwrap().success());
+    std::thread::sleep(Duration::from_millis(500));
+    assert!(home.engine_is_gone(), "nobody started another");
+}
+
+#[test]
+fn p6_after_the_engine_dies_the_show_is_as_it_was_and_silent() {
+    let home = Home::with_config(r#"{ "store": { "save_debounce_ms": 0 } }"#);
+    // This engine is a child of the test, which can kill it.
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    let console = home.console();
+    console.hear(&["show"]);
+    for name in ["a.wav", "b.wav", "c.wav"] {
+        console.say(&format!("add {}", home.sound(name, 30).display()));
+    }
+    console.hear(&["show", "cues=3"]);
+    console.until(&["media=Some(Ready)"]);
+    console.say("go");
+    let state = console.hear(&["sounding=[\""]);
+    let standby = state.split_whitespace().nth(1).unwrap().to_owned();
+    // What was seen is on its way to the disk.
+    std::thread::sleep(Duration::from_millis(500));
+    engine.kill().unwrap();
+    engine.wait().unwrap();
+    console.hear(&["the engine ended"]);
+    console.hear(&["show", "cues=3"]);
+    console.say("status");
+    console.hear(&[&standby, "sounding=[]"]);
+    std::thread::sleep(Duration::from_millis(300));
+    console.say("status");
+    console.hear(&[&standby, "sounding=[]"]);
+}
+
+/// An operator who insists on GO must not start the show again.
+#[test]
+fn p6_an_engine_that_dies_in_the_last_cue_comes_back_at_the_end() {
+    let home = Home::new();
+    let mut engine = home.command(&["engine"]).spawn().unwrap();
+    wait("it listens", || (!home.engine_is_gone()).then_some(()));
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 30));
+    console.say("go");
+    console.hear(&["standby=None", "sounding=[\""]);
+    std::thread::sleep(Duration::from_millis(1500));
+    engine.kill().unwrap();
+    engine.wait().unwrap();
+    console.hear(&["show", "cues=1"]);
+    console.say("go");
+    console.hear(&["EndOfList"]);
+}
+
+#[test]
+fn a_show_that_cannot_be_opened_leaves_the_one_before() {
+    let home = Home::new();
+    let console = home.console();
+    console.hear(&["show"]);
+    console.add(&home.sound("a.wav", 1));
+    let bad = home.path().join("bad");
+    fs::write(&bad, "nothing").unwrap();
+    console.say(&format!("open {}", bad.display()));
+    console.hear(&["NotOpened", "Damaged"]);
+    console.say("status");
+    console.hear(&["media=Some(Ready)"]);
+    console.say("new Other");
+    console.hear(&["show \"Other\" cues=0"]);
+}

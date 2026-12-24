@@ -11,6 +11,7 @@ use fl_model::{
     Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Event, Live, Media, Notice, Output,
     OutputId, Patch, Send, Show, VoiceId,
 };
+use serde::{Deserialize, Serialize};
 
 use crate::bus::{Bus, Change, frames};
 use crate::clip::Clip;
@@ -23,7 +24,8 @@ const BROKEN_RETRY: Duration = Duration::from_secs(5);
 const MOVE_AHEAD: f64 = 0.3;
 
 /// What the operator must see.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum EngineNotice {
     Show(Notice),
     /// R23: these outputs have no sound until the device returns.
@@ -46,7 +48,7 @@ pub enum EngineNotice {
     },
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct VoiceState {
     pub voice: VoiceId,
     pub cue: CueId,
@@ -54,7 +56,7 @@ pub struct VoiceState {
     pub stopping: bool,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct OutputState {
     pub output: OutputId,
     pub device: DeviceRef,
@@ -67,7 +69,7 @@ pub struct OutputState {
 }
 
 /// The time that a GO took (spec §8).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GoTiming {
     pub voice: VoiceId,
     /// From the key to the director.
@@ -79,7 +81,7 @@ pub struct GoTiming {
 }
 
 /// What the interface draws.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct State {
     pub standby: Option<CueId>,
     pub waiting: Option<CueId>,
@@ -265,6 +267,10 @@ impl Director {
     pub fn apply(&mut self, command: Command, asked: Instant, now: Instant) {
         let changes = matches!(command, Command::Edit(_) | Command::Undo | Command::Redo);
         let is_go = matches!(command, Command::Go { repeat: false });
+        match &command {
+            Command::Edit(_) => tracing::debug!(?command, "operator"),
+            _ => tracing::info!(?command, "operator"),
+        }
         let actions = self.live.apply(command, self.time(now), &self.config);
         if is_go {
             self.go_asked(&actions, asked, now);
@@ -420,6 +426,13 @@ impl Director {
 
     fn run(&mut self, actions: Vec<Action>, now: Instant) {
         for action in actions {
+            match &action {
+                Action::SetLevels { .. } => {}
+                Action::Start { voice, cue, .. } => {
+                    tracing::info!(voice = voice.0, cue = cue.0, "starts");
+                }
+                action => tracing::info!(?action, "show"),
+            }
             match action {
                 Action::Start {
                     voice,
@@ -731,6 +744,7 @@ impl Director {
     }
 
     fn tell_device(&mut self, device: DeviceRef, lost: bool) {
+        tracing::warn!(?device, lost, "device");
         if !lost {
             self.notices.push(EngineNotice::DeviceBack { device });
             return;
@@ -974,6 +988,7 @@ impl Director {
         }
         self.sounding.retain(|s| !ended.contains(&s.voice));
         for voice in ended {
+            tracing::info!(voice = voice.0, "ended");
             self.event(Event::VoiceEnded(voice), now);
         }
         let in_use = self.devices_in_use();
@@ -1008,12 +1023,14 @@ impl Director {
             return;
         };
         let rendered = self.epoch + Duration::from_nanos(started);
-        self.go_timing = Some(GoTiming {
+        let timing = GoTiming {
             voice,
             to_director: taken.saturating_duration_since(asked),
             to_render: rendered.saturating_duration_since(asked),
             device: self.bus(&part.device).and_then(Bus::latency),
-        });
+        };
+        tracing::info!(?timing, "go");
+        self.go_timing = Some(timing);
         self.last_go = None;
     }
 }

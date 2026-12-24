@@ -5,13 +5,15 @@
 
 mod config;
 mod edit;
+pub mod file_name;
 mod level;
 mod live;
 mod patch;
 mod show;
 
 pub use config::{
-    Config, EditConfig, EngineConfig, GoConfig, OutputConfig, PreloadConfig, StopConfig,
+    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, OutputConfig, PreloadConfig,
+    StopConfig, StoreConfig,
 };
 pub use edit::Edit;
 pub use level::Level;

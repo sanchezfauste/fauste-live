@@ -106,7 +106,7 @@ From Fauste Core: `fc-backends`, `fc-dsp`, `fc-decode`. The resampler and the ra
 - **P3** If the connection ends without a goodbye, the engine goes on and starts a new interface, which shows the show as it is. After `interface.max_restarts` (3) in `interface.restart_window_secs` (60) it stops trying and keeps playing; starting `fauste-live` by hand always reconnects.
 - **P4** If the interface freezes, the operator starts `fauste-live` again: the engine drops the interface that has not answered for `interface.unresponsive_ms` (3000) and accepts the new one. If the old one does answer, it is brought to the front instead.
 - **P5** Closing the window while something sounds asks first and offers **Stop and close** or **Cancel**. Closing ends both processes, after saving.
-- **P6** If the engine dies, the sound stops. The interface says so and starts another, with the show open, the standby cue where it was, and nothing playing.
+- **P6** If the engine dies, the sound stops. The interface says so and starts another, with the show open, the standby cue where it was, and nothing playing. A show that had reached its end comes back at its end, not at its first cue.
 - **P7** The engine never waits for the interface. Outgoing messages go through a bounded queue; if the interface is slow, only the latest state is kept.
 - **P8** The link is local to the computer and the user (a Unix socket, a named pipe on Windows). It opens no network port. Messages have a maximum size and a version; both processes are the same program, and a different version is refused with an explanation.
 - **P9** Reading an audio file can only damage the cue it belongs to: a decoder error or panic marks that cue as broken.
@@ -238,7 +238,7 @@ The visual detail is decided with mockups at the start of the interface plan.
 
 - The log of each run is a local file with rotation. It records every GO, stop, fade, notice, device loss and return, and every counter that grows (late cues, empty buffers, device underruns). Exporting a show report is Phase 3.
 - Crash reports are local files. Nothing is sent anywhere.
-- The engine contains a panic of a reader, the store or the link, and restarts that thread. A counter shows it.
+- The engine contains a panic of a reader, the store or the link, and goes on: a file that makes a decoder panic is a broken cue, the saver is started again, and a connection that falls is only that one. The log records it. If the director itself falls, the engine process ends and P6 applies.
 
 ## 10. Testing
 

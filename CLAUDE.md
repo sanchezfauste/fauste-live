@@ -128,6 +128,9 @@ this file say the same as the code, in the same PR.
 |---|---|
 | `crates/fl-model` | The show, the rules of spec §4 (`live.rs`), editing and undo, the patch, configuration |
 | `crates/fl-engine` | Preparing cues, the mixer (device callback), devices and their loss, the director thread |
+| `crates/fl-store` | Show files, backups, patches, session, configuration, the saver thread |
+| `crates/fl-link` | Messages between the processes, and their local socket or pipe |
+| `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`) and the interface |
 | `docs/technical` | Technical documentation |
 | `docs/superpowers` | Specs and plans |
 | `scripts` | The checks that CI and the hooks run |

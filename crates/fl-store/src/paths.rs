@@ -1,0 +1,93 @@
+use std::path::{Path, PathBuf};
+
+use directories::ProjectDirs;
+
+/// Where the application keeps its files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Paths {
+    pub config: PathBuf,
+    pub data: PathBuf,
+    pub logs: PathBuf,
+}
+
+impl Paths {
+    /// The folders of the system, or the one in `FAUSTE_LIVE_HOME` (S6).
+    pub fn system() -> Option<Self> {
+        match std::env::var_os("FAUSTE_LIVE_HOME").filter(|home| !home.is_empty()) {
+            Some(home) => std::path::absolute(home)
+                .ok()
+                .map(|home| Self::under(&home)),
+            None => {
+                let dirs = ProjectDirs::from("org", "Fauste", "Fauste Live")?;
+                Some(Self {
+                    config: dirs.config_dir().to_path_buf(),
+                    data: dirs.data_local_dir().to_path_buf(),
+                    logs: dirs.data_local_dir().join("logs"),
+                })
+            }
+        }
+    }
+
+    pub fn under(home: &Path) -> Self {
+        Self {
+            config: home.join("config"),
+            data: home.join("data"),
+            logs: home.join("logs"),
+        }
+    }
+
+    pub fn config_file(&self) -> PathBuf {
+        self.config.join("config.json")
+    }
+
+    pub fn session_file(&self) -> PathBuf {
+        self.data.join("session.json")
+    }
+
+    /// `None` for an id that this application did not make: ids come from
+    /// show files, and must not name other files.
+    pub fn patch_file(&self, show: &str) -> Option<PathBuf> {
+        is_id(show).then(|| self.data.join("patches").join(format!("{show}.json")))
+    }
+
+    /// Where a show lives until it is given a place (S3).
+    pub fn draft_file(&self, show: &str) -> Option<PathBuf> {
+        is_id(show).then(|| self.data.join("drafts").join(format!("{show}.{EXTENSION}")))
+    }
+
+    /// The copy of a show whose own file cannot be written (S4).
+    pub fn rescue_file(&self, show: &str) -> Option<PathBuf> {
+        is_id(show).then(|| {
+            self.data
+                .join("rescued")
+                .join(format!("{show}.{EXTENSION}"))
+        })
+    }
+
+    /// Held by the engine while it runs.
+    pub fn lock_file(&self) -> PathBuf {
+        self.data.join("engine.lock")
+    }
+}
+
+/// The extension of a show file.
+pub const EXTENSION: &str = "fauste-live";
+
+pub(crate) fn is_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// A new id for a show.
+pub(crate) fn new_id() -> String {
+    let mut bytes = [0_u8; 16];
+    if getrandom::fill(&mut bytes).is_err() {
+        // Without the random source of the system, the time is enough here:
+        // an id only tells shows apart.
+        let now = std::time::SystemTime::now();
+        let since = now
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default();
+        bytes = since.as_nanos().to_le_bytes();
+    }
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}

@@ -15,16 +15,24 @@ fc-backends = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.
 fc-decode = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
 fc-dsp = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
 fl-engine = { path = "crates/fl-engine" }
+fl-app = { path = "crates/fl-app" }
+fl-link = { path = "crates/fl-link" }
 fl-model = { path = "crates/fl-model" }
+fl-store = { path = "crates/fl-store" }
 assert_no_alloc = "1.1.2"
 crossbeam-channel = "0.5.17"
+directories = "6.0.0"
+getrandom = "0.4.4"
 hound = "3.5.1"
+interprocess = "2.4.11"
 proptest = "1.11.0"
 rtrb = "0.4.0"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.151"
 tempfile = "3.27.0"
 tracing = "0.1.44"
+tracing-appender = "0.2.6"
+tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
