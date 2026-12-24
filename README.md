@@ -48,10 +48,14 @@ Linux, Windows and macOS. An Android version is planned after 1.0.
 
 The Rust version is pinned in `rust-toolchain.toml`.
 
+On Linux it needs the ALSA and D-Bus development files (`libasound2-dev` and
+`libdbus-1-dev` on Debian and Ubuntu).
+
 ```sh
 cargo fmt --all                                        # format
 cargo clippy --workspace --all-targets -- -D warnings  # lint (CI fails on any warning)
 cargo test --workspace                                 # all tests: no sound card or display needed
+cargo run --release -p fl-engine --example go_latency  # measure GO on this computer
 cargo deny check                                       # licences, advisories, sources
 git config core.hooksPath .githooks                    # enable the hooks (see CONTRIBUTING.md)
 ```

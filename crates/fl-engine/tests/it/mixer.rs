@@ -1,0 +1,358 @@
+use std::sync::Arc;
+use std::time::Instant;
+
+use assert_no_alloc::assert_no_alloc;
+use fc_dsp::ramp::Curve;
+use fl_engine::clip::{Clip, Tail};
+use fl_engine::mixer::{Mix, Mixer, MixerHandle, Pan, Shared, Voice};
+use fl_model::VoiceId;
+
+use crate::support::channel;
+
+const DECLICK: u32 = 10;
+
+struct Desk {
+    mixer: Mixer,
+    handle: MixerHandle,
+    channels: usize,
+}
+
+fn stereo() -> Pan {
+    Box::new([[1.0, 0.0], [0.0, 1.0]])
+}
+
+/// Left 1, right −1, for `frames` frames.
+fn ones(frames: usize) -> Clip {
+    Clip::whole([1.0, -1.0].repeat(frames))
+}
+
+/// Left counts from 1.
+fn counting(from: usize, frames: usize) -> Vec<f32> {
+    (from..from + frames)
+        .flat_map(|i| [(i + 1) as f32, 0.0])
+        .collect()
+}
+
+impl Desk {
+    fn new(channels: usize, voices: usize) -> Self {
+        let (mixer, handle) = Mixer::new(channels, voices, DECLICK, Instant::now());
+        Self {
+            mixer,
+            handle,
+            channels,
+        }
+    }
+
+    fn send(&mut self, mix: Mix) {
+        self.handle.send(mix).unwrap();
+    }
+
+    fn start(&mut self, id: u64, clip: Clip) -> Arc<Shared> {
+        let (voice, shared) = Voice::new(VoiceId(id), clip, 1.0, stereo());
+        self.send(Mix::Start(voice));
+        shared
+    }
+
+    fn render(&mut self, frames: usize) -> Vec<f32> {
+        let mut out = vec![9.0; frames * self.channels];
+        assert_no_alloc(|| self.mixer.render(&mut out, self.channels));
+        self.handle.collect();
+        out
+    }
+
+    fn left(&mut self, frames: usize) -> Vec<f32> {
+        channel(&self.render(frames), 0, self.channels)
+    }
+}
+
+fn level(voice: u64, to: f32, frames: u32, stop: bool) -> Mix {
+    Mix::Level {
+        voice: VoiceId(voice),
+        to,
+        frames,
+        curve: Curve::Linear,
+        stop,
+    }
+}
+
+#[test]
+fn a_voice_plays_every_sample_once() {
+    let mut desk = Desk::new(2, 4);
+    let shared = desk.start(1, Clip::whole(counting(0, 1000)));
+    let mut all = Vec::new();
+    for block in [1, 7, 300, 600, 200] {
+        all.extend(desk.left(block));
+    }
+    let expected: Vec<f32> = (1..=1000).map(|i| i as f32).collect();
+    assert_eq!(all[..1000], expected);
+    assert!(all[1000..].iter().all(|s| *s == 0.0));
+    assert!(shared.ended());
+    assert!(shared.started().is_some());
+    assert_eq!(shared.position(), 1000);
+    assert_eq!(shared.starved(), 0);
+}
+
+#[test]
+fn the_head_and_the_tail_join_without_a_gap() {
+    let mut desk = Desk::new(2, 4);
+    let (mut writer, end, tail) = Tail::new(1000);
+    for s in counting(100, 500) {
+        writer.push(s).unwrap();
+    }
+    end.reach(false);
+    let shared = desk.start(
+        1,
+        Clip {
+            head: counting(0, 100).into(),
+            tail: Some(tail),
+        },
+    );
+    let out = desk.left(700);
+    let expected: Vec<f32> = (1..=600).map(|i| i as f32).collect();
+    assert_eq!(out[..600], expected);
+    assert!(shared.ended());
+}
+
+#[test]
+fn voices_add_up() {
+    let mut desk = Desk::new(2, 4);
+    desk.start(1, ones(100));
+    desk.start(2, ones(50));
+    let out = desk.render(100);
+    assert_eq!((out[0], out[1]), (2.0, -2.0));
+    assert_eq!(out[2 * 60], 1.0);
+    assert_eq!(desk.handle.take_peaks(), [2.0, 2.0]);
+    assert_eq!(desk.handle.take_peaks(), [0.0, 0.0]);
+}
+
+#[test]
+fn a_fade_starts_from_the_level_of_the_moment() {
+    let mut desk = Desk::new(2, 4);
+    desk.start(1, ones(10_000));
+    desk.send(level(1, 0.0, 100, false));
+    assert_eq!(desk.left(50)[49], 0.51);
+    desk.send(level(1, 1.0, 100, false));
+    let out = desk.left(101);
+    assert!((out[0] - 0.5).abs() < 1e-6);
+    assert_eq!(out[100], 1.0);
+}
+
+#[test]
+fn a_fade_that_stops_ends_the_voice_without_a_click() {
+    let mut desk = Desk::new(2, 4);
+    let shared = desk.start(1, ones(10_000));
+    desk.send(level(1, 0.5, 100, true));
+    let out = desk.left(300);
+    assert_eq!(out[100], 0.5);
+    assert!(out.windows(2).all(|w| (w[0] - w[1]).abs() < 0.06));
+    assert_eq!(out[100 + DECLICK as usize], 0.0);
+    assert!(shared.ended());
+}
+
+#[test]
+fn a_new_fade_cancels_the_stop_of_the_previous_one() {
+    let mut desk = Desk::new(2, 4);
+    let shared = desk.start(1, ones(10_000));
+    desk.send(level(1, 0.0, 100, true));
+    desk.left(50);
+    desk.send(level(1, 1.0, 10, false));
+    assert_eq!(desk.left(500)[499], 1.0);
+    assert!(!shared.ended());
+}
+
+#[test]
+fn a_stop_during_a_fade_only_goes_down() {
+    let mut desk = Desk::new(2, 4);
+    let shared = desk.start(1, ones(10_000));
+    let stop = |frames| Mix::Stop {
+        voice: VoiceId(1),
+        frames,
+    };
+    desk.send(level(1, 0.2, 200, false));
+    desk.send(stop(100));
+    desk.left(20);
+    desk.send(stop(5000)); // slower: nothing changes
+    let out = desk.left(80);
+    assert!(out.windows(2).all(|w| w[1] < w[0]));
+    assert!(out[79] < 0.02);
+    assert_eq!(desk.left(10), [0.0; 10]);
+    assert!(shared.ended());
+}
+
+#[test]
+fn silence_ends_every_voice_within_the_declick() {
+    let mut desk = Desk::new(2, 64);
+    let voices: Vec<_> = (0..64).map(|id| desk.start(id, ones(100_000))).collect();
+    // The queue holds many other commands.
+    for id in 0..64 {
+        desk.send(level(id, 0.9, 50_000, false));
+    }
+    desk.left(100);
+    desk.send(Mix::Silence);
+    let out = desk.left(100);
+    assert!(out[DECLICK as usize..].iter().all(|s| *s == 0.0));
+    assert!(out[1] > 0.0, "it is not a click");
+    assert!(voices.iter().all(|v| v.ended()));
+}
+
+#[test]
+fn a_mono_output_gets_both_sides_at_half() {
+    let mut desk = Desk::new(4, 4);
+    let clip = Clip::whole([1.0, 0.5].repeat(50));
+    // Channel 3 is a mono output; channels 1 and 2 a stereo one.
+    let pan = Box::new([[1.0, 0.0], [0.0, 1.0], [0.5, 0.5], [0.0, 0.0]]);
+    let (voice, _) = Voice::new(VoiceId(1), clip, 1.0, pan);
+    desk.send(Mix::Start(voice));
+    assert_eq!(desk.render(1), [1.0, 0.5, 0.75, 0.0]);
+}
+
+#[test]
+fn a_new_pan_is_reached_without_a_jump() {
+    let mut desk = Desk::new(2, 4);
+    desk.start(1, ones(10_000));
+    desk.left(10);
+    let pan = |left| Mix::Pan {
+        voice: VoiceId(1),
+        pan: Box::new([[left, 0.0], [0.0, 1.0]]),
+    };
+    desk.send(pan(0.0));
+    let mut out = desk.left(5);
+    desk.send(pan(1.0)); // in the middle of the way
+    out.extend(desk.left(30));
+    assert!(
+        out.windows(2).all(|w| (w[0] - w[1]).abs() < 0.11),
+        "{out:?}"
+    );
+    assert!((out[5] - 0.5).abs() < 0.01);
+    assert_eq!(out[34], 1.0);
+}
+
+#[test]
+fn a_starved_voice_is_silent_counts_and_goes_on() {
+    let mut desk = Desk::new(2, 4);
+    let (mut writer, end, tail) = Tail::new(1000);
+    let shared = desk.start(
+        1,
+        Clip {
+            head: counting(0, 10).into(),
+            tail: Some(tail),
+        },
+    );
+    let out = desk.left(20);
+    assert_eq!((out[9], out[10]), (10.0, 0.0));
+    assert_eq!(shared.starved(), 1);
+    assert!(!shared.ended());
+    for s in counting(10, 5) {
+        writer.push(s).unwrap();
+    }
+    end.reach(false);
+    assert_eq!(desk.left(6), [11.0, 12.0, 13.0, 14.0, 15.0, 0.0]);
+    assert!(shared.ended());
+}
+
+#[test]
+fn a_starved_voice_can_be_stopped() {
+    let mut desk = Desk::new(2, 4);
+    let (_writer, _end, tail) = Tail::new(1000);
+    let clip = Clip {
+        head: [].into(),
+        tail: Some(tail),
+    };
+    let shared = desk.start(1, clip);
+    desk.left(20);
+    desk.send(Mix::Silence);
+    desk.left(20);
+    assert!(shared.ended());
+}
+
+#[test]
+fn an_empty_clip_ends_at_once() {
+    let mut desk = Desk::new(2, 4);
+    let empty = desk.start(1, Clip::whole(vec![]));
+    let one = desk.start(2, ones(1));
+    assert_eq!(desk.left(4), [1.0, 0.0, 0.0, 0.0]);
+    assert!(empty.ended() && one.ended());
+}
+
+#[test]
+fn a_delayed_start_is_exact() {
+    let mut desk = Desk::new(2, 4);
+    let (voice, _) = Voice::new(VoiceId(1), Clip::whole(counting(0, 9)), 1.0, stereo());
+    desk.send(Mix::Start(voice.delayed(300)));
+    let mut out = desk.left(290);
+    out.extend(desk.left(20));
+    assert!(out[..300].iter().all(|s| *s == 0.0));
+    assert_eq!(out[300..303], [1.0, 2.0, 3.0]);
+}
+
+#[test]
+fn skipped_frames_are_not_heard() {
+    let mut desk = Desk::new(2, 4);
+    let (mut writer, end, tail) = Tail::new(1000);
+    for s in counting(10, 100) {
+        writer.push(s).unwrap();
+    }
+    end.reach(false);
+    let clip = Clip {
+        head: counting(0, 10).into(),
+        tail: Some(tail),
+    };
+    let (voice, shared) = Voice::new(VoiceId(1), clip, 1.0, stereo());
+    desk.send(Mix::Start(voice.skipping(50)));
+    assert_eq!(desk.left(2), [51.0, 52.0]);
+    desk.left(100);
+    assert!(shared.ended());
+}
+
+#[test]
+fn a_voice_too_many_is_given_back() {
+    let mut desk = Desk::new(2, 1);
+    desk.start(1, ones(100));
+    let second = desk.start(2, ones(100));
+    assert_eq!(desk.left(1), [1.0]);
+    assert!(second.ended());
+    assert!(second.started().is_none());
+}
+
+/// Every command, voices that end inside, and nobody who frees: the helper
+/// checks that no block allocates or frees.
+#[test]
+fn rendering_never_allocates() {
+    let mut desk = Desk::new(2, 8);
+    for round in 0..200_u64 {
+        for id in 0..4 {
+            desk.start(round * 10 + id, ones(30 * (id as usize + 1)));
+        }
+        desk.send(level(round * 10, 0.1, 5, true));
+        desk.send(Mix::Pan {
+            voice: VoiceId(round * 10 + 1),
+            pan: stereo(),
+        });
+        desk.send(Mix::Pan {
+            voice: VoiceId(999_999),
+            pan: stereo(),
+        });
+        desk.send(Mix::Stop {
+            voice: VoiceId(round * 10 + 2),
+            frames: 3,
+        });
+        if round % 3 == 0 {
+            desk.send(Mix::Silence);
+        }
+        desk.render(64);
+    }
+}
+
+#[test]
+fn a_full_return_queue_frees_nothing_on_the_callback() {
+    let mut desk = Desk::new(2, 4);
+    for id in 0..6000 {
+        desk.start(id, ones(1));
+        let mut out = [0.0; 4];
+        // Without `collect`, as when the director is late.
+        assert_no_alloc(|| desk.mixer.render(&mut out, 2));
+        if id % 5000 == 4999 {
+            desk.handle.collect();
+        }
+    }
+}

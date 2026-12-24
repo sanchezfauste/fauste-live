@@ -1,0 +1,173 @@
+//! The thread of the director. Whoever talks to it never waits.
+
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::JoinHandle;
+use std::time::{Duration, Instant};
+
+use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
+use fc_decode::priority::{Priority, set_current};
+use fl_model::{Command, CueId, DeviceRef, Patch, Show};
+
+use crate::director::{Director, EngineNotice, State};
+
+/// How often the thread looks at what moves by itself. A GO does not wait
+/// for it: a message wakes the thread at once.
+const BUSY: Duration = Duration::from_millis(10);
+const IDLE: Duration = Duration::from_millis(250);
+
+#[derive(Debug, Clone)]
+pub enum Message {
+    /// `asked`: when the operator did it.
+    Command {
+        command: Command,
+        asked: Instant,
+    },
+    Select(Option<CueId>),
+    SetPatch(Patch),
+    SendElsewhere {
+        lost: DeviceRef,
+        to: DeviceRef,
+        /// The channels of `to`.
+        channels: u16,
+    },
+}
+
+/// What the interface needs to draw.
+#[derive(Debug, Clone)]
+pub struct View {
+    pub show: Arc<Show>,
+    pub patch: Arc<Patch>,
+    pub state: Arc<State>,
+}
+
+/// A show that runs on its own thread until it is dropped.
+pub struct Engine {
+    messages: Option<Sender<Message>>,
+    notices: Receiver<EngineNotice>,
+    view: Arc<Mutex<View>>,
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Engine {
+    pub fn spawn(director: Director) -> std::io::Result<Self> {
+        let (messages, inbox) = unbounded();
+        let (notices_out, notices) = unbounded();
+        let first = View {
+            show: Arc::new(director.live().show().clone()),
+            patch: Arc::new(director.patch().clone()),
+            state: Arc::new(director.state()),
+        };
+        let view = Arc::new(Mutex::new(first));
+        let shared = view.clone();
+        let thread = std::thread::Builder::new()
+            .name("fl-director".to_owned())
+            .spawn(move || {
+                set_current(Priority::AboveNormal, "director");
+                run(director, &inbox, &notices_out, &shared);
+            })?;
+        Ok(Self {
+            messages: Some(messages),
+            notices,
+            view,
+            thread: Some(thread),
+        })
+    }
+
+    pub fn send(&self, message: Message) {
+        let messages = self.messages.as_ref();
+        if messages.is_none_or(|messages| messages.send(message).is_err()) {
+            tracing::error!("the director does not run");
+        }
+    }
+
+    /// The operator does something now.
+    pub fn command(&self, command: Command) {
+        self.send(Message::Command {
+            command,
+            asked: Instant::now(),
+        });
+    }
+
+    pub fn view(&self) -> View {
+        let view = self.view.lock().unwrap_or_else(PoisonError::into_inner);
+        view.clone()
+    }
+
+    pub fn notices(&self) -> Vec<EngineNotice> {
+        self.notices.try_iter().collect()
+    }
+
+    /// Whether its thread is alive.
+    pub fn is_running(&self) -> bool {
+        self.thread.as_ref().is_some_and(|t| !t.is_finished())
+    }
+}
+
+impl Drop for Engine {
+    fn drop(&mut self) {
+        self.messages = None;
+        if let Some(thread) = self.thread.take()
+            && thread.join().is_err()
+        {
+            tracing::error!("the director panicked");
+        }
+    }
+}
+
+fn run(
+    mut director: Director,
+    inbox: &Receiver<Message>,
+    notices: &Sender<EngineNotice>,
+    view: &Mutex<View>,
+) {
+    let mut wait = BUSY;
+    loop {
+        let mut next = match inbox.recv_timeout(wait) {
+            Ok(message) => Some(message),
+            Err(RecvTimeoutError::Timeout) => None,
+            Err(RecvTimeoutError::Disconnected) => return,
+        };
+        // All that has arrived, in order, before anything slower.
+        while let Some(message) = next {
+            handle(&mut director, message);
+            next = inbox.try_recv().ok();
+        }
+        director.tick(Instant::now());
+        for notice in director.take_notices() {
+            let _ = notices.send(notice);
+        }
+        publish(&director, view);
+        wait = if director.is_busy() { BUSY } else { IDLE };
+    }
+}
+
+fn handle(director: &mut Director, message: Message) {
+    let now = Instant::now();
+    match message {
+        Message::Command { command, asked } => director.apply(command, asked, now),
+        Message::Select(cue) => director.select(cue, now),
+        Message::SetPatch(patch) => director.set_patch(patch, now),
+        Message::SendElsewhere { lost, to, channels } => {
+            director.send_elsewhere(&lost, &to, channels, now);
+        }
+    }
+}
+
+/// The lock is only held to swap or copy three pointers.
+fn publish(director: &Director, view: &Mutex<View>) {
+    let state = Arc::new(director.state());
+    let last = view.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let show = director.live().show();
+    let show = if *last.show == *show {
+        last.show
+    } else {
+        Arc::new(show.clone())
+    };
+    let patch = if *last.patch == *director.patch() {
+        last.patch
+    } else {
+        Arc::new(director.patch().clone())
+    };
+    let new = View { show, patch, state };
+    *view.lock().unwrap_or_else(PoisonError::into_inner) = new;
+}

@@ -1,0 +1,9 @@
+//! Plays the show of `fl-model` on real devices (spec §3.3, §5).
+#![deny(clippy::indexing_slicing)]
+
+mod bus;
+pub mod clip;
+pub mod director;
+pub mod engine;
+pub mod mixer;
+pub mod reader;

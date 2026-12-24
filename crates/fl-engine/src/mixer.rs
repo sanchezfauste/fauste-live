@@ -1,0 +1,500 @@
+//! The sound of one device. [`Mixer::render`] runs on the device callback:
+//! it never allocates, frees, locks, logs, does I/O or panics. Commands and
+//! memory come in through one queue and memory leaves through another.
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::time::Instant;
+
+use fc_dsp::ramp::{Curve, Ramp};
+use fl_model::VoiceId;
+use rtrb::{Consumer, Producer, RingBuffer};
+
+use crate::clip::Clip;
+
+/// The gains of left and right into each channel of the device.
+pub type Pan = Box<[[f32; 2]]>;
+
+/// Frames mixed at a time, whatever the block of the device.
+const CHUNK: usize = 256;
+/// Commands and returns that may wait. Commands are taken at every block.
+const QUEUE: usize = 4096;
+
+/// What the callback tells about a voice.
+#[derive(Debug, Default)]
+pub struct Shared {
+    position: AtomicU64,
+    started: AtomicU64,
+    ended: AtomicBool,
+    starved: AtomicU64,
+}
+
+impl Shared {
+    /// Frames of the clip already played.
+    pub fn position(&self) -> u64 {
+        self.position.load(Ordering::Relaxed)
+    }
+
+    /// When its first block was rendered, in nanoseconds from the epoch of
+    /// the mixer.
+    pub fn started(&self) -> Option<u64> {
+        Some(self.started.load(Ordering::Acquire)).filter(|at| *at != 0)
+    }
+
+    pub fn ended(&self) -> bool {
+        self.ended.load(Ordering::Acquire)
+    }
+
+    /// Blocks in which the file did not arrive in time.
+    pub fn starved(&self) -> u64 {
+        self.starved.load(Ordering::Relaxed)
+    }
+}
+
+/// A voice on its way to the mixer.
+#[derive(Debug)]
+pub struct Voice {
+    id: VoiceId,
+    clip: Clip,
+    /// Frames of the head already played.
+    head_at: usize,
+    /// Frames to wait before the first one.
+    delay: u64,
+    /// Frames to leave out before the first one that is heard.
+    skip: u64,
+    level: Ramp,
+    /// Stops when `level` reaches its target.
+    then_stop: bool,
+    /// From 1 to 0 while it stops.
+    stop: Ramp,
+    stopping: bool,
+    pan: Pan,
+    pan_to: Option<Pan>,
+    pan_ramp: Ramp,
+    shared: Arc<Shared>,
+    finished: bool,
+}
+
+impl Voice {
+    pub fn new(id: VoiceId, clip: Clip, level: f32, pan: Pan) -> (Box<Self>, Arc<Shared>) {
+        let shared = Arc::new(Shared::default());
+        let voice = Self {
+            id,
+            clip,
+            head_at: 0,
+            delay: 0,
+            skip: 0,
+            level: Ramp::hold(level),
+            then_stop: false,
+            stop: Ramp::hold(1.0),
+            stopping: false,
+            pan,
+            pan_to: None,
+            pan_ramp: Ramp::hold(1.0),
+            shared: shared.clone(),
+            finished: false,
+        };
+        (Box::new(voice), shared)
+    }
+
+    /// Starts `frames` later.
+    pub fn delayed(mut self: Box<Self>, frames: u64) -> Box<Self> {
+        self.delay = frames;
+        self
+    }
+
+    /// Leaves out the first `frames`.
+    pub fn skipping(mut self: Box<Self>, frames: u64) -> Box<Self> {
+        self.skip = frames;
+        self
+    }
+
+    /// Continues the level and the fade of another voice.
+    pub fn fading(
+        mut self: Box<Self>,
+        to: f32,
+        frames: u32,
+        curve: Curve,
+        stop: bool,
+    ) -> Box<Self> {
+        self.level.retarget(to, frames, curve);
+        self.then_stop = stop;
+        self
+    }
+
+    fn begin_stop(&mut self, frames: u32) {
+        // A stop only gets shorter.
+        if !self.stopping || frames < self.stop.remaining() {
+            self.stop.retarget(0.0, frames, Curve::Linear);
+            self.stopping = true;
+        }
+    }
+
+    /// Writes the next frames of the clip into `out` and returns how many.
+    /// Fewer than asked means that it ended or that the file is late.
+    fn read(&mut self, out: &mut [f32]) -> usize {
+        while self.skip > 0 {
+            let block = usize::try_from(self.skip).unwrap_or(usize::MAX);
+            let skipped = self.advance(block);
+            if skipped == 0 {
+                return 0;
+            }
+            self.skip -= skipped as u64;
+        }
+        let head = self.clip.head.get(self.head_at * 2..).unwrap_or_default();
+        let from_head = head.len().min(out.len()) / 2;
+        for (to, from) in out.iter_mut().zip(head).take(from_head * 2) {
+            *to = *from;
+        }
+        self.head_at += from_head;
+        let Some(tail) = &mut self.clip.tail else {
+            return from_head;
+        };
+        let rest = out.get_mut(from_head * 2..).unwrap_or_default();
+        let frames = (tail.samples.slots() / 2).min(rest.len() / 2);
+        if let Ok(chunk) = tail.samples.read_chunk(frames * 2) {
+            for (to, from) in rest.iter_mut().zip(chunk) {
+                *to = from;
+            }
+        }
+        from_head + frames
+    }
+
+    /// Moves on without a sound, up to `frames`; returns how many.
+    fn advance(&mut self, frames: usize) -> usize {
+        let in_head = (self.clip.head.len() / 2).saturating_sub(self.head_at);
+        if in_head > 0 {
+            let moved = in_head.min(frames);
+            self.head_at += moved;
+            return moved;
+        }
+        let Some(tail) = &mut self.clip.tail else {
+            return 0;
+        };
+        let moved = (tail.samples.slots() / 2).min(frames);
+        if let Ok(chunk) = tail.samples.read_chunk(moved * 2) {
+            chunk.commit_all();
+        }
+        moved
+    }
+
+    /// Whether nothing is left to read. `reached` is read before the ring,
+    /// so samples written just before the mark are never lost.
+    fn at_end(&self) -> bool {
+        let head_done = self.head_at * 2 + 1 >= self.clip.head.len();
+        let tail_done = self
+            .clip
+            .tail
+            .as_ref()
+            .is_none_or(|tail| tail.end.reached() && tail.samples.slots() < 2);
+        head_done && tail_done
+    }
+}
+
+/// What the director asks of the mixer. Times are in frames of the device.
+#[derive(Debug)]
+pub enum Mix {
+    Start(Box<Voice>),
+    Level {
+        voice: VoiceId,
+        to: f32,
+        frames: u32,
+        curve: Curve,
+        stop: bool,
+    },
+    Stop {
+        voice: VoiceId,
+        frames: u32,
+    },
+    Pan {
+        voice: VoiceId,
+        pan: Pan,
+    },
+    /// Every voice ends in the time of a de-click.
+    Silence,
+}
+
+/// Memory on its way back, to be freed away from the callback.
+#[derive(Debug)]
+enum Used {
+    Voice(#[allow(dead_code)] Box<Voice>),
+    Pan(#[allow(dead_code)] Pan),
+}
+
+pub struct Mixer {
+    /// Boxed, so that a voice comes and goes without a copy on the callback.
+    #[allow(clippy::vec_box)]
+    voices: Vec<Box<Voice>>,
+    commands: Consumer<Mix>,
+    used: Producer<Used>,
+    scratch: Box<[f32]>,
+    declick: u32,
+    epoch: Instant,
+    peaks: Arc<[AtomicU32]>,
+}
+
+/// The side of the mixer that the director keeps.
+pub struct MixerHandle {
+    commands: Producer<Mix>,
+    used: Consumer<Used>,
+    peaks: Arc<[AtomicU32]>,
+}
+
+impl Mixer {
+    /// `epoch` is the origin of the times in [`Shared::started`].
+    pub fn new(
+        channels: usize,
+        max_voices: usize,
+        declick_frames: u32,
+        epoch: Instant,
+    ) -> (Self, MixerHandle) {
+        let (commands_in, commands) = RingBuffer::new(QUEUE);
+        let (used, used_out) = RingBuffer::new(QUEUE);
+        let peaks: Arc<[AtomicU32]> = (0..channels).map(|_| AtomicU32::new(0)).collect();
+        let mixer = Self {
+            voices: Vec::with_capacity(max_voices.max(1)),
+            commands,
+            used,
+            scratch: vec![0.0; CHUNK * 2].into(),
+            declick: declick_frames.max(1),
+            epoch,
+            peaks: peaks.clone(),
+        };
+        let handle = MixerHandle {
+            commands: commands_in,
+            used: used_out,
+            peaks,
+        };
+        (mixer, handle)
+    }
+
+    /// Fills `out`, interleaved by `channels`.
+    pub fn render(&mut self, out: &mut [f32], channels: usize) {
+        self.take_commands();
+        out.fill(0.0);
+        let channels = channels.max(1);
+        for block in out.chunks_mut(CHUNK * channels) {
+            for voice in &mut self.voices {
+                mix(
+                    voice,
+                    block,
+                    channels,
+                    &mut self.scratch,
+                    self.declick,
+                    self.epoch,
+                );
+            }
+        }
+        self.give_back();
+        for frame in out.chunks_exact(channels) {
+            for (sample, peak) in frame.iter().zip(self.peaks.iter()) {
+                // The bits of positive floats keep their order.
+                peak.fetch_max(sample.abs().to_bits(), Ordering::Relaxed);
+            }
+        }
+    }
+
+    fn take_commands(&mut self) {
+        // Each command gives back one thing at most.
+        while self.used.slots() > 0 {
+            let Ok(command) = self.commands.pop() else {
+                return;
+            };
+            match command {
+                Mix::Start(voice) => {
+                    if self.voices.len() < self.voices.capacity() {
+                        self.voices.push(voice);
+                    } else {
+                        voice.shared.ended.store(true, Ordering::Release);
+                        let _ = self.used.push(Used::Voice(voice));
+                    }
+                }
+                Mix::Level {
+                    voice,
+                    to,
+                    frames,
+                    curve,
+                    stop,
+                } => {
+                    if let Some(voice) = self.voice(voice) {
+                        voice.level.retarget(to, frames, curve);
+                        voice.then_stop = stop;
+                    }
+                }
+                Mix::Stop { voice, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.begin_stop(frames);
+                    }
+                }
+                Mix::Pan { voice, pan } => {
+                    let frames = self.declick;
+                    let old = match self.voice(voice) {
+                        Some(voice) => voice.change_pan(pan, frames),
+                        None => Some(pan),
+                    };
+                    if let Some(old) = old {
+                        let _ = self.used.push(Used::Pan(old));
+                    }
+                }
+                Mix::Silence => {
+                    for voice in &mut self.voices {
+                        voice.begin_stop(self.declick);
+                    }
+                }
+            }
+        }
+    }
+
+    fn voice(&mut self, id: VoiceId) -> Option<&mut Voice> {
+        self.voices
+            .iter_mut()
+            .find(|voice| voice.id == id)
+            .map(|voice| &mut **voice)
+    }
+
+    /// Returns the memory of what ended. With the queue full it stays, in
+    /// silence, until the next block.
+    fn give_back(&mut self) {
+        let mut index = 0;
+        while let Some(voice) = self.voices.get_mut(index) {
+            if self.used.slots() < 2 {
+                return;
+            }
+            if voice.pan_ramp.is_done()
+                && let Some(to) = voice.pan_to.take()
+            {
+                let old = std::mem::replace(&mut voice.pan, to);
+                let _ = self.used.push(Used::Pan(old));
+            }
+            if voice.finished {
+                let voice = self.voices.swap_remove(index);
+                voice.shared.ended.store(true, Ordering::Release);
+                let _ = self.used.push(Used::Voice(voice));
+            } else {
+                index += 1;
+            }
+        }
+    }
+}
+
+impl Voice {
+    /// Goes to a new pan from the gains of this moment. Returns the memory
+    /// that is no longer needed.
+    fn change_pan(&mut self, pan: Pan, frames: u32) -> Option<Pan> {
+        let t = self.pan_ramp.value();
+        if let Some(to) = &self.pan_to {
+            for (from, to) in self.pan.iter_mut().zip(to.iter()) {
+                *from = between(*from, *to, t);
+            }
+        }
+        self.pan_ramp = Ramp::hold(0.0);
+        self.pan_ramp.retarget(1.0, frames, Curve::Linear);
+        self.pan_to.replace(pan)
+    }
+}
+
+fn between(from: [f32; 2], to: [f32; 2], t: f32) -> [f32; 2] {
+    let ([from_l, from_r], [to_l, to_r]) = (from, to);
+    [from_l + (to_l - from_l) * t, from_r + (to_r - from_r) * t]
+}
+
+/// Adds the next frames of a voice to a block of [`CHUNK`] frames at most.
+fn mix(
+    voice: &mut Voice,
+    mut block: &mut [f32],
+    channels: usize,
+    scratch: &mut [f32],
+    declick: u32,
+    epoch: Instant,
+) {
+    if voice.finished {
+        return;
+    }
+    if voice.delay > 0 {
+        let wait = usize::try_from(voice.delay)
+            .unwrap_or(usize::MAX)
+            .min(block.len() / channels);
+        voice.delay -= wait as u64;
+        // Its fade is already under way.
+        for _ in 0..wait {
+            voice.level.next_gain();
+        }
+        block = block.get_mut(wait * channels..).unwrap_or_default();
+        if voice.stopping || block.is_empty() {
+            voice.finished = voice.stopping;
+            return;
+        }
+    }
+    let frames = block.len() / channels;
+    // Read before the samples: see `at_end`.
+    let ended = voice.clip.tail.as_ref().is_none_or(|t| t.end.reached());
+    let read = voice.read(scratch.get_mut(..frames * 2).unwrap_or_default());
+    if read > 0 && voice.shared.started().is_none() {
+        let now = u64::try_from(epoch.elapsed().as_nanos()).unwrap_or(u64::MAX);
+        voice.shared.started.store(now.max(1), Ordering::Release);
+    }
+    voice
+        .shared
+        .position
+        .store(voice.shared.position() + read as u64, Ordering::Relaxed);
+
+    // The ramps move on even when the file is late: a fade or a stop takes
+    // the time that the operator expects.
+    let silence = [0.0, 0.0];
+    let mut samples = scratch.as_chunks::<2>().0.iter().take(read);
+    for frame in block.chunks_exact_mut(channels) {
+        let [left, right] = *samples.next().unwrap_or(&silence);
+        if voice.then_stop && voice.level.is_done() {
+            voice.then_stop = false;
+            voice.begin_stop(declick);
+        }
+        let gain = voice.level.next_gain() * voice.stop.next_gain();
+        let (left, right) = (left * gain, right * gain);
+        match &voice.pan_to {
+            None => {
+                for (out, [l, r]) in frame.iter_mut().zip(voice.pan.iter()) {
+                    *out += left * l + right * r;
+                }
+            }
+            Some(to) => {
+                let t = voice.pan_ramp.next_gain();
+                for ((out, from), to) in frame.iter_mut().zip(voice.pan.iter()).zip(to.iter()) {
+                    let [l, r] = between(*from, *to, t);
+                    *out += left * l + right * r;
+                }
+            }
+        }
+    }
+
+    let silent = voice.stopping && voice.stop.is_done()
+        || voice.then_stop && voice.level.is_done() && voice.level.target() == 0.0;
+    if silent || read < frames && ended && voice.at_end() {
+        voice.finished = true;
+    } else if read < frames {
+        voice.shared.starved.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl MixerHandle {
+    /// Gives the command back when the queue is full: the device does not
+    /// run.
+    pub fn send(&mut self, command: Mix) -> Result<(), Mix> {
+        self.commands
+            .push(command)
+            .map_err(|rtrb::PushError::Full(command)| command)
+    }
+
+    /// Frees what the mixer no longer needs.
+    pub fn collect(&mut self) {
+        while self.used.pop().is_ok() {}
+    }
+
+    /// The highest sample of each channel since the last call.
+    pub fn take_peaks(&self) -> Vec<f32> {
+        self.peaks
+            .iter()
+            .map(|peak| f32::from_bits(peak.swap(0, Ordering::Relaxed)))
+            .collect()
+    }
+}

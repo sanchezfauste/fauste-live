@@ -1,0 +1,78 @@
+# The engine (`fl-engine`)
+
+It plays the show of `fl-model` on real devices.
+
+| Module | Content |
+|---|---|
+| `reader` | Files to clips, and the rest of the long ones ahead of the sound |
+| `clip` | A cue ready to sound: its start in memory (`head`) and a ring with the rest (`tail`) |
+| `mixer` | The sound of one device, on its callback |
+| `bus` | One device: its stream, its mixer and the virtual clock |
+| `director` | Takes the actions of the model to the mixers and prepares the next cues |
+| `engine` | The thread of the director, and the `View` that the interface draws |
+
+## From GO to the sound
+
+`Engine::command` puts the command in a queue and wakes the director. `Live`
+answers with actions; `Start` sends a voice, whose clip is already in memory,
+to the mixer of each of its devices through a lock-free queue. It sounds in
+the next block.
+
+The director looks after everything else every 10 ms while something sounds,
+loads or is lost, and every 250 ms otherwise.
+
+## Preparing cues
+
+- The standby cue, the `preload.cues` audio cues that follow and the selected
+  one are kept ready (E1), the most urgent first.
+- A file of up to `preload.whole_secs` is whole in memory, and its clips share
+  it: the cue can be repeated at once while it is near or sounds.
+- A longer one is a head and a ring. Firing it uses them, so the cue is
+  loading again until its start is read. GO on it meanwhile waits (R8).
+- `preload.memory_mb` counts what is ready and the worst case of what is being
+  read. The standby cue is prepared whatever it says (E4).
+- There are three preparers, and cues other than the standby use two at most:
+  files that hang do not hold the standby cue.
+- A broken file is tried again every 5 seconds, and told once.
+- Decoders run under `catch_unwind`: a file can only damage its own cue.
+
+## The mixer
+
+`Mixer::render` never allocates, frees, locks, logs, does I/O or panics; the
+tests render under `assert_no_alloc`. What it no longer needs goes back to the
+director through a second queue.
+
+A voice has three gains, multiplied: its level, a stop that only goes down,
+and its pan (left and right into each channel of the device). Every change
+is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
+silence, counts it (`State::starved`) and goes on; its fades and stops take
+the time they should.
+
+## Devices
+
+- Outputs with no patch use the default device, chosen once when the show
+  opens: a change of the system's default does not move the sound (R25).
+- A device opens with all its channels, at `output.sample_rate` or the nearest
+  rate it has.
+- Opening and closing happen on threads of their own, because some systems
+  take long.
+- A device is lost when its system says so, when it cannot be opened, or when
+  it asks for no sound during `output.stall_ms`. The director then renders its
+  mixer with a virtual clock (R22) and looks for it every `output.retry_ms`.
+  The returned device takes over at its first block (R24).
+- Each opening has a generation. A callback left over from a previous one
+  plays silence and does not move the show on.
+- With no device at all the show still runs, in silence.
+
+**Moving a sound to another device** (`send_elsewhere`, R25) reads the file
+again 0.3 s ahead of the sound and starts it there with a delay, or skips what
+is already past. The level and the fade in progress go with it. The old part
+goes on with a pan of zeros and ends by itself. The same happens when a device
+returns with another rate.
+
+## Tests
+
+`Readers::by_hand` and `threads: false` leave the time and the work in the
+hands of the test, over the offline backend of Fauste Core: every sample can
+be checked. `tests/it/engine.rs` runs the real threads on a device with no
+sound card.

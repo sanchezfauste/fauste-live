@@ -10,6 +10,59 @@ pub struct Config {
     pub stop: StopConfig,
     pub engine: EngineConfig,
     pub edit: EditConfig,
+    pub output: OutputConfig,
+    pub preload: PreloadConfig,
+}
+
+/// How devices are opened.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct OutputConfig {
+    pub sample_rate: u32,
+    pub buffer_frames: u32,
+    /// How often a lost device is looked for.
+    pub retry_ms: u32,
+    /// A device that asks for no sound in this time is lost. 0 turns it off.
+    pub stall_ms: u32,
+}
+
+/// What is kept ready so that GO is immediate (spec §5).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PreloadConfig {
+    /// How many cues after the standby.
+    pub cues: u32,
+    /// The start of a long file that is kept in memory.
+    pub head_secs: u32,
+    /// A file up to this long is kept whole.
+    pub whole_secs: u32,
+    /// How far ahead of the sound the rest of a file is read.
+    pub buffer_secs: u32,
+    /// The limit of all of it. The standby cue is always prepared.
+    pub memory_mb: u32,
+}
+
+impl Default for OutputConfig {
+    fn default() -> Self {
+        Self {
+            sample_rate: 48_000,
+            buffer_frames: 256,
+            retry_ms: 1000,
+            stall_ms: 1000,
+        }
+    }
+}
+
+impl Default for PreloadConfig {
+    fn default() -> Self {
+        Self {
+            cues: 8,
+            head_secs: 2,
+            whole_secs: 30,
+            buffer_secs: 5,
+            memory_mb: 1024,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -33,6 +86,8 @@ pub struct EngineConfig {
     pub max_voices: u32,
     /// The ramp of a cut (R12).
     pub declick_ms: u32,
+    /// Threads that read ahead of the sound.
+    pub feeders: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -61,6 +116,7 @@ impl Default for EngineConfig {
         Self {
             max_voices: 64,
             declick_ms: 5,
+            feeders: 2,
         }
     }
 }
@@ -74,12 +130,34 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 5] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 15] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),
+            ("engine.feeders", &mut self.engine.feeders, 1..=16),
             ("edit.undo_levels", &mut self.edit.undo_levels, 1..=10_000),
+            (
+                "output.sample_rate",
+                &mut self.output.sample_rate,
+                8000..=384_000,
+            ),
+            (
+                "output.buffer_frames",
+                &mut self.output.buffer_frames,
+                16..=8192,
+            ),
+            ("output.retry_ms", &mut self.output.retry_ms, 100..=60_000),
+            ("output.stall_ms", &mut self.output.stall_ms, 0..=60_000),
+            ("preload.cues", &mut self.preload.cues, 1..=100),
+            ("preload.head_secs", &mut self.preload.head_secs, 1..=30),
+            ("preload.whole_secs", &mut self.preload.whole_secs, 0..=600),
+            ("preload.buffer_secs", &mut self.preload.buffer_secs, 1..=60),
+            (
+                "preload.memory_mb",
+                &mut self.preload.memory_mb,
+                64..=65_536,
+            ),
         ];
         let mut corrected = Vec::new();
         for (name, value, range) in fields {

@@ -9,11 +9,22 @@ rust-version = "1.98"
 publish = false
 license = "GPL-3.0-or-later"
 
+# Fauste Core: every line names the same release, the patch below included.
 [workspace.dependencies]
+fc-backends = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
+fc-decode = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
+fc-dsp = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
+fl-engine = { path = "crates/fl-engine" }
 fl-model = { path = "crates/fl-model" }
+assert_no_alloc = "1.1.2"
+crossbeam-channel = "0.5.17"
+hound = "3.5.1"
 proptest = "1.11.0"
+rtrb = "0.4.0"
 serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.151"
+tempfile = "3.27.0"
+tracing = "0.1.44"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -28,3 +39,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# Seeking in Matroska files needs the patched reader of Fauste Core. Cargo
+# does not take patches from a dependency, so it is repeated here.
+[patch.crates-io]
+symphonia-format-mkv = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
