@@ -1,5 +1,7 @@
 # Fauste Live — Guía de usuario
 
+<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (a47e4b3, commit a47e4b3) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
+
 Fauste Live lanza los cues de sonido de un espectáculo en directo. Preparas una
 lista de cues y pulsas **GO** para que suene el siguiente.
 
@@ -9,7 +11,7 @@ lista de cues y pulsas **GO** para que suene el siguiente.
 > [descargo de responsabilidad](https://github.com/sanchezfauste/fauste-live#disclaimer),
 > en inglés.
 
-![Pantalla principal](../../images/main-screen-es.png)
+![Pantalla principal](../../images/main-screen.png)
 
 De arriba abajo, la ventana tiene la **barra** con los menús y el modo, los
 **controles** con GO, los **avisos**, la **lista** y lo que **suena** ahora. GO, las
@@ -26,5 +28,7 @@ paradas y los avisos no se mueven nunca y nada los tapa.
 | [Desde otro dispositivo](remote.md) | Un móvil u otro ordenador como mando |
 | [El día de la función](show.md) | Ensayo y Función, la comprobación, llevarlo a otro ordenador, el informe |
 | [En un móvil o una tableta](phone.md) | Lo que cambia en Android |
-| [Cuando algo falla](failures.md) | Qué hace el programa y qué hacer |
-| [Archivos y ajustes](files.md) | Dónde está todo, teclas, ajustes |
+| [Ajustes](settings.md) | Lo que se puede cambiar y qué hace cada cosa |
+| [Teclado](keyboard.md) | Las teclas |
+| [Datos y copias de seguridad](data-and-backups.md) | El archivo de un espectáculo, sus copias, las carpetas de la aplicación, archivos de audio |
+| [Solución de problemas](troubleshooting.md) | Qué hace el programa cuando algo falla y qué hacer |

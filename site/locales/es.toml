@@ -8,9 +8,9 @@ privacy-notice = "Esta página se ha traducido con IA a partir de la página en 
 english-link = "Leer el original en inglés"
 
 [source-hash]
-common = "0"
-index = "0"
-privacy = "0"
+common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
+index = "08dacc50ffd71bc4a64edd56ead8b126d3a7513ab3f4040d8dbd0856fddc0448"
+privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
 
 [common]
 nav = "Principal"
