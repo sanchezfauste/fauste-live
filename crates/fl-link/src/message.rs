@@ -190,6 +190,8 @@ pub struct FileInfo {
     pub cue: CueId,
     /// How long it is. `None`: the file does not say.
     pub secs: Option<f64>,
+    /// How many channels it has. `None`: the file does not say.
+    pub channels: Option<u16>,
     /// Why it cannot sound.
     pub error: Option<String>,
 }

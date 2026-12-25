@@ -172,6 +172,34 @@ fn another_file_for_a_cue_is_prepared_anew() {
 }
 
 #[test]
+fn r50_other_channels_for_a_ready_cue_are_prepared_and_heard() {
+    let mut rig = Rig::new();
+    let cue = rig.cue(400);
+    let file = crate::support::six(rig.dir.path(), RATE, 900);
+    let mut run = rig.start();
+    for (left, heard) in [(4, 0.5), (1, 0.2)] {
+        let mut new = run.director.live().show().cue(cue).unwrap().clone();
+        let CueKind::Audio(audio) = &mut new.kind else {
+            unreachable!()
+        };
+        audio.file.clone_from(&file);
+        audio.channels = Some(Box::new(fl_model::Channels {
+            left: vec![left],
+            right: vec![0],
+        }));
+        run.apply(Command::Edit(Edit::UpdateCue(new)));
+        assert_eq!(run.media(cue), Media::Loading);
+        run.settle();
+        run.apply(Command::Standby(cue));
+        run.go();
+        let out = run.left(12);
+        assert!(out[..900].iter().all(|sample| *sample == heard), "{heard}");
+        // Time for another GO.
+        run.left(200);
+    }
+}
+
+#[test]
 fn a_file_changed_while_it_was_read_is_not_played() {
     let mut rig = Rig::new();
     let cue = rig.cue(400);

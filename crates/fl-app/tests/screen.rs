@@ -18,9 +18,9 @@ use fl_engine::wave::Whole;
 use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
-    Action, Again, AudioCue, Command, Config, ControlAction, CueId, CueKind, DeviceRef, Duck, Edit,
-    Event, Live, Media, Mode, NewCue, NewScene, Notice, Patch, Row, SceneId, Show, Then, Trigger,
-    VoiceId,
+    Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
+    Duck, Edit, Event, Live, Media, Mode, NewCue, NewScene, Notice, Patch, Problem, Row, SceneId,
+    Show, Then, Trigger, VoiceId,
 };
 use fl_store::Portable;
 
@@ -120,6 +120,7 @@ impl Stage {
         let files = stage.cues().into_iter().map(|cue| FileInfo {
             cue,
             secs: Some(200.0),
+            channels: Some(2),
             error: None,
         });
         stage.send(ToInterface::Files(files.collect()));
@@ -779,6 +780,7 @@ fn u8_go_with_a_broken_cue_says_why_and_how_to_go_on() {
     s.send(ToInterface::Files(vec![FileInfo {
         cue,
         secs: None,
+        channels: None,
         error: Some("the file is missing".into()),
     }]));
     s.tell();
@@ -1266,7 +1268,7 @@ impl Stage {
             peaks: vec![[-60, 60]; 200],
         };
         let file = std::path::Path::new("/Overture.wav");
-        self.h.state_mut().set_wave(file, Ok(wave));
+        self.h.state_mut().set_wave(file, None, Ok(wave));
         self.settle();
         self.cues()[0]
     }
@@ -1287,7 +1289,8 @@ fn u14_the_marks_are_dragged_and_a_drag_is_one_step() {
     let mut s = Stage::new();
     let cue = s.open_part();
     assert!(
-        s.asked.contains(&Request::Wave("/Overture.wav".into())),
+        s.asked
+            .contains(&Request::Wave("/Overture.wav".into(), None)),
         "the window reads it"
     );
     let wave = s.place("Waveform");
@@ -1346,7 +1349,7 @@ fn u14_a_wave_that_cannot_be_read_says_so_and_the_numbers_are_there() {
     let mut s = Stage::new();
     s.open_part();
     let file = std::path::Path::new("/Overture.wav");
-    s.h.state_mut().set_wave(file, Err("no disk".into()));
+    s.h.state_mut().set_wave(file, None, Err("no disk".into()));
     s.settle();
     for name in ["Start", "Fade in", "End", "Fade out"] {
         let mut nodes = s.h.root().children_recursive();
@@ -2341,4 +2344,70 @@ fn r68_an_order_that_came_too_late_is_told() {
     let mut s = controlling(false);
     s.notice(LinkNotice::TooLate);
     assert!(s.sees("Your order arrived too late and was not done"));
+}
+
+#[test]
+fn r50_the_channels_of_a_file_are_chosen() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    s.click_row("1.1 Overture");
+    assert!(!s.sees("Choose the channels of the file"), "it is stereo");
+    let six = FileInfo {
+        cue,
+        secs: Some(200.0),
+        channels: Some(6),
+        error: None,
+    };
+    s.send(ToInterface::Files(vec![six.clone()]));
+    s.settle();
+    let chosen = |s: &Stage| match &s.live.show().cue(cue).unwrap().kind {
+        CueKind::Audio(audio) => audio.channels.as_deref().cloned(),
+        other => panic!("{other:?}"),
+    };
+    s.reach("Choose the channels of the file");
+    assert_eq!(chosen(&s), Some(Channels::default()));
+    for name in ["Left 1", "Left 5", "Right 2", "Right 6", "Right 3"] {
+        s.reach(name);
+    }
+    let wanted = Channels {
+        left: vec![4],
+        right: vec![2, 5],
+    };
+    assert_eq!(chosen(&s), Some(wanted.clone()));
+    assert!(!s.sees("Some of these channels are not in the file"));
+    // Its waveform is that of what it plays.
+    s.click_row("1.1 Overture");
+    s.reach("Part, fades and loop…");
+    let wave = Request::Wave("/Overture.wav".into(), Some(wanted));
+    assert!(s.asked.contains(&wave));
+}
+
+#[test]
+fn r50_a_choice_that_does_not_fit_is_said_and_can_be_taken_away() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    let mut new = s.live.show().cue(cue).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut new.kind {
+        audio.channels = Some(Box::new(Channels {
+            left: vec![4],
+            right: vec![5],
+        }));
+    }
+    let edit = Command::Edit(Edit::UpdateCue(new));
+    s.live.apply(edit, s.now, &Config::default());
+    s.tell();
+    s.settle();
+    s.click_row("1.1 Overture");
+    assert!(s.sees("Some of these channels are not in the file"));
+    assert!(
+        s.h.state()
+            .view
+            .problems
+            .contains(&Problem::ChannelsIgnored(cue))
+    );
+    s.reach("Choose the channels of the file");
+    let CueKind::Audio(audio) = &s.live.show().cue(cue).unwrap().kind else {
+        panic!("another kind")
+    };
+    assert_eq!(audio.channels, None);
 }

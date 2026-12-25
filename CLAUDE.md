@@ -43,8 +43,8 @@ conflict, reliability wins.
 10. **Never crash on bad data.** Show files and audio files are untrusted.
 11. **Interface texts** are Fluent messages; `en-US` is the source and `es-ES`
     is written with each change.
-12. **Shared code** lives in Fauste Core, and enters it only when two
-    applications use it.
+12. **Shared code** lives in Fauste Core. It enters when two applications use
+    it, or when one uses it and others could reuse it as it is.
 13. **Licence.** `GPL-3.0-or-later` plus the attribution term in `NOTICE`: the
     About window shows the author's attribution with its link. New crates
     inherit `license.workspace = true`.

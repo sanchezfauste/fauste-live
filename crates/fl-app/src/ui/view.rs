@@ -284,6 +284,7 @@ impl View {
         let seen = Seen {
             broken: &|cue| self.broken(cue).is_some(),
             damaged: &|cue| self.damage(cue).is_some(),
+            channels: &|cue| self.channels(cue),
             length_ms: &ms,
             lost: &lost,
             folder: self.path.as_deref().and_then(Path::parent),
@@ -338,6 +339,11 @@ impl View {
     }
 
     /// How long its file is, when it is known.
+    /// How many channels its file has.
+    pub fn channels(&self, cue: CueId) -> Option<u16> {
+        self.files.get(&cue)?.channels
+    }
+
     pub fn length(&self, cue: CueId) -> Option<f64> {
         self.files.get(&cue)?.secs
     }

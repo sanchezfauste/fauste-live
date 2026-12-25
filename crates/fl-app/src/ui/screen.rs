@@ -8,8 +8,8 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    AudioCue, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice,
-    OutputId, Patch, Row, SceneId, VoiceId,
+    AudioCue, Channels, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue,
+    NewScene, Notice, OutputId, Patch, Row, SceneId, VoiceId,
 };
 
 use super::compact::Size;
@@ -28,8 +28,8 @@ pub enum Request {
     PickAudio(Place),
     /// Asks for another file for a cue.
     PickFileFor(CueId),
-    /// Asks for the waveform of a file.
-    Wave(PathBuf),
+    /// Asks for the waveform of what a cue with these channels plays.
+    Wave(PathBuf, Option<Channels>),
     /// Reads files to their end, one by one, to see that they are whole.
     ReadWhole(Vec<PathBuf>),
     StopReading,

@@ -1,9 +1,9 @@
 use fl_engine::clip::Clip;
 use fl_engine::reader::{Feed, FeedState, Job, Readers, prepare};
 
-use fl_model::{Loop, Part};
+use fl_model::{Channels, Loop, Part};
 
-use crate::support::{indexed_wav, sample};
+use crate::support::{indexed_wav, sample, six};
 
 fn job(file: std::path::PathBuf, rate: u32) -> Job {
     Job {
@@ -11,6 +11,7 @@ fn job(file: std::path::PathBuf, rate: u32) -> Job {
         rate,
         from_secs: None,
         part: Part::default(),
+        channels: None,
         head_secs: 1,
         whole_secs: 2,
         buffer_secs: 1,
@@ -298,7 +299,9 @@ fn r37_a_loop_up_to_the_end_of_the_file_ends_when_it_is_over() {
 fn the_shape_of_a_file_has_its_length_and_its_peaks() {
     let dir = tempfile::tempdir().unwrap();
     let file = indexed_wav(dir.path(), "a.wav", 8000, 12_000);
-    let wave = fl_engine::wave::read(&file, || true).unwrap().unwrap();
+    let wave = fl_engine::wave::read(&file, None, || true)
+        .unwrap()
+        .unwrap();
     assert_eq!(wave.secs, 1.5);
     let near = |value: i8, frame: usize| {
         let expected = sample(frame) * 127.0;
@@ -311,8 +314,8 @@ fn the_shape_of_a_file_has_its_length_and_its_peaks() {
     near(high, 8000);
     near(-low, 8000);
     assert_eq!(wave.between(9.0, 10.0), [0, 0]);
-    assert_eq!(fl_engine::wave::read(&file, || false).unwrap(), None);
-    assert!(fl_engine::wave::read(&dir.path().join("none"), || true).is_err());
+    assert_eq!(fl_engine::wave::read(&file, None, || false).unwrap(), None);
+    assert!(fl_engine::wave::read(&dir.path().join("none"), None, || true).is_err());
 }
 
 #[test]
@@ -329,4 +332,60 @@ fn r53_a_file_that_is_cut_is_found() {
     assert!(is_found || whole.is_err(), "{whole:?}");
     std::fs::write(&file, b"nothing").unwrap();
     assert!(read_whole(&file, || true).is_err());
+}
+
+fn chosen(left: &[u16], right: &[u16]) -> Option<Channels> {
+    Some(Channels {
+        left: left.to_vec(),
+        right: right.to_vec(),
+    })
+}
+
+#[test]
+fn r50_a_cue_plays_the_channels_it_chooses_also_in_a_loop() {
+    let dir = tempfile::tempdir().unwrap();
+    let looped = Some(Loop {
+        from_ms: 1000,
+        to_ms: 2000,
+        times: Some(3),
+    });
+    for looped in [None, looped] {
+        let mut job = job(six(dir.path(), 8000, 40_000), 8000);
+        job.channels = chosen(&[4], &[2]);
+        job.part.looped = looped;
+        let (clip, mut feeds) = prepare(&job).unwrap();
+        let out = play(clip, &mut feeds);
+        assert!(out.len() >= 80_000);
+        // From its head, its tail, its passes and what comes after them.
+        assert!(out.chunks(2).all(|frame| frame == [0.5, 0.3]));
+    }
+}
+
+#[test]
+fn r50_a_choice_that_the_file_does_not_have_is_the_mix_and_not_silence() {
+    let dir = tempfile::tempdir().unwrap();
+    let hear = |file: &std::path::Path, channels| {
+        let mut job = job(file.to_owned(), 8000);
+        job.channels = channels;
+        let (clip, mut feeds) = prepare(&job).unwrap();
+        play(clip, &mut feeds)
+    };
+    let file = six(dir.path(), 8000, 40_000);
+    let mix = hear(&file, None);
+    assert!(mix.iter().all(|sample| *sample > 0.0));
+    assert!(hear(&file, chosen(&[6], &[7])) == mix);
+    let stereo = indexed_wav(dir.path(), "a.wav", 8000, 8000);
+    assert!(hear(&stereo, chosen(&[1], &[0])) == hear(&stereo, None));
+}
+
+#[test]
+fn r50_the_shape_is_that_of_the_channels_that_are_played() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = six(dir.path(), 8000, 40_000);
+    let channels = chosen(&[0], &[1]);
+    let wave = fl_engine::wave::read(&file, channels.as_ref(), || true);
+    let [_, high] = wave.unwrap().unwrap().between(1.0, 2.0);
+    assert_eq!(high, 25, "0.2 of 127");
+    let said = fl_engine::reader::look(&file).unwrap();
+    assert_eq!((said.secs, said.channels), (Some(5.0), Some(6)));
 }

@@ -12,9 +12,9 @@ license = "GPL-3.0-or-later"
 
 # Fauste Core: every line names the same release, the patch below included.
 [workspace.dependencies]
-fc-backends = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
-fc-decode = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
-fc-dsp = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
+fc-backends = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.3.0" }
+fc-decode = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.3.0" }
+fc-dsp = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.3.0" }
 fl-engine = { path = "crates/fl-engine" }
 fl-app = { path = "crates/fl-app" }
 fl-control = { path = "crates/fl-control" }
@@ -72,4 +72,4 @@ debug = false
 # Seeking in Matroska files needs the patched reader of Fauste Core. Cargo
 # does not take patches from a dependency, so it is repeated here.
 [patch.crates-io]
-symphonia-format-mkv = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.2.0" }
+symphonia-format-mkv = { git = "https://github.com/sanchezfauste/fauste-core", tag = "v0.3.0" }

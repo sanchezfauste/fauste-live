@@ -12,7 +12,7 @@ use fc_decode::priority::{Priority, set_current};
 use fl_engine::wave::{self, Wave, Whole};
 use fl_link::remote::{Computer, RemoteClient, RemoteError};
 use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface, asked};
-use fl_model::{CueId, RemoteConfig, Show};
+use fl_model::{Channels, CueId, RemoteConfig, Show};
 use fl_store::{
     CopyError, EXTENSION as SHOW, Paths, Portable, Shelved, ShowDoc, delete_show, file_name,
     load_audio_folder, save_audio_folder, save_portable, shelf,
@@ -49,7 +49,7 @@ enum Done {
     Open(PathBuf),
     SaveAs(PathBuf),
     /// `None`: another one was asked for.
-    Wave(PathBuf, Result<Option<Wave>, String>),
+    Wave(PathBuf, Option<Channels>, Result<Option<Wave>, String>),
     Whole(PathBuf, Result<Whole, String>),
     /// All were read, or it was stopped.
     AllWhole,
@@ -339,8 +339,12 @@ impl Window {
                 Done::File(cue, file) => self.screen.set_file(cue, file),
                 Done::Open(path) => self.send(ToEngine::Open(path)),
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
-                Done::Wave(file, Ok(Some(wave))) => self.screen.set_wave(&file, Ok(wave)),
-                Done::Wave(file, Err(error)) => self.screen.set_wave(&file, Err(error)),
+                Done::Wave(file, channels, Ok(Some(wave))) => {
+                    self.screen.set_wave(&file, channels.as_ref(), Ok(wave));
+                }
+                Done::Wave(file, channels, Err(error)) => {
+                    self.screen.set_wave(&file, channels.as_ref(), Err(error));
+                }
                 Done::Whole(file, whole) => self.screen.set_whole(&file, whole),
                 Done::AllWhole => self.screen.end_reading(),
                 Done::CopyTo(folder) => self.copy_to(folder),
@@ -354,7 +358,7 @@ impl Window {
                     self.screen.receive(ToInterface::Notice(notice), now);
                 }
                 Done::Reached(place, reached) => self.reached(place, reached),
-                Done::Wave(_, Ok(None)) | Done::Shown | Done::Nothing => {}
+                Done::Wave(_, _, Ok(None)) | Done::Shown | Done::Nothing => {}
             }
         }
         let now = ctx.input(|i| i.time);
@@ -572,14 +576,16 @@ impl Window {
                         Done::Add(audio_files(&paths), Place::List)
                     });
                 }
-                Request::Wave(file) => {
+                Request::Wave(file, channels) => {
                     // Only the last one is wanted.
                     let wave = self.waves.fetch_add(1, Ordering::Relaxed) + 1;
                     let waves = self.waves.clone();
                     self.away("fl-wave", move || {
                         set_current(Priority::Low, "waveform");
-                        let read = wave::read(&file, || waves.load(Ordering::Relaxed) == wave);
-                        Done::Wave(file, read)
+                        let read = wave::read(&file, channels.as_ref(), || {
+                            waves.load(Ordering::Relaxed) == wave
+                        });
+                        Done::Wave(file, channels, read)
                     });
                 }
                 Request::ReadWhole(files) => {

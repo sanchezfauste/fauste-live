@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::scene::Item;
-use crate::{Level, NewScene, Part, Scene, SceneId};
+use crate::{Channels, Level, NewScene, Part, Scene, SceneId};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -163,6 +163,10 @@ pub struct AudioCue {
     /// What of the file is played.
     #[serde(default)]
     pub part: Part,
+    /// Those of a file with more than two that it plays (R50). `None`: all of
+    /// them, reduced to stereo.
+    #[serde(default)]
+    pub channels: Option<Box<Channels>>,
     /// What it does to the others while it sounds (R55).
     #[serde(default)]
     pub duck: Option<Duck>,
@@ -205,6 +209,7 @@ impl AudioCue {
                 .into_iter()
                 .collect(),
             part: Part::default(),
+            channels: None,
             duck: None,
         }
     }

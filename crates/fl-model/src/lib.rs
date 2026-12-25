@@ -4,6 +4,7 @@
 #![deny(clippy::indexing_slicing)]
 
 mod chain;
+mod channels;
 mod check;
 mod config;
 mod control;
@@ -17,6 +18,7 @@ mod scene;
 mod show;
 
 pub use chain::Waiting;
+pub use channels::Channels;
 pub use check::{Problem, Seen, check};
 pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, ListenConfig,

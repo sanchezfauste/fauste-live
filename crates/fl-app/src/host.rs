@@ -14,7 +14,7 @@ use fc_backends::AudioBackend;
 use fl_control::{Control, Event as Heard, Order, Status, SystemInputs};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
-use fl_engine::reader::Readers;
+use fl_engine::reader::{Readers, Said};
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{Command, Config, ControlAction, DeviceRef, Live, Mode, Notice, Patch, Show};
@@ -427,7 +427,7 @@ impl Host {
         }
     }
 
-    fn learn(&mut self, file: PathBuf, what: Result<Option<f64>, String>) {
+    fn learn(&mut self, file: PathBuf, what: Result<Said, String>) {
         if self.files.learn(file.clone(), what) {
             self.engine(Message::FileIsBack(file));
         }

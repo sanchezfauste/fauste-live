@@ -11,6 +11,8 @@ pub struct Seen<'a> {
     pub broken: &'a dyn Fn(CueId) -> bool,
     /// Its file was read to its end, and it is not whole (R53).
     pub damaged: &'a dyn Fn(CueId) -> bool,
+    /// How many channels its file has, when it is known.
+    pub channels: &'a dyn Fn(CueId) -> Option<u16>,
     /// How long its file is, when it is known.
     pub length_ms: &'a dyn Fn(CueId) -> Option<u32>,
     /// The outputs whose device is not there.
@@ -30,6 +32,8 @@ pub enum Problem {
     EmptyGroup(CueId),
     /// It has no output to sound through.
     NoOutput(CueId),
+    /// Its file does not have the channels that were chosen (R50).
+    ChannelsIgnored(CueId),
     /// The output is not assigned to a device (R19).
     Unassigned(OutputId),
     /// A value of its part is ignored (R39).
@@ -79,6 +83,12 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
             let sounds = |output| show.outputs.iter().any(|one| one.id == output);
             if !audio.sends.iter().any(|send| sounds(send.output)) {
                 found.push(Problem::NoOutput(id));
+            }
+            let count = (seen.channels)(id);
+            if let Some(chosen) = audio.channels.as_deref()
+                && chosen.valid(count).as_ref() != Some(chosen)
+            {
+                found.push(Problem::ChannelsIgnored(id));
             }
             if audio.part.valid((seen.length_ms)(id)) != audio.part {
                 found.push(Problem::PartIgnored(id));

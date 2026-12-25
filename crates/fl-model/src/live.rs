@@ -29,6 +29,8 @@ pub enum Mode {
 /// What the operator does.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+// An operator gives a few in a second, and none goes through the callback.
+#[allow(clippy::large_enum_variant)]
 pub enum Command {
     /// `repeat`: the key is held down.
     Go {

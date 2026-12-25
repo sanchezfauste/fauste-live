@@ -6,18 +6,18 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
-use fl_engine::reader::length_secs;
+use fl_engine::reader::{self, Said};
 use fl_link::FileInfo;
 use fl_model::Show;
 
 /// How often the files that could not be read are tried again.
 const RETRY: Duration = Duration::from_secs(5);
 
-type Known = HashMap<PathBuf, Result<Option<f64>, String>>;
+type Known = HashMap<PathBuf, Result<Said, String>>;
 
 pub struct Files {
     wanted: Sender<HashSet<PathBuf>>,
-    pub found: Receiver<(PathBuf, Result<Option<f64>, String>)>,
+    pub found: Receiver<(PathBuf, Result<Said, String>)>,
     known: Known,
     /// The files of the show, as they were asked for last.
     asked: HashSet<PathBuf>,
@@ -50,7 +50,7 @@ impl Files {
     }
 
     /// Returns whether it could not be read before, and now it can.
-    pub fn learn(&mut self, file: PathBuf, what: Result<Option<f64>, String>) -> bool {
+    pub fn learn(&mut self, file: PathBuf, what: Result<Said, String>) -> bool {
         let good = what.is_ok();
         self.asked.contains(&file)
             && self
@@ -65,7 +65,8 @@ impl Files {
             let what = self.known.get(cue.file()?)?;
             Some(FileInfo {
                 cue: cue.id,
-                secs: what.as_ref().ok().copied().flatten(),
+                secs: what.as_ref().ok().and_then(|said| said.secs),
+                channels: what.as_ref().ok().and_then(|said| said.channels),
                 error: what.as_ref().err().cloned(),
             })
         };
@@ -73,7 +74,7 @@ impl Files {
     }
 }
 
-fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Result<Option<f64>, String>)>) {
+fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Result<Said, String>)>) {
     let mut wanted = HashSet::new();
     let mut known = Known::new();
     loop {
@@ -100,7 +101,7 @@ fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Result<Option
             None => again().map(|(file, _)| file.clone()).collect(),
         };
         for file in files {
-            let what = length_secs(&file);
+            let what = reader::look(&file);
             if known.get(&file) != Some(&what) {
                 known.insert(file.clone(), what.clone());
                 if out.send((file, what)).is_err() {
@@ -152,7 +153,7 @@ mod tests {
         assert!(
             found
                 .iter()
-                .all(|f| f.secs == Some(0.5) && f.error.is_none()),
+                .all(|f| f.secs == Some(0.5) && f.channels == Some(1) && f.error.is_none()),
             "{found:?}"
         );
     }

@@ -1202,6 +1202,7 @@ impl Director {
             rate: self.bus(device)?.rate,
             from_secs: None,
             part: audio.part.clone(),
+            channels: audio.channels.as_deref().cloned(),
             head_secs: preload.head_secs,
             whole_secs: preload.whole_secs,
             buffer_secs: preload.buffer_secs,
