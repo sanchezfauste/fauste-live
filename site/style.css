@@ -73,3 +73,15 @@ footer { padding-top: 2rem; padding-bottom: 3rem; color: var(--muted); text-alig
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 .ai-notice { margin: 0.5rem 0 1rem; padding: 0.6rem 1rem; background: var(--accent-900); border-left: 3px solid var(--accent); border-radius: 6px; color: var(--text); font-size: 0.95rem; }
+
+/* The language menu (rendered by scripts/site/landing.py; plain links, so it
+   works without JavaScript) and the notice on a translated page. */
+.language-menu { position: relative; margin-left: auto; }
+.language-menu summary { list-style: none; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; }
+.language-menu summary::-webkit-details-marker { display: none; }
+.language-menu summary:hover, .language-menu[open] summary { color: var(--text); }
+.language-menu ul { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 10; margin: 0; padding: 0.35rem 0; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+.top nav .language-menu a { display: block; padding: 0.3rem 1.1rem; color: var(--text); white-space: nowrap; }
+.top nav .language-menu a:hover { background: var(--accent-900); }
+.top nav .language-menu a[aria-current="true"] { color: var(--accent-400); font-weight: 600; }
+.ai-notice { margin: 0.5rem 0 1rem; padding: 0.6rem 1rem; background: var(--accent-900); border-left: 3px solid var(--accent); border-radius: 6px; color: var(--text); font-size: 0.95rem; }

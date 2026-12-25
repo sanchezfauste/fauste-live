@@ -74,15 +74,55 @@ There are no certificates yet. The scripts sign when the secrets exist
 
 ## The website
 
-`scripts/site/build.py <folder>` makes the landing page (`site/`, a template and
-its texts by language) and the guide (`docs/user` and `docs/i18n/es`, with mdBook),
-and fails when a text is missing, a page of the guide has not the same parts in both
-languages, or a link leads nowhere. The files to download are those of the last
-release.
+[sanchezfauste.com/fauste-live](https://sanchezfauste.com/fauste-live/) is made as that of
+Fauste Player: a landing page, a privacy policy and the user guide. It loads nothing from
+other places and sets no cookies.
 
-`pages.yml` builds it in every pull request that touches it. It is **published** only
-with each release, or by hand from the *Actions* page. In *Settings*,
-*Pages*, *Source* is *GitHub Actions*. It is at <https://sanchezfauste.com/fauste-live/>.
+```sh
+scripts/site/build.sh                        # to target/site
+scripts/site/check-links.sh target/site
+scripts/site/check-translations.sh target/site
+python3 -m unittest discover -s scripts/site/tests -p 'test_*.py'
+node --test 'scripts/site/tests/*.test.js'
+```
 
-The pictures of the window are taken by hand, with the silent device:
-`docs/images/main-screen.png` and `main-screen-es.png`, 1440 × 860.
+- **The landing page and the policy** are `site/index.html` and `site/privacy.html`,
+  filled by `scripts/site/landing.py` with the texts of `site/locales/<lang>.toml`.
+  `en.toml` is the source. A pull request that changes a text there updates every other
+  file too, with the `[source-hash]` that `python3 scripts/site/landing.py hash` prints;
+  the check fails otherwise.
+- **The guide** is an mdBook of `docs/user` (`docs/book.toml`; the version is pinned in
+  `scripts/site/mdbook.sh`).
+- **The downloads** are the files of the latest release, which `build.sh` asks `gh` for.
+  While there is none, the page says so and leads to "Build from source".
+- **Publishing.** The `pages` workflow builds and checks it on every pull request that
+  touches it, publishes it from `master`, and again after a release. In *Settings*,
+  *Pages*, *Source* is *GitHub Actions*.
+
+The pictures of the window are taken by hand, with the silent device, at 1440 × 860:
+`docs/images/main-screen.png`, and `docs/images/<lang>/main-screen.png` for a translation.
+
+### The guide in other languages
+
+The English guide in `docs/user` is the only source: pull requests change English only. The
+translations are made with AI and made again before each release.
+
+- `docs/i18n/<lang>/` mirrors `docs/user`: the same files, the same entries in `SUMMARY.md`
+  and the English ids of the headings (`{#id}`). Image links are one level deeper.
+- `translation.toml` holds the names of the language and the book, `source-commit` (the
+  commit whose guide was translated), `source-version`, and the notice of every page.
+- `docs/book-assets/` adds that notice and the language button. An English page sends a
+  visitor to their language unless they chose another one before. Without JavaScript
+  nothing moves.
+- `check-translations.sh` compares each translation with `docs/user` at its
+  `source-commit`, not at `HEAD`, so a change of the English guide stays green.
+
+To make them again, on a `docs/…` branch before the release pull request is merged:
+
+1. `python3 scripts/site/guide.py changed` lists the English pages that changed.
+2. Translate them from `docs/user` at the commit the branch starts from. Use the exact
+   texts of `crates/fl-app/locales/<tag>/main.ftl` for what the window shows, and give
+   every heading below the title the id of its English one.
+3. Set `source-commit` to that commit and `source-version` to `git describe --tags --always`
+   of it, also in the notice of `README.md`.
+4. Build and check, as above, and look at the pages.
