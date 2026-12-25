@@ -61,6 +61,7 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run
 cargo run -p fl-app                             # the window; `-- console` for the text interface
 cargo deny check                                # after dependency changes
+scripts/prune_target.py                         # free disk: old builds (`pre-push` runs it over 10 GB)
 cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after changes to the engine
 python3 -m unittest discover -s scripts/tests   # script tests
 scripts/site/build.py target/site                # the website, with its links checked
