@@ -1,6 +1,6 @@
 # Índice
 
-[Fauste Live](README.md)
+[Introducción](README.md)
 
 - [Primeros pasos](getting-started.md)
 - [Los cues y GO](cues.md)
@@ -11,5 +11,7 @@
 - [Desde otro dispositivo](remote.md)
 - [El día de la función](show.md)
 - [En un móvil o una tableta](phone.md)
-- [Cuando algo falla](failures.md)
-- [Archivos y ajustes](files.md)
+- [Ajustes](settings.md)
+- [Teclado](keyboard.md)
+- [Datos y copias de seguridad](data-and-backups.md)
+- [Solución de problemas](troubleshooting.md)

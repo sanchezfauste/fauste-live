@@ -25,5 +25,7 @@ GO, the stops and the notices never move and nothing covers them.
 | [From another device](remote.md) | A phone or another computer as the control |
 | [The day of the show](show.md) | Rehearsal and Show, the check, taking it to another computer, the report |
 | [On a phone or a tablet](phone.md) | What changes on Android |
-| [When something fails](failures.md) | What the program does, and what to do |
-| [Files and settings](files.md) | Where everything is, keys, settings |
+| [Settings](settings.md) | What can be changed, and what each thing does |
+| [Keyboard](keyboard.md) | The keys |
+| [Data and backups](data-and-backups.md) | The file of a show, its backups, the folders of the application, audio files |
+| [Troubleshooting](troubleshooting.md) | What the program does when something fails, and what to do |

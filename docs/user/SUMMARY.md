@@ -1,6 +1,6 @@
 # Summary
 
-[Fauste Live](README.md)
+[Introduction](README.md)
 
 - [Getting started](getting-started.md)
 - [Cues and GO](cues.md)
@@ -11,5 +11,7 @@
 - [From another device](remote.md)
 - [The day of the show](show.md)
 - [On a phone or a tablet](phone.md)
-- [When something fails](failures.md)
-- [Files and settings](files.md)
+- [Settings](settings.md)
+- [Keyboard](keyboard.md)
+- [Data and backups](data-and-backups.md)
+- [Troubleshooting](troubleshooting.md)

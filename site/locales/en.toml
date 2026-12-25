@@ -1,10 +1,25 @@
-# The texts of the landing page. This file is the source; the others have the
-# same keys, and `scripts/site/build.py` refuses a page with one missing.
-other-name = "Español"
+# The texts of the landing page (site/index.html) and the privacy policy
+# (site/privacy.html): the only source. Every other file in this folder is a
+# translation into a language of the user guide, and a pull request that
+# changes a text here updates all of them, with the [source-hash] that
+# `python3 scripts/site/landing.py hash` prints. Values may contain inline
+# HTML; they never contain {{ placeholders }}.
+language = "en"
+name = "English"
+label = "Language"
+
+[common]
 nav = "Main"
 nav-download = "Download"
 nav-guide = "User guide"
 nav-source = "Source"
+footer-repository = "Repository"
+footer-releases = "Releases"
+footer-disclaimer = "Disclaimer"
+footer-licence = "GPL-3.0-or-later"
+footer-privacy = "Privacy"
+
+[index]
 title = "Fauste Live — sound cues for theatre, dance and events"
 description = "Fauste Live fires the sound cues of a live show on Linux, Windows and macOS: a cue list with GO, fades, loops, a panel of effects and named outputs. The sound goes on if the window fails."
 pitch = "Sound cues for theatre, dance and events, on Linux, Windows and macOS. Prepare the list, press GO, and the sound goes on even if the window fails."
@@ -31,8 +46,9 @@ check-title = "A check before the show"
 check = "What would fail, with the way to mend it, and the reading of every file to its end."
 travel-title = "A show that travels"
 travel = "Save it with all its media in one folder. Afterwards, a report tells what was fired and when."
+none-yet = "There is no release yet: it is in development. Until then, you can"
+none-yet-link = "build it from its source code"
 download-intro = "Free, with no account and no connection. Every file has its SHA-256 beside it."
-no-release = "There is no release yet: it is in development."
 os-tabs = "Operating system"
 windows-systems = "Windows 10 and 11, x86-64."
 windows-msi = "Installer (.msi)"
@@ -44,14 +60,30 @@ architecture = "Architecture"
 all-files = "All the files"
 installing = "How to install them is in"
 installing-link = "Getting started"
+footer-guide-languages = "(also in Spanish, translated with AI)"
 family = "The Fauste family"
 family-player = "radio playout"
 family-keys = "an arranger keyboard"
 family-live = "sound cues for live shows"
 family-inspector = "what an audio file really holds"
 family-core = "the audio libraries they share"
-footer-repository = "Repository"
-footer-releases = "Releases"
-footer-disclaimer = "Disclaimer"
-footer-ai = "Built with substantial help from AI tools, and provided as is."
-footer-privacy = "Fauste Live collects nothing and sends nothing, and this page has no trackers."
+
+[privacy]
+title = "Privacy policy — Fauste Live"
+description = "Fauste Live collects no personal data, sends no telemetry and makes no connection to the internet."
+heading = "Privacy policy"
+updated = "Last updated: 25 December 2026. This policy covers Fauste Live in every distribution: the packages on the GitHub releases page and builds from source."
+no-data-heading = "No data is collected"
+no-data = "Fauste Live collects no personal data. It has no accounts, no analytics, no advertising and no telemetry, and it never sends anything about you, your device or your shows to the author or to anyone else."
+local-heading = "What stays on your device"
+local-before = "To work, the application keeps these files in its own folders on your device (see"
+local-link = "Data and backups"
+local-after = "in the user guide for where they are):"
+local-settings = "your settings, and which sound card each output uses;"
+local-shows = "a show that you have not given a place yet, and the reports of the shows;"
+local-logs = "log files, which have the names of your cues and files."
+local-leave = "These files never leave your device unless you choose to share them, for example by attaching a log to a bug report. You can delete them at any time. Uninstalling the application on a computer leaves them where they are."
+network-heading = "Network"
+network = "The application makes no connection to the internet. Control by OSC and from another device are off until you turn them on. They work on your local network, and what goes between two devices with Fauste Live is encrypted. Links in the application open in your web browser, whose own privacy policy then applies. This website sets no cookies and has no counters; it only remembers, in your browser, the language you choose. It is hosted on GitHub Pages, which may log visits under its own privacy policy."
+changes-heading = "Changes and contact"
+changes = "If this policy changes, the new version is published on this page with a new date. Questions can be asked in the <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">issue tracker</a> or by writing to the author, Marc Sánchez Fauste, through <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."
