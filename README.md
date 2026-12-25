@@ -147,6 +147,7 @@ workflow). [`AGENTS.md`](AGENTS.md) points other agents to it.
 - [**Fauste Player**](https://github.com/sanchezfauste/fauste-player): radio playout for the desktop.
 - [**Fauste Keys**](https://github.com/sanchezfauste/fauste-keys): an arranger keyboard for the desktop.
 - **Fauste Live**: sound cues for theatre, dance and events.
+- [**Fauste Audio Inspector**](https://github.com/sanchezfauste/fauste-audio-inspector): what an audio file really holds, explained (no release yet).
 - [**Fauste Core**](https://github.com/sanchezfauste/fauste-core): the audio libraries they share.
 
 ## Contributing
