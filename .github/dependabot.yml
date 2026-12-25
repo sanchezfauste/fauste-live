@@ -20,6 +20,11 @@ updates:
       cargo-patch:
         update-types:
           - patch
+    ignore:
+      # Fauste Core: every line of the workspace Cargo.toml that names it
+      # moves to the same release, by hand, the patched Matroska reader too.
+      - dependency-name: fc-*
+      - dependency-name: symphonia-format-mkv
 
   - package-ecosystem: github-actions
     directory: "/"
