@@ -1,0 +1,92 @@
+# Changelog
+
+## 0.1.0 (2026-12-25)
+
+
+### Features
+
+* a panel of cues that are fired freely ([f2a8c9e](https://github.com/sanchezfauste/fauste-live/commit/f2a8c9ed6b70607a79d23a04e00b14ad85eb92db))
+* a panel of cues that are fired freely ([1a74659](https://github.com/sanchezfauste/fauste-live/commit/1a74659b3f267102a5ea0cbbed94c6bacc64fb5e))
+* **app:** add the window ([9405508](https://github.com/sanchezfauste/fauste-live/commit/9405508b89b79bad310efab2f9862e1e383ac875))
+* **app:** add the window ([bc50c6e](https://github.com/sanchezfauste/fauste-live/commit/bc50c6e128caa6375cdf60e936f29936808f4d25))
+* **app:** meter each sounding cue and remember the audio folder ([9146339](https://github.com/sanchezfauste/fauste-live/commit/91463396408484fefb4bfb92fd6644608865cce0))
+* **app:** meter each sounding cue and remember the audio folder ([2cb0c99](https://github.com/sanchezfauste/fauste-live/commit/2cb0c999790fe32cc19f0458df5aabdfdc1fb87a))
+* **app:** run the engine in a process of its own ([e58d7d7](https://github.com/sanchezfauste/fauste-live/commit/e58d7d7b95c85620554a5d0537d173e7d280153a))
+* **app:** run the engine in a process of its own ([ae098b5](https://github.com/sanchezfauste/fauste-live/commit/ae098b53ab8bcce6eed327d8e379cbab21078630))
+* chain cues with waits, continue, follow and groups ([fbce563](https://github.com/sanchezfauste/fauste-live/commit/fbce5638527544672ede65aa2f4fac2f3193b6a8))
+* chain cues with waits, continue, follow and groups ([b7b0aa9](https://github.com/sanchezfauste/fauste-live/commit/b7b0aa95b4b78fac6f984326ee7a4d7a29dd421f))
+* choose the channels of a file ([d0a30a8](https://github.com/sanchezfauste/fauste-live/commit/d0a30a8bf33cecd06c71f194eb5a7ddbb4ea68ff))
+* choose the channels of a file ([aecb963](https://github.com/sanchezfauste/fauste-live/commit/aecb96333c3a4afa7b0438caa4a07d8ac9c3b2f0))
+* control the show from another device ([9df2f45](https://github.com/sanchezfauste/fauste-live/commit/9df2f4515b5697aa20a26995fdf6de3ed80e3cdd))
+* control the show from another device ([daaafc5](https://github.com/sanchezfauste/fauste-live/commit/daaafc56d8abb1bd559895348525148ab97fa61d))
+* **control:** fire the show by MIDI and OSC ([cd88094](https://github.com/sanchezfauste/fauste-live/commit/cd8809444652c63a0d04b0e6884b2f07f21e5243))
+* **control:** fire the show by MIDI and OSC ([2fa979c](https://github.com/sanchezfauste/fauste-live/commit/2fa979c376fcdf099063806a8090bdf8523f1309))
+* ducking and pre-listen ([e033c6d](https://github.com/sanchezfauste/fauste-live/commit/e033c6dc2435118f2e80f31cbca51e19e3f7351c))
+* **engine:** give the interface what a window needs ([e26f188](https://github.com/sanchezfauste/fauste-live/commit/e26f18860d5fe291b39d3c7f7f1452d27c45b84c))
+* **engine:** play the show on real devices ([e41828d](https://github.com/sanchezfauste/fauste-live/commit/e41828d0419666438d98cff984aeaf61b1856078))
+* **engine:** play the show on real devices ([0d9d732](https://github.com/sanchezfauste/fauste-live/commit/0d9d732b8315dec0caa244ca220fc1ccb3c82f5c))
+* keep the computer awake in a show and write its report ([d558200](https://github.com/sanchezfauste/fauste-live/commit/d558200f0eb523463ba221eacf20095af2cc491c))
+* keep the computer awake in a show and write its report ([843ebc3](https://github.com/sanchezfauste/fauste-live/commit/843ebc30bc642a58c12f6c6efa955ede6dea4795))
+* listen to a cue in the headphones ([91f78b5](https://github.com/sanchezfauste/fauste-live/commit/91f78b5cc03181426f2a2183eaa93fe5dac862c9))
+* lock the show in Show mode and check it before it starts ([3a95b1f](https://github.com/sanchezfauste/fauste-live/commit/3a95b1f8b13df9c8f686db9bd75f328cea9408da))
+* lock the show in Show mode and check it before it starts ([a56b8d6](https://github.com/sanchezfauste/fauste-live/commit/a56b8d6aaa572d14b996f0d59c4bde29f5a81dba))
+* lower the others while a cue sounds ([5f94beb](https://github.com/sanchezfauste/fauste-live/commit/5f94bebcb7da8c13d699394d53d78e80d6a37c5c))
+* **model:** add the show and its rules ([34a8ad0](https://github.com/sanchezfauste/fauste-live/commit/34a8ad099bf11538c67da47a56e1d7a34f8d2a0a))
+* **model:** add the show and its rules ([8f6ac83](https://github.com/sanchezfauste/fauste-live/commit/8f6ac83ad5ab44ead6f8237827db46f947e2d4ff))
+* **model:** make a turn of a level one undo step ([308a669](https://github.com/sanchezfauste/fauste-live/commit/308a669bfb93bafc1fd9001afa3ef7b03344334c))
+* **model:** part the list into scenes ([ff9428f](https://github.com/sanchezfauste/fauste-live/commit/ff9428ff0fcb99cfc9deeb8f9c9f3000e46f89b9))
+* **model:** part the list into scenes ([4ad5662](https://github.com/sanchezfauste/fauste-live/commit/4ad56622cd51d56179c77e078bb1412e66c84fc2))
+* play a part of the file, with fades and a loop to leave ([329f05b](https://github.com/sanchezfauste/fauste-live/commit/329f05bf114a6bd378845c602e97a5d30e03e93d))
+* play a part of the file, with fades and a loop to leave ([fd8a692](https://github.com/sanchezfauste/fauste-live/commit/fd8a692cbf42d3421a504f6779ca77db842f22e0))
+* play and seek any cue in rehearsal, and only GO in the show ([3e8562c](https://github.com/sanchezfauste/fauste-live/commit/3e8562c11d8fe12f37b5f4328c8495e3c991bfac))
+* play and seek any cue in rehearsal, and only GO in the show ([6030ea2](https://github.com/sanchezfauste/fauste-live/commit/6030ea2c0e260b48515c67cb20f0c8eac7097003))
+* run the show on Android ([15abf1e](https://github.com/sanchezfauste/fauste-live/commit/15abf1efcb14f3c7fa1f20d1a361b0151b2ab8e6))
+* run the show on Android ([20f3ccb](https://github.com/sanchezfauste/fauste-live/commit/20f3ccb9406ca2e089f4e5cab8650b0a1968e5af))
+* save the show with a copy of its media ([a42b780](https://github.com/sanchezfauste/fauste-live/commit/a42b780f1c4bd9c92497a498b8858a4918af12e8))
+* save the show with a copy of its media ([d8ef696](https://github.com/sanchezfauste/fauste-live/commit/d8ef696f517bb71d53cff96c866ba812fd0b007f))
+* show what each device adds to GO, and prove hours of a show ([59e60ee](https://github.com/sanchezfauste/fauste-live/commit/59e60eee38555fd742715f175dff7bca0f55b13a))
+* show what each device adds to GO, and prove hours of a show ([6a3f48f](https://github.com/sanchezfauste/fauste-live/commit/6a3f48fd3b14a2d787865f9172e8a6ec288645fb))
+* **store:** keep the show on disk ([dd6b3b3](https://github.com/sanchezfauste/fauste-live/commit/dd6b3b33704c2656d31b5bdf6b8bb41344f4dfe1))
+
+
+### Bug Fixes
+
+* **app:** keep typing, keys and deletions where they are seen ([9e65c4e](https://github.com/sanchezfauste/fauste-live/commit/9e65c4edf1ddd797fee0532b7d41d6a4daa3e891))
+* **app:** start another engine only when the one before died ([6a9cbaf](https://github.com/sanchezfauste/fauste-live/commit/6a9cbafc769352ba644c27723e8b513364e2f5d9))
+* **app:** start another engine only when the one before died ([e7919dc](https://github.com/sanchezfauste/fauste-live/commit/e7919dc6e999e70f1959b1eeb3298f35804f92cf))
+* **engine:** let a disk that hangs hold only its own files ([15cedc1](https://github.com/sanchezfauste/fauste-live/commit/15cedc10215b79b1407b98e5fb78096c58b39ece))
+* **engine:** recover a file and a window that fell ([afb1b53](https://github.com/sanchezfauste/fauste-live/commit/afb1b5349a6b6901343a47abfd459e3e7bcb7201))
+* **link:** keep the events of the server small on Windows ([8e73725](https://github.com/sanchezfauste/fauste-live/commit/8e73725ddead5da6451d50deac3137fd7b499850))
+
+
+### Code Refactoring
+
+* **app:** name what tells painted texts apart ([0d8f3aa](https://github.com/sanchezfauste/fauste-live/commit/0d8f3aa02bde4a9b95bcc77ab9e878434533178d))
+
+
+### Documentation
+
+* add Fauste Audio Inspector to the family ([dc91aed](https://github.com/sanchezfauste/fauste-live/commit/dc91aed074b2449a7ecfc360774b312bb1763d33))
+* add Fauste Audio Inspector to the family ([f73cd2e](https://github.com/sanchezfauste/fauste-live/commit/f73cd2eea9ae6bb12990598696c31188ac301a17))
+* give the README, the guide and the website the shape of the family ([bfaa78c](https://github.com/sanchezfauste/fauste-live/commit/bfaa78cec819929c8bc902cf084c89c5eb6a3540))
+* give the README, the guide and the website the shape of the family ([a47e4b3](https://github.com/sanchezfauste/fauste-live/commit/a47e4b32180bb6e38a07029003963be0a8db7418))
+* link the website of Fauste Live ([400142a](https://github.com/sanchezfauste/fauste-live/commit/400142abb680f559678bb0f3f2bf117bc383deb6))
+* link the website of Fauste Live ([40dba95](https://github.com/sanchezfauste/fauste-live/commit/40dba9595c58d58c537b2a550fd0026f3de0bde5))
+* plan the failures that phase 1 must survive ([239881c](https://github.com/sanchezfauste/fauste-live/commit/239881c677381de219cb5f066d8ac5a4c49ad90e))
+* point to the guide of Fauste Core ([5b62590](https://github.com/sanchezfauste/fauste-live/commit/5b62590db47d63b07129d05d153c387ca21d3180))
+* point to the guide of Fauste Core ([66e1fa8](https://github.com/sanchezfauste/fauste-live/commit/66e1fa8bd3377e7ec632b8aa26a2ab14a0f4400c))
+* record the latency measured on a quiet computer ([c47dd7f](https://github.com/sanchezfauste/fauste-live/commit/c47dd7f5776fce78fcca483380951ef90e795482))
+* tidy the page of the outputs ([255091e](https://github.com/sanchezfauste/fauste-live/commit/255091e87dc6a89fbc23ca10f86a4febbb2f2ae7))
+* translate the guide again from its new pages ([001edf8](https://github.com/sanchezfauste/fauste-live/commit/001edf8f58dcfb8f92cac70e81633e123bc98e4c))
+* write the user guide and the website ([0141afa](https://github.com/sanchezfauste/fauste-live/commit/0141afa4bdbe4d902b191006181ea49198a4ed63))
+* write the user guide and the website ([27410bf](https://github.com/sanchezfauste/fauste-live/commit/27410bfa4da7cb7124c584c0b7decd1ea2b1e95a))
+
+
+### Build System
+
+* delete old builds from target by themselves ([af8240f](https://github.com/sanchezfauste/fauste-live/commit/af8240f6e57fc5644a1a231743f41b56274db2dd))
+* delete old builds from target by themselves ([79c80e2](https://github.com/sanchezfauste/fauste-live/commit/79c80e2e030606a94ec80d1918667eca82dbd9ec))
+* **deps:** update jni to 0.22 and jiff to 1 ([f1b2c2a](https://github.com/sanchezfauste/fauste-live/commit/f1b2c2a93deaaf0a5edf9fd68526246b758b7993))
+* **deps:** update jni to 0.22 and jiff to 1 ([b91e0b5](https://github.com/sanchezfauste/fauste-live/commit/b91e0b52b15d8f9262f120a440fc497b1e7abd00))
+* make and check the packages of the three systems ([f8224be](https://github.com/sanchezfauste/fauste-live/commit/f8224be61c9c3080be7ff501ac79fb98f9cd637b))
+* make and check the packages of the three systems ([ea2ce3b](https://github.com/sanchezfauste/fauste-live/commit/ea2ce3b8b29efd912d89ec93b93cfeb8252e9d98))
