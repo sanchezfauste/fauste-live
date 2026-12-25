@@ -7,7 +7,11 @@
 <p align="center"><strong>Sound cues for theatre, dance and events, made not to fail during the show.</strong></p>
 
 <p align="center">
-  <a href="docs/user/README.md">User guide</a> · <a href="docs/i18n/es/README.md">Guía en español</a> · <a href="docs/technical/README.md">Technical documentation</a>
+  <a href="https://sanchezfauste.com/fauste-live/"><strong>Website</strong></a>
+  &middot;
+  <a href="https://sanchezfauste.com/fauste-live/guide/"><strong>User guide</strong></a>
+  &middot;
+  <a href="https://sanchezfauste.com/fauste-live/es/guide/"><strong>Guía en español</strong></a>
 </p>
 
 <p align="center">
@@ -132,7 +136,8 @@ There is no release yet.
 
 ## Documentation
 
-- [User guide](docs/user/README.md), also [in Spanish](docs/i18n/es/README.md)
+- [Website](https://sanchezfauste.com/fauste-live/) and the [user guide online](https://sanchezfauste.com/fauste-live/guide/)
+- [User guide](docs/user/README.md) (the source of the online guide), also [in Spanish](docs/i18n/es/README.md)
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) and [implementation plans](docs/superpowers/plans)
 
