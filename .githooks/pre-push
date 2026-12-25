@@ -20,3 +20,6 @@ while read -r _ local_sha remote_ref remote_sha; do
   fi
   "${check}" range "${range}"
 done
+
+# Old builds go when they take too much. It never stops a push.
+"$(git rev-parse --show-toplevel)/scripts/prune_target.py" --over 10 || true
