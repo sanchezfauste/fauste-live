@@ -28,7 +28,8 @@ names.
 ## Audio files
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD and others. A
-file with more than two channels is reduced to stereo.
+file with more than two channels is reduced to stereo, or you
+[choose its channels](sound.md#files-with-more-than-two-channels).
 
 For a show, WAV or FLAC at the rate of your sound card (usually 48 000 Hz) is the
 least work for the computer.

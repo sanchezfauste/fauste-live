@@ -50,6 +50,7 @@ fn seen<'a>(
         broken,
         damaged: &|_| false,
         length_ms,
+        channels: &|_| None,
         lost: &[],
         folder: None,
     }

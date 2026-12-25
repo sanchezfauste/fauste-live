@@ -4,7 +4,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 
-use fc_decode::FileDecoder;
+use fl_model::Channels;
 
 /// The lowest and the highest sample of each stretch of a file.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,9 +19,13 @@ pub struct Wave {
 /// Stretches in a second: 5 ms, finer than an ear or a hand.
 const PER_SEC: u32 = 200;
 
-/// `Ok(None)`: `goes_on` said that it is no longer wanted.
-pub fn read(file: &Path, goes_on: impl Fn() -> bool) -> Result<Option<Wave>, String> {
-    let look = || look(file, &goes_on);
+/// Of what a cue with these channels plays. `Ok(None)`: `goes_on` said that it is no longer wanted.
+pub fn read(
+    file: &Path,
+    channels: Option<&Channels>,
+    goes_on: impl Fn() -> bool,
+) -> Result<Option<Wave>, String> {
+    let look = || look(file, channels, &goes_on);
     catch_unwind(AssertUnwindSafe(look))
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", file.display())))
 }
@@ -44,8 +48,8 @@ pub enum Whole {
 const SHORT: f64 = 0.1;
 
 pub fn read_whole(file: &Path, goes_on: impl Fn() -> bool) -> Result<Whole, String> {
-    let says = crate::reader::length_secs(file)?;
-    let Some(wave) = read(file, goes_on)? else {
+    let says = crate::reader::look(file)?.secs;
+    let Some(wave) = read(file, None, goes_on)? else {
         return Ok(Whole::Stopped);
     };
     Ok(match says {
@@ -57,8 +61,12 @@ pub fn read_whole(file: &Path, goes_on: impl Fn() -> bool) -> Result<Whole, Stri
     })
 }
 
-fn look(file: &Path, goes_on: &impl Fn() -> bool) -> Result<Option<Wave>, String> {
-    let mut decoder = FileDecoder::open(file)?;
+fn look(
+    file: &Path,
+    channels: Option<&Channels>,
+    goes_on: &impl Fn() -> bool,
+) -> Result<Option<Wave>, String> {
+    let mut decoder = crate::reader::open(file, channels)?;
     let rate = u64::from(decoder.sample_rate().max(1));
     let (mut peaks, mut block) = (Vec::new(), Vec::new());
     let (mut low, mut high) = (0.0_f32, 0.0_f32);

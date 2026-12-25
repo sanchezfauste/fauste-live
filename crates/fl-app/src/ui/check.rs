@@ -120,6 +120,7 @@ impl Screen {
             | Problem::EmptyGroup(cue)
             | Problem::NoOutput(cue)
             | Problem::PartIgnored(cue)
+            | Problem::ChannelsIgnored(cue)
             | Problem::Outside(cue) => cue,
         };
         let what = match problem {
@@ -135,6 +136,7 @@ impl Screen {
             Problem::NoTarget(_) => self.tr.t("check-no-target"),
             Problem::EmptyGroup(_) => self.tr.t("check-empty-group"),
             Problem::NoOutput(_) => self.tr.t("check-no-output"),
+            Problem::ChannelsIgnored(_) => self.tr.t("check-channels"),
             Problem::PartIgnored(_) => self.tr.t("check-part"),
             Problem::Outside(_) => self.tr.t("check-outside"),
             Problem::Lost(_) | Problem::Unassigned(_) => String::new(),

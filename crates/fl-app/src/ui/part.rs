@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, pos2, vec2};
 use fl_engine::wave::Wave;
-use fl_model::{Command, CueId, CueKind, Loop, Part, SHORTEST_LOOP_MS};
+use fl_model::{Channels, Command, CueId, CueKind, Loop, Part, SHORTEST_LOOP_MS};
 
 use super::editor::time_field;
 use super::screen::{Page, Request, Screen};
@@ -22,6 +22,7 @@ const CLOSEST: f64 = 0.25;
 #[derive(Default)]
 pub(super) struct Shape {
     file: PathBuf,
+    channels: Option<Channels>,
     /// `None`: it is being read.
     wave: Option<Result<Wave, String>>,
     /// What is seen, in seconds.
@@ -71,8 +72,13 @@ impl Screen {
     }
 
     /// The waveform of a file was read, or cannot be.
-    pub fn set_wave(&mut self, file: &std::path::Path, wave: Result<Wave, String>) {
-        if self.shape.file == file {
+    pub fn set_wave(
+        &mut self,
+        file: &std::path::Path,
+        channels: Option<&Channels>,
+        wave: Result<Wave, String>,
+    ) {
+        if self.shape.file == file && self.shape.channels.as_ref() == channels {
             self.shape.wave = Some(wave);
         }
     }
@@ -86,12 +92,18 @@ impl Screen {
             self.page = Page::List;
             return;
         };
-        if self.shape.file != audio.file {
+        if self.shape.file != audio.file
+            || self.shape.channels.as_ref() != audio.channels.as_deref()
+        {
             self.shape = Shape {
                 file: audio.file.clone(),
+                channels: audio.channels.as_deref().cloned(),
                 ..Shape::default()
             };
-            self.ask(Request::Wave(audio.file.clone()));
+            self.ask(Request::Wave(
+                audio.file.clone(),
+                audio.channels.as_deref().cloned(),
+            ));
         }
         let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
         self.page_title(ui, &title);

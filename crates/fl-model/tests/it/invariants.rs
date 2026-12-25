@@ -7,6 +7,7 @@ use proptest::prelude::*;
 use crate::support::{Stage, audio, fade, started, stop};
 
 #[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
 enum Step {
     Do(Command),
     Tell(Event),

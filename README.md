@@ -42,7 +42,8 @@ runs in a process of its own, so it goes on if the window fails.
   fade and stop cues, several at once.
 - **GO never surprises:** a second press by accident is ignored, and a cue that
   cannot sound never makes the next one play early.
-- **The part that you need:** start, end, fades and loops on the waveform. A loop
+- **The part that you need:** start, end, fades and loops on the waveform, and the
+  channels of a file with more than two. A loop
   goes on until the operator, or a cue, leaves it at the end of its pass.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once. All that is to come is on
@@ -123,7 +124,7 @@ There is no release yet.
 |---|---|---|
 | 0. Fauste Core | The shared audio libraries, in their own repository | done |
 | 1. A simple show, end to end | Engine and interface in two processes, cue list with GO, audio, fade and stop cues, outputs, autosave, undo, measured latency | built; being measured on real computers |
-| 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | done, except files with more than two channels |
+| 2. Building a show | Trimming on the waveform, loops, waits, groups, auto-continue and auto-follow, free-fire panel | done |
 | 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |

@@ -235,7 +235,7 @@ Each rule has at least one test with its number.
 
 ### 4.12 Files with more channels (Phase 2)
 
-- **R50** For a file with more than two channels, the cue says which of them go to the left and to the right of what it plays. By default they are reduced to stereo as in R3.
+- **R50** For a file with more than two channels, the cue says which of them go to the left and to the right of what it plays. By default they are reduced to stereo as in R3. Each one plays at its own level, and several may go to one side. What the file does not have is ignored and the check says so (R52); with nothing left, it plays as by default, never in silence.
 
 ### 4.13 Editing in Show (Phase 3)
 
@@ -438,7 +438,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 1. The part that plays: start, end, fades, loop and its leaving, and the page of the waveform (§4.9).
 2. Waits and chains, and the kinds Wait and Group (§4.10).
 3. The panel (§4.11).
-4. Files with more than two channels (§4.12). **Waiting for the maintainer:** it needs an option in Fauste Core that only this application would use, which its admission rule does not allow.
+4. Files with more than two channels (§4.12). Fauste Core gives the option to choose them.
 
 ### Plans of Phase 1
 

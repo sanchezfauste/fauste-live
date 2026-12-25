@@ -21,6 +21,17 @@ To leave it, press **Leave loop** on the cue below, in what sounds, or prepare a
 to what follows the loop. That is how music waits for an actor and still ends as it
 was composed.
 
+## Files with more than two channels
+
+A recording may keep each instrument in a channel of its own. In the details of the
+cue, mark **Choose the channels of the file** and say which ones go to the **Left** and
+to the **Right**. To hear one in the middle, mark it on both sides. Several on one side add
+up, so lower the level of the cue if it is too much.
+
+Without a choice, the file is reduced to stereo. To send each channel to its own output,
+add the file once for each one, choose its channel and its output in each cue, and fire
+them together with a group.
+
 ## Lowering the others
 
 For a voice over a music, open the details of the cue that **speaks** and mark **Lower

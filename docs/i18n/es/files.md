@@ -27,7 +27,8 @@ Con la variable de entorno `FAUSTE_LIVE_HOME`, todo está en la carpeta que esta
 ## Archivos de audio
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD y otros. Un
-archivo con más de dos canales se reduce a estéreo.
+archivo con más de dos canales se reduce a estéreo, o
+[eliges sus canales](sound.md#archivos-con-más-de-dos-canales).
 
 Para una función, lo que menos trabajo da al ordenador es WAV o FLAC a la frecuencia de tu
 tarjeta de sonido (normalmente 48 000 Hz).

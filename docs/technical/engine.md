@@ -56,7 +56,8 @@ is asked for when a reader is free (R60).
 tests render under `assert_no_alloc`. What it no longer needs goes back to the
 director through a second queue.
 
-The part that a cue plays (spec §4.9) is made by the reader, not by the mixer:
+The part that a cue plays (spec §4.9) is made by the reader, not by the mixer,
+and so are the channels of the file that it chooses (R50):
 `Cut` starts and ends at a frame and applies the fades by the place in the file,
 so they are the same after a seek or on another device. With a loop the clip has
 no end: `Passes` writes one pass after another, each with an exact number of

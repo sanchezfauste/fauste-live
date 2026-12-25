@@ -9,10 +9,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
-use fc_decode::FileDecoder;
 use fc_decode::priority::{Priority, set_current};
+use fc_decode::{FileDecoder, MAX_CHANNELS};
 use fc_dsp::resample::{StreamResampler, aligned_preroll};
-use fl_model::Part;
+use fl_model::{Channels, Part};
 use rtrb::Producer;
 
 use crate::clip::{Clip, End, Looped, Place, Tail};
@@ -26,6 +26,8 @@ pub struct Job {
     /// Where to start in the file. `None`: at the start of its part.
     pub from_secs: Option<f64>,
     pub part: Part,
+    /// Those that it plays of a file with more than two (R50).
+    pub channels: Option<Channels>,
     pub head_secs: u32,
     pub whole_secs: u32,
     pub buffer_secs: u32,
@@ -42,15 +44,44 @@ pub fn prepare(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", job.file.display())))
 }
 
-/// How long a file says it is, which some do not say.
-pub fn length_secs(file: &std::path::Path) -> Result<Option<f64>, String> {
-    let look = || FileDecoder::open(file).map(|decoder| decoder.duration_hint_secs());
+/// What a file says of itself. Some do not say it all.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Said {
+    pub secs: Option<f64>,
+    pub channels: Option<u16>,
+}
+
+pub fn look(file: &Path) -> Result<Said, String> {
+    let look = || {
+        FileDecoder::open(file).map(|decoder| Said {
+            secs: decoder.duration_hint_secs(),
+            channels: count(&decoder),
+        })
+    };
     catch_unwind(AssertUnwindSafe(look))
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", file.display())))
 }
 
+fn count(decoder: &FileDecoder) -> Option<u16> {
+    // Those after them cannot be heard, so they are not there to choose.
+    u16::try_from(decoder.channels().min(MAX_CHANNELS))
+        .ok()
+        .filter(|count| *count > 0)
+}
+
+/// Opens a file to play these channels of it.
+pub(crate) fn open(file: &Path, channels: Option<&Channels>) -> Result<FileDecoder, String> {
+    let mut decoder = FileDecoder::open(file)?;
+    if let Some(chosen) = channels.and_then(|chosen| chosen.valid(count(&decoder))) {
+        let places =
+            |side: &[u16]| -> Vec<usize> { side.iter().copied().map(usize::from).collect() };
+        decoder.choose_channels(&places(&chosen.left), &places(&chosen.right));
+    }
+    Ok(decoder)
+}
+
 fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
-    let source = Source::open(&job.file, job.rate)?;
+    let source = Source::open(&job.file, job.channels.as_ref(), job.rate)?;
     let length = source.length_secs;
     let length_ms = length.map(|secs| (secs * 1000.0).ceil() as u32);
     let part = job.part.valid(length_ms);
@@ -66,6 +97,7 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
     let passes = Passes {
         first: Some(Cut::new(source, from, job.rate, &part, length)?.ending(end)),
         file: job.file.clone(),
+        channels: job.channels.clone(),
         rate: job.rate,
         from: secs(looped.from_ms),
         end,
@@ -182,8 +214,8 @@ struct Source {
 }
 
 impl Source {
-    fn open(file: &Path, rate: u32) -> Result<Self, String> {
-        let decoder = FileDecoder::open(file)?;
+    fn open(file: &Path, channels: Option<&Channels>, rate: u32) -> Result<Self, String> {
+        let decoder = open(file, channels)?;
         let from_rate = decoder.sample_rate();
         let resampler = if from_rate == rate {
             None
@@ -325,6 +357,7 @@ impl Blocks for Cut {
 struct Passes {
     first: Option<Cut>,
     file: PathBuf,
+    channels: Option<Channels>,
     rate: u32,
     /// Where each pass starts, in seconds, and ends, in frames.
     from: f64,
@@ -358,7 +391,7 @@ impl Blocks for Passes {
         let mut pass = match self.pass.take() {
             Some(pass) => pass,
             None => {
-                let source = Source::open(&self.file, self.rate)?;
+                let source = Source::open(&self.file, self.channels.as_ref(), self.rate)?;
                 Cut::new(source, self.from, self.rate, &Part::default(), None)?.ending(self.end)
             }
         };

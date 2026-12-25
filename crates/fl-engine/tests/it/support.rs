@@ -36,6 +36,25 @@ pub fn indexed_wav(dir: &Path, name: &str, rate: u32, frames: usize) -> PathBuf 
     path
 }
 
+/// Six channels, each with a value of its own: 0.1, 0.2… 0.6.
+pub fn six(dir: &Path, rate: u32, frames: usize) -> PathBuf {
+    let path = dir.join("six.wav");
+    let spec = hound::WavSpec {
+        channels: 6,
+        sample_rate: rate,
+        bits_per_sample: 32,
+        sample_format: hound::SampleFormat::Float,
+    };
+    let mut writer = hound::WavWriter::create(&path, spec).unwrap();
+    for _ in 0..frames {
+        for channel in 1..=6_u8 {
+            writer.write_sample(f32::from(channel) / 10.0).unwrap();
+        }
+    }
+    writer.finalize().unwrap();
+    path
+}
+
 /// The left side of an interleaved buffer.
 pub fn channel(out: &[f32], channel: usize, channels: usize) -> Vec<f32> {
     out.iter()

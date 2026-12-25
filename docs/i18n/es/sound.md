@@ -22,6 +22,17 @@ prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que s
 el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
 aun así acaba como se compuso.
 
+## Archivos con más de dos canales
+
+Una grabación puede llevar cada instrumento en su propio canal. En los detalles del cue,
+marca **Elegir los canales del archivo** e indica cuáles van al lado **Izquierdo** y
+cuáles al **Derecho**. Para oír uno en el centro, márcalo en los dos lados. Varios en un
+mismo lado se suman, así que baja el nivel del cue si es demasiado.
+
+Si no eliges, el archivo se reduce a estéreo. Para enviar cada canal a su propia salida,
+añade el archivo una vez por canal, elige en cada cue su canal y su salida, y lánzalos
+juntos con un grupo.
+
 ## Bajar los demás
 
 Para una voz sobre una música, abre los detalles del cue que **habla** y marca **Bajar

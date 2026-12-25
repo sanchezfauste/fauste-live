@@ -10,6 +10,7 @@ use crate::support::{RATE, Rig, indexed_wav, sample};
 fn long(file: std::path::PathBuf) -> Job {
     Job {
         file,
+        channels: None,
         rate: RATE,
         from_secs: None,
         part: fl_model::Part::default(),

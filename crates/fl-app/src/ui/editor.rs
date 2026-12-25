@@ -3,8 +3,8 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Button, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, GroupCue,
-    LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
+    AudioCue, Button, Channels, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue,
+    GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -240,7 +240,58 @@ impl Screen {
                 }
             }
         }
+        self.channels_editor(ui, id, audio.channels.as_deref());
         self.duck_editor(ui, id, audio.duck);
+    }
+
+    /// Which channels of its file go to each side (R50).
+    fn channels_editor(&mut self, ui: &mut Ui, id: CueId, chosen: Option<&Channels>) {
+        let count = self.view.channels(id);
+        // Stereo and mono have nothing to choose, but a choice can be taken away.
+        if chosen.is_none() && count.is_none_or(|count| count <= 2) {
+            return;
+        }
+        ui.add_space(8.0);
+        let mut on = chosen.is_some();
+        let mut new = chosen.cloned();
+        if ui.checkbox(&mut on, self.tr.t("field-channels")).changed() {
+            new = on.then(Channels::default);
+        }
+        if let Some(new) = &mut new {
+            let sides = [
+                ("channel-left", &mut new.left),
+                ("channel-right", &mut new.right),
+            ];
+            for (side, places) in sides {
+                let side = self.tr.t(side);
+                widgets::field_label(ui, &side);
+                let last = places.iter().max().map_or(0, |last| last.saturating_add(1));
+                ui.horizontal_wrapped(|ui| {
+                    for place in 0..count.unwrap_or(last) {
+                        let mut plays = places.contains(&place);
+                        let number = (u32::from(place) + 1).to_string();
+                        let name = format!("{side} {number}");
+                        let response = ui.checkbox(&mut plays, number);
+                        response.widget_info(|| {
+                            egui::WidgetInfo::selected(egui::Role::CheckBox, true, plays, &name)
+                        });
+                        if response.changed() {
+                            places.retain(|one| *one != place);
+                            if plays {
+                                places.push(place);
+                                places.sort_unstable();
+                            }
+                        }
+                    }
+                });
+            }
+            if new.valid(count).as_ref() != Some(new) {
+                widgets::note(ui, &self.tr.t("channels-ignored"));
+            }
+        }
+        if new.as_ref() != chosen {
+            self.change_audio(id, |audio| audio.channels = new.map(Box::new));
+        }
     }
 
     /// What it does to the others while it sounds (R55).
