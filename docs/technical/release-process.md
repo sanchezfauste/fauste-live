@@ -81,8 +81,8 @@ languages, or a link leads nowhere. The files to download are those of the last
 release.
 
 `pages.yml` builds it in every pull request that touches it. It is **published** only
-with each release, or by hand from the *Actions* page. Before the first time, *Settings*,
-*Pages*, *Source* must be *GitHub Actions*.
+with each release, or by hand from the *Actions* page. In *Settings*,
+*Pages*, *Source* is *GitHub Actions*. It is at <https://sanchezfauste.com/fauste-live/>.
 
 The pictures of the window are taken by hand, with the silent device:
 `docs/images/main-screen.png` and `main-screen-es.png`, 1440 × 860.
