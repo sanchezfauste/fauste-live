@@ -8,7 +8,7 @@ use fl_model::{Command, CueId, VoiceId};
 
 use super::compact::Size;
 use super::screen::Screen;
-use super::view::{full_name, name_of};
+use super::view::{Link, full_name, name_of};
 use super::{theme, widgets};
 
 const ROW: f32 = 32.0;
@@ -73,7 +73,11 @@ impl Screen {
         if is_low {
             title.max.x = inside.center().x - 8.0;
         }
-        let (mut text, colour) = if voices.is_empty() {
+        // The other computer may go on with its show.
+        let unknown = self.view.controls.is_some() && self.view.link != Link::Ready;
+        let (mut text, colour) = if unknown {
+            (self.tr.t("sounding-unknown"), theme::AMBER_TEXT)
+        } else if voices.is_empty() {
             (self.tr.t("sounding-none"), theme::NEUTRAL_500)
         } else {
             (self.tr.tn("sounding", voices.len()), theme::ON_AIR_TEXT)

@@ -48,6 +48,11 @@ pub enum Request {
     OpenReports,
     /// Opens the notices of the libraries, with the browser.
     OpenNotices(PathBuf),
+    /// Controls another computer: its address, and its code as it was typed
+    /// (R70).
+    Control(String, String),
+    /// Goes back to the show of this device.
+    PlayHere,
     /// Tries to start the engine again.
     Retry,
     /// Closes the window, which asks if something sounds (P5).
@@ -94,6 +99,8 @@ pub(super) enum Page {
     Portable,
     /// Those of a device that keeps them itself (N5).
     Shows,
+    /// Choosing the computer to control.
+    Remote,
     About,
     /// Closing while something sounds (P5).
     Closing,
@@ -166,6 +173,7 @@ pub struct Screen {
     /// to save them.
     pub keeps_shows: bool,
     pub(super) shows: super::shows::Shelf,
+    pub(super) other: super::remote::Other,
     pub(super) size: Size,
     /// Where the list and the pages were in the last frame.
     pub(super) middle_seen: egui::Rect,
@@ -219,6 +227,7 @@ impl Screen {
             touch: false,
             keeps_shows: false,
             shows: super::shows::Shelf::default(),
+            other: super::remote::Other::default(),
             size: Size::Wide,
             middle_seen: egui::Rect::NOTHING,
             details: false,
@@ -301,7 +310,7 @@ impl Screen {
         if link == Link::Ready {
             let was_lost = self.view.link == Link::Lost;
             self.view.link = link;
-            if was_lost {
+            if was_lost && self.view.controls.is_none() {
                 let notice = ToInterface::Notice(LinkNotice::AnotherEngine);
                 self.view.receive(notice, self.now, &widgets::clock());
             }
@@ -328,6 +337,15 @@ impl Screen {
     }
 
     pub(super) fn command(&mut self, command: Command) {
+        // The other computer does not take it (R67): it is said here.
+        let changes = matches!(
+            command,
+            Command::Edit(_) | Command::Undo | Command::Redo | Command::SetMode(_)
+        );
+        if changes && self.view.controls.is_some() {
+            self.can_change();
+            return;
+        }
         self.ask(Request::Engine(ToEngine::command(command, Instant::now())));
     }
 
@@ -370,6 +388,10 @@ impl Screen {
     }
 
     pub(super) fn listen_button(&mut self, ui: &mut egui::Ui, id: CueId) {
+        // The headphones are of the other computer.
+        if self.view.controls.is_some() {
+            return;
+        }
         let now = self.view.state.listening;
         let is_on = now.is_some_and(|now| now.cue == id);
         let says = self.tr.t(if is_on {
@@ -763,6 +785,7 @@ impl Screen {
             Page::Check => self.scroll(ui, "check", Self::check_page),
             Page::Portable => self.scroll(ui, "portable", Self::portable_page),
             Page::Shows => self.scroll(ui, "shows", Self::shows_page),
+            Page::Remote => self.scroll(ui, "remote", Self::remote_page),
             Page::About => self.scroll(ui, "about", Self::about),
             Page::Closing => self.closing(ui),
         }

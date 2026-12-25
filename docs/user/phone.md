@@ -44,6 +44,11 @@ that notice where to send the sound.
 
 In [Outputs](outputs.md) you can assign a fixed one.
 
+## As a remote control
+
+The phone can also control the show of a computer, and play nothing itself: see
+[From another device](remote.md).
+
 ## What is only on the computer
 
 Dragging rows and files, and the button that opens the folder of the reports.

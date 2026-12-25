@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ControlConfig, Route};
+use crate::{ControlConfig, RemoteConfig, Route};
 
 /// Every value of the rules that a user may change.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -17,6 +17,7 @@ pub struct Config {
     pub panel: PanelConfig,
     pub listen: ListenConfig,
     pub control: ControlConfig,
+    pub remote: RemoteConfig,
     pub store: StoreConfig,
     pub report: ReportConfig,
     pub interface: InterfaceConfig,
@@ -249,11 +250,13 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 24] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 26] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),
+            ("remote.port", &mut self.remote.port, 1024..=65_535),
+            ("remote.devices", &mut self.remote.devices, 1..=16),
             (
                 "control.osc_port",
                 &mut self.control.osc_port,

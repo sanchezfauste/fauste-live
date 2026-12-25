@@ -58,6 +58,9 @@ runs in a process of its own, so it goes on if the window fails.
   on any computer.
 - **A report of each show:** every GO, start, stop and notice with its time, as a
   table. Meanwhile, the computer does not go to sleep by itself.
+- **Fired from where you are:** MIDI pedals and pads, other programs with OSC, or a
+  phone on the same network, with a code and encrypted. A GO that arrives late is
+  never done.
 - **Any number of outputs:** named outputs, assigned to the channels of each
   computer's sound card, or everything through a single one.
 - **A lost sound card does not stop the show:** it goes on in silence and the
@@ -124,7 +127,7 @@ There is no release yet.
 | 3. Safety of the show | Editing locked in Show mode, check before the show, portable project, show report | done |
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
-| 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC (done), remote control | in progress |
+| 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
 
 ## Documentation
 

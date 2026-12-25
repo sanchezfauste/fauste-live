@@ -12,6 +12,7 @@ crash; a test changes a show file byte by byte to check it.
 | `audio-folder.json` | data | Where audio files were chosen the last time |
 | `rescued/<id>.fauste-live` | data | A show whose own file could not be written (S4) |
 | `config.json` | configuration | Only the values that differ from the defaults need to be there |
+| `remote-code`, `remote-place.json` | data | The code to control this computer, and the one that this device controls ([remote](remote.md)) |
 | `engine.lock`, `engine.json` | data | The engine that runs, and how to reach it |
 
 `FAUSTE_LIVE_HOME` moves everything to one folder, with `config`, `data` and

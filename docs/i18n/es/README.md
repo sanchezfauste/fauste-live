@@ -23,6 +23,7 @@ paradas y los avisos no se mueven nunca y nada los tapa.
 | [El panel](panel.md) | Efectos que se lanzan en cualquier momento |
 | [Las salidas](outputs.md) | Qué sonido sale por qué canal |
 | [Pedales, pads y otros programas](control.md) | Control por MIDI y OSC |
+| [Desde otro dispositivo](remote.md) | Un móvil u otro ordenador como mando |
 | [El día de la función](show.md) | Ensayo y Función, la comprobación, llevarlo a otro ordenador, el informe |
 | [En un móvil o una tableta](phone.md) | Lo que cambia en Android |
 | [Cuando algo falla](failures.md) | Qué hace el programa y qué hacer |

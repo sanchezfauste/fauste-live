@@ -13,6 +13,7 @@ These pages describe what is **implemented**.
 | [The interface](interface.md) | The window of `fl-app`: its parts, what protects the show, drawing, texts |
 | [Android](mobile.md) | `fl-mobile` and `mobile/android`: the service of the engine, files, building |
 | [Control from outside](control.md) | `fl-control`: MIDI and OSC, learning a press |
+| [Control from another device](remote.md) | `fl-link/src/remote`: who enters, the encrypted channel, the age of an order |
 | [Release process](release-process.md) | Versions, packages, how a release is made and checked |
 | [Testing](testing.md) | What each kind of test proves, what runs on demand, what is not proved |
 | [Latency of GO](latency.md) | What was measured, how, and what is pending |

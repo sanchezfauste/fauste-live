@@ -15,6 +15,7 @@ use fl_control::{Control, Event as Heard, Order, Status, SystemInputs};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
+use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{Command, Config, ControlAction, DeviceRef, Live, Mode, Notice, Patch, Show};
 use fl_store::{
@@ -25,6 +26,7 @@ use fl_store::{
 use crate::awake::Awake;
 use crate::files::Files;
 use crate::outside::Outside;
+use crate::remotes::Remotes;
 use crate::report::Report;
 use crate::{audio, launch, logging};
 
@@ -95,6 +97,7 @@ pub fn run_with(
         None => Some(Awake::spawn().map_err(text)?),
     };
     let control = Control::spawn(&config.control, Box::new(SystemInputs)).map_err(text)?;
+    let remotes = Remotes::new(paths.data.clone(), &config.remote);
     let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
     let host = Host {
@@ -116,6 +119,7 @@ pub fn run_with(
         outside: outside.clone(),
         control,
         heard: Status::default(),
+        remotes,
         report,
     };
     let result = host.run(&results);
@@ -187,6 +191,8 @@ struct Host {
     control: Control,
     /// What is heard from outside.
     heard: Status,
+    /// The devices that control this one.
+    remotes: Remotes,
     report: Report,
 }
 
@@ -194,16 +200,8 @@ pub(crate) fn is_active(state: &State) -> bool {
     !state.voices.is_empty() || !state.timers.is_empty()
 }
 
-/// What an order means in this show, if it does something after having waited
-/// so long.
-fn command_of(order: &Order, waited: Duration, show: &Show) -> Option<Command> {
-    let stops = matches!(
-        order,
-        Order::Do(ControlAction::FadeStopAll | ControlAction::Panic)
-    );
-    if waited > STALE && !stops {
-        return None;
-    }
+/// What an order means in this show.
+fn command_of(order: &Order, show: &Show) -> Option<Command> {
     Some(match order {
         Order::Standby(number) => {
             let mut cues = show.cues.iter();
@@ -221,6 +219,24 @@ fn command_of(order: &Order, waited: Duration, show: &Show) -> Option<Command> {
     })
 }
 
+fn show_view(open: &Open) -> ShowView {
+    ShowView {
+        id: open.id.clone(),
+        show: open.seen.show.clone(),
+        patch: open.seen.patch.clone(),
+        path: (!open.draft).then(|| open.file.clone()),
+    }
+}
+
+/// Whether an order is of no use any more (R64). Those that stop always are.
+fn is_late(command: &Command, waited: Duration) -> bool {
+    let stops = matches!(
+        command,
+        Command::FadeStopAll | Command::Panic | Command::StopCue(_)
+    );
+    waited > STALE && !stops
+}
+
 impl Host {
     fn run(mut self, results: &Receiver<Done>) -> Result<(), String> {
         let session = load_session(&self.paths);
@@ -236,6 +252,7 @@ impl Host {
             let wait = if self.is_busy() { FRAME } else { IDLE };
             let saved = self.saver.events().clone();
             let orders = self.control.events().clone();
+            let devices = self.remotes.events();
             select! {
                 recv(self.server.events()) -> event => match event {
                     Ok(event) => {
@@ -252,7 +269,7 @@ impl Host {
                 recv(results) -> done => match done {
                     Ok(Done::Loaded(loaded)) => self.loaded(*loaded),
                     Ok(Done::Devices(devices)) => {
-                        self.server.send(ToInterface::Devices(devices));
+                        self.tell(ToInterface::Devices(devices));
                     }
                     Err(_) => {}
                 },
@@ -271,6 +288,11 @@ impl Host {
                     Ok(event) => self.controlled(event),
                     Err(_) => self.restart_control(),
                 },
+                recv(devices) -> event => {
+                    if let Ok(event) = event {
+                        self.device(event);
+                    }
+                }
                 recv(saved) -> event => match event {
                     Ok(event) => self.saved(event),
                     Err(_) => self.restart_saver(),
@@ -278,6 +300,9 @@ impl Host {
                 default(wait) => {}
             }
             self.follow();
+            if let Some(status) = self.remotes.look() {
+                self.tell(ToInterface::Remote(status));
+            }
             if self
                 .open
                 .as_ref()
@@ -325,15 +350,18 @@ impl Host {
             Heard::Order { order, at } => {
                 let waited = at.elapsed();
                 let show = self.open.as_ref().map(|open| &open.seen.show);
-                match show.and_then(|show| command_of(&order, waited, show)) {
+                match show.and_then(|show| command_of(&order, show)) {
+                    Some(command) if is_late(&command, waited) => {
+                        tracing::warn!(?order, ?waited, "an order came too late");
+                    }
                     Some(command) => {
                         tracing::info!(?order, "from outside");
                         self.engine(Message::Command { command, asked: at });
                     }
-                    None => tracing::warn!(?order, ?waited, "an order that does nothing"),
+                    None => tracing::info!(?order, "nothing in the show answers to it"),
                 }
             }
-            Heard::Learnt(trigger) => self.server.send(ToInterface::Learnt(trigger)),
+            Heard::Learnt(trigger) => self.tell(ToInterface::Learnt(trigger)),
             Heard::Status(status) => {
                 if let Some(error) = &status.osc_error
                     && self.heard.osc_error.is_none()
@@ -341,10 +369,51 @@ impl Host {
                     self.notice(LinkNotice::OscRefused(error.clone()));
                 }
                 self.heard = status.clone();
-                self.server.send(ToInterface::Control(status));
+                self.tell(ToInterface::Control(status));
             }
             Heard::Input { name, lost } => self.notice(LinkNotice::Input { name, lost }),
         }
+    }
+
+    /// Something from another device (R66 to R69).
+    fn device(&mut self, event: RemoteEvent) {
+        match event {
+            RemoteEvent::Connected { id, name } => {
+                tracing::info!(name, "a device controls this one");
+                for message in self.whole() {
+                    self.remotes.send_to(id, message);
+                }
+                self.notice(LinkNotice::Device { name, lost: false });
+            }
+            RemoteEvent::Gone { name, .. } => {
+                tracing::info!(name, "a device is gone");
+                self.notice(LinkNotice::Device { name, lost: true });
+            }
+            RemoteEvent::Order { id, command, asked } => {
+                let waited = asked.elapsed();
+                if is_late(&command, waited) {
+                    tracing::warn!(?command, ?waited, "an order came too late");
+                    let late = ToInterface::Notice(LinkNotice::TooLate);
+                    self.remotes.send_to(id, late);
+                    return;
+                }
+                tracing::info!(?command, id, "from a device");
+                let command = *command;
+                self.engine(Message::Command { command, asked });
+            }
+        }
+    }
+
+    /// All that a device needs to know when it enters.
+    fn whole(&self) -> Vec<ToInterface> {
+        let config = Box::new(self.config.clone());
+        let mut all = vec![ToInterface::Config(config)];
+        if let Some(open) = &self.open {
+            all.push(ToInterface::Show(show_view(open)));
+            all.push(ToInterface::State(open.seen.state.clone()));
+            all.push(ToInterface::Files(self.files.of(&open.seen.show)));
+        }
+        all
     }
 
     fn restart_files(&mut self) {
@@ -373,7 +442,7 @@ impl Host {
     fn send_files(&self) {
         if let Some(open) = &self.open {
             let files = self.files.of(&open.seen.show);
-            self.server.send(ToInterface::Files(files));
+            self.tell(ToInterface::Files(files));
         }
     }
 
@@ -384,15 +453,16 @@ impl Host {
         if config != self.config {
             tracing::info!(?config, "the configuration changes");
             self.control.set_config(&config.control);
+            self.remotes.set_config(&config.remote);
             self.config = config;
             let _ = self.configs.send(self.config.clone());
         }
-        self.server
-            .send(ToInterface::Config(Box::new(self.config.clone())));
+        self.tell(ToInterface::Config(Box::new(self.config.clone())));
     }
 
     fn is_busy(&self) -> bool {
         self.server.is_connected()
+            || !self.remotes.status().devices.is_empty()
             || self
                 .open
                 .as_ref()
@@ -411,10 +481,10 @@ impl Host {
             ServerEvent::Connected(kind) => {
                 tracing::info!("an interface is connected");
                 self.kind = kind;
-                self.server
-                    .send(ToInterface::Config(Box::new(self.config.clone())));
+                self.tell(ToInterface::Config(Box::new(self.config.clone())));
                 self.interface.connected();
-                self.server.send(ToInterface::Control(self.heard.clone()));
+                self.tell(ToInterface::Control(self.heard.clone()));
+                self.tell(ToInterface::Remote(self.remotes.status().clone()));
                 if let Some(open) = &mut self.open {
                     open.sent = None;
                 }
@@ -445,6 +515,7 @@ impl Host {
                 self.engine(Message::Listen { cue, from_secs });
             }
             ToEngine::Learn(on) => self.control.learn(on),
+            ToEngine::RenewCode => self.remotes.renew(),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
             // The default device goes on through what the system chose now.
@@ -474,7 +545,7 @@ impl Host {
                 if stop || !self.sounds() {
                     return true;
                 }
-                self.server.send(ToInterface::ConfirmClose);
+                self.tell(ToInterface::ConfirmClose);
             }
             // The link attends to these.
             ToEngine::Hello { .. } | ToEngine::Pong(_) | ToEngine::Leave => {}
@@ -488,9 +559,15 @@ impl Host {
         }
     }
 
+    /// To the interface, and to the devices what is for them.
+    fn tell(&self, message: ToInterface) {
+        self.remotes.send(&message);
+        self.server.send(message);
+    }
+
     fn notice(&mut self, notice: LinkNotice) {
+        self.tell(ToInterface::Notice(notice.clone()));
         if self.server.is_connected() {
-            self.server.send(ToInterface::Notice(notice));
             return;
         }
         if self.notices.len() == NOTICES {
@@ -741,12 +818,7 @@ impl Host {
 
     fn send_show(&mut self) {
         if let Some(open) = &self.open {
-            self.server.send(ToInterface::Show(ShowView {
-                id: open.id.clone(),
-                show: open.seen.show.clone(),
-                patch: open.seen.patch.clone(),
-                path: (!open.draft).then(|| open.file.clone()),
-            }));
+            self.tell(ToInterface::Show(show_view(open)));
         }
         self.send_state();
         self.send_files();
@@ -756,9 +828,9 @@ impl Host {
         if let Some(open) = &mut self.open
             && open.sent.as_ref() != Some(&open.seen.state)
         {
-            open.sent = Some(open.seen.state.clone());
-            self.server
-                .send(ToInterface::State(open.seen.state.clone()));
+            let state = open.seen.state.clone();
+            open.sent = Some(state.clone());
+            self.tell(ToInterface::State(state));
         }
     }
 
@@ -908,7 +980,7 @@ mod tests {
     #[test]
     fn r61_an_order_is_a_command_of_the_operator() {
         let show = show();
-        let of = |order| command_of(&order, Duration::ZERO, &show);
+        let of = |order| command_of(&order, &show);
         let act = |action| of(Order::Do(action));
         let go = Command::Go { repeat: false };
         assert_eq!(act(ControlAction::Go), Some(go));
@@ -929,7 +1001,10 @@ mod tests {
     #[test]
     fn r64_a_late_order_does_nothing_unless_it_stops() {
         let show = show();
-        let after = |action, waited| command_of(&Order::Do(action), waited, &show);
+        let after = |action, waited| {
+            let command = command_of(&Order::Do(action), &show).unwrap();
+            Some(command).filter(|command| !is_late(command, waited))
+        };
         let late = STALE + Duration::from_millis(1);
         for action in [
             ControlAction::Go,
@@ -940,7 +1015,8 @@ mod tests {
             assert!(after(action, STALE).is_some());
             assert_eq!(after(action, late), None);
         }
-        assert_eq!(command_of(&Order::Standby("2".into()), late, &show), None);
+        assert!(is_late(&Command::Standby(show.cues[1].id), late));
+        assert!(!is_late(&Command::StopCue(show.cues[1].id), late));
         for action in [ControlAction::FadeStopAll, ControlAction::Panic] {
             assert!(after(action, late).is_some());
         }

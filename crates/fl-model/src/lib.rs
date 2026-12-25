@@ -22,7 +22,7 @@ pub use config::{
     Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, ListenConfig,
     OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
-pub use control::{Binding, ControlAction, ControlConfig, Trigger};
+pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;
 pub use level::Level;
 pub use live::{Action, Command, Event, Live, Media, Mode, Notice, Voice, VoiceId};

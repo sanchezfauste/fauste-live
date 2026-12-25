@@ -47,6 +47,11 @@ elige en ese aviso adónde enviar el sonido.
 
 En [Las salidas](outputs.md) puedes asignar una fija.
 
+## Como mando a distancia
+
+El móvil también puede controlar el espectáculo de un ordenador, sin reproducir nada él:
+mira [Desde otro dispositivo](remote.md).
+
 ## Lo que solo está en el ordenador
 
 Arrastrar filas y archivos, y el botón que abre la carpeta de los informes.

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
-use fl_link::{Device, FileInfo, LinkNotice, ShowView, ToInterface};
+use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToInterface};
 use fl_model::{
     Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Problem, Row, SceneId, Seen, Show,
     check,
@@ -61,6 +61,10 @@ pub struct View {
     pub devices: Vec<Device>,
     /// What is heard from outside (R61).
     pub control: Status,
+    /// How another device controls this one (R66).
+    pub remote: RemoteStatus,
+    /// The other one that this device controls (R70). The show is that one's.
+    pub controls: Option<String>,
     pub config: Config,
     pub saved: Option<String>,
     pub save_failed: Option<(PathBuf, String, Option<PathBuf>)>,
@@ -111,6 +115,8 @@ impl Default for View {
             failures: HashMap::new(),
             devices: Vec::new(),
             control: Status::default(),
+            remote: RemoteStatus::default(),
+            controls: None,
             config: Config::default(),
             saved: None,
             save_failed: None,
@@ -161,6 +167,7 @@ impl View {
             }
             ToInterface::Devices(devices) => self.devices = devices,
             ToInterface::Control(status) => self.control = status,
+            ToInterface::Remote(status) => self.remote = status,
             ToInterface::Config(config) => self.config = *config,
             ToInterface::Notice(notice) => self.notice(notice, now, clock),
             // The window attends to these.
@@ -210,6 +217,8 @@ impl View {
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
             LinkNotice::Engine(EngineNotice::DeviceBack { .. } | EngineNotice::Listen(_))
             | LinkNotice::Input { lost: false, .. }
+            | LinkNotice::Device { .. }
+            | LinkNotice::TooLate
             | LinkNotice::StillSounding => answer,
             LinkNotice::Engine(EngineNotice::NoRealtime { .. })
             | LinkNotice::NotOpened { .. }
@@ -306,7 +315,7 @@ impl View {
 
     /// Whether the show cannot be changed (R51).
     pub fn is_locked(&self) -> bool {
-        self.state.mode == Mode::Show
+        self.state.mode == Mode::Show || self.controls.is_some()
     }
 
     /// Whether the show runs, or may at any moment.

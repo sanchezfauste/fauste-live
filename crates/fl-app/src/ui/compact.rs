@@ -135,9 +135,12 @@ impl Screen {
             let menu = ui.button(icon::LIST);
             named(&menu, &self.tr.t("bar-menu"));
             self.compact_menu(ui, &menu, Self::whole_menu);
-            let add = ui.button(icon::PLUS);
-            named(&add, &self.tr.t("bar-add"));
-            self.compact_menu(ui, &add, |s, ui| s.when_open(ui, Self::add_menu));
+            let own = self.view.controls.is_none();
+            if own {
+                let add = ui.button(icon::PLUS);
+                named(&add, &self.tr.t("bar-add"));
+                self.compact_menu(ui, &add, |s, ui| s.when_open(ui, Self::add_menu));
+            }
             let panel = ui.button(icon::SQUARES_FOUR);
             named(&panel, &self.tr.t("panel-toggle"));
             if panel.clicked() {
@@ -149,7 +152,11 @@ impl Screen {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                self.modes(ui);
+                if own {
+                    self.modes(ui);
+                } else {
+                    self.play_here_button(ui);
+                }
                 ui.add_space(6.0);
                 let name = match self.view.show.name.as_str() {
                     "" => self.tr.t("show-unnamed"),
@@ -184,10 +191,15 @@ impl Screen {
     }
 
     fn whole_menu(&mut self, ui: &mut Ui) {
+        if self.view.controls.is_some() {
+            self.show_menu(ui);
+            return;
+        }
         for (key, page) in [
             ("bar-check", Page::Check),
             ("bar-outputs", Page::Outputs),
             ("bar-settings", Page::Settings),
+            ("menu-remote", Page::Remote),
         ] {
             if ui.button(self.tr.t(key)).clicked() {
                 match page {

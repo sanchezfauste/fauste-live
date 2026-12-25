@@ -30,18 +30,23 @@ impl Screen {
             let button = ui.button(title);
             named(&button, &self.tr.ta("menu-show", &[("name", &name)]));
             bar_menu(ui, &button, |ui| self.show_menu(ui));
-            let button = ui.button(format!("{} {}", icon::PLUS, self.tr.t("bar-add")));
-            named(&button, &self.tr.t("bar-add"));
-            bar_menu(ui, &button, |ui| self.when_open(ui, Self::add_menu));
-            let (saved, colour) = self.saved();
-            ui.label(RichText::new(saved).color(colour));
+            if let Some(name) = self.view.controls.clone() {
+                self.controlled(ui, &name);
+            } else {
+                let button = ui.button(format!("{} {}", icon::PLUS, self.tr.t("bar-add")));
+                named(&button, &self.tr.t("bar-add"));
+                bar_menu(ui, &button, |ui| self.when_open(ui, Self::add_menu));
+                let (saved, colour) = self.saved();
+                ui.label(RichText::new(saved).color(colour));
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let clock = widgets::clock();
                 let clock = RichText::new(clock.as_str()).font(theme::semibold(18.0));
                 // The digits are not all as wide, and nothing must move.
                 ui.add_sized([CLOCK, 22.0], egui::Label::new(clock));
                 ui.add_space(6.0);
-                if ui.button(self.tr.t("bar-settings")).clicked() {
+                let own = self.view.controls.is_none();
+                if own && ui.button(self.tr.t("bar-settings")).clicked() {
                     self.toggle(Page::Settings);
                 }
                 let panel = ui.button(self.tr.t("bar-panel"));
@@ -53,13 +58,15 @@ impl Screen {
                     self.page = Page::List;
                     self.capturing = None;
                 }
-                if ui.button(self.tr.t("bar-outputs")).clicked() {
+                if own && ui.button(self.tr.t("bar-outputs")).clicked() {
                     self.toggle(Page::Outputs);
                 }
-                self.check_button(ui);
-                ui.add_space(14.0);
-                ui.spacing_mut().item_spacing.x = 0.0;
-                self.modes(ui);
+                if own {
+                    self.check_button(ui);
+                    ui.add_space(14.0);
+                    ui.spacing_mut().item_spacing.x = 0.0;
+                    self.modes(ui);
+                }
             });
         });
         // The clock goes on when nothing else changes.
@@ -136,7 +143,7 @@ impl Screen {
         (text, theme::NEUTRAL_500)
     }
 
-    fn toggle(&mut self, page: Page) {
+    pub(super) fn toggle(&mut self, page: Page) {
         if self.page == page {
             self.capturing = None;
             self.page = Page::List;
@@ -154,6 +161,10 @@ impl Screen {
     }
 
     pub(super) fn show_menu(&mut self, ui: &mut Ui) {
+        if self.view.controls.is_some() {
+            self.remote_menu(ui);
+            return;
+        }
         self.when_open(ui, |s, ui| {
             if ui.button(s.tr.t("menu-new")).clicked() {
                 s.new_show();
@@ -192,6 +203,11 @@ impl Screen {
             self.folded.clear();
         }
         ui.separator();
+        // On a small screen it is with the pages, at the top.
+        let wide = self.size == Size::Wide;
+        if wide && ui.button(self.tr.t("menu-remote")).clicked() {
+            self.toggle(Page::Remote);
+        }
         if ui.button(self.tr.t("menu-about")).clicked() {
             self.toggle(Page::About);
         }
