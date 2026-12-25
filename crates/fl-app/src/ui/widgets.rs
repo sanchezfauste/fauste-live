@@ -46,7 +46,7 @@ pub fn decibels(level: Level) -> String {
 
 /// The time of day.
 pub fn clock() -> String {
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     format!("{:02}:{:02}:{:02}", now.hour(), now.minute(), now.second())
 }
 
