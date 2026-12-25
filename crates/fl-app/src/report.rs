@@ -16,9 +16,9 @@ pub struct Report {
     tr: I18n,
 }
 
-fn moment(at: Instant) -> jiff::Zoned {
+fn moment(at: Instant) -> jiff::ZonedDateTime {
     let ago = jiff::SignedDuration::try_from(at.elapsed()).unwrap_or_default();
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     now.checked_sub(ago).unwrap_or(now)
 }
 

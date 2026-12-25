@@ -11,9 +11,12 @@ use fl_app::ui::media::audio_files;
 use fl_app::ui::system::{System, Wanted};
 use fl_app::ui::window;
 use fl_store::{CopyError, Paths, adopt_show, keep_media};
+use jni::errors::LogErrorAndDefault;
 use jni::objects::{JObject, JObjectArray, JString, JValue};
+use jni::signature::RuntimeMethodSignature;
+use jni::strings::JNIString;
 use jni::sys::jint;
-use jni::{JNIEnv, JavaVM};
+use jni::{Env, EnvUnowned, JavaVM};
 use winit::platform::android::activity::AndroidApp;
 use winit::platform::android::activity::input::{TextInputState, TextSpan};
 
@@ -65,33 +68,27 @@ impl Phone {
         // SAFETY: the pointer of the VM of this process, from the library of
         // the activity. It is good for as long as the process lives.
         let vm = unsafe { JavaVM::from_raw(self.app.vm_as_ptr().cast()) };
-        let vm = vm.map_err(|error| error.to_string())?;
-        let mut env = vm
-            .attach_current_thread()
-            .map_err(|error| error.to_string())?;
-        #[allow(unsafe_code)]
-        // SAFETY: a global reference that `self.app` keeps. `JObject` does
-        // not release it.
-        let activity = unsafe { JObject::from_raw(self.app.activity_as_ptr().cast()) };
-        let mut call = || {
+        // An exception of the activity comes back as an error, and does not
+        // stay in the thread.
+        let called = vm.attach_current_thread(|env| {
+            #[allow(unsafe_code)]
+            // SAFETY: a global reference that `self.app` keeps. `JObject` does
+            // not release it.
+            let activity = unsafe { JObject::from_raw(env, self.app.activity_as_ptr().cast()) };
             let texts: Vec<JString<'_>> = args
                 .iter()
                 .map(|text| env.new_string(text))
                 .collect::<jni::errors::Result<_>>()?;
-            let mut values: Vec<JValue<'_, '_>> = number.into_iter().map(JValue::Int).collect();
+            let mut values: Vec<JValue<'_>> = number.into_iter().map(JValue::Int).collect();
             values.extend(texts.iter().map(|text| JValue::Object(text)));
-            let of = |is: bool, sign: &str| if is { sign.to_owned() } else { String::new() };
+            let number = if number.is_some() { "I" } else { "" };
             let texts = "Ljava/lang/String;".repeat(args.len());
-            let signature = format!("({}{texts})V", of(number.is_some(), "I"));
-            env.call_method(&activity, name, signature, &values)
+            let signature = RuntimeMethodSignature::from_str(format!("({number}{texts})V"))?;
+            let signature = signature.method_signature();
+            env.call_method(&activity, JNIString::from(name), signature, &values)
                 .map(drop)
-        };
-        let called = call();
-        if called.is_err() {
-            // The thread must not go with one that waits.
-            let _ = env.exception_clear();
-        }
-        called.map_err(|error| error.to_string())
+        });
+        called.map_err(|error: jni::errors::Error| error.to_string())
     }
 
     /// Asks the operator and waits for them.
@@ -264,7 +261,7 @@ fn android_main(app: AndroidApp) {
 // `external fun setInsets(left: Int, top: Int, right: Int, bottom: Int)`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_setInsets(
-    _env: JNIEnv<'_>,
+    _env: EnvUnowned<'_>,
     _this: JObject<'_>,
     left: jint,
     top: jint,
@@ -281,7 +278,7 @@ pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_setInsets(
 // SAFETY: as above; `external fun back()`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_back(
-    _env: JNIEnv<'_>,
+    _env: EnvUnowned<'_>,
     _this: JObject<'_>,
 ) {
     BACK.store(true, Ordering::Release);
@@ -292,38 +289,44 @@ pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_back(
 // SAFETY: as above; `external fun keepOn(): Boolean`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_keepOn(
-    _env: JNIEnv<'_>,
+    _env: EnvUnowned<'_>,
     _this: JObject<'_>,
 ) -> jni::sys::jboolean {
-    KEEP_ON.load(Ordering::Acquire).into()
+    KEEP_ON.load(Ordering::Acquire)
 }
 
 #[allow(unsafe_code)]
 // SAFETY: as above; `external fun picked(paths: Array<String>, error: String)`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_sanchezfauste_faustelive_Native_picked(
-    mut env: JNIEnv<'_>,
+    mut env: EnvUnowned<'_>,
     _this: JObject<'_>,
-    paths: JObjectArray<'_>,
+    paths: JObjectArray<'_, JString<'_>>,
     error: JString<'_>,
 ) {
-    let mut read = || -> jni::errors::Result<Answer> {
-        let error: String = env.get_string(&error)?.into();
+    let read = |env: &mut Env<'_>| -> jni::errors::Result<Answer> {
+        let error = error.try_to_string(env)?;
         if !error.is_empty() {
             return Ok(Err(error));
         }
         let mut all = Vec::new();
-        for index in 0..env.get_array_length(&paths)? {
-            let path = JString::from(env.get_object_array_element(&paths, index)?);
-            all.push(env.get_string(&path)?.into());
-            env.delete_local_ref(path)?;
+        for index in 0..paths.len(env)? {
+            let path = paths.get_element(env, index)?;
+            all.push(path.try_to_string(env)?);
+            env.delete_local_ref(path);
         }
         Ok(Ok(all))
     };
-    let answer = read().unwrap_or_else(|error| {
-        let _ = env.exception_clear();
-        Err(error.to_string())
+    // The window waits for an answer, whatever happens here.
+    let answer = env.with_env(|env| -> jni::errors::Result<Option<Answer>> {
+        Ok(Some(read(env).unwrap_or_else(|error| {
+            env.exception_clear();
+            Err(error.to_string())
+        })))
     });
+    let answer = answer
+        .resolve::<LogErrorAndDefault>()
+        .unwrap_or_else(|| Err("the answer could not be read".to_owned()));
     let asked = ASKED.lock().unwrap_or_else(PoisonError::into_inner).take();
     if let Some(asked) = asked {
         let _ = asked.send(answer);

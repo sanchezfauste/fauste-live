@@ -117,6 +117,6 @@ enum Asked {
 
 fn when(time: std::time::SystemTime) -> String {
     let at = jiff::Timestamp::try_from(time).unwrap_or_default();
-    let at = at.to_zoned(jiff::tz::TimeZone::system());
+    let at = at.to_zoned_datetime(jiff::tz::TimeZone::system());
     at.strftime("%Y-%m-%d %H:%M").to_string()
 }
