@@ -4,7 +4,7 @@ El espectáculo se puede lanzar sin tocar el teclado del ordenador. Está apagad
 lo enciendas en **Ajustes**, en **Control desde fuera**, y funciona también con la ventana
 cerrada.
 
-## MIDI
+## MIDI {#midi}
 
 1. Marca **Escuchar controladores MIDI**. Debajo salen los que están conectados.
 2. Pulsa el botón que hay junto a lo que quieres hacer y después el pedal, el pad o la
@@ -16,7 +16,7 @@ enseñas en otro sitio, deja el primero.
 Si un controlador se desconecta, un aviso lo dice. Vuelve a enchufarlo y funciona al
 momento.
 
-## OSC
+## OSC {#osc}
 
 Marca **Escuchar OSC de otros programas** y envía al puerto UDP que se muestra:
 
@@ -34,7 +34,7 @@ Un primer argumento de 0 es un botón que se suelta, y no hace nada.
 Solo se escuchan los programas de este ordenador. **También desde otros dispositivos de la
 red** lo abre a todos ellos, sin contraseña: usa una red que solo controles tú.
 
-## Lo que no pueden hacer
+## Lo que no pueden hacer {#what-they-cannot-do}
 
 Lo que llega de fuera sigue las mismas reglas que tú: dos GO demasiado juntos son uno, y
 un cue que no está listo no lanza el siguiente. No puede cambiar el espectáculo. Una orden

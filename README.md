@@ -11,7 +11,7 @@
   &middot;
   <a href="https://sanchezfauste.com/fauste-live/guide/"><strong>User guide</strong></a>
   &middot;
-  <a href="https://sanchezfauste.com/fauste-live/es/guide/"><strong>Guía en español</strong></a>
+  <a href="#build-from-source"><strong>Build from source</strong></a>
 </p>
 
 <p align="center">
@@ -27,6 +27,8 @@ runs in a process of its own, so it goes on if the window fails.
 
 ![Main screen](docs/images/main-screen.png)
 
+The user guide is in English, with an AI translation into Español.
+
 > **In development: do not use it in a real show yet.** There is no release. It
 > can be built and tried, but it has not run for hours on real computers. See
 > the [Roadmap](#roadmap).
@@ -38,7 +40,7 @@ runs in a process of its own, so it goes on if the window fails.
 
 ## Contents
 
-[Features](#features) · [Platform support](#platform-support) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Working with AI agents](#working-with-ai-agents) · [The Fauste family](#the-fauste-family) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
+[Features](#features) · [Platform support](#platform-support) · [Install](#install) · [Build from source](#build-from-source) · [Develop](#develop) · [How it is built](#how-it-is-built) · [Versioning and releases](#versioning-and-releases) · [Roadmap](#roadmap) · [Documentation](#documentation) · [Working with AI agents](#working-with-ai-agents) · [The Fauste family](#the-fauste-family) · [Contributing](#contributing) · [Security](#security) · [Disclaimer](#disclaimer) · [Licence](#licence)
 
 ## Features
 
@@ -75,14 +77,101 @@ runs in a process of its own, so it goes on if the window fails.
 
 ## Platform support
 
-Linux, Windows and macOS, and Android 10 or later on phones and tablets.
+| OS | Audio systems |
+|---|---|
+| Linux (x86-64, ARM64) | PulseAudio (also on PipeWire desktops), JACK, ALSA |
+| Windows 10/11 (x86-64) | WASAPI, JACK |
+| macOS 11 or later (Intel, Apple silicon) | Core Audio, JACK |
+| Android 10 or later (ARM64, x86-64), phones and tablets | AAudio |
+
+JACK is in the packages and in builds with the `jack` feature.
+
+Formats: WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio
+and DSD, among others.
+
+## Install
+
+There is no release yet. When there is one, its packages will be on the
+[releases page](https://github.com/sanchezfauste/fauste-live/releases), each file
+with a `.sha256` next to it:
+
+| Platform | Packages |
+|---|---|
+| Debian, Ubuntu | `fauste-live_<version>_amd64.deb` / `_arm64.deb` |
+| Fedora, openSUSE | `fauste-live-<version>-1.x86_64.rpm` / `.aarch64.rpm` |
+| Any Linux | `fauste-live-<version>-x86_64.AppImage` / `-aarch64.AppImage` |
+| Windows | `fauste-live-<version>-x86_64-pc-windows-msvc.msi` |
+| macOS | `fauste-live-<version>-macos-universal.dmg` (Apple silicon and Intel) |
+| All | Portable archives (`.tar.gz`, `.zip`) per target |
+
+See the [getting started guide](docs/user/getting-started.md) for installing each
+one, and for the first start of unsigned builds on macOS and Windows.
+
+## Build from source
+
+The toolchain is pinned in `rust-toolchain.toml` (Rust 1.98.1, edition 2024).
+Install [rustup](https://rustup.rs); it picks the right version by itself.
+
+### Linux
+
+| Distribution | Packages |
+|---|---|
+| Debian, Ubuntu | `sudo apt install build-essential pkg-config libasound2-dev libdbus-1-dev` |
+| Fedora | `sudo dnf install gcc pkgconf-pkg-config alsa-lib-devel dbus-devel` |
+| Arch | `sudo pacman -S base-devel pkgconf alsa-lib dbus` |
+
+The window system libraries (X11 or Wayland, `libxkbcommon`, OpenGL) are
+loaded at run time. Any desktop has them.
+
+### Windows
+
+Install the **Visual Studio Build Tools** with the *Desktop development with
+C++* workload (MSVC and the Windows SDK), then rustup. Use the default
+`x86_64-pc-windows-msvc` toolchain.
+
+### macOS
+
+```sh
+xcode-select --install
+```
+
+### Build and run
+
+```sh
+git clone https://github.com/sanchezfauste/fauste-live.git
+cd fauste-live
+cargo run --release -p fl-app               # the window
+cargo run --release -p fl-app -- console    # a text interface: `help` lists its commands
+```
+
+`FAUSTE_LIVE_HOME` keeps every file of the application in one folder. Without it,
+the OS locations are used; see [Data and backups](docs/user/data-and-backups.md).
+
+The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
+`macos.sh` and `windows.sh`: see the
+[release process](docs/technical/release-process.md). The Android application is made by
+`scripts/package/android.sh`: see [Android](docs/technical/mobile.md).
 
 ## Develop
 
-The Rust version is pinned in `rust-toolchain.toml`.
+### Workspace
 
-On Linux it needs the ALSA and D-Bus development files (`libasound2-dev` and
-`libdbus-1-dev` on Debian and Ubuntu).
+| Crate | Role |
+|---|---|
+| [`fl-model`](crates/fl-model) | The show and its rules as pure functions, editing and undo, the patch, configuration |
+| [`fl-engine`](crates/fl-engine) | Preparing cues, the real-time mixer, devices and their loss, the director thread |
+| [`fl-store`](crates/fl-store) | Show files, backups, patches, session, configuration |
+| [`fl-link`](crates/fl-link) | What the engine and the interface say to each other, also from another device |
+| [`fl-control`](crates/fl-control) | MIDI and OSC as orders for the engine |
+| [`fl-app`](crates/fl-app) | The `fauste-live` binary: the engine process, the window and the text interface |
+| [`fl-mobile`](crates/fl-mobile) | The Android application |
+
+Audio output, file decoding and signal processing are the crates
+`fc-backends`, `fc-decode` and `fc-dsp` of
+[Fauste Core](https://github.com/sanchezfauste/fauste-core), which the Fauste
+applications share.
+
+### Everyday commands
 
 ```sh
 cargo fmt --all                                        # format
@@ -93,18 +182,18 @@ cargo deny check                                       # licences, advisories, s
 git config core.hooksPath .githooks                    # enable the hooks (see CONTRIBUTING.md)
 ```
 
-```sh
-cargo run --release -p fl-app               # the window
-cargo run --release -p fl-app -- console    # a text interface: `help` lists its commands
-```
+### Rules the code follows
 
-The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
-`macos.sh` and `windows.sh`: see the
-[release process](docs/technical/release-process.md). The Android application is made by
-`scripts/package/android.sh`: see [Android](docs/technical/mobile.md).
-
-The application keeps its files in the folders of the system, or in the one that
-`FAUSTE_LIVE_HOME` names.
+- **It must not fail during the show.** Where a feature and reliability
+  conflict, reliability wins.
+- **Nothing plays by itself** after a start, a crash or the opening of a show,
+  and one GO never fires two cues.
+- **The device callback** never allocates, frees, locks, logs, does I/O or panics.
+- **The engine never waits for the interface**, and the interface never blocks.
+- **No `unsafe`** outside `fl-mobile`, and no `unwrap`, `expect` or `panic`
+  outside tests.
+- **TDD:** write the failing test first.
+- **English** for all code, identifiers, comments, commits and docs.
 
 ## How it is built
 
@@ -113,14 +202,28 @@ binding: the rules of the show, the two processes, the engine, the latency
 objective and the phases. Each phase is split into plans in
 [`docs/superpowers/plans`](docs/superpowers/plans), executed with test-driven
 development and reviewed, and reaches `master` through a pull request once CI
-is green on every system. The audio code shared with the other applications
-is in [Fauste Core](https://github.com/sanchezfauste/fauste-core).
+is green on every system.
+
+In short:
+
+- the engine and the interface are **two processes**: the sound goes on if the
+  window fails;
+- the **rules of the show** are pure functions, with at least one test for each;
+- cues are read and decoded before their GO, so the disk is not in its way;
+- a device that is lost does not stop the time of the show.
+
+Details are in the [technical documentation](docs/technical/README.md).
 
 ## Versioning and releases
 
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
-[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
-There is no release yet.
+- [Semantic Versioning](https://semver.org/spec/v2.0.0.html) and
+  [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)
+  (`feat(engine): …`, `fix(app): …`, `docs: …`).
+- [release-please](https://github.com/googleapis/release-please) keeps a release
+  PR open that bumps the version and writes the changelog. Merging it tags
+  `vX.Y.Z`, publishes the GitHub release and attaches the packages.
+- There is no release yet: see what comes
+  [before one](docs/technical/release-process.md#before-a-release).
 
 ## Roadmap
 
@@ -137,7 +240,8 @@ There is no release yet.
 ## Documentation
 
 - [Website](https://sanchezfauste.com/fauste-live/) and the [user guide online](https://sanchezfauste.com/fauste-live/guide/)
-- [User guide](docs/user/README.md) (the source of the online guide), also [in Spanish](docs/i18n/es/README.md)
+- [User guide](docs/user/README.md) (the source of the online guide, which is also
+  available in Spanish, translated with AI)
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) and [implementation plans](docs/superpowers/plans)
 

@@ -1,4 +1,4 @@
-# Files and settings
+# Data and backups
 
 ## The show
 
@@ -33,27 +33,3 @@ file with more than two channels is reduced to stereo, or you
 
 For a show, WAV or FLAC at the rate of your sound card (usually 48 000 Hz) is the
 least work for the computer.
-
-## Keys
-
-| Key | |
-|---|---|
-| Space | GO |
-| Escape | Fade and stop all; twice, stop now |
-| ↑ ↓ | Move the standby |
-| Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
-| Ctrl+O, Ctrl+N | Open a show, new show |
-| Delete | Delete what is selected |
-
-On macOS, ⌘ takes the place of Ctrl. While you type in a field, the keys write in
-it: Escape leaves the field first. The first four can be changed in **Settings**.
-
-## Settings
-
-- **Language:** that of the system, English or Spanish.
-- **Ignore a second GO within:** the protection against a double press.
-- **Fade of the stops:** how long **Fade and stop all** takes.
-- **Cues that are kept ready**, and the **memory** for them: more is safer with slow
-  drives, and uses more memory.
-- **Sample rate** and **Buffer:** a smaller buffer answers sooner and asks more of the
-  computer. They take effect the next time that you open the program.

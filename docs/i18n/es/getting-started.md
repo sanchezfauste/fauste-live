@@ -1,6 +1,6 @@
 # Primeros pasos
 
-## Instalarlo
+## Instalarlo {#installing}
 
 Los archivos están en la
 [página de versiones](https://github.com/sanchezfauste/fauste-live/releases).
@@ -26,7 +26,7 @@ Los instaladores aún no están firmados, y el sistema avisa la primera vez:
 El programa nunca se actualiza solo. No instales una versión nueva el día de una
 función.
 
-## Un primer espectáculo
+## Un primer espectáculo {#a-first-show}
 
 1. Abre Fauste Live. Hay un espectáculo vacío, en modo **Ensayo**.
 2. Pulsa **Añadir**, **Audios…** y elige algunos. También puedes soltarlos en la
