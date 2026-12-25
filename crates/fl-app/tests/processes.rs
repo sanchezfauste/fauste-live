@@ -718,8 +718,11 @@ fn the_configuration_is_saved_and_applied() {
     console.hear(&["config", "interval=0"]);
     console.say("go");
     console.hear(&["sounding=[\"2\", \"3\"]"]);
-    let saved = fs::read_to_string(home.path().join("config/config.json")).unwrap();
-    assert!(saved.contains("\"min_interval_ms\": 0"));
+    // Another thread writes it: the engine does not wait for the disk.
+    wait("the configuration in its file", || {
+        let saved = fs::read_to_string(home.path().join("config/config.json")).unwrap_or_default();
+        saved.contains("\"min_interval_ms\": 0").then_some(())
+    });
 }
 
 /// A message of OSC with no arguments.
