@@ -1,14 +1,35 @@
 name: pages
 
-# The website: the landing page and the user guide. Pull requests build it and
-# check it. It is published with each release, and by hand.
+# Builds the website (the landing page in site/ and the user guide in
+# docs/user, with its translations in docs/i18n, as mdBooks) and deploys it to
+# GitHub Pages. The landing page's download links are filled from the latest
+# release, or say that there is none yet.
+#   - push to master touching the site or the guide: build and deploy;
+#   - pull requests touching them: build, check links and translations only;
+#   - release-please calls this workflow after its release build, because
+#     releases created with GITHUB_TOKEN trigger no other workflow, so the
+#     links point at the new release;
+#   - workflow_dispatch: a manual rebuild.
 # One-time setup: Settings → Pages → Source: GitHub Actions.
 
 on:
+  push:
+    branches: [master]
+    paths:
+      - docs/user/**
+      - docs/i18n/**
+      - docs/book-assets/**
+      - docs/images/**
+      - docs/book.toml
+      - site/**
+      - scripts/site/**
+      - packaging/icons/fauste-live.svg
+      - .github/workflows/pages.yml
   pull_request:
     paths:
       - docs/user/**
       - docs/i18n/**
+      - docs/book-assets/**
       - docs/images/**
       - docs/book.toml
       - site/**
@@ -21,6 +42,8 @@ on:
 permissions:
   contents: read
 
+# Deploys queue one after another; pull request checks run on their own so
+# that they never replace a queued deploy, and a newer push cancels them.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -32,15 +55,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
         with:
-          python-version: '3.12'
-      - name: Build the site and check it
-        run: scripts/site/build.py _site
+          # The translation check compares each translation with the English
+          # guide at the commit it was translated from.
+          fetch-depth: 0
+      # Unit tests of the site scripts.
+      - name: Test the site scripts
+        run: |
+          python3 -m unittest discover -s scripts/site/tests -p 'test_*.py'
+          node --test 'scripts/site/tests/*.test.js'
+      - name: Build the site
+        run: scripts/site/build.sh _site
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Check links
+        run: scripts/site/check-links.sh _site
+      - name: Check the translations
+        run: scripts/site/check-translations.sh _site
       - uses: actions/upload-pages-artifact@v5
-        if: github.event_name != 'pull_request'
         with:
           path: _site
 

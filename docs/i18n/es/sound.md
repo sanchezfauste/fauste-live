@@ -4,7 +4,7 @@ En los detalles de un cue de audio, **Parte, fundidos y bucle…** abre su forma
 onda. Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de onda, y
 **Verla entera** la vuelve a mostrar completa.
 
-## Inicio, fin y fundidos
+## Inicio, fin y fundidos {#start-end-and-fades}
 
 - **Inicio** y **Fin** eligen qué se oye del archivo. El archivo no cambia nunca.
 - **Fundido de entrada** cuenta desde el inicio, y **Fundido de salida** acaba en el
@@ -12,7 +12,7 @@ onda. Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de ond
 
 Si el cue ya suena, los cambios se oyen la próxima vez que se lance.
 
-## Bucles
+## Bucles {#loops}
 
 **Bucle** repite lo que hay entre su inicio y su fin, sin cortes, un número de
 **vueltas** o **hasta que se salga**.
@@ -22,7 +22,7 @@ prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que s
 el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
 aun así acaba como se compuso.
 
-## Archivos con más de dos canales
+## Archivos con más de dos canales {#files-with-more-than-two-channels}
 
 Una grabación puede llevar cada instrumento en su propio canal. En los detalles del cue,
 marca **Elegir los canales del archivo** e indica cuáles van al lado **Izquierdo** y
@@ -33,7 +33,7 @@ Si no eliges, el archivo se reduce a estéreo. Para enviar cada canal a su propi
 añade el archivo una vez por canal, elige en cada cue su canal y su salida, y lánzalos
 juntos con un grupo.
 
-## Bajar los demás
+## Bajar los demás {#lowering-the-others}
 
 Para una voz sobre una música, abre los detalles del cue que **habla** y marca **Bajar
 los demás mientras suena**. Di cuánto, cuánto tardan en bajar y cuánto en volver.
@@ -42,7 +42,7 @@ Alcanza a todo lo que suena y a todo lo que empiece mientras tanto, y termina cu
 cue acaba o se detiene. Dos cues que bajan a los demás no se bajan entre sí, y si hay
 varios a la vez cuenta el que más baja. Los fundidos de la música siguen por debajo.
 
-## Escuchar mientras preparas
+## Escuchar mientras preparas {#listening-while-you-prepare}
 
 En modo **Ensayo**, un clic en la forma de onda, o en la barra de un cue que suena, lo
 lleva a ese momento.

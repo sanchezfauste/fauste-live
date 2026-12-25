@@ -4,7 +4,7 @@ Un móvil en el escenario, o un segundo ordenador, puede controlar el espectácu
 ordenador que tiene el sonido. Los dos necesitan Fauste Live en la misma versión y la misma
 red local. Nada sale a internet.
 
-## Encenderlo
+## Encenderlo {#turning-it-on}
 
 1. En el ordenador del sonido, abre **Ajustes** y marca **Permitir que un móvil u otro
    ordenador controle este espectáculo**. Salen una dirección y un código.
@@ -20,7 +20,7 @@ Si nadie responde, comprueba que los dos están en la misma red y que el cortafu
 ordenador deja entrar a Fauste Live. Algunas redes de invitados no dejan que los
 dispositivos se hablen entre ellos.
 
-## Qué hace
+## Qué hace {#what-it-does}
 
 El dispositivo muestra la misma lista, el mismo GO y lo que suena en el ordenador. Puede
 lanzar, parar, mover el cue en espera y usar el panel. No puede editar el espectáculo ni
@@ -28,7 +28,7 @@ cambiar el modo o los ajustes.
 
 Él no reproduce nada. **Reproducir aquí** lo devuelve a su propio espectáculo.
 
-## Si falla la red
+## Si falla la red {#if-the-network-fails}
 
 - **El espectáculo sigue.** El sonido no depende del dispositivo.
 - El dispositivo dice que no tiene conexión y vuelve solo.

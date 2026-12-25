@@ -3,7 +3,7 @@
 Fauste Live para Android es el mismo programa, ordenado para una pantalla pequeña: los
 mismos cues, el mismo GO, los mismos archivos. Necesita Android 10 o posterior.
 
-## La pantalla
+## La pantalla {#the-screen}
 
 - **GO** y los dos botones de parar están siempre en el mismo sitio, y actúan al
   tocarlos.
@@ -12,20 +12,20 @@ mismos cues, el mismo GO, los mismos archivos. Necesita Android 10 o posterior.
 - Los tres botones de arriba son el menú, lo que se puede añadir y el panel.
 - En horizontal, los controles están a la izquierda y la lista a la derecha.
 
-## Tus espectáculos
+## Tus espectáculos {#your-shows}
 
 El programa guarda dentro sus espectáculos, cada uno con una copia de su audio: nada
 que borres o muevas en el móvil los puede estropear. **Abrir…**, en el menú, los
 muestra.
 
 - **Desde un ordenador:** usa allí
-  [Guardar con sus archivos…](show.md#a-otro-ordenador), copia la carpeta al móvil y
+  [Guardar con sus archivos…](show.md#to-another-computer), copia la carpeta al móvil y
   elígela con **Traer un espectáculo…**.
 - **A un ordenador:** **Guardar con sus archivos…**, en el menú, y elige una carpeta.
 
 Si borras la aplicación, sus espectáculos se van con ella: sácalos antes.
 
-## Durante la función
+## Durante la función {#during-the-show}
 
 - El espectáculo sigue si sales del programa, apagas la pantalla o falla la ventana.
   Una notificación dice qué suena; tócala para volver.
@@ -37,7 +37,7 @@ Si borras la aplicación, sus espectáculos se van con ella: sácalos antes.
   programas para ahorrar batería. Si el tuyo lo hace, deja Fauste Live fuera del ahorro
   de batería en los ajustes del sistema.
 
-## El sonido
+## El sonido {#the-sound}
 
 Sale por la salida que usa el móvil: su altavoz, unos auriculares, una tarjeta USB o
 Bluetooth. Bluetooth añade un retraso que se oye: usa un cable para los efectos que
@@ -47,11 +47,11 @@ elige en ese aviso adónde enviar el sonido.
 
 En [Las salidas](outputs.md) puedes asignar una fija.
 
-## Como mando a distancia
+## Como mando a distancia {#as-a-remote-control}
 
 El móvil también puede controlar el espectáculo de un ordenador, sin reproducir nada él:
 mira [Desde otro dispositivo](remote.md).
 
-## Lo que solo está en el ordenador
+## Lo que solo está en el ordenador {#what-is-only-on-the-computer}
 
 Arrastrar filas y archivos, y el botón que abre la carpeta de los informes.

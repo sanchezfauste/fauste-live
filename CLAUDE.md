@@ -8,7 +8,7 @@ design is
 **It must not fail during the show.** Where a feature and reliability
 conflict, reliability wins.
 
-## Rules
+## Non-negotiable rules
 
 1. **Language.** All code, identifiers, comments, docs, specs, plans and
    commit messages are in **English**. Answer the maintainer in the language
@@ -61,9 +61,15 @@ cargo test --workspace                          # no audio device or display nee
 cargo test -p <crate> --test it <file>::<name>  # focused run
 cargo run -p fl-app                             # the window; `-- console` for the text interface
 cargo deny check                                # after dependency changes
+scripts/prune_target.py                         # free disk: old builds (`pre-push` runs it over 10 GB)
 cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after changes to the engine
 python3 -m unittest discover -s scripts/tests   # script tests
-scripts/site/build.py target/site                # the website, with its links checked
+scripts/site/build.sh [out]                     # the website: landing page + mdBook guide (default target/site)
+scripts/site/check-links.sh <out>               # dead links in the built site
+scripts/site/check-translations.sh [out]        # the guide of docs/i18n mirrors docs/user; site/locales match en.toml
+python3 scripts/site/landing.py hash            # the [source-hash] of the landing page's English texts
+python3 scripts/site/guide.py changed [lang]    # English guide pages changed since each translation
+python3 -m unittest discover -s scripts/site/tests -p 'test_*.py' && node --test 'scripts/site/tests/*.test.js'
 scripts/package/linux.sh x86_64-unknown-linux-gnu  # .deb, .rpm and AppImage in dist/
 scripts/package/android.sh debug                # the Android APK (`ABIS=x86_64` for an emulator)
 scripts/check-mobile-isolation.sh               # `unsafe` only in fl-mobile
@@ -121,9 +127,22 @@ Every change reaches `master` through a pull request.
 
 ### Documentation is part of every change
 
-`README.md` (with its roadmap), `docs/technical/`, the user guide in its two
-languages, the spec and the plan, and
-this file say the same as the code, in the same PR.
+A change is not done until everything that describes it says the same:
+
+- `README.md` (with its roadmap);
+- the user guide in `docs/user/`, in English only: the translations in
+  `docs/i18n/` are made again with AI before each release, never in a feature
+  pull request;
+- the technical docs in `docs/technical/`;
+- the spec when behaviour changes, and the plan;
+- this file when the workflow, commands or layout change;
+- the texts of the interface in every locale file;
+- the texts of the landing page and the privacy policy in every `site/locales`
+  file: `en.toml` is the source, and each translation takes its new
+  `[source-hash]`.
+
+How the website and the translations are made is in
+[`release-process.md`](docs/technical/release-process.md#the-website).
 
 ## Commits and releases
 
@@ -148,8 +167,9 @@ this file say the same as the code, in the same PR.
 | `packaging` | The icon and its sizes (`scripts/package/icons.sh`), and what the packages of each system need |
 | `scripts/package` | Makes and checks the packages ([release process](docs/technical/release-process.md)) |
 | `docs/technical` | Technical documentation |
-| `docs/user`, `docs/i18n/es` | The user guide, in English (the source) and Spanish. Both change together |
-| `site` | The landing page and its texts, built by `scripts/site/build.py` |
+| `docs/user`, `docs/images` | The user guide (English, the source; `SUMMARY.md` is its order) and its pictures |
+| `docs/i18n/<lang>`, `docs/book-assets` | The AI translations of the guide, and its language menu and notice |
+| `site` | The landing page and the privacy policy, with their texts in `site/locales/<lang>.toml` |
 | `docs/superpowers` | Specs and plans |
 | `fuzz` | Fuzz targets, outside the workspace ([testing](docs/technical/testing.md)) |
 | `scripts` | The checks that CI and the hooks run |

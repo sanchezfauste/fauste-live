@@ -16,7 +16,7 @@ asígnalas a los canales 1–2 y 3–4 de la tarjeta.
 Una salida sin asignar suena por el dispositivo del sistema, así que un
 espectáculo se abre en cualquier sitio y no se pierde nada.
 
-## Escuchar en tus auriculares
+## Escuchar en tus auriculares {#listening-in-your-headphones}
 
 Para oír un cue antes que el público, elige **Tus auriculares** al final de **Salidas**:
 otro dispositivo, o canales de la tarjeta que no use ninguna salida, como 3–4. Después
@@ -30,13 +30,13 @@ La misma tarjeta puede salir dos veces en la lista, una a través del sistema y 
 directa, y la aplicación no puede saber que es la misma. Pruébalo antes de que entre el
 público.
 
-## Varios dispositivos
+## Varios dispositivos {#several-devices}
 
 Las salidas pueden estar en dispositivos distintos a la vez. Cada uno tiene su
 propio reloj, y dos sonidos largos pueden separarse. Lo que deba ir junto debería
 usar un solo dispositivo.
 
-## Qué dispositivo elegir
+## Qué dispositivo elegir {#which-device-to-choose}
 
 El sistema de sonido del ordenador añade un retardo a los dispositivos que
 comparte, y el Bluetooth añade mucho más. **Salidas** dice cuánto añade cada uno,

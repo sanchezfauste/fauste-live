@@ -1,6 +1,6 @@
 # Los cues y GO
 
-## GO y el cue preparado
+## GO y el cue preparado {#go-and-standby}
 
 GO lanza el cue **preparado** y prepara el siguiente. Las flechas arriba y abajo
 eligen otro, igual que **Preparar** en sus detalles. Cambiar el cue preparado nunca
@@ -13,7 +13,7 @@ GO está hecho para no dar sorpresas:
   pulses. Un aviso dice por qué. Para seguir, prepara el siguiente con la flecha.
 - Si el cue aún se está cargando, suena en cuanto está listo.
 
-## Los tipos de cue
+## Los tipos de cue {#the-kinds-of-cue}
 
 Pulsa **Añadir**:
 
@@ -22,7 +22,7 @@ Pulsa **Añadir**:
 | **Audios…** | Reproduce un archivo. Pueden sonar varios a la vez |
 | **Fundido** | Lleva otro cue hasta un nivel, en un tiempo. Puede pararlo al terminar |
 | **Parada** | Para un cue, o todo |
-| **Salir del bucle** | Deja que un cue salga de su [bucle](sound.md#bucles) al acabar la vuelta |
+| **Salir del bucle** | Deja que un cue salga de su [bucle](sound.md#loops) al acabar la vuelta |
 | **Espera** | Dura un tiempo y no hace nada |
 | **Grupo** | Lanza varios cues a la vez |
 
@@ -30,7 +30,7 @@ Selecciona un cue para ver sus detalles: número, nombre, notas, color, nivel, y
 va a cada [salida](outputs.md). Las notas del cue preparado se ven al lado de GO:
 escribe ahí cuándo hay que pulsarlo.
 
-## Cues que lanzan cues
+## Cues que lanzan cues {#cues-that-fire-cues}
 
 En **Antes y después**, cada cue tiene:
 
@@ -47,7 +47,7 @@ Un cue de una cadena que no puede sonar se salta, con un aviso, y la cadena sigu
 Un **grupo** lanza sus cues a la vez, cada uno con su espera. Al bajar por la lista, GO
 no los vuelve a lanzar.
 
-## Escenas
+## Escenas {#scenes}
 
 Una **escena** es un título que contiene los cues que tiene debajo, y otras escenas:
 acto 1, escena 1.2. El triángulo la pliega. GO no ve las escenas: va de cue en cue.
@@ -56,7 +56,7 @@ Un cue nuevo toma el número siguiente de su escena. Los números que ya existen
 cambian solos, porque pueden estar en tu guion. **Renumerar** los cambia cuando tú lo
 pides.
 
-## Deshacer
+## Deshacer {#undo}
 
 Ctrl+Z (⌘Z en macOS) deshace, y Ctrl+Mayús+Z rehace. Solo tocan la edición: nunca un
 GO, una parada o lo que suena. Un cue que suena no se puede borrar.

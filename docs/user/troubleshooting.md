@@ -1,4 +1,4 @@
-# When something fails
+# Troubleshooting
 
 Nothing plays by itself after a failure. That is never the way back: GO is.
 
@@ -30,6 +30,6 @@ needs permission for real time: installing `rtkit` is enough on most desktops.
 ## Telling the author
 
 Open an [issue](https://github.com/sanchezfauste/fauste-live/issues) with what you
-did, what happened, and the files of the `logs` folder ([where](files.md)). They
+did, what happened, and the files of the `logs` folder ([where](data-and-backups.md#the-folders-of-the-application)). They
 have the names of your cues and files: look at them before you send them. Nothing is
 ever sent by itself.
