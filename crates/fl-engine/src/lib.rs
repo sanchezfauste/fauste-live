@@ -8,4 +8,4 @@ pub mod engine;
 pub mod listen;
 pub mod mixer;
 pub mod reader;
-pub mod wave;
+pub mod whole;

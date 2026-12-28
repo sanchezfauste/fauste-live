@@ -9,10 +9,10 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, Sender, unbounded};
 use egui::{UserAttentionType, ViewportCommand};
 use fc_decode::priority::{Priority, set_current};
-use fl_engine::wave::{self, Wave, Whole};
+use fl_engine::whole::{Whole, read_whole};
 use fl_link::remote::{Computer, RemoteClient, RemoteError};
 use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface, asked};
-use fl_model::{Channels, CueId, RemoteConfig, Show};
+use fl_model::{CueId, RemoteConfig, Show};
 use fl_store::{
     CopyError, EXTENSION as SHOW, Paths, Portable, Shelved, ShowDoc, delete_show, file_name,
     load_audio_folder, save_audio_folder, save_portable, shelf,
@@ -26,6 +26,7 @@ use super::view::Link;
 use crate::launch::{self, Failure, Missing};
 use crate::logging;
 use crate::remotes::device_name;
+use crate::shapes::Shapes;
 
 /// How long an engine may take to be there before the window opens without it.
 const FIRST: Duration = Duration::from_secs(2);
@@ -48,8 +49,6 @@ enum Done {
     File(CueId, PathBuf),
     Open(PathBuf),
     SaveAs(PathBuf),
-    /// `None`: another one was asked for.
-    Wave(PathBuf, Option<Channels>, Result<Option<Wave>, String>),
     Whole(PathBuf, Result<Whole, String>),
     /// All were read, or it was stopped.
     AllWhole,
@@ -128,17 +127,25 @@ pub fn run_on(
 ) -> Result<(), String> {
     let _log = logging::start(&paths.logs, "window");
     let (done, results) = unbounded();
+    let waker = Waker::default();
+    let shapes = {
+        let waker = waker.clone();
+        Shapes::spawn(paths.analysis(), move || waker.wake())
+    };
+    let shapes = shapes
+        .inspect_err(|error| tracing::error!(%error, "nothing is analysed"))
+        .ok();
     let mut window = Window {
         paths: paths.clone(),
         system,
         screen: Screen::new(),
         client: None,
         other: None,
-        waker: Waker::default(),
+        waker,
         done,
         results,
         dialog: false,
-        waves: Arc::default(),
+        shapes,
         readings: Arc::default(),
         copies: Arc::default(),
         closing: Closing::default(),
@@ -255,8 +262,8 @@ struct Window {
     results: Receiver<Done>,
     /// Whether a dialog of the system is open.
     dialog: bool,
-    /// How many waveforms were asked for.
-    waves: Arc<AtomicU64>,
+    /// `None`: there is no thread for it, and the show goes on without.
+    shapes: Option<Shapes>,
     /// How many copies with media were asked for or stopped.
     copies: Arc<AtomicU64>,
     /// How many times the reading of whole files was asked for or stopped.
@@ -321,7 +328,6 @@ impl Window {
             let of_dialog = !matches!(
                 done,
                 Done::Connected(_)
-                    | Done::Wave(..)
                     | Done::Whole(..)
                     | Done::AllWhole
                     | Done::Copying(..)
@@ -339,12 +345,6 @@ impl Window {
                 Done::File(cue, file) => self.screen.set_file(cue, file),
                 Done::Open(path) => self.send(ToEngine::Open(path)),
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
-                Done::Wave(file, channels, Ok(Some(wave))) => {
-                    self.screen.set_wave(&file, channels.as_ref(), Ok(wave));
-                }
-                Done::Wave(file, channels, Err(error)) => {
-                    self.screen.set_wave(&file, channels.as_ref(), Err(error));
-                }
                 Done::Whole(file, whole) => self.screen.set_whole(&file, whole),
                 Done::AllWhole => self.screen.end_reading(),
                 Done::CopyTo(folder) => self.copy_to(folder),
@@ -358,8 +358,15 @@ impl Window {
                     self.screen.receive(ToInterface::Notice(notice), now);
                 }
                 Done::Reached(place, reached) => self.reached(place, reached),
-                Done::Wave(_, _, Ok(None)) | Done::Shown | Done::Nothing => {}
+                Done::Shown | Done::Nothing => {}
             }
+        }
+        for (subject, shape) in self
+            .shapes
+            .iter()
+            .flat_map(|shapes| shapes.found.try_iter())
+        {
+            self.screen.set_shape(subject, shape);
         }
         let now = ctx.input(|i| i.time);
         let Some(client) = &mut self.client else {
@@ -576,17 +583,10 @@ impl Window {
                         Done::Add(audio_files(&paths), Place::List)
                     });
                 }
-                Request::Wave(file, channels) => {
-                    // Only the last one is wanted.
-                    let wave = self.waves.fetch_add(1, Ordering::Relaxed) + 1;
-                    let waves = self.waves.clone();
-                    self.away("fl-wave", move || {
-                        set_current(Priority::Low, "waveform");
-                        let read = wave::read(&file, channels.as_ref(), || {
-                            waves.load(Ordering::Relaxed) == wave
-                        });
-                        Done::Wave(file, channels, read)
-                    });
+                Request::Analyse(wanted) => {
+                    if let Some(shapes) = &self.shapes {
+                        shapes.want(wanted);
+                    }
                 }
                 Request::ReadWhole(files) => {
                     let reading = self.readings.fetch_add(1, Ordering::Relaxed) + 1;
@@ -599,7 +599,7 @@ impl Window {
                             if !goes_on() {
                                 break;
                             }
-                            let whole = wave::read_whole(&file, goes_on);
+                            let whole = read_whole(&file, goes_on);
                             let _ = done.send(Done::Whole(file, whole));
                             waker.wake();
                         }

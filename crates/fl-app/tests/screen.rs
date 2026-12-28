@@ -8,13 +8,14 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use fl_app::shapes::{Shape, Subject, Wanted};
 use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
 use fl_engine::listen::{ListenNotice, ListenState};
-use fl_engine::wave::Whole;
+use fl_engine::whole::Whole;
 use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
@@ -1247,7 +1248,45 @@ fn u11_the_mode_is_still_seen_when_the_engine_is_lost() {
     assert_eq!(chosen, Some(egui::accesskit::Toggled::True));
 }
 
+fn whole(file: &str) -> Subject {
+    Subject {
+        file: file.into(),
+        channels: None,
+    }
+}
+
 impl Stage {
+    /// Its file lasts 200 s, and sounds from 10 to 190.
+    fn analysed(&mut self, file: &str) {
+        let shape = Shape {
+            secs: 200.0,
+            per_sec: 1.0,
+            peaks: vec![[-60, 60, 30]; 200],
+            sounds: Some((10_000, 190_000)),
+        };
+        let screen = self.h.state_mut();
+        screen.set_shape(whole(file), Ok(Arc::new(shape)));
+        self.settle();
+    }
+
+    /// The last list of files whose shape is wanted.
+    fn wanted(&self) -> Option<&Wanted> {
+        self.asked.iter().rev().find_map(|request| match request {
+            Request::Analyse(wanted) => Some(wanted),
+            _ => None,
+        })
+    }
+
+    /// Where the waveforms are.
+    fn waves(&self) -> Vec<egui::Rect> {
+        let shapes = self.h.output().shapes.iter();
+        let mesh = shapes.filter_map(|clipped| match &clipped.shape {
+            egui::Shape::Mesh(mesh) if mesh.vertices.len() > 8 => Some(mesh.calc_bounds()),
+            _ => None,
+        });
+        mesh.collect()
+    }
+
     fn part(&self, cue: CueId) -> fl_model::Part {
         match &self.live.show().cue(cue).unwrap().kind {
             CueKind::Audio(audio) => audio.part.clone(),
@@ -1262,14 +1301,7 @@ impl Stage {
             self.h.step();
         }
         self.click("Part, fades and loop…");
-        let wave = fl_engine::wave::Wave {
-            secs: 200.0,
-            per_sec: 1,
-            peaks: vec![[-60, 60]; 200],
-        };
-        let file = std::path::Path::new("/Overture.wav");
-        self.h.state_mut().set_wave(file, None, Ok(wave));
-        self.settle();
+        self.analysed("/Overture.wav");
         self.cues()[0]
     }
 
@@ -1288,11 +1320,8 @@ impl Stage {
 fn u14_the_marks_are_dragged_and_a_drag_is_one_step() {
     let mut s = Stage::new();
     let cue = s.open_part();
-    assert!(
-        s.asked
-            .contains(&Request::Wave("/Overture.wav".into(), None)),
-        "the window reads it"
-    );
+    let first = s.wanted().unwrap().first.clone();
+    assert_eq!(first, Some(whole("/Overture.wav")), "it goes first");
     let wave = s.place("Waveform");
     let x = |secs: f32| wave.left() + wave.width() * secs / 200.0;
     let mark = s.mark("Start");
@@ -1348,8 +1377,8 @@ fn u14_a_click_on_the_wave_takes_there_what_sounds_and_only_in_rehearsal() {
 fn u14_a_wave_that_cannot_be_read_says_so_and_the_numbers_are_there() {
     let mut s = Stage::new();
     s.open_part();
-    let file = std::path::Path::new("/Overture.wav");
-    s.h.state_mut().set_wave(file, None, Err("no disk".into()));
+    let screen = s.h.state_mut();
+    screen.set_shape(whole("/Overture.wav"), Err("no disk".into()));
     s.settle();
     for name in ["Start", "Fade in", "End", "Fade out"] {
         let mut nodes = s.h.root().children_recursive();
@@ -2378,8 +2407,11 @@ fn r50_the_channels_of_a_file_are_chosen() {
     // Its waveform is that of what it plays.
     s.click_row("1.1 Overture");
     s.reach("Part, fades and loop…");
-    let wave = Request::Wave("/Overture.wav".into(), Some(wanted));
-    assert!(s.asked.contains(&wave));
+    let subject = Subject {
+        channels: Some(wanted),
+        ..whole("/Overture.wav")
+    };
+    assert_eq!(s.wanted().unwrap().first, Some(subject));
 }
 
 #[test]
@@ -2410,4 +2442,113 @@ fn r50_a_choice_that_does_not_fit_is_said_and_can_be_taken_away() {
         panic!("another kind")
     };
     assert_eq!(audio.channels, None);
+}
+
+#[test]
+fn r71_each_file_is_analysed_once_in_the_order_of_the_show() {
+    let mut show = show(1);
+    let again = AudioCue::new("/Overture.wav".into(), &show);
+    show.push(NewCue::new("Again", CueKind::Audio(again)));
+    let mut other = AudioCue::new("/Rain.wav".into(), &show);
+    other.channels = Some(Box::new(Channels {
+        left: vec![1],
+        right: vec![1],
+    }));
+    let channels = other.channels.as_deref().cloned();
+    show.push(NewCue::new("One side", CueKind::Audio(other)));
+    let s = Stage::with(show);
+    let wanted = s.wanted().unwrap();
+    let rest = ["/Overture.wav", "/Rain.wav", "/Thunder1.wav"].map(whole);
+    let side = Subject {
+        channels,
+        ..whole("/Rain.wav")
+    };
+    assert_eq!((&wanted.first, wanted.waits), (&None, false));
+    assert_eq!(wanted.rest, [&rest[..], &[side]].concat());
+}
+
+#[test]
+fn r71_a_file_that_cannot_be_read_is_not_analysed_until_it_can() {
+    let mut s = Stage::new();
+    let info = |cue, error: Option<&str>| FileInfo {
+        cue,
+        secs: Some(200.0),
+        channels: Some(2),
+        error: error.map(str::to_owned),
+    };
+    let cue = s.cues()[0];
+    s.asked.clear();
+    s.send(ToInterface::Files(vec![info(cue, Some("not there"))]));
+    s.settle();
+    assert_eq!(s.wanted().unwrap().rest, []);
+    s.send(ToInterface::Files(vec![info(cue, None)]));
+    s.settle();
+    assert_eq!(s.wanted().unwrap().rest, [whole("/Overture.wav")]);
+}
+
+#[test]
+fn r71_the_files_of_another_computer_are_not_analysed() {
+    let mut s = Stage::new();
+    s.h.state_mut().view.controls = Some("Booth".into());
+    s.asked.clear();
+    s.tell();
+    s.settle();
+    assert_eq!(s.wanted(), None);
+}
+
+#[test]
+fn r72_in_show_nothing_is_read_while_something_sounds() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.settle();
+    assert!(!s.wanted().unwrap().waits, "in rehearsal it goes on");
+    s.click("Show mode");
+    assert!(s.wanted().unwrap().waits);
+    s.key(Key::Escape);
+    s.key(Key::Escape);
+    let voices = s.live.voices().iter().map(|voice| voice.id);
+    for voice in voices.collect::<Vec<_>>() {
+        s.live
+            .on_event(Event::VoiceEnded(voice), s.now, &s.config.clone());
+    }
+    s.tell();
+    s.settle();
+    assert!(!s.wanted().unwrap().waits);
+}
+
+#[test]
+fn u20_the_waveform_is_wherever_the_cue_is() {
+    let mut s = Stage::new();
+    let audio = AudioCue::new("/Bell.wav".into(), s.live.show());
+    let cue = NewCue::new("Bell", CueKind::Audio(audio));
+    let index = usize::MAX;
+    let add = Command::Edit(Edit::AddButton { index, cue });
+    s.live.apply(add, s.now, &Config::default());
+    let bell = s.live.show().panel[0].cue.id;
+    let files = s.cues().into_iter().chain([bell]).map(|cue| FileInfo {
+        cue,
+        secs: Some(200.0),
+        channels: Some(2),
+        error: None,
+    });
+    s.send(ToInterface::Files(files.collect()));
+    s.tell();
+    s.settle();
+    assert_eq!(s.waves(), [], "nothing is known yet");
+
+    s.analysed("/Overture.wav");
+    let [standby] = s.waves()[..] else {
+        panic!("{:?}", s.waves());
+    };
+    assert!(standby.bottom() < s.place("Play 1.1 Overture").top());
+    s.analysed("/Bell.wav");
+    assert_eq!(s.waves().len(), 2, "and its button");
+
+    s.key(Key::Space);
+    s.settle();
+    // The standby is another one, not known yet.
+    assert_eq!(s.waves().len(), 2, "{:?}", s.waves());
+    let bar = s.place("Position of 1.1 Overture");
+    let mut waves = s.waves().into_iter();
+    assert!(waves.any(|wave| wave.intersects(bar) && wave.width() > 0.9 * bar.width()));
 }

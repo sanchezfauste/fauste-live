@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 /// Which channels go to each side, each at its own level. Their places in the
 /// file, from 0.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Channels {
     pub left: Vec<u16>,
     pub right: Vec<u16>,

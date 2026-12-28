@@ -6,6 +6,7 @@ use fl_engine::director::Looping;
 use fl_model::{Again, Button, Command, CueId, Edit};
 
 use super::screen::{Capturing, Place, Screen, Selected};
+use super::shape::Colours;
 use super::view::name_of;
 use super::{theme, widgets};
 
@@ -20,6 +21,11 @@ const TOUCH_EDIT: f32 = 44.0;
 /// The least width of the list and of the panel, side by side.
 const LIST: f32 = 560.0;
 const PANEL: f32 = 330.0;
+
+const BEHIND: Colours = Colours {
+    played: [theme::wash(0x50), theme::wash(0x50)],
+    left: [theme::wash(0x16), theme::wash(0x16)],
+};
 
 /// How the list and the panel share the middle of the window.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -114,8 +120,13 @@ impl Screen {
             painter.rect_filled(edge, 0.0, theme::colour(colour));
         }
         let span = self.view.span(id).filter(|(from, to)| to > from);
-        if let (Some(voice), Some((from, to))) = (&voice, span) {
-            let done = ((voice.position_secs - from) / (to - from)).clamp(0.0, 1.0) as f32;
+        let done = voice.as_ref().zip(span).map(|(voice, (from, to))| {
+            ((voice.position_secs - from) / (to - from)).clamp(0.0, 1.0) as f32
+        });
+        // Faint, because the name is over it.
+        let shape = rect.shrink2(vec2(8.0, 6.0));
+        self.draw_shape(&painter, shape, id, done.unwrap_or(0.0), &BEHIND);
+        if let Some(done) = done {
             let bar = rect.with_min_y(rect.bottom() - 4.0);
             let bar = bar.with_max_x(bar.left() + bar.width() * done);
             painter.rect_filled(bar, 0.0, theme::TEXT);

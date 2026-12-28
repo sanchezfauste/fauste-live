@@ -51,6 +51,8 @@ The user guide is in English, with an AI translation into Español.
 - **The part that you need:** start, end, fades and loops on the waveform, and the
   channels of a file with more than two. A loop
   goes on until the operator, or a cue, leaves it at the end of its pass.
+- **The sound at sight:** the waveform of each cue on standby, in what sounds and on
+  the buttons of the panel.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once. All that is to come is on
   screen and can be cancelled.
@@ -236,6 +238,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
+| 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel | in progress |
 
 ## Documentation
 

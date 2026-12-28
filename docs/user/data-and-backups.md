@@ -25,6 +25,9 @@ place.
 With the environment variable `FAUSTE_LIVE_HOME`, everything is in the folder that it
 names.
 
+The folder `analysis`, with the waveforms, can be deleted at any moment: they are made
+again. It never takes more than 512 MB when the application starts.
+
 ## Audio files
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD and others. A

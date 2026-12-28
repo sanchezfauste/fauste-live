@@ -13,7 +13,8 @@ and sends what the operator does. It decides nothing about the show.
 | `view` | What follows from what is known: rows with folded scenes, notices by gravity |
 | `controls`, `notices`, `list`, `sounding` | The parts that are always there |
 | `editor` | The details of a cue or a scene |
-| `part` | The page of the waveform. The window reads the file on a thread of low priority, with `fl_engine::wave`; the engine does not know |
+| `part` | The page of the waveform |
+| `shape` | The waveforms of the panel, of what sounds and of the standby cue, and the list of files whose analysis is wanted |
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
@@ -39,6 +40,20 @@ and sends what the operator does. It decides nothing about the show.
 - In Show the interface offers neither play nor the seek bar, and the engine
   refuses them anyway (R35).
 - A change is shown at once, and undone on the screen if the engine refuses it.
+
+## The analysis of the files
+
+`fl-app/src/shapes.rs` has one thread of low priority in the window (R71). The engine does
+not know of it. The screen says which files it wants, in the order of the show and with the
+one of the open page before all, and each list takes the place of the one before: a file
+that is no longer in it stops being read. While the show sounds in Show, the reading waits
+(R72), and what is on disk already still comes.
+
+[`fc-analysis`](https://github.com/sanchezfauste/fauste-core/blob/master/docs/technical/analysis.md)
+reads the file and keeps what it found in `data/analysis`, in stretches of 5 ms. The window
+keeps three bytes for each one, 2 MB for an hour. What is drawn is worked out once for each
+place and width, not in every frame. A screen that controls another computer asks for
+nothing, and shows plain bars.
 
 ## Files, dialogs and the engine
 

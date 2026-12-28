@@ -42,6 +42,11 @@ pub const METER_NORMAL: Color32 = Color32::from_rgb(0x7f, 0xb0, 0x8a);
 pub const METER_WARNING: Color32 = Color32::from_rgb(0xd9, 0xb4, 0x5a);
 pub const METER_DANGER: Color32 = Color32::from_rgb(0xd8, 0x64, 0x6a);
 
+/// A veil of the colour of the text, over any other.
+pub const fn wash(alpha: u8) -> Color32 {
+    Color32::from_rgba_premultiplied(alpha, alpha, alpha, alpha)
+}
+
 const MEDIUM: &str = "inter-500";
 const SEMIBOLD: &str = "inter-600";
 

@@ -8,6 +8,7 @@ use fl_model::{Command, CueId, VoiceId};
 
 use super::compact::Size;
 use super::screen::Screen;
+use super::shape::Colours;
 use super::view::{Link, full_name, name_of};
 use super::{theme, widgets};
 
@@ -22,6 +23,15 @@ const METER: f32 = 150.0;
 const FLOOR: f32 = -60.0;
 /// How fast a level falls, in decibels per second.
 const FALL: f32 = 30.0;
+
+const SOUNDS: Colours = Colours {
+    played: [theme::ON_AIR, theme::ON_AIR_TEXT],
+    left: [theme::NEUTRAL_700, theme::NEUTRAL_500],
+};
+const STOPS: Colours = Colours {
+    played: [theme::AMBER_HOVER, theme::AMBER],
+    ..SOUNDS
+};
 
 struct Playing {
     voice: VoiceId,
@@ -241,16 +251,19 @@ impl Screen {
         } else {
             self.leave_button(ui, row, bar, voice)
         };
-        let painter = ui.painter();
-        painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
-        let colour = if voice.stopping {
-            theme::AMBER
-        } else {
-            theme::ON_AIR_TEXT
+        let painter = ui.painter().clone();
+        let (colour, colours) = match voice.stopping {
+            true => (theme::AMBER, &STOPS),
+            false => (theme::ON_AIR_TEXT, &SOUNDS),
         };
-        if let Some(done) = voice.done {
-            let done = bar.with_max_x(bar.left() + bar.width() * done);
-            painter.rect_filled(done, 0.0, colour);
+        let tall = Rect::from_x_y_ranges(bar.x_range(), row.y_range().shrink(3.0));
+        let done = voice.done.unwrap_or(0.0);
+        let edge = bar.left() + bar.width() * done;
+        if !is_narrow && self.draw_shape(&painter, tall, voice.cue, done, colours) {
+            painter.vline(edge, tall.y_range(), Stroke::new(1.0, theme::TEXT));
+        } else {
+            painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
+            painter.rect_filled(bar.with_max_x(edge), 0.0, colour);
         }
         // A finger is too wide for it, and it would be by accident.
         let span = voice.span.filter(|_| !voice.stopping && !is_narrow);

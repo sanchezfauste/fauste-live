@@ -69,6 +69,11 @@ impl Paths {
         self.data.join("session.json")
     }
 
+    /// What was found out of the audio files. It can be deleted.
+    pub fn analysis(&self) -> PathBuf {
+        self.data.join("analysis")
+    }
+
     /// Where the last audio files were chosen.
     pub fn audio_folder_file(&self) -> PathBuf {
         self.data.join("audio-folder.json")
