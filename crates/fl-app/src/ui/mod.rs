@@ -19,6 +19,7 @@ mod portable;
 mod remote;
 pub mod screen;
 mod settings;
+pub mod shape;
 mod shows;
 mod sounding;
 pub mod system;

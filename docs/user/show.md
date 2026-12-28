@@ -19,6 +19,9 @@ show, go to Rehearsal, correct it and come back.
 In Show the computer does not go to sleep by itself. If the system does not let
 the program prevent it, a notice says so.
 
+While something sounds in Show, no waveform is worked out: the computer is for the
+sound. The ones that are missing show a plain bar.
+
 ## The check
 
 **Check**, in the bar, lists what would fail: a file that is missing, a cue that

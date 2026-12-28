@@ -652,8 +652,8 @@ dependencies = [
 
 [[package]]
 name = "fc-backends"
-version = "0.3.0"
-source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.3.0#ec841632a3ce3d02f2c4f9de6a13dfa09b0a81eb"
+version = "0.3.1"
+source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
 dependencies = [
  "alsa",
  "audio_thread_priority",
@@ -669,8 +669,8 @@ dependencies = [
 
 [[package]]
 name = "fc-decode"
-version = "0.3.0"
-source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.3.0#ec841632a3ce3d02f2c4f9de6a13dfa09b0a81eb"
+version = "0.3.1"
+source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
 dependencies = [
  "ape-decoder",
  "opus-decoder",
@@ -682,8 +682,8 @@ dependencies = [
 
 [[package]]
 name = "fc-dsp"
-version = "0.3.0"
-source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.3.0#ec841632a3ce3d02f2c4f9de6a13dfa09b0a81eb"
+version = "0.3.1"
+source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
 dependencies = [
  "audioadapter-buffers",
  "rubato",
@@ -1445,7 +1445,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 [[package]]
 name = "opus-decoder"
 version = "0.1.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.3.0#ec841632a3ce3d02f2c4f9de6a13dfa09b0a81eb"
+source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
 dependencies = [
  "thiserror 2.0.24",
 ]

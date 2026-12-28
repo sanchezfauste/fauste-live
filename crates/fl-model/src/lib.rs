@@ -21,8 +21,8 @@ pub use chain::Waiting;
 pub use channels::Channels;
 pub use check::{Problem, Seen, check};
 pub use config::{
-    Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig, ListenConfig,
-    OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
+    AnalysisConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig,
+    ListenConfig, OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;

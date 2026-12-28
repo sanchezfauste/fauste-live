@@ -8,9 +8,11 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    AudioCue, Channels, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue,
-    NewScene, Notice, OutputId, Patch, Row, SceneId, VoiceId,
+    AudioCue, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice,
+    OutputId, Patch, Row, SceneId, VoiceId,
 };
+
+use crate::shapes::Wanted;
 
 use super::compact::Size;
 use super::i18n::I18n;
@@ -28,8 +30,8 @@ pub enum Request {
     PickAudio(Place),
     /// Asks for another file for a cue.
     PickFileFor(CueId),
-    /// Asks for the waveform of what a cue with these channels plays.
-    Wave(PathBuf, Option<Channels>),
+    /// The files whose shape is wanted (R71).
+    Analyse(Wanted),
     /// Reads files to their end, one by one, to see that they are whole.
     ReadWhole(Vec<PathBuf>),
     StopReading,
@@ -161,7 +163,8 @@ pub struct Screen {
     pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
     /// The last cue that was played from its row, and when.
     pub(super) played: Option<(CueId, f64)>,
-    pub(super) shape: super::part::Shape,
+    pub(super) shape: super::part::Seen,
+    pub(super) shapes: super::shape::Shown,
     pub(super) copying: Option<super::portable::Copying>,
     pub(super) reading: Option<super::check::Reading>,
     /// Whether the notice of what would fail was closed, since the last
@@ -220,7 +223,8 @@ impl Screen {
             meters: HashMap::new(),
             voice_meters: HashMap::new(),
             played: None,
-            shape: super::part::Shape::default(),
+            shape: super::part::Seen::default(),
+            shapes: super::shape::Shown::default(),
             copying: None,
             reading: None,
             check_closed: false,
@@ -249,6 +253,12 @@ impl Screen {
                 self.change_config(|config| config.control.bind(action, Some(trigger)));
             }
             return;
+        }
+        if matches!(
+            message,
+            ToInterface::Show(_) | ToInterface::Files(_) | ToInterface::Config(_)
+        ) {
+            self.shapes.look_again();
         }
         let language = self.view.config.interface.language.clone();
         let before = self.view.show.clone();
@@ -675,6 +685,7 @@ impl Screen {
         }
         self.typing = ctx.text_edit_focused();
         self.learn(&ctx, now);
+        self.want_shapes();
     }
 
     /// Tells the engine whether the next press is to be learnt (R62).

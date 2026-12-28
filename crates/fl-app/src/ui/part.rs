@@ -1,13 +1,13 @@
 //! The part of a file that a cue plays, on its waveform (U14).
 
-use std::path::PathBuf;
-
 use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, pos2, vec2};
-use fl_engine::wave::Wave;
-use fl_model::{Channels, Command, CueId, CueKind, Loop, Part, SHORTEST_LOOP_MS};
+use fl_model::{Command, CueId, CueKind, Loop, Part, SHORTEST_LOOP_MS};
+
+use crate::shapes::Subject;
 
 use super::editor::time_field;
-use super::screen::{Page, Request, Screen};
+use super::screen::{Page, Screen};
+use super::shape::subject_of;
 use super::view::full_name;
 use super::{theme, widgets};
 
@@ -18,14 +18,12 @@ const STRIP: f32 = 18.0;
 /// The shortest time that fills the whole width, in seconds.
 const CLOSEST: f64 = 0.25;
 
-/// The waveform of the page.
+/// What the page shows of the waveform.
 #[derive(Default)]
-pub(super) struct Shape {
-    file: PathBuf,
-    channels: Option<Channels>,
-    /// `None`: it is being read.
-    wave: Option<Result<Wave, String>>,
-    /// What is seen, in seconds.
+pub(super) struct Seen {
+    /// Of what file.
+    subject: Option<Subject>,
+    /// From where to where, in seconds.
     seen: Option<(f64, f64)>,
     /// The mark that is being dragged, and where it is.
     held: Option<(Mark, u32)>,
@@ -71,18 +69,6 @@ impl Screen {
         self.page = Page::Part(cue);
     }
 
-    /// The waveform of a file was read, or cannot be.
-    pub fn set_wave(
-        &mut self,
-        file: &std::path::Path,
-        channels: Option<&Channels>,
-        wave: Result<Wave, String>,
-    ) {
-        if self.shape.file == file && self.shape.channels.as_ref() == channels {
-            self.shape.wave = Some(wave);
-        }
-    }
-
     pub(super) fn part_page(&mut self, ui: &mut Ui, id: CueId) {
         let Some(cue) = self.view.show.cue(id).cloned() else {
             self.page = Page::List;
@@ -92,23 +78,17 @@ impl Screen {
             self.page = Page::List;
             return;
         };
-        if self.shape.file != audio.file
-            || self.shape.channels.as_ref() != audio.channels.as_deref()
-        {
-            self.shape = Shape {
-                file: audio.file.clone(),
-                channels: audio.channels.as_deref().cloned(),
-                ..Shape::default()
+        let subject = Some(subject_of(audio));
+        if self.shape.subject != subject {
+            self.shape = Seen {
+                subject,
+                ..Seen::default()
             };
-            self.ask(Request::Wave(
-                audio.file.clone(),
-                audio.channels.as_deref().cloned(),
-            ));
         }
         let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
         self.page_title(ui, &title);
-        let known = match &self.shape.wave {
-            Some(Ok(wave)) => Some(wave.secs),
+        let known = match self.shape_of(id) {
+            Some(Ok(shape)) => Some(shape.secs),
             _ => self.view.length(id),
         };
         let mut shown = audio.part.clone();
@@ -150,7 +130,7 @@ impl Screen {
             painter.rect_filled(area, 0.0, theme::ACCENT_900);
         }
         let middle = rect.center().y;
-        match &self.shape.wave {
+        match self.shape_of(id) {
             Some(Ok(wave)) => {
                 let half = rect.height() / 2.0 - STRIP;
                 for column in 0..rect.width() as usize {
@@ -159,16 +139,19 @@ impl Screen {
                     if first >= wave.secs {
                         break;
                     }
-                    let [low, high] = wave.between(first, last);
+                    let [low, high, level] = wave.between(first, last);
                     let heard = first >= start && first < end;
-                    let colour = if heard {
-                        theme::ACCENT_400
+                    let (colour, body) = if heard {
+                        (theme::ACCENT, theme::ACCENT_300)
                     } else {
-                        theme::NEUTRAL_800
+                        (theme::NEUTRAL_800, theme::NEUTRAL_700)
                     };
                     let y = |peak: i8| middle - f32::from(peak) / 127.0 * half;
                     let line = Stroke::new(1.0, colour);
                     painter.vline(left + 0.5, y(high) - 0.5..=y(low) + 0.5, line);
+                    // The level is the body, as in any other place.
+                    let line = Stroke::new(1.0, body);
+                    painter.vline(left + 0.5, y(level)..=y(-level), line);
                 }
             }
             other => {

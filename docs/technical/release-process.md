@@ -99,7 +99,9 @@ node --test 'scripts/site/tests/*.test.js'
   touches it, publishes it from `master`, and again after a release. In *Settings*,
   *Pages*, *Source* is *GitHub Actions*.
 
-The pictures of the window are taken by hand, with the silent device, at 1440 × 860:
+The pictures of the window are taken by hand, with the silent device, at 1440 × 860, of an
+invented show that `cargo run --release -p fl-app --example demo <folder> <language>` makes
+with its sounds; that folder is then `FAUSTE_LIVE_HOME`, and `FAUSTE_LIVE_BACKEND` is `null`:
 `docs/images/main-screen.png`, and `docs/images/<lang>/main-screen.png` for a translation.
 
 ### The guide in other languages

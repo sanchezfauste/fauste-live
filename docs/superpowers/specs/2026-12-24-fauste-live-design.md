@@ -275,6 +275,29 @@ Each rule has at least one test with its number.
 - **R69** A device that is slow, frozen or gone never holds the show or the others. After three seconds of silence both sides take the connection for lost and say so. The device comes back by itself, and nothing sounds because of it.
 - **R70** On the device, the operator chooses to play here or to control another one. While it controls another one it plays nothing itself, and it goes back to its own show when the operator says so.
 
+### 4.19 What the sound is like (Phase 7)
+
+- **R71** Every audio file of the show is read once, in the window, and what it is like is kept on the computer: its waveform, where it sounds and its loudness. The engine takes no part. Nothing of the show waits for it, and losing it only costs time.
+- **R72** In Show, no file is read for this while something sounds. The disk and the processor are then for the sound.
+- **R73** **Trim silences** moves the start and the end of a cue to where its file sounds: from the first to the last moment that reaches `analysis.silence_db` (60) below full scale, with `analysis.margin_ms` (20) more at each side. It only makes the part shorter, it never cuts a loop, and a file that never sounds is left as it is.
+- **R74** **Match levels** gives a cue the level at which the part that it plays reaches `analysis.loudness_db` (16) below full scale (LUFS, ITU-R BS.1770), never with a true peak over `analysis.peak_db` (1) below. What is too short to be measured (0.4 s), or silent, is left as it is.
+- **R75** Both are done when the operator asks, for a cue, a scene or the whole show, as one step of undo. Nothing changes a level or a part by itself. They are edits, so Show refuses them (R51).
+
+### 4.20 Levels and proof of the outputs (Phase 7)
+
+- **R76** Each output has a level on this computer, kept with its patch and never in the show. It is over the level of every cue that goes to it and changes with no jump in what sounds. It can be changed in Show, because a room with an audience asks for it. An output of a show that was never here is at 0 dB.
+- **R77** In Rehearsal an output can be tried with a tone of 1 kHz, `output.tone_db` (18) below full scale and at the level of the output, for `output.tone_ms` (1000): in stereo, the left and then the right. It is no cue: the show does not know of it. The stops and going to Show end it, and Show refuses it.
+
+### 4.21 Files that change (Phase 7)
+
+- **R78** A file of the show that is changed on the disk by another program is noticed within some seconds, once it has stopped changing. Its length, its waveform and its state are found out again, and so is one that is no longer there.
+- **R79** What sounds goes on with what it had. In Rehearsal, the cues of a changed file are prepared again. In Show they stay as they were prepared, so a change on the disk never holds a GO, and they are prepared again when Rehearsal comes back. A cue that was broken is prepared again in both.
+
+### 4.22 Pages of the panel (Phase 7)
+
+- **R80** Each button is on a page, by its name. The pages are in the order of their first buttons. A panel with one page shows no pages.
+- **R81** The keys of the buttons work whatever page is seen, and a page on which something sounds says so.
+
 ## 5. Playing without delay
 
 - **E1** The engine keeps ready the standby cue and the next `preload.cues` (8), and any cue the operator selects. Moving the standby changes what is ready.
@@ -342,6 +365,11 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U17** (Phase 5) On a small screen, less than 900 points wide or 560 tall, the parts are arranged for it, upright or on its side. GO, the stops, the standby and the notices are always there and in the same place; only the keyboard, while the operator writes, covers them.
 - **U18** On a small screen, selecting a row shows what can be done with it: edit, put on standby, leave it. The details take the place of the list when they are asked for.
 - **U19** With fingers, what is touched is at least 48 points in the list and for GO and the stops, and 40 elsewhere. Rows are not dragged. What is inside something that scrolls acts when the finger is lifted, so that scrolling fires nothing; GO and the stops act when they are touched.
+- **U20** (Phase 7) The waveform of what a cue plays is seen on the page of its part, behind its button of the panel, in the row of what sounds, where it takes the place of the plain bar, and under the standby cue. Until it is known, and on a device that controls another computer, the plain bar is there.
+- **U21** The time that is left turns red and beats in the last `interface.end_warning_secs` (10; 0 turns it off) of a cue, in the row of what sounds and on its button. A cue in a loop with no end has none.
+- **U22** The meter of each output has a scale, holds its last peak for `interface.peak_hold_ms` (2000), and says the highest one since it was last cleared. One that goes over full scale leaves a sign that stays until the operator clears it. This is how the sum of several cues is seen.
+- **U23** Audio files that are dropped go to where they are dropped: the panel, on the page that is seen, or the list. When the system does not say where, they go to the list if it is seen.
+- **U24** The border between the list and the panel can be moved, and stays there. Neither gets narrower than it can be used.
 
 ## 8. Latency of GO
 
@@ -405,9 +433,18 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 4. Release 1.0 | Long and load tests on real computers, packages for the three systems, guide, website |
 | 5. Android | The show plays on the phone or tablet, through its output, as Fauste Player does |
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
+| 7. The sound at sight | Waveforms wherever a cue is shown, trimming silences and matching levels on request, end warning, meters with scale and memory, level and tone of each output, files that change on the disk, pages of the panel, the languages of the family |
 | Later | Video, timecode, lighting, plugins, a synchronised backup computer |
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 7
+
+1. The analysis of the files, in Fauste Core (`fc-analysis`), its store in the window, and the waveforms (R71, R72, U20).
+2. Trim silences and match levels (R73 to R75).
+3. The end warning, the meters, the level and the tone of the outputs (R76, R77, U21, U22).
+4. Files that change, the pages of the panel, dropping on it, its width (R78 to R81, U23, U24).
+5. The interface in the languages of the family, the guide and its pictures.
 
 ### Plans of Phase 6
 

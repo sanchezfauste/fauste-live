@@ -20,6 +20,7 @@ pub struct Config {
     pub remote: RemoteConfig,
     pub store: StoreConfig,
     pub report: ReportConfig,
+    pub analysis: AnalysisConfig,
     pub interface: InterfaceConfig,
 }
 
@@ -56,6 +57,34 @@ pub struct ReportConfig {
 impl Default for ReportConfig {
     fn default() -> Self {
         Self { kept: 100 }
+    }
+}
+
+/// What the files are like, and what is proposed from it (spec §4.19).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct AnalysisConfig {
+    /// What is kept on disk may take this much. 0: nothing is kept.
+    pub cache_mb: u32,
+    /// What is this far below full scale, or more, is silence (R73).
+    pub silence_db: u32,
+    /// What is left of the silence at each side.
+    pub margin_ms: u32,
+    /// The loudness that a cue is brought to, below full scale (R74).
+    pub loudness_db: u32,
+    /// How far below full scale the true peak stays.
+    pub peak_db: u32,
+}
+
+impl Default for AnalysisConfig {
+    fn default() -> Self {
+        Self {
+            cache_mb: 512,
+            silence_db: 60,
+            margin_ms: 20,
+            loudness_db: 16,
+            peak_db: 1,
+        }
     }
 }
 
@@ -250,7 +279,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 26] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 31] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -303,6 +332,19 @@ impl Config {
                 &mut self.interface.unresponsive_ms,
                 500..=60_000,
             ),
+            ("analysis.cache_mb", &mut self.analysis.cache_mb, 0..=65_536),
+            (
+                "analysis.silence_db",
+                &mut self.analysis.silence_db,
+                20..=100,
+            ),
+            ("analysis.margin_ms", &mut self.analysis.margin_ms, 0..=1000),
+            (
+                "analysis.loudness_db",
+                &mut self.analysis.loudness_db,
+                6..=36,
+            ),
+            ("analysis.peak_db", &mut self.analysis.peak_db, 0..=12),
             ("panel.ready", &mut self.panel.ready, 0..=1000),
             ("preload.cues", &mut self.preload.cues, 1..=100),
             ("preload.head_secs", &mut self.preload.head_secs, 1..=30),

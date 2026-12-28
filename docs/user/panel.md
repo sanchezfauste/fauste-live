@@ -12,4 +12,7 @@ which acts when it is pressed. In its details:
 - **If it is pressed while it sounds:** it starts again, it stops with a fade, or
   another one sounds over it.
 
+Behind the name of each button is the waveform of what it plays, lit as far as it has
+sounded.
+
 The panel works in Rehearsal and in Show.

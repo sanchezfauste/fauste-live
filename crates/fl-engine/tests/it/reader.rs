@@ -296,31 +296,8 @@ fn r37_a_loop_up_to_the_end_of_the_file_ends_when_it_is_over() {
 }
 
 #[test]
-fn the_shape_of_a_file_has_its_length_and_its_peaks() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = indexed_wav(dir.path(), "a.wav", 8000, 12_000);
-    let wave = fl_engine::wave::read(&file, None, || true)
-        .unwrap()
-        .unwrap();
-    assert_eq!(wave.secs, 1.5);
-    let near = |value: i8, frame: usize| {
-        let expected = sample(frame) * 127.0;
-        assert!(
-            (f32::from(value) - expected).abs() <= 1.0,
-            "{value} {expected}"
-        );
-    };
-    let [low, high] = wave.between(0.5, 1.0);
-    near(high, 8000);
-    near(-low, 8000);
-    assert_eq!(wave.between(9.0, 10.0), [0, 0]);
-    assert_eq!(fl_engine::wave::read(&file, None, || false).unwrap(), None);
-    assert!(fl_engine::wave::read(&dir.path().join("none"), None, || true).is_err());
-}
-
-#[test]
 fn r53_a_file_that_is_cut_is_found() {
-    use fl_engine::wave::{Whole, read_whole};
+    use fl_engine::whole::{Whole, read_whole};
     let dir = tempfile::tempdir().unwrap();
     let file = indexed_wav(dir.path(), "a.wav", 8000, 16_000);
     assert_eq!(read_whole(&file, || true), Ok(Whole::Yes));
@@ -379,13 +356,8 @@ fn r50_a_choice_that_the_file_does_not_have_is_the_mix_and_not_silence() {
 }
 
 #[test]
-fn r50_the_shape_is_that_of_the_channels_that_are_played() {
+fn r50_a_file_says_how_many_channels_it_has() {
     let dir = tempfile::tempdir().unwrap();
-    let file = six(dir.path(), 8000, 40_000);
-    let channels = chosen(&[0], &[1]);
-    let wave = fl_engine::wave::read(&file, channels.as_ref(), || true);
-    let [_, high] = wave.unwrap().unwrap().between(1.0, 2.0);
-    assert_eq!(high, 25, "0.2 of 127");
-    let said = fl_engine::reader::look(&file).unwrap();
+    let said = fl_engine::reader::look(&six(dir.path(), 8000, 40_000)).unwrap();
     assert_eq!((said.secs, said.channels), (Some(5.0), Some(6)));
 }

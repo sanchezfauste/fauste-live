@@ -70,7 +70,7 @@ fn count(decoder: &FileDecoder) -> Option<u16> {
 }
 
 /// Opens a file to play these channels of it.
-pub(crate) fn open(file: &Path, channels: Option<&Channels>) -> Result<FileDecoder, String> {
+pub fn open(file: &Path, channels: Option<&Channels>) -> Result<FileDecoder, String> {
     let mut decoder = FileDecoder::open(file)?;
     if let Some(chosen) = channels.and_then(|chosen| chosen.valid(count(&decoder))) {
         let places =

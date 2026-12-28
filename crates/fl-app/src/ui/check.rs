@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use egui::{RichText, Ui};
 use egui_phosphor::regular as icon;
-use fl_engine::wave::Whole;
+use fl_engine::whole::Whole;
 use fl_link::ToEngine;
 use fl_model::{OutputId, Problem};
 

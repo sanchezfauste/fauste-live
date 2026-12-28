@@ -8,6 +8,7 @@ use fl_model::{Command, Edit, Mode};
 
 use super::compact::Size;
 use super::screen::{Page, Request, Screen};
+use super::shape::Colours;
 use super::theme;
 use super::view::{Link, name_of};
 use super::widgets::{self, Look};
@@ -17,6 +18,11 @@ const CARD: f32 = 292.0;
 
 /// As wide as any time of day.
 const CLOCK: f32 = 84.0;
+
+const READY: Colours = Colours {
+    played: [theme::STANDBY_TEXT; 2],
+    left: [theme::STANDBY, theme::STANDBY_TEXT],
+};
 
 impl Screen {
     pub(super) fn bar(&mut self, ui: &mut Ui) {
@@ -302,8 +308,9 @@ impl Screen {
         widgets::pressed(ui, &response)
     }
 
-    pub(super) fn standby_card(&self, ui: &mut Ui, rect: Rect) {
-        let cue = self.view.standby();
+    pub(super) fn standby_card(&mut self, ui: &mut Ui, rect: Rect) {
+        let show = self.view.show.clone();
+        let cue = self.view.state.standby.and_then(|id| show.cue(id));
         let broken = cue.and_then(|cue| self.view.broken(cue.id));
         let (label, colour) = if broken.is_some() {
             (self.tr.t("standby-broken"), theme::AMBER)
@@ -362,6 +369,11 @@ impl Screen {
                     font,
                     theme::NEUTRAL_500,
                 );
+            }
+            // What is left of the card, on a large screen.
+            if is_wide {
+                let shape = Rect::from_min_max(pos2(rect.left(), top + 2.0), rect.max);
+                self.draw_shape(&painter, shape, cue.id, 0.0, &READY);
             }
             for part in [&cue.number, &name, &cue.notes, &detail] {
                 if !part.is_empty() {

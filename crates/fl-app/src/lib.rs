@@ -12,4 +12,5 @@ pub mod outside;
 mod record;
 mod remotes;
 mod report;
+pub mod shapes;
 pub mod ui;
