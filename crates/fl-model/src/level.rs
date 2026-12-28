@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 /// A level in decibels, from [`Level::OFF`] to +12.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// The default is 0 dB.
+#[derive(Default, Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(from = "f32")]
 pub struct Level(f32);
 

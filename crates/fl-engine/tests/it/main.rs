@@ -17,6 +17,7 @@ mod lost;
 mod mixer;
 mod reader;
 mod support;
+mod tone;
 
 // It only acts inside `assert_no_alloc` blocks, and is not there in a release.
 #[cfg(debug_assertions)]

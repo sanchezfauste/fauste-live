@@ -7,6 +7,7 @@ use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{DeviceRef, Edit, Layout, Output, Route};
 
+use super::editor::level_slider;
 use super::screen::{Field, Request, Screen};
 use super::{theme, widgets};
 
@@ -114,10 +115,29 @@ impl Screen {
                 self.edit(Edit::RemoveOutput(output.id));
             }
         });
+        // Also in Show: a room with an audience asks for it (R76).
+        let label = self.tr.t("output-level");
+        if let Some(level) = level_slider(ui, &label, self.view.patch.level(output.id)) {
+            self.change_patch(|patch| patch.set_level(output.id, level));
+        }
         let mut states = self.view.state.outputs.iter();
-        let Some(state) = states.find(|state| state.output == output.id) else {
+        let Some(state) = states.find(|state| state.output == output.id).cloned() else {
             return;
         };
+        let sounds = self.view.state.tone == Some(output.id);
+        let (key, says) = match sounds {
+            true => ("tone-stop", "tone-stop-output"),
+            false => ("tone-try", "tone-try-output"),
+        };
+        let says = self.tr.ta(says, &[("output", &output.name)]);
+        let button = egui::Button::new(self.tr.t(key));
+        let button = ui.add_enabled(open && !state.lost, button);
+        super::controls::named(&button, &says);
+        let button = button.on_hover_text(self.tr.t("tone-more"));
+        if button.clicked() {
+            let tone = (!sounds).then_some(output.id);
+            self.ask(Request::Engine(ToEngine::Tone(tone)));
+        }
         let warning = |ui: &mut Ui, text: &str| {
             let text = format!("{} {text}", icon::WARNING);
             ui.add(egui::Label::new(RichText::new(text).color(theme::AMBER_TEXT)).wrap());

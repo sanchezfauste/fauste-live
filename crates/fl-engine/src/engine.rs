@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use fc_decode::priority::{Priority, set_current};
-use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show};
+use fl_model::{Command, Config, CueId, DeviceRef, OutputId, Patch, Show};
 
 use crate::director::{Director, EngineNotice, Record, State};
 
@@ -24,6 +24,8 @@ pub enum Message {
         asked: Instant,
     },
     Select(Option<CueId>),
+    /// Tries an output, or ends the tone that is heard (R77).
+    Tone(Option<OutputId>),
     SetPatch(Patch),
     /// In the headphones (R58). `None`: nothing more.
     Listen {
@@ -184,6 +186,7 @@ fn handle(director: &mut Director, message: Message) {
         Message::FileIsBack(file) => director.file_is_back(&file, now),
         Message::SetConfig(config) => director.set_config(config),
         Message::Listen { cue, from_secs } => director.listen(cue, from_secs, now),
+        Message::Tone(output) => director.tone(output),
         Message::SetPatch(patch) => director.set_patch(patch, now),
         Message::SendElsewhere { lost, to, channels } => {
             director.send_elsewhere(&lost, &to, channels, now);

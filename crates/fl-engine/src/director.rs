@@ -18,6 +18,7 @@ use crate::clip::{Clip, Place};
 use crate::listen::{Listen, ListenNotice, ListenState};
 use crate::mixer::{Mix, Pan, Shared, Voice};
 use crate::reader::{Job, Key, PREPARERS, Readers};
+use crate::tone::Tone;
 
 /// How often a broken file is tried again.
 const BROKEN_RETRY: Duration = Duration::from_secs(5);
@@ -144,6 +145,9 @@ pub struct State {
     /// What the operator hears in the headphones (R58).
     #[serde(default)]
     pub listening: Option<ListenState>,
+    /// The output that is tried with a tone (R77).
+    #[serde(default)]
+    pub tone: Option<OutputId>,
     pub media: Vec<(CueId, Media)>,
     pub voices: Vec<VoiceState>,
     /// What will be fired, the soonest first (R41).
@@ -332,6 +336,7 @@ pub struct Director {
     broken_until: HashMap<CueId, Instant>,
     sounding: Vec<Sounding>,
     pub(crate) listen: Listen,
+    pub(crate) tone: Tone,
     notices: Vec<EngineNotice>,
     records: Vec<Record>,
     last_go: Option<(Instant, Instant, VoiceId)>,
@@ -377,6 +382,7 @@ impl Director {
             broken_until: HashMap::new(),
             sounding: Vec::new(),
             listen: Listen::default(),
+            tone: Tone::default(),
             notices: Vec::new(),
             records: Vec::new(),
             last_go: None,
@@ -400,6 +406,12 @@ impl Director {
     pub fn apply(&mut self, command: Command, asked: Instant, now: Instant) {
         let changes = matches!(command, Command::Edit(_) | Command::Undo | Command::Redo);
         let is_go = matches!(command, Command::Go { repeat: false });
+        if matches!(
+            command,
+            Command::FadeStopAll | Command::Panic | Command::SetMode(Mode::Show)
+        ) {
+            self.stop_tone();
+        }
         match &command {
             Command::Edit(_) => tracing::debug!(?command, "operator"),
             _ => tracing::info!(?command, "operator"),
@@ -490,6 +502,7 @@ impl Director {
         }
         self.follow_voices(now);
         self.follow_listening();
+        self.follow_tone();
         self.follow_go();
         self.prepare_next(now);
     }
@@ -498,6 +511,7 @@ impl Director {
     pub fn is_busy(&self) -> bool {
         !self.sounding.is_empty()
             || self.listen.is_busy()
+            || self.tone.is_busy()
             || !self.live.timers().is_empty()
             || !self.pending.is_empty()
             || self.buses.iter().any(Bus::is_away)
@@ -612,6 +626,7 @@ impl Director {
             mode: self.live.mode(),
             asked: self.live.asked(),
             listening: self.listen.state(),
+            tone: self.tone.output(),
             media: show
                 .all_cues()
                 .map(|c| (c.id, self.live.media(c.id)))
@@ -683,6 +698,7 @@ impl Director {
                 Action::LeaveLoop { voice } => self.leave_loop(voice),
                 Action::SilenceAll => {
                     self.stop_listening();
+                    self.stop_tone();
                     for bus in &mut self.buses {
                         bus.send(Mix::Silence);
                     }
@@ -950,7 +966,7 @@ impl Director {
     }
 
     /// The gains of a cue into each channel of a device.
-    fn pan(&self, sends: &[Send], device: &DeviceRef) -> Pan {
+    pub(crate) fn pan(&self, sends: &[Send], device: &DeviceRef) -> Pan {
         let channels = self.bus(device).map_or(2, |bus| usize::from(bus.channels));
         let mut pan = vec![[0.0_f32; 2]; channels];
         for output in &self.live.show().outputs {
@@ -962,6 +978,8 @@ impl Director {
                 continue;
             }
             let rows = output.layout.matrix();
+            // Its level on this computer is over that of every cue (R76).
+            let gain = send.level.gain() * self.patch.level(output.id).gain();
             // A device with one channel gets the whole sound.
             let single = channels == 1 && places.len() > 1;
             for (index, place) in places.iter().enumerate() {
@@ -975,8 +993,8 @@ impl Director {
                     row.unwrap_or([0.0; 2])
                 };
                 if let Some([l, r]) = pan.get_mut(usize::from(*place)) {
-                    *l += left * send.level.gain();
-                    *r += right * send.level.gain();
+                    *l += left * gain;
+                    *r += right * gain;
                 }
             }
         }
@@ -1003,6 +1021,7 @@ impl Director {
     /// clips that no longer serve, and where each voice sounds.
     fn outputs_changed(&mut self, now: Instant) {
         self.check_listening();
+        self.check_tone();
         self.open_devices(now);
 
         let show = self.live.show();
@@ -1069,6 +1088,7 @@ impl Director {
             Purpose::Cue { .. } | Purpose::Seek { .. } | Purpose::Listen => true,
         });
         self.listen_again(device);
+        self.lost_tone(device);
         for part in self.sounding.iter_mut().flat_map(|s| &mut s.parts) {
             part.replaced |= part.device == *device;
         }
@@ -1087,7 +1107,7 @@ impl Director {
     }
 
     fn update_pans(&mut self) {
-        let mut pans = Vec::new();
+        let mut pans: Vec<_> = self.tone_pan().into_iter().collect();
         for sounding in &self.sounding {
             let sends = self.sends_of(sounding.cue);
             for part in &sounding.parts {
@@ -1181,6 +1201,7 @@ impl Director {
         let outputs: Vec<OutputId> = outputs;
         let name = self.bus(&device).map(|bus| bus.name.clone());
         self.lost_listening(&device);
+        self.lost_tone(&device);
         // Nothing of the show was on it.
         if outputs.is_empty() {
             return;

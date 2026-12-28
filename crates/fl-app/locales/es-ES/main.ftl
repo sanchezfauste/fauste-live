@@ -507,3 +507,19 @@ set-peak = Sus picos se quedan a esta distancia del máximo digital
 set-silence = Lo que está a esta distancia del máximo digital es silencio
 set-margin = Silencio que se deja a cada lado
 settings-analysis = Recortar e igualar
+
+## The end of a cue, the meters and the tone
+voice-ending = a punto de acabar
+meter-highest = Pico más alto de { $output }: { $level } dB. Pulsa para borrarlo
+meter-over = { $output } ha pasado del máximo digital: { $level } dB. Pulsa para borrarlo
+output-level = Nivel en este ordenador
+tone-try = Probar
+tone-try-output = Probar { $output } con un tono
+tone-stop = Parar el tono
+tone-stop-output = Parar el tono de { $output }
+tone-more = Suena un tono en esta salida, a la izquierda y luego a la derecha. Solo en ensayo
+settings-levels = Aviso de final, medidores y tono
+set-end-warning = Avisar antes de que acabe un cue (0: nunca)
+set-peak-hold = Un medidor mantiene su pico durante
+set-tone-level = Tono que prueba una salida, bajo el máximo digital
+set-tone-length = Cuánto suena en cada lado

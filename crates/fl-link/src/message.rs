@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, State};
-use fl_model::{Command, Config, CueId, DeviceRef, Patch, Show, Trigger};
+use fl_model::{Command, Config, CueId, DeviceRef, OutputId, Patch, Show, Trigger};
 use fl_store::{OpenError, SaveEvent};
 use serde::{Deserialize, Serialize};
 
@@ -44,6 +44,8 @@ pub enum ToEngine {
     },
     Select(Option<CueId>),
     SetPatch(Patch),
+    /// Tries an output with a tone, or ends it (R77).
+    Tone(Option<OutputId>),
     /// In the headphones of the operator (R58). `None`: nothing more.
     Listen {
         cue: Option<CueId>,

@@ -18,6 +18,7 @@ and sends what the operator does. It decides nothing about the show.
 | `propose` | Trimming the silences and matching the levels: what is asked, what came, and one edit for all (R73 to R75) |
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
+| `meters` | The levels of the outputs, with their peaks (U22) |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
 | `outputs`, `settings`, `about` | The pages that take the place of the list |
 | `keys`, `i18n`, `theme`, `widgets`, `media` | Keys, texts, look, shared controls, kinds of file |
