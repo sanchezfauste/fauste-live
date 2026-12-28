@@ -34,6 +34,7 @@ enum Action {
     SaveAs,
     /// What would fail in the show.
     Check,
+    StopMeasuring,
 }
 
 /// What the button that closes a notice does.
@@ -155,6 +156,12 @@ impl Screen {
                     Some(Close::News(news.id)),
                 );
             }
+        }
+        if let Some(text) = self.proposing_notice() {
+            let going = self.proposing.is_going();
+            let actions = going.then_some(Action::StopMeasuring);
+            let actions = actions.into_iter().collect();
+            add(Gravity::Answer, text, String::new(), actions, None);
         }
         let fails = self.view.fails();
         if self.view.is_locked() && fails > 0 && !self.check_closed {
@@ -424,7 +431,12 @@ impl Screen {
             }
         }
         match asked {
-            Some(Asked::Request(request)) => self.ask(*request),
+            Some(Asked::Request(request)) => {
+                if *request == Request::StopMeasuring {
+                    self.proposing.stop();
+                }
+                self.ask(*request);
+            }
             Some(Asked::Check) => {
                 self.check_closed = true;
                 self.open_check();
@@ -494,6 +506,11 @@ impl Screen {
             Action::Check => {
                 if ui.button(self.tr.t("action-check")).clicked() {
                     *asked = Some(Asked::Check);
+                }
+            }
+            Action::StopMeasuring => {
+                if ui.button(self.tr.t("match-stop")).clicked() {
+                    *asked = Some(Asked::request(Request::StopMeasuring));
                 }
             }
             Action::Retry => {

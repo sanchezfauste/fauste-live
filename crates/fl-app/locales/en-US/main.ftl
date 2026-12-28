@@ -477,3 +477,33 @@ device-entered = { $name } controls this show
 device-left = { $name } no longer controls this show
 too-late = Your order arrived too late and was not done
 too-late-more = The network is slow. Look at the list before you press again.
+
+## Trim silences and match levels
+menu-trim = Trim the silences of all
+menu-match = Match the levels of all
+scene-sound = Its sounds
+trim-cue = Trim silences
+trim-cue-more = The start and the end go to where the file sounds
+trim-done = { $n ->
+    [0] There were no silences to trim
+    [one] One cue was trimmed. Undo takes it back
+   *[other] { $n } cues were trimmed. Undo takes them back
+}
+match-cue = Match level
+match-cue-more = The level goes to where it is as loud as the others
+match-going = Measuring how loud they are: { $done } of { $total }
+match-stop = Stop
+match-done = { $n ->
+    [0] The levels were right already
+    [one] The level of one cue changed. Undo takes it back
+   *[other] The levels of { $n } cues changed. Undo takes them back
+}
+propose-left = { $n ->
+    [one] One could not be measured
+   *[other] { $n } could not be measured
+}
+set-loudness = Matched level, below full scale (LUFS)
+set-peak = Its peaks stay this far below full scale
+set-silence = What is this far below full scale is silence
+set-margin = Silence that is left at each side
+settings-analysis = Trimming and matching

@@ -26,7 +26,7 @@ use super::view::Link;
 use crate::launch::{self, Failure, Missing};
 use crate::logging;
 use crate::remotes::device_name;
-use crate::shapes::Shapes;
+use crate::shapes::{Loud, Measure, Shapes, measure};
 
 /// How long an engine may take to be there before the window opens without it.
 const FIRST: Duration = Duration::from_secs(2);
@@ -50,6 +50,8 @@ enum Done {
     Open(PathBuf),
     SaveAs(PathBuf),
     Whole(PathBuf, Result<Whole, String>),
+    Measured(Measure, Result<Loud, String>),
+    AllMeasured,
     /// All were read, or it was stopped.
     AllWhole,
     /// The folder where the show goes with its media.
@@ -148,6 +150,7 @@ pub fn run_on(
         shapes,
         readings: Arc::default(),
         copies: Arc::default(),
+        measures: Arc::default(),
         closing: Closing::default(),
         drawn: false,
     };
@@ -266,6 +269,8 @@ struct Window {
     shapes: Option<Shapes>,
     /// How many copies with media were asked for or stopped.
     copies: Arc<AtomicU64>,
+    /// How many times the cues were going to be measured, or were stopped.
+    measures: Arc<AtomicU64>,
     /// How many times the reading of whole files was asked for or stopped.
     readings: Arc<AtomicU64>,
     closing: Closing,
@@ -329,6 +334,8 @@ impl Window {
                 done,
                 Done::Connected(_)
                     | Done::Whole(..)
+                    | Done::Measured(..)
+                    | Done::AllMeasured
                     | Done::AllWhole
                     | Done::Copying(..)
                     | Done::Copied(_)
@@ -346,6 +353,8 @@ impl Window {
                 Done::Open(path) => self.send(ToEngine::Open(path)),
                 Done::SaveAs(path) => self.send(ToEngine::SaveAs(path)),
                 Done::Whole(file, whole) => self.screen.set_whole(&file, whole),
+                Done::Measured(what, loud) => self.screen.set_measured(what, loud),
+                Done::AllMeasured => self.screen.end_measuring(),
                 Done::AllWhole => self.screen.end_reading(),
                 Done::CopyTo(folder) => self.copy_to(folder),
                 Done::Copying(done, total) => self.screen.set_copying(done, total),
@@ -605,6 +614,29 @@ impl Window {
                         }
                         Done::AllWhole
                     });
+                }
+                Request::Measure(cues) => {
+                    let turn = self.measures.fetch_add(1, Ordering::Relaxed) + 1;
+                    let measures = self.measures.clone();
+                    let (done, waker) = (self.done.clone(), self.waker.clone());
+                    let folder = self.paths.analysis();
+                    self.away("fl-measure", move || {
+                        set_current(Priority::Low, "loudness");
+                        let goes_on = || measures.load(Ordering::Relaxed) == turn;
+                        for what in cues {
+                            let loud = match measure(folder.clone(), &what, &goes_on) {
+                                Ok(Some(loud)) => Ok(loud),
+                                Ok(None) => return Done::Nothing,
+                                Err(error) => Err(error),
+                            };
+                            let _ = done.send(Done::Measured(what, loud));
+                            waker.wake();
+                        }
+                        Done::AllMeasured
+                    });
+                }
+                Request::StopMeasuring => {
+                    self.measures.fetch_add(1, Ordering::Relaxed);
                 }
                 Request::OpenReports => {
                     let (folder, system) = (self.paths.reports(), self.system.clone());

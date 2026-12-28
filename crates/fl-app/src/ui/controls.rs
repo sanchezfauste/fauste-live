@@ -200,6 +200,13 @@ impl Screen {
             if ui.button(self.tr.t("menu-renumber")).clicked() {
                 self.edit(Edit::Renumber(None));
             }
+            let cues: Vec<_> = self.view.show.all_cues().map(|cue| cue.id).collect();
+            if ui.button(self.tr.t("menu-trim")).clicked() {
+                self.trim(&cues);
+            }
+            if ui.button(self.tr.t("menu-match")).clicked() {
+                self.match_levels(&cues);
+            }
         });
         ui.separator();
         if ui.button(self.tr.t("menu-fold")).clicked() {

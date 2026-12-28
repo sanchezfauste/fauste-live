@@ -477,3 +477,33 @@ device-entered = { $name } controla este espectáculo
 device-left = { $name } ya no controla este espectáculo
 too-late = Tu orden llegó demasiado tarde y no se hizo
 too-late-more = La red va lenta. Mira la lista antes de volver a pulsar.
+
+## Trim silences and match levels
+menu-trim = Recortar los silencios de todos
+menu-match = Igualar los niveles de todos
+scene-sound = Sus sonidos
+trim-cue = Recortar silencios
+trim-cue-more = El inicio y el fin van a donde suena el archivo
+trim-done = { $n ->
+    [0] No había silencios que recortar
+    [one] Se ha recortado un cue. Deshacer lo devuelve a como estaba
+   *[other] Se han recortado { $n } cues. Deshacer los devuelve a como estaban
+}
+match-cue = Igualar nivel
+match-cue-more = El nivel va a donde suena tan fuerte como los demás
+match-going = Midiendo lo fuerte que suenan: { $done } de { $total }
+match-stop = Parar
+match-done = { $n ->
+    [0] Los niveles ya estaban bien
+    [one] Ha cambiado el nivel de un cue. Deshacer lo devuelve a como estaba
+   *[other] Han cambiado los niveles de { $n } cues. Deshacer los devuelve a como estaban
+}
+propose-left = { $n ->
+    [one] Uno no se ha podido medir
+   *[other] { $n } no se han podido medir
+}
+set-loudness = Nivel al igualar, bajo el máximo digital (LUFS)
+set-peak = Sus picos se quedan a esta distancia del máximo digital
+set-silence = Lo que está a esta distancia del máximo digital es silencio
+set-margin = Silencio que se deja a cada lado
+settings-analysis = Recortar e igualar

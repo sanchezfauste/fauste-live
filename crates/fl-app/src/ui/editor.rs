@@ -211,6 +211,7 @@ impl Screen {
         if let Some(level) = level_slider(ui, &label, audio.level) {
             self.change_audio(id, |audio| audio.level = level);
         }
+        self.propose_buttons(ui, &[id]);
         widgets::subheading(ui, &self.tr.t("field-sends"));
         let outputs = self.view.show.outputs.clone();
         for output in &outputs {
@@ -529,6 +530,11 @@ impl Screen {
         ui.add_space(4.0);
         if ui.button(self.tr.t("scene-renumber")).clicked() {
             self.edit(Edit::Renumber(Some(id)));
+        }
+        let cues = self.cues_of_scene(id);
+        if !cues.is_empty() {
+            widgets::subheading(ui, &self.tr.t("scene-sound"));
+            self.propose_buttons(ui, &cues);
         }
         ui.add_space(12.0);
         if ui.button(self.tr.t("scene-remove")).clicked() {

@@ -9,9 +9,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
-use fc_analysis::{Cache, Envelope};
+use fc_analysis::{Cache, Envelope, Key};
 use fc_decode::priority::{Priority, set_current};
-use fl_model::{AnalysisConfig, Channels};
+use fc_dsp::loudness::{Loudness, LoudnessMeter};
+use fl_model::{AnalysisConfig, Channels, CueId};
 
 /// How long a stretch is: finer than an ear or a hand.
 const BUCKET_MS: u32 = 5;
@@ -123,6 +124,87 @@ impl Shapes {
     }
 }
 
+fn sides(subject: &Subject) -> String {
+    let channels = subject.channels.as_ref();
+    let sides = channels.map(|c| format!("{:?}{:?}", c.left, c.right));
+    sides.unwrap_or_default()
+}
+
+/// What a cue plays, to be measured (R74).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Measure {
+    pub cue: CueId,
+    pub subject: Subject,
+    pub from_ms: u32,
+    /// `None`: to the end of the file.
+    pub to_ms: Option<u32>,
+}
+
+/// The loudness (LUFS) and the true peak (dBTP). `None`: it is silent, or too
+/// short to be measured.
+pub type Loud = Option<(f64, f64)>;
+
+fn loud(measured: Option<Loudness>) -> Loud {
+    let measured = measured?;
+    Some((measured.integrated_lufs?, measured.true_peak_dbtp))
+}
+
+fn loudness_key(cache: &Cache, subject: &Subject, from_ms: u32, to_ms: Option<u32>) -> Option<Key> {
+    let asked = format!("loudness {} {from_ms} {to_ms:?}", sides(subject));
+    cache.key(&subject.file, &asked)
+}
+
+/// Measures what a cue plays, or takes it from the disk. `Ok(None)`:
+/// `goes_on` said that it is no longer wanted.
+pub fn measure(
+    folder: PathBuf,
+    what: &Measure,
+    goes_on: &dyn Fn() -> bool,
+) -> Result<Option<Loud>, String> {
+    let cache = Cache::new(folder, VERSION);
+    let key = loudness_key(&cache, &what.subject, what.from_ms, what.to_ms);
+    if let Some(known) = key.as_ref().and_then(|key| cache.load(key)) {
+        return Ok(Some(known));
+    }
+    let read = || read_loudness(what, goes_on);
+    let measured = catch_unwind(AssertUnwindSafe(read)).unwrap_or_else(|_| {
+        let file = what.subject.file.display();
+        Err(format!("{file}: the decoder failed"))
+    })?;
+    if let (Some(loud), Some(key)) = (&measured, &key)
+        && let Err(error) = cache.store(key, loud)
+    {
+        tracing::warn!(%error, "the loudness is not kept");
+    }
+    Ok(measured)
+}
+
+fn read_loudness(what: &Measure, goes_on: &dyn Fn() -> bool) -> Result<Option<Loud>, String> {
+    let subject = &what.subject;
+    let mut decoder = fl_engine::reader::open(&subject.file, subject.channels.as_ref())?;
+    let rate = decoder.sample_rate().max(1);
+    // In samples, two for each frame.
+    let place = |ms: u32| usize::try_from(u64::from(ms) * u64::from(rate) / 1000 * 2);
+    let from = place(what.from_ms).unwrap_or(usize::MAX);
+    let to = what
+        .to_ms
+        .map_or(usize::MAX, |ms| place(ms).unwrap_or(usize::MAX));
+    let mut meter = LoudnessMeter::new(rate);
+    let (mut block, mut at, mut more) = (Vec::new(), 0_usize, true);
+    while more && at < to {
+        if !goes_on() {
+            return Ok(None);
+        }
+        block.clear();
+        more = decoder.next_block(&mut block)?;
+        let start = from.saturating_sub(at).min(block.len());
+        let end = to.saturating_sub(at).min(block.len());
+        meter.push(block.get(start..end).unwrap_or_default());
+        at = at.saturating_add(block.len());
+    }
+    Ok(Some(loud(meter.finish())))
+}
+
 /// What came of one file.
 enum End {
     Found(Result<Envelope, String>),
@@ -203,10 +285,8 @@ impl Desk {
         self.known = known;
     }
 
-    fn key(&self, subject: &Subject) -> Option<fc_analysis::Key> {
-        let channels = subject.channels.as_ref();
-        let asked = channels.map(|c| format!("{:?}{:?}", c.left, c.right));
-        self.cache.key(&subject.file, &asked.unwrap_or_default())
+    fn key(&self, subject: &Subject) -> Option<Key> {
+        self.cache.key(&subject.file, &sides(subject))
     }
 
     fn kept(&self, subject: &Subject) -> Option<Envelope> {
@@ -232,6 +312,7 @@ impl Desk {
     }
 
     fn analyse(&mut self, subject: &Subject) -> End {
+        let whole = loudness_key(&self.cache, subject, 0, None);
         let mut decoder = match fl_engine::reader::open(&subject.file, subject.channels.as_ref()) {
             Ok(decoder) => decoder,
             Err(error) => return End::Found(Err(error)),
@@ -256,9 +337,17 @@ impl Desk {
             !first.is_some_and(goes_before) && all.any(|wanted| wanted == subject)
         };
         let analysis = fc_analysis::analyse(&mut decoder, BUCKET_MS, &goes_on);
-        let (_, is_over) = desk.into_inner();
+        let (desk, is_over) = desk.into_inner();
         match analysis {
-            Ok(Some(analysis)) => End::Found(Ok(analysis.envelope)),
+            Ok(Some(analysis)) => {
+                // The same reading measures a cue that plays the whole file.
+                if desk.wanted.config.cache_mb > 0
+                    && let Some(key) = whole
+                {
+                    let _ = desk.cache.store(&key, &loud(analysis.loudness));
+                }
+                End::Found(Ok(analysis.envelope))
+            }
             Ok(None) if is_over => End::Over,
             Ok(None) => End::Left,
             Err(error) => End::Found(Err(error)),

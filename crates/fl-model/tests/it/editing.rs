@@ -325,3 +325,55 @@ fn an_undone_cue_does_not_give_its_id_to_another() {
     s.edit(add("b"));
     assert_ne!(s.ids()[0], first);
 }
+
+#[test]
+fn r74_a_level_brings_the_loudness_to_the_target_under_the_peak() {
+    use fl_model::Level;
+    let level = |lufs, peak| Level::to_match(lufs, peak, 16, 1).map(Level::db);
+    assert_eq!(level(-20.0, -10.0), Some(4.0));
+    assert_eq!(level(-10.0, 0.0), Some(-6.0));
+    // The peak would go over.
+    assert_eq!(level(-30.0, -5.0), Some(4.0));
+    // In the steps of the slider, which are 0.1 dB, and never over.
+    assert_eq!(level(-30.0, -5.06), Some(4.0));
+    assert_eq!(level(-10.0, -20.0), Some(-6.0));
+    // And no more than a level can.
+    assert_eq!(level(-60.0, -40.0), Some(12.0));
+    assert_eq!(level(f64::NAN, 0.0), None);
+    assert_eq!(level(-20.0, f64::INFINITY), None);
+}
+
+#[test]
+fn r75_several_cues_change_in_one_step() {
+    let mut s = Stage::with(3);
+    let ids = s.ids();
+    let voice = started_voice(&s.go());
+    let changed = |s: &Stage, id| {
+        let mut cue = s.live.show().cue(id).unwrap().clone();
+        set_level(&mut cue.kind, -6.0);
+        cue
+    };
+    let mut cues = vec![changed(&s, ids[0]), changed(&s, ids[2])];
+    // One that is gone meanwhile.
+    let mut gone = cues[0].clone();
+    gone.id = fl_model::CueId(999);
+    cues.push(gone);
+    let before = s.live.show().clone();
+    let actions = s.edit(Edit::UpdateCues(cues.clone()));
+    assert!(
+        matches!(actions[..], [Action::SetLevels { voice: v, .. }] if v == voice),
+        "what sounds changes at once: {actions:?}"
+    );
+    let level = |s: &Stage, id| match &s.live.show().cue(id).unwrap().kind {
+        CueKind::Audio(audio) => audio.level.db(),
+        _ => unreachable!(),
+    };
+    assert_eq!(
+        ids.iter().map(|id| level(&s, *id)).collect::<Vec<_>>(),
+        [-6.0, 0.0, -6.0]
+    );
+    // The same again is no step.
+    s.edit(Edit::UpdateCues(cues));
+    s.apply(Command::Undo);
+    assert!(s.live.show().cues == before.cues);
+}

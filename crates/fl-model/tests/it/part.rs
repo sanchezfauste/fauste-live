@@ -104,3 +104,41 @@ fn a_show_from_before_the_parts_plays_whole() {
         CueKind::Audio(AudioCue::new("a.wav".into(), &Show::new("x")))
     );
 }
+
+#[test]
+fn r73_the_silences_are_left_out_and_nothing_gets_wider() {
+    let length = Some(10_000);
+    let trim = |part: Part, sounds| part.trimmed(sounds, length);
+    let whole = Part::default();
+    assert_eq!(trim(whole.clone(), (500, 9000)), part(500, Some(9000)));
+    // One that sounds to its ends stays as it is.
+    assert_eq!(trim(whole.clone(), (0, 10_000)), whole);
+    assert_eq!(trim(whole.clone(), (500, 10_000)), part(500, None));
+    // What the operator chose is inside of what sounds.
+    let own = part(2000, Some(4000));
+    assert_eq!(trim(own.clone(), (500, 9000)), own);
+    assert_eq!(trim(own.clone(), (2500, 9000)), part(2500, Some(4000)));
+    assert_eq!(trim(own.clone(), (500, 3000)), part(2000, Some(3000)));
+    // What it plays is silent.
+    assert_eq!(trim(own.clone(), (5000, 9000)), own);
+    // Without the length of the file.
+    assert_eq!(whole.trimmed((500, 9000), None), part(500, Some(9000)));
+}
+
+#[test]
+fn r73_a_loop_is_not_cut_and_the_fades_stay() {
+    let own = Part {
+        looped: looped(300, 9500),
+        fade_in_ms: 100,
+        fade_out_ms: 200,
+        ..Part::default()
+    };
+    let new = own.trimmed((500, 9000), Some(10_000));
+    let expected = Part {
+        from_ms: 300,
+        to_ms: Some(9500),
+        ..own
+    };
+    assert_eq!(new, expected);
+    assert_eq!(new.valid(Some(10_000)), new);
+}

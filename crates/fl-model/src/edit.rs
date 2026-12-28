@@ -24,6 +24,8 @@ pub enum Edit {
         to: usize,
     },
     UpdateCue(Cue),
+    /// Several, in one step of undo.
+    UpdateCues(Vec<Cue>),
     /// To the panel. The indexes count its buttons.
     AddButton {
         index: usize,
@@ -86,9 +88,10 @@ impl Edit {
                     show.set_items(items);
                 }
             }
-            Self::UpdateCue(new) => {
-                if let Some(cue) = show.all_cues_mut().find(|cue| cue.id == new.id) {
-                    *cue = Arc::new(new);
+            Self::UpdateCue(new) => update_cue(show, new),
+            Self::UpdateCues(new) => {
+                for new in new {
+                    update_cue(show, new);
                 }
             }
             Self::AddButton { index, cue } => {
@@ -148,6 +151,12 @@ impl Edit {
 
 fn is_cue(item: &Item, id: CueId) -> bool {
     matches!(item, Item::Cue(cue) if cue.id == id)
+}
+
+fn update_cue(show: &mut Show, new: Cue) {
+    if let Some(cue) = show.all_cues_mut().find(|cue| cue.id == new.id) {
+        *cue = Arc::new(new);
+    }
 }
 
 fn update_scene(show: &mut Show, new: Scene) {
