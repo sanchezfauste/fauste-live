@@ -16,6 +16,7 @@ mod outputs;
 mod panel;
 mod part;
 mod portable;
+mod propose;
 mod remote;
 pub mod screen;
 mod settings;

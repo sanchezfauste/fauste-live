@@ -53,6 +53,8 @@ The user guide is in English, with an AI translation into Español.
   goes on until the operator, or a cue, leaves it at the end of its pass.
 - **The sound at sight:** the waveform of each cue on standby, in what sounds and on
   the buttons of the panel.
+- **Ready in a moment:** trim the silences and match the loudness of a cue, a scene or
+  the whole show, and undo it in one step.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once. All that is to come is on
   screen and can be cancelled.

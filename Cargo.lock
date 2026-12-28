@@ -1839,6 +1839,7 @@ dependencies = [
  "fc-analysis",
  "fc-backends",
  "fc-decode",
+ "fc-dsp",
  "fl-control",
  "fl-engine",
  "fl-link",

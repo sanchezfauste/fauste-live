@@ -24,9 +24,9 @@ in the thread of the analysis, and sends one edit with every cue that changes.
 
 ## Tasks
 
-- [ ] `Part::trimmed(&self, sounds: (u32, u32), length_ms: Option<u32>) -> Part`; tests `r73_…`.
-- [ ] `Level::to_match(lufs, true_peak, target, ceiling) -> Level`; tests `r74_…`.
-- [ ] `Edit::UpdateCues(Vec<Cue>)`, one step; tests `r75_…`.
-- [ ] `shapes.rs` measures a span, and keeps it; tests.
-- [ ] The buttons in the cue, the scene and the menu of the show; `Request::Measure`; texts; tests of the screen.
-- [ ] Guide.
+- [x] `Part::trimmed(&self, sounds: (u32, u32), length_ms: Option<u32>) -> Part`; tests `r73_…`.
+- [x] `Level::to_match(lufs, true_peak, target, ceiling) -> Level`; tests `r74_…`.
+- [x] `Edit::UpdateCues(Vec<Cue>)`, one step; tests `r75_…`.
+- [x] `shapes.rs` measures a span, and keeps it; tests.
+- [x] The buttons in the cue, the scene and the menu of the show; `Request::Measure`; texts; tests of the screen.
+- [x] Guide.

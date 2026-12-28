@@ -297,6 +297,11 @@ impl Screen {
                 self.command(Command::StopCue(id));
             }
             self.listen_button(ui, id);
+            let trims = !self.view.is_locked() && matches!(self.shape_of(id), Some(Ok(_)));
+            let trim = egui::Button::new(self.tr.t("trim-cue"));
+            if ui.add_enabled(trims, trim).clicked() {
+                self.trim(&[id]);
+            }
         });
         ui.add_space(6.0);
     }

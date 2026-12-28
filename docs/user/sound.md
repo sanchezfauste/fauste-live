@@ -21,6 +21,24 @@ To leave it, press **Leave loop** on the cue below, in what sounds, or prepare a
 to what follows the loop. That is how music waits for an actor and still ends as it
 was composed.
 
+## Trim silences
+
+**Trim silences** moves the start and the end to where the file sounds. It is in the
+details of an audio cue and in its part, in the details of a scene for all its cues, and
+in the menu of the show for all of them. It only makes a part shorter and never cuts a
+loop. **Undo** takes it back, also for all of them at once.
+
+## Match levels
+
+**Match level**, in the same places, gives each cue the level at which it is as loud as
+the others, as loudness is heard and not as its peaks measure. What counts is the part
+that the cue plays. No peak goes over full scale, so one with high peaks may stay lower.
+A sound shorter than 0.4 seconds, or silent, is left as it is.
+
+It is a starting point: a thunder and a whisper should not be as loud. Match them, and
+then lower by ear the ones that belong behind. How loud, and what counts as silence, are
+in **Settings**.
+
 ## Files with more than two channels
 
 A recording may keep each instrument in a channel of its own. In the details of the

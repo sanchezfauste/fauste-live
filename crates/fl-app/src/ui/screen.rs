@@ -12,7 +12,7 @@ use fl_model::{
     OutputId, Patch, Row, SceneId, VoiceId,
 };
 
-use crate::shapes::Wanted;
+use crate::shapes::{Measure, Wanted};
 
 use super::compact::Size;
 use super::i18n::I18n;
@@ -32,6 +32,9 @@ pub enum Request {
     PickFileFor(CueId),
     /// The files whose shape is wanted (R71).
     Analyse(Wanted),
+    /// Measures how loud these cues are, one by one (R74).
+    Measure(Vec<Measure>),
+    StopMeasuring,
     /// Reads files to their end, one by one, to see that they are whole.
     ReadWhole(Vec<PathBuf>),
     StopReading,
@@ -165,6 +168,7 @@ pub struct Screen {
     pub(super) played: Option<(CueId, f64)>,
     pub(super) shape: super::part::Seen,
     pub(super) shapes: super::shape::Shown,
+    pub(super) proposing: super::propose::Proposing,
     pub(super) copying: Option<super::portable::Copying>,
     pub(super) reading: Option<super::check::Reading>,
     /// Whether the notice of what would fail was closed, since the last
@@ -183,7 +187,7 @@ pub struct Screen {
     /// Whether the details take the place of the list, on a small screen.
     pub(super) details: bool,
     /// The time of the window library, in seconds.
-    now: f64,
+    pub(super) now: f64,
 }
 
 /// The frame of a part with no box of its own.
@@ -225,6 +229,7 @@ impl Screen {
             played: None,
             shape: super::part::Seen::default(),
             shapes: super::shape::Shown::default(),
+            proposing: super::propose::Proposing::default(),
             copying: None,
             reading: None,
             check_closed: false,
@@ -686,6 +691,7 @@ impl Screen {
         self.typing = ctx.text_edit_focused();
         self.learn(&ctx, now);
         self.want_shapes();
+        self.follow_proposing(&ctx);
     }
 
     /// Tells the engine whether the next press is to be learnt (R62).

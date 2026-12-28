@@ -27,6 +27,30 @@ pub struct Loop {
 }
 
 impl Part {
+    /// This part without the silences at its ends (R73). `sounds`: from where
+    /// to where the file sounds. It never gets wider, and never cuts its loop.
+    pub fn trimmed(&self, sounds: (u32, u32), length_ms: Option<u32>) -> Self {
+        let now = self.valid(length_ms);
+        let end = now.to_ms.or(length_ms).unwrap_or(u32::MAX);
+        let (mut from, mut to) = (now.from_ms.max(sounds.0), end.min(sounds.1));
+        if to <= from {
+            // All that it plays is silent.
+            return self.clone();
+        }
+        if let Some(looped) = now.looped {
+            from = from.min(looped.from_ms);
+            to = to.max(looped.to_ms);
+        }
+        let mut new = self.clone();
+        if from != now.from_ms {
+            new.from_ms = from;
+        }
+        if to != end {
+            new.to_ms = Some(to);
+        }
+        new
+    }
+
     /// This part without what cannot be played (R39). `length_ms`: that of the
     /// file, when it is known.
     pub fn valid(&self, length_ms: Option<u32>) -> Self {

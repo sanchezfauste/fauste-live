@@ -51,6 +51,23 @@ const FILES: [Number; 4] = [
     ("set-backups", |c| &mut c.store.backups, 0..=100, ""),
 ];
 
+const ANALYSIS: [Number; 4] = [
+    (
+        "set-loudness",
+        |c| &mut c.analysis.loudness_db,
+        6..=36,
+        " dB",
+    ),
+    ("set-peak", |c| &mut c.analysis.peak_db, 0..=12, " dB"),
+    (
+        "set-silence",
+        |c| &mut c.analysis.silence_db,
+        20..=100,
+        " dB",
+    ),
+    ("set-margin", |c| &mut c.analysis.margin_ms, 0..=1000, " ms"),
+];
+
 impl Screen {
     pub(super) fn settings(&mut self, ui: &mut Ui) {
         let title = self.tr.t("settings-title");
@@ -84,6 +101,8 @@ impl Screen {
         self.remote_settings(ui);
         widgets::subheading(ui, &self.tr.t("settings-show"));
         self.numbers(ui, &SHOW);
+        widgets::subheading(ui, &self.tr.t("settings-analysis"));
+        self.numbers(ui, &ANALYSIS);
         widgets::subheading(ui, &self.tr.t("settings-files"));
         self.numbers(ui, &FILES);
         widgets::subheading(ui, &self.tr.t("settings-sound"));

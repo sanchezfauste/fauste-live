@@ -8,7 +8,7 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use fl_app::shapes::{Shape, Subject, Wanted};
+use fl_app::shapes::{Measure, Shape, Subject, Wanted};
 use fl_app::ui::screen::{Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
@@ -2551,4 +2551,119 @@ fn u20_the_waveform_is_wherever_the_cue_is() {
     let bar = s.place("Position of 1.1 Overture");
     let mut waves = s.waves().into_iter();
     assert!(waves.any(|wave| wave.intersects(bar) && wave.width() > 0.9 * bar.width()));
+}
+
+impl Stage {
+    fn level(&self, cue: CueId) -> f32 {
+        match &self.live.show().cue(cue).unwrap().kind {
+            CueKind::Audio(audio) => audio.level.db(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    /// The cues that were going to be measured last.
+    fn measures(&self) -> Vec<Measure> {
+        let mut asked = self.asked.iter().rev();
+        let last = asked.find_map(|request| match request {
+            Request::Measure(measures) => Some(measures.clone()),
+            _ => None,
+        });
+        last.unwrap_or_default()
+    }
+
+    fn undo(&mut self) {
+        self.live.apply(Command::Undo, self.now, &Config::default());
+        self.tell();
+        self.settle();
+    }
+}
+
+#[test]
+fn r73_a_cue_is_trimmed_to_where_it_sounds() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    s.click_row("1.1 Overture");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    s.reach("Trim silences");
+    assert!(s.sees("One could not be measured"), "it is not known yet");
+    s.analysed("/Overture.wav");
+    s.reach("Trim silences");
+    let part = s.part(cue);
+    assert_eq!((part.from_ms, part.to_ms), (10_000, Some(190_000)));
+    assert!(s.sees("One cue was trimmed"));
+    s.reach("Trim silences");
+    assert!(s.sees("There were no silences to trim"));
+    s.undo();
+    assert_eq!(s.part(cue), fl_model::Part::default());
+}
+
+#[test]
+fn r74_the_levels_of_a_show_are_matched_in_one_step() {
+    let mut s = Stage::new();
+    let cues = s.cues();
+    s.click("Show: Winter");
+    s.click("Match the levels of all");
+    let measures = s.measures();
+    assert_eq!(measures.len(), cues.len());
+    assert!(s.sees("Measuring how loud they are: 0 of 4"));
+    // One changes meanwhile: its measure is of no use.
+    let mut new = s.live.show().cue(cues[1]).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut new.kind {
+        audio.part.from_ms = 5000;
+    }
+    let edit = Command::Edit(Edit::UpdateCue(new));
+    s.live.apply(edit, s.now, &Config::default());
+    s.tell();
+    let loud = [
+        Ok(Some((-20.0, -10.0))),
+        Ok(Some((-20.0, -10.0))),
+        Err("no disk".to_owned()),
+        Ok(Some((-10.0, -0.5))),
+    ];
+    for (what, loud) in measures.into_iter().zip(loud) {
+        s.h.state_mut().set_measured(what, loud);
+    }
+    s.settle();
+    assert!(s.sees("4 of 4"));
+    s.h.state_mut().end_measuring();
+    s.settle();
+    let levels: Vec<f32> = cues.iter().map(|cue| s.level(*cue)).collect();
+    assert_eq!(levels, [4.0, 0.0, 0.0, -6.0]);
+    assert!(s.sees("The levels of 2 cues changed"));
+    assert!(s.sees("One could not be measured"));
+    s.undo();
+    assert!(cues.iter().all(|cue| s.level(*cue) == 0.0));
+}
+
+#[test]
+fn r75_a_scene_measures_its_own_cues_and_show_stops_it() {
+    let mut s = Stage::new();
+    s.click_row("1 Arrival");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    s.reach("Match level");
+    let cues: Vec<CueId> = s.measures().iter().map(|what| what.cue).collect();
+    assert_eq!(cues, s.cues()[..2]);
+    s.click("Show mode");
+    assert!(s.asked.contains(&Request::StopMeasuring));
+    for what in s.measures() {
+        s.h.state_mut().set_measured(what, Ok(Some((-20.0, -10.0))));
+    }
+    s.h.state_mut().end_measuring();
+    s.settle();
+    assert_eq!(s.level(s.cues()[0]), 0.0);
+}
+
+#[test]
+fn r75_it_can_be_stopped_by_hand() {
+    let mut s = Stage::new();
+    s.click("Show: Winter");
+    s.click("Match the levels of all");
+    s.h.get_by_role_and_label(Role::Button, "Stop").click();
+    s.settle();
+    assert!(s.asked.contains(&Request::StopMeasuring));
+    assert!(!s.sees("Measuring how loud"));
 }

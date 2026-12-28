@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use fl_app::shapes::{Found, Shape, Shapes, Subject, Wanted};
-use fl_model::{AnalysisConfig, Channels};
+use fl_app::shapes::{Found, Loud, Measure, Shape, Shapes, Subject, Wanted, measure};
+use fl_model::{AnalysisConfig, Channels, CueId};
 
 const LONG: Duration = Duration::from_secs(20);
 const SHORT: Duration = Duration::from_millis(300);
@@ -111,7 +111,8 @@ fn r71_it_is_kept_on_disk_and_another_channel_is_another_shape() {
     assert_eq!(shape(&shapes, &right).between(0.0, 3.0), [0, 0, 0]);
     drop(shapes);
     let kept = || std::fs::read_dir(dir.path().join("analysis")).unwrap();
-    assert_eq!(kept().count(), 2);
+    // The envelope and the loudness of each one.
+    assert_eq!(kept().count(), 4);
     // Another run does not read the files: with `waits` it could not.
     let shapes = spawn(dir.path());
     let waits = true;
@@ -206,4 +207,48 @@ fn it_ends_while_it_reads() {
     drop(shapes);
     let end = found.recv_timeout(LONG);
     assert!(end.is_err_and(|error| error.is_disconnected()));
+}
+
+fn measured(folder: &Path, subject: &Subject, from_ms: u32, to_ms: Option<u32>) -> Loud {
+    let what = Measure {
+        cue: CueId(1),
+        subject: subject.clone(),
+        from_ms,
+        to_ms,
+    };
+    let found = measure(folder.join("analysis"), &what, &|| true);
+    found.unwrap().unwrap()
+}
+
+#[test]
+fn r74_what_the_cue_plays_is_measured_and_no_more() {
+    let dir = tempfile::tempdir().unwrap();
+    // The square sounds from 1 to 4 s.
+    let a = file(dir.path(), "a.wav", 3);
+    let part = measured(dir.path(), &a, 1000, Some(4000)).unwrap();
+    assert!((part.1 + 6.0).abs() < 2.5, "its true peak: {part:?}");
+    // The gate leaves out the silence.
+    let whole = measured(dir.path(), &a, 0, None).unwrap();
+    assert!((whole.0 - part.0).abs() < 1.0, "{whole:?} {part:?}");
+    assert_eq!(measured(dir.path(), &a, 0, Some(900)), None, "silence");
+    assert_eq!(measured(dir.path(), &a, 2000, Some(2200)), None, "short");
+}
+
+#[test]
+fn r74_the_analysis_leaves_the_loudness_of_a_whole_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let a = file(dir.path(), "a.wav", 3);
+    let direct = measured(&dir.path().join("other"), &a, 0, None);
+    let shapes = spawn(dir.path());
+    shapes.want(rest(&[&a]));
+    shape(&shapes, &a);
+    let what = Measure {
+        cue: CueId(1),
+        subject: a,
+        from_ms: 0,
+        to_ms: None,
+    };
+    // It is not read again: it would stop at once.
+    let kept = measure(dir.path().join("analysis"), &what, &|| false);
+    assert_eq!(kept, Ok(Some(direct)));
 }

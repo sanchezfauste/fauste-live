@@ -15,6 +15,7 @@ and sends what the operator does. It decides nothing about the show.
 | `editor` | The details of a cue or a scene |
 | `part` | The page of the waveform |
 | `shape` | The waveforms of the panel, of what sounds and of the standby cue, and the list of files whose analysis is wanted |
+| `propose` | Trimming the silences and matching the levels: what is asked, what came, and one edit for all (R73 to R75) |
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
@@ -50,7 +51,8 @@ that is no longer in it stops being read. While the show sounds in Show, the rea
 (R72), and what is on disk already still comes.
 
 [`fc-analysis`](https://github.com/sanchezfauste/fauste-core/blob/master/docs/technical/analysis.md)
-reads the file and keeps what it found in `data/analysis`, in stretches of 5 ms. The window
+reads the file and keeps what it found in `data/analysis`, in stretches of 5 ms. The loudness of a whole file comes
+from the same reading; that of a part is measured when it is asked, on a thread of its own. The window
 keeps three bytes for each one, 2 MB for an hour. What is drawn is worked out once for each
 place and width, not in every frame. A screen that controls another computer asks for
 nothing, and shows plain bars.
