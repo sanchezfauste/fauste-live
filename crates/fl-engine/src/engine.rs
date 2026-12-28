@@ -34,7 +34,7 @@ pub enum Message {
     },
     SetConfig(Config),
     /// It could not be read, and now it can.
-    FileIsBack(PathBuf),
+    FileChanged(PathBuf),
     SendElsewhere {
         lost: DeviceRef,
         to: DeviceRef,
@@ -183,7 +183,7 @@ fn handle(director: &mut Director, message: Message) {
     match message {
         Message::Command { command, asked } => director.apply(command, asked, now),
         Message::Select(cue) => director.select(cue, now),
-        Message::FileIsBack(file) => director.file_is_back(&file, now),
+        Message::FileChanged(file) => director.file_changed(&file, now),
         Message::SetConfig(config) => director.set_config(config),
         Message::Listen { cue, from_secs } => director.listen(cue, from_secs, now),
         Message::Tone(output) => director.tone(output),

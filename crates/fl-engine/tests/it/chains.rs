@@ -117,7 +117,11 @@ fn r48_the_first_cues_of_the_panel_are_kept_ready_after_those_of_the_list() {
     let mut run = rig.start();
     for cue in cues {
         let index = usize::MAX;
-        run.apply(Command::Edit(Edit::AddButton { index, cue }));
+        run.apply(Command::Edit(Edit::AddButton {
+            index,
+            cue,
+            page: String::new(),
+        }));
     }
     run.settle();
     let panel: Vec<CueId> = run
@@ -137,7 +141,12 @@ fn r48_the_first_cues_of_the_panel_are_kept_ready_after_those_of_the_list() {
     let again = Again::Over;
     let key = String::new();
     let cue = panel[0];
-    run.apply(Command::Edit(Edit::UpdateButton { cue, key, again }));
+    run.apply(Command::Edit(Edit::UpdateButton {
+        cue,
+        key,
+        again,
+        page: String::new(),
+    }));
     run.apply(Command::Press(cue));
     run.apply(Command::Press(cue));
     let out = run.left(1);

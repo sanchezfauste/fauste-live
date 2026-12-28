@@ -334,6 +334,8 @@ pub struct Director {
     pub(crate) pending: HashMap<Key, Pending>,
     next_key: Key,
     broken_until: HashMap<CueId, Instant>,
+    /// The files that changed during the show.
+    changed: HashSet<std::path::PathBuf>,
     sounding: Vec<Sounding>,
     pub(crate) listen: Listen,
     pub(crate) tone: Tone,
@@ -380,6 +382,7 @@ impl Director {
             pending: HashMap::new(),
             next_key: 0,
             broken_until: HashMap::new(),
+            changed: HashSet::new(),
             sounding: Vec::new(),
             listen: Listen::default(),
             tone: Tone::default(),
@@ -427,6 +430,7 @@ impl Director {
             self.go_asked(&actions, asked, now);
         }
         self.run(actions, now);
+        self.take_changed(now);
         if changes {
             self.outputs_changed(now);
         }
@@ -523,18 +527,39 @@ impl Director {
         Some(due.saturating_sub(self.time(now)))
     }
 
-    /// A file that could not be read can be read now. Its cues are not broken
-    /// until they are tried again.
-    pub fn file_is_back(&mut self, file: &std::path::Path, now: Instant) {
+    /// Another program changed a file, or it can be read now (R79). In Show
+    /// what is ready stays as it is until Rehearsal comes back: a change on
+    /// the disk never holds a GO.
+    pub fn file_changed(&mut self, file: &std::path::Path, now: Instant) {
+        let waits = self.live.mode() == Mode::Show;
+        if waits {
+            self.changed.insert(file.to_owned());
+        } else {
+            let of_file = |pending: &Pending| {
+                pending.job.file == file && matches!(pending.purpose, Purpose::Cue { .. })
+            };
+            self.pending.retain(|_, pending| !of_file(pending));
+        }
         let cues = self.live.show().all_cues();
         let of_file = cues.filter(|cue| cue.file().is_some_and(|own| own == file));
-        let broken = of_file.map(|cue| cue.id);
-        let broken: Vec<CueId> = broken
-            .filter(|cue| self.live.media(*cue) == Media::Broken)
+        let again: Vec<CueId> = of_file
+            .map(|cue| cue.id)
+            // One that is broken has nothing to lose.
+            .filter(|cue| !waits || self.live.media(*cue) == Media::Broken)
             .collect();
-        for cue in broken {
+        for cue in again {
+            self.prepared.remove(&cue);
             self.broken_until.remove(&cue);
             self.event(Event::MediaLoading(cue), now);
+        }
+    }
+
+    /// Rehearsal is back: what changed meanwhile is prepared again.
+    fn take_changed(&mut self, now: Instant) {
+        if self.live.mode() == Mode::Rehearsal {
+            for file in std::mem::take(&mut self.changed) {
+                self.file_changed(&file, now);
+            }
         }
     }
 

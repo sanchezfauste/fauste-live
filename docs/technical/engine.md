@@ -23,6 +23,13 @@ the next block.
 The director looks after everything else every 10 ms while something sounds,
 loads or is lost, and every 250 ms otherwise.
 
+## Files that change
+
+`file_changed` drops what was prepared of a file that another program changed, and it is
+prepared again. In Show it only notes the file, until Rehearsal comes back; a cue that was
+broken has nothing to lose, and is prepared at once (R79). What sounds has its own reading,
+or its own memory, and does not see the change.
+
 ## Pre-listen
 
 `listen` adds to the director a voice that `Live` does not know. Its route is in

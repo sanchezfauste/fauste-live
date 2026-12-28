@@ -14,7 +14,7 @@ use fc_backends::AudioBackend;
 use fl_control::{Control, Event as Heard, Order, Status, SystemInputs};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
-use fl_engine::reader::{Readers, Said};
+use fl_engine::reader::Readers;
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{Command, Config, ControlAction, DeviceRef, Live, Mode, Notice, Patch, Show};
@@ -24,7 +24,7 @@ use fl_store::{
 };
 
 use crate::awake::Awake;
-use crate::files::Files;
+use crate::files::{Files, Found};
 use crate::outside::Outside;
 use crate::remotes::Remotes;
 use crate::report::Report;
@@ -427,9 +427,9 @@ impl Host {
         }
     }
 
-    fn learn(&mut self, file: PathBuf, what: Result<Said, String>) {
+    fn learn(&mut self, file: PathBuf, what: Found) {
         if self.files.learn(file.clone(), what) {
-            self.engine(Message::FileIsBack(file));
+            self.engine(Message::FileChanged(file));
         }
     }
 
@@ -974,7 +974,7 @@ mod tests {
         for number in ["1", "2"] {
             show.push(cue(&show, number));
         }
-        show.insert_button(0, cue(&show, ""));
+        show.insert_button(0, cue(&show, ""), String::new());
         show
     }
 

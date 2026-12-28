@@ -57,6 +57,8 @@ The user guide is in English, with an AI translation into Español.
   the whole show, and undo it in one step.
 - **No surprises:** the end of each cue is told, the meters hold their peaks and say if
   the sum went over, and each output has its own level and a tone to try it.
+- **A panel with pages,** which takes the files that are dropped on it and the width that
+  you give it.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once. All that is to come is on
   screen and can be cancelled.

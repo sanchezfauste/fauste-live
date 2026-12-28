@@ -26,9 +26,9 @@ the pointer after it, because the systems do not give it during the drag.
 
 ## Tasks
 
-- [ ] `files.rs`: size and time of each file at each look, taken when two looks agree; `FileInfo::stamp`; tests.
-- [ ] `Director::file_changed`; tests `r79_…`.
-- [ ] `Button::page`, `Edit::UpdateButton { page }`, `Edit::RenamePage`, `Show::pages()`; tests `r80_…`.
-- [ ] The pages in the panel and its editor; tests `r80_…`, `r81_…`.
-- [ ] Dropping on the panel, and the border that moves; tests `u23_…`, `u24_…`.
-- [ ] Guide and technical documents.
+- [x] `files.rs`: size and time of each file at each look, taken when two looks agree; `FileInfo::stamp`; tests.
+- [x] `Director::file_changed`; tests `r79_…`.
+- [x] `Button::page`, `Edit::UpdateButton { page }`, `Edit::RenamePage`, `Show::pages()`; tests `r80_…`.
+- [x] The pages in the panel and its editor; tests `r80_…`, `r81_…`.
+- [x] Dropping on the panel, and the border that moves; tests `u23_…`, `u24_…`.
+- [x] Guide and technical documents.

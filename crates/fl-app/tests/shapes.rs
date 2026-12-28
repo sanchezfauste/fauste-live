@@ -47,6 +47,7 @@ fn whole(file: PathBuf) -> Subject {
     Subject {
         file,
         channels: None,
+        stamp: None,
     }
 }
 

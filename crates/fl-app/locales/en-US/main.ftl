@@ -523,3 +523,13 @@ set-end-warning = Warn before a cue ends (0: never)
 set-peak-hold = A meter holds its peak for
 set-tone-level = Tone that tries an output, below full scale
 set-tone-length = How long it sounds on each side
+
+## The pages of the panel
+page-named = Page { $n }
+page-new = New page
+page-of = Page of the panel: { $page }
+page-sounding = Page of the panel: { $page }, sounding
+page-rename = Rename the page
+page-name = Name of the page
+field-page = Page
+panel-border = Width of the panel

@@ -35,7 +35,7 @@ fn s7_the_folder_works_after_it_is_moved() {
     let mut doc = doc(&[a.clone(), b, a]);
     let audio = AudioCue::new(c, &doc.show);
     doc.show
-        .insert_button(0, NewCue::new("", CueKind::Audio(audio)));
+        .insert_button(0, NewCue::new("", CueKind::Audio(audio)), String::new());
     let to = dir.path().join("usb");
     fs::create_dir(&to).unwrap();
     let last = Cell::new((0, 0));

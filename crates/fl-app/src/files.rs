@@ -1,23 +1,32 @@
-//! What each file of the show is: how long, or why it cannot be read. One
-//! thread looks at them one by one, so that the sound always goes first.
+//! What each file of the show is: how long, or why it cannot be read, and
+//! whether another program changed it (R78). One thread looks at them one by
+//! one, so that the sound always goes first.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
-use std::time::Duration;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, UNIX_EPOCH};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use fl_engine::reader::{self, Said};
-use fl_link::FileInfo;
+use fl_link::{FileInfo, Stamp};
 use fl_model::Show;
 
-/// How often the files that could not be read are tried again.
-const RETRY: Duration = Duration::from_secs(5);
+/// How often the files are looked at again.
+const AGAIN: Duration = Duration::from_secs(5);
 
-type Known = HashMap<PathBuf, Result<Said, String>>;
+/// What is known of a file.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Found {
+    pub what: Result<Said, String>,
+    /// As it was just before it was read. `None`: it was not there.
+    stamp: Option<Stamp>,
+}
+
+type Known = HashMap<PathBuf, Found>;
 
 pub struct Files {
     wanted: Sender<HashSet<PathBuf>>,
-    pub found: Receiver<(PathBuf, Result<Said, String>)>,
+    pub found: Receiver<(PathBuf, Found)>,
     known: Known,
     /// The files of the show, as they were asked for last.
     asked: HashSet<PathBuf>,
@@ -25,11 +34,15 @@ pub struct Files {
 
 impl Files {
     pub fn spawn() -> std::io::Result<Self> {
+        Self::spawn_with(AGAIN)
+    }
+
+    fn spawn_with(again: Duration) -> std::io::Result<Self> {
         let (wanted, inbox) = unbounded();
         let (out, found) = unbounded();
         std::thread::Builder::new()
             .name("fl-files".to_owned())
-            .spawn(move || look(&inbox, &out))?;
+            .spawn(move || look(&inbox, &out, again))?;
         Ok(Self {
             wanted,
             found,
@@ -49,62 +62,91 @@ impl Files {
         }
     }
 
-    /// Returns whether it could not be read before, and now it can.
-    pub fn learn(&mut self, file: PathBuf, what: Result<Said, String>) -> bool {
-        let good = what.is_ok();
+    /// Returns whether it is not as it was, so its cues are prepared again.
+    pub fn learn(&mut self, file: PathBuf, found: Found) -> bool {
         self.asked.contains(&file)
             && self
                 .known
-                .insert(file, what)
-                .is_some_and(|old| old.is_err())
-            && good
+                .insert(file, found.clone())
+                .is_some_and(|old| old != found)
     }
 
     pub fn of(&self, show: &Show) -> Vec<FileInfo> {
         let info = |cue: &std::sync::Arc<fl_model::Cue>| {
-            let what = self.known.get(cue.file()?)?;
+            let Found { what, stamp } = self.known.get(cue.file()?)?;
             Some(FileInfo {
                 cue: cue.id,
                 secs: what.as_ref().ok().and_then(|said| said.secs),
                 channels: what.as_ref().ok().and_then(|said| said.channels),
                 error: what.as_ref().err().cloned(),
+                stamp: *stamp,
             })
         };
         show.all_cues().filter_map(info).collect()
     }
 }
 
-fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Result<Said, String>)>) {
+fn stamp(file: &Path) -> Option<Stamp> {
+    let about = std::fs::metadata(file).ok()?;
+    let changed = about.modified().ok();
+    let changed = changed.and_then(|at| at.duration_since(UNIX_EPOCH).ok());
+    Some(Stamp {
+        bytes: about.len(),
+        changed: changed.map_or(0, |at| u64::try_from(at.as_nanos()).unwrap_or(0)),
+    })
+}
+
+fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Found)>, again: Duration) {
     let mut wanted = HashSet::new();
     let mut known = Known::new();
+    // Those that are changing, as they were at the last look.
+    let mut changing: HashMap<PathBuf, Option<Stamp>> = HashMap::new();
     loop {
         let todo = wanted.iter().find(|file| !known.contains_key(*file));
         let wait = if todo.is_some() {
             Duration::ZERO
         } else {
-            RETRY
+            again
         };
         let next = todo.cloned();
         match inbox.recv_timeout(wait) {
             Ok(files) => {
                 wanted = files;
                 known.retain(|file, _| wanted.contains(file));
+                changing.retain(|file, _| wanted.contains(file));
                 continue;
             }
             Err(RecvTimeoutError::Disconnected) => return,
             Err(RecvTimeoutError::Timeout) => {}
         }
-        // Without anything new, those that failed may be there now.
-        let again = || known.iter().filter(|(_, what)| what.is_err());
+        // Without anything new, those that failed may be there now, and
+        // others may have changed.
         let files: Vec<PathBuf> = match next {
             Some(file) => vec![file],
-            None => again().map(|(file, _)| file.clone()).collect(),
+            None => {
+                let due = |(file, found): (&PathBuf, &Found)| {
+                    let now = stamp(file);
+                    if now == found.stamp {
+                        changing.remove(file);
+                        // It may fail for another reason than what it is.
+                        return found.what.is_err().then(|| file.clone());
+                    }
+                    // Not while somebody writes it: two looks must agree.
+                    let settled = changing.insert(file.clone(), now) == Some(now);
+                    settled.then(|| file.clone())
+                };
+                known.iter().filter_map(due).collect()
+            }
         };
         for file in files {
+            changing.remove(&file);
+            // Before it is read: a change meanwhile is seen at the next look.
+            let stamp = stamp(&file);
             let what = reader::look(&file);
-            if known.get(&file) != Some(&what) {
-                known.insert(file.clone(), what.clone());
-                if out.send((file, what)).is_err() {
+            let found = Found { what, stamp };
+            if known.get(&file) != Some(&found) {
+                known.insert(file.clone(), found.clone());
+                if out.send((file, found)).is_err() {
                     return;
                 }
             }
@@ -127,7 +169,7 @@ mod tests {
         let mut show = Show::new("");
         let audio = AudioCue::new(path.clone(), &show);
         let cue = show.push(NewCue::new("", CueKind::Audio(audio)));
-        let mut files = Files::spawn().unwrap();
+        let mut files = Files::spawn_with(Duration::from_millis(100)).unwrap();
         files.follow(&show);
         assert_eq!(files.of(&show), vec![], "nothing is known yet");
         let mut learn = || {
@@ -156,5 +198,57 @@ mod tests {
                 .all(|f| f.secs == Some(0.5) && f.channels == Some(1) && f.error.is_none()),
             "{found:?}"
         );
+    }
+
+    fn wav(path: &Path, frames: usize) {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 8000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).unwrap();
+        (0..frames).for_each(|_| writer.write_sample(0_i16).unwrap());
+        writer.finalize().unwrap();
+    }
+
+    #[test]
+    fn r78_a_changed_file_is_taken_once_it_stops_changing() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.wav");
+        wav(&path, 4000);
+        let mut show = Show::new("");
+        let audio = AudioCue::new(path.clone(), &show);
+        show.push(NewCue::new("", CueKind::Audio(audio)));
+        let mut files = Files::spawn_with(Duration::from_millis(100)).unwrap();
+        files.follow(&show);
+        let wait = Duration::from_secs(20);
+        let (file, found) = files.found.recv_timeout(wait).unwrap();
+        assert!(!files.learn(file, found), "the first time it is new");
+        let before = files.of(&show);
+        // Nobody touches it: nothing is said.
+        assert!(
+            files
+                .found
+                .recv_timeout(Duration::from_millis(400))
+                .is_err()
+        );
+        // It is written for a while: every look sees another file.
+        for frames in 1..30 {
+            wav(&path, 4000 + frames * 100);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        let (file, found) = files.found.recv_timeout(wait).unwrap();
+        assert!(files.learn(file, found));
+        let after = files.of(&show);
+        let secs = |all: &[FileInfo]| all.iter().map(|f| f.secs).collect::<Vec<_>>();
+        assert_eq!(secs(&after), [Some(6900.0 / 8000.0)], "not half way");
+        let stamps = |all: &[FileInfo]| all.iter().map(|f| f.stamp).collect::<Vec<_>>();
+        assert_ne!(stamps(&before), stamps(&after));
+        // And it goes away.
+        std::fs::remove_file(&path).unwrap();
+        let (file, found) = files.found.recv_timeout(wait).unwrap();
+        assert!(found.what.is_err());
+        assert!(files.learn(file, found));
     }
 }

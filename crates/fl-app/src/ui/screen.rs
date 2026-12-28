@@ -39,7 +39,7 @@ pub enum Request {
     ReadWhole(Vec<PathBuf>),
     StopReading,
     /// Files or folders that were dropped.
-    Add(Vec<PathBuf>),
+    Add(Vec<PathBuf>, Place),
     /// With a dialog, or with the page of the shows.
     OpenShow,
     /// Copies into the application a show with its media (N6).
@@ -87,6 +87,8 @@ pub(super) enum Capturing {
 }
 
 /// The engine stops waiting for a message a little later than this, so that
+/// How long the place of a drop is waited for.
+const DROP_SECS: f64 = 0.5;
 /// no press meant to be learnt ever fires.
 const LEARN_SECS: f64 = 25.0;
 
@@ -121,6 +123,8 @@ pub(super) enum Field {
     SceneNumber(SceneId),
     SceneName(SceneId),
     OutputName(OutputId),
+    /// The page of the panel that is seen.
+    Page,
 }
 
 /// What is being typed. It goes to the show when the field is left.
@@ -153,6 +157,14 @@ pub struct Screen {
     learning: Option<f64>,
     /// Whether the panel was opened or closed by hand.
     pub(super) panel: Option<bool>,
+    pub(super) pages: super::pages::Pages,
+    /// Its width while its border is dragged.
+    pub(super) panel_width: Option<f32>,
+    /// Where the panel and the list were drawn, if they were.
+    pub(super) panel_seen: Option<egui::Rect>,
+    pub(super) rows_seen: Option<egui::Rect>,
+    /// Files that were dropped, and when: where is not known yet.
+    dropped: Option<(Vec<PathBuf>, f64)>,
     pub(super) dragging: Option<Selected>,
     /// A row to be brought into view.
     pub(super) reveal: Option<Selected>,
@@ -219,6 +231,11 @@ impl Screen {
             capturing: None,
             learning: None,
             panel: None,
+            pages: super::pages::Pages::default(),
+            panel_width: None,
+            panel_seen: None,
+            rows_seen: None,
+            dropped: None,
             dragging: None,
             reveal: None,
             list_seen: (0.0, 0.0),
@@ -501,7 +518,11 @@ impl Screen {
             let mut cue = NewCue::new(&name.unwrap_or_default(), CueKind::Audio(audio));
             if place == Place::Panel {
                 let index = usize::MAX;
-                self.edit(Edit::AddButton { index, cue });
+                self.edit(Edit::AddButton {
+                    index,
+                    cue,
+                    page: self.page_seen(),
+                });
                 continue;
             }
             cue.number = show.next_cue_number(index);
@@ -531,7 +552,11 @@ impl Screen {
         if place == Place::Panel {
             self.adding = true;
             let index = usize::MAX;
-            self.edit(Edit::AddButton { index, cue });
+            self.edit(Edit::AddButton {
+                index,
+                cue,
+                page: self.page_seen(),
+            });
             return;
         }
         cue.number = self.view.show.next_cue_number(index);
@@ -627,6 +652,7 @@ impl Screen {
         let show = self.view.show.clone();
         match field {
             Field::ShowName => self.edit(Edit::Rename(text)),
+            Field::Page => self.rename_page(was, &text),
             // What is gone, or was changed meanwhile, is not written back.
             Field::CueNumber(id) => self.change_cue(id, |cue| replace(&mut cue.number, was, text)),
             Field::CueName(id) => self.change_cue(id, |cue| replace(&mut cue.name, was, text)),
@@ -674,8 +700,10 @@ impl Screen {
                 .collect()
         });
         if !dropped.is_empty() && self.can_change() {
-            self.ask(Request::Add(dropped));
+            self.dropped = Some((dropped, now));
         }
+        self.place_dropped(&ctx);
+        (self.panel_seen, self.rows_seen) = (None, None);
 
         self.size = Size::of(ui.max_rect().size());
         self.details &= self.selected.is_some();
@@ -755,8 +783,9 @@ impl Screen {
                 .show(ui, |ui| self.editor(ui));
         }
         let middle = self.middle(ui.available_width() - 24.0);
+        let mut border = None;
         if let (Page::List, Middle::Both(width)) = (self.page, middle) {
-            Panel::right("panel")
+            let panel = Panel::right("panel")
                 .exact_size(width)
                 .resizable(false)
                 .show_separator_line(false)
@@ -766,6 +795,7 @@ impl Screen {
                     ..Margin::ZERO
                 }))
                 .show(ui, |ui| self.panel(ui));
+            border = Some(panel.response.rect);
         }
         let only_panel = middle == Middle::Panel;
         let around = Margin {
@@ -784,6 +814,40 @@ impl Screen {
                 Page::List if only_panel => self.panel(ui),
                 _ => self.page(ui),
             });
+        if let Some(rect) = border {
+            self.panel_border(ui, rect);
+        }
+    }
+
+    /// Files go where they were dropped (U23). The systems say it only when
+    /// the pointer moves again.
+    fn place_dropped(&mut self, ctx: &egui::Context) {
+        let Some((files, since)) = &mut self.dropped else {
+            return;
+        };
+        let at = ctx.input(|i| {
+            let mut events = i.events.iter().rev();
+            events.find_map(|event| match event {
+                egui::Event::PointerMoved(at) => Some(*at),
+                _ => None,
+            })
+        });
+        let left = DROP_SECS - (self.now - *since);
+        if at.is_none() && left > 0.0 {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+            return;
+        }
+        let files = std::mem::take(files);
+        self.dropped = None;
+        let is_in = |rect: Option<egui::Rect>| rect.zip(at).is_some_and(|(r, at)| r.contains(at));
+        let is_alone = self.panel_seen.is_some() && self.rows_seen.is_none();
+        let place = match is_in(self.panel_seen) || is_alone {
+            true => Place::Panel,
+            false => Place::List,
+        };
+        if self.can_change() {
+            self.ask(Request::Add(files, place));
+        }
     }
 
     /// What is in the middle: the list, or what takes its place.

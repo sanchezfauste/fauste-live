@@ -114,6 +114,9 @@ pub struct InterfaceConfig {
     pub end_warning_secs: u32,
     /// How long a meter holds its highest peak (U22). 0 turns it off.
     pub peak_hold_ms: u32,
+    /// The width of the panel beside the list (U24), in points. 0: the one
+    /// that suits the window.
+    pub panel_width: u32,
     pub keys: KeysConfig,
 }
 
@@ -158,6 +161,7 @@ impl Default for InterfaceConfig {
             language: String::new(),
             end_warning_secs: 10,
             peak_hold_ms: 2000,
+            panel_width: 0,
             keys: KeysConfig::default(),
         }
     }
@@ -291,7 +295,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 35] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 36] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -321,6 +325,11 @@ impl Config {
                 "output.warn_delay_ms",
                 &mut self.output.warn_delay_ms,
                 0..=1000,
+            ),
+            (
+                "interface.panel_width",
+                &mut self.interface.panel_width,
+                0..=10_000,
             ),
             ("output.tone_db", &mut self.output.tone_db, 0..=60),
             ("output.tone_ms", &mut self.output.tone_ms, 100..=10_000),

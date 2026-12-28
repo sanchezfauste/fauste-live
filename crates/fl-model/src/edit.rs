@@ -30,6 +30,7 @@ pub enum Edit {
     AddButton {
         index: usize,
         cue: NewCue,
+        page: String,
     },
     MoveButton {
         cue: CueId,
@@ -40,6 +41,12 @@ pub enum Edit {
         cue: CueId,
         key: String,
         again: Again,
+        page: String,
+    },
+    /// Does nothing if there is one with the new name.
+    RenamePage {
+        from: String,
+        to: String,
     },
     AddScene {
         index: usize,
@@ -94,8 +101,8 @@ impl Edit {
                     update_cue(show, new);
                 }
             }
-            Self::AddButton { index, cue } => {
-                show.insert_button(index, cue);
+            Self::AddButton { index, cue, page } => {
+                show.insert_button(index, cue, page);
             }
             Self::MoveButton { cue, to } => {
                 let from = show.panel.iter().position(|b| b.cue.id == cue);
@@ -104,7 +111,19 @@ impl Edit {
                     show.panel.insert(to.min(show.panel.len()), moved);
                 }
             }
-            Self::UpdateButton { cue, key, again } => {
+            Self::RenamePage { from, to } => {
+                if !show.pages().contains(&to.as_str()) {
+                    for button in show.panel.iter_mut().filter(|b| b.page == from) {
+                        button.page.clone_from(&to);
+                    }
+                }
+            }
+            Self::UpdateButton {
+                cue,
+                key,
+                again,
+                page,
+            } => {
                 if show.button(cue).is_none() {
                     return;
                 }
@@ -112,6 +131,7 @@ impl Edit {
                     if button.cue.id == cue {
                         button.key.clone_from(&key);
                         button.again = again;
+                        button.page.clone_from(&page);
                     } else if button.key == key {
                         // One key does one thing.
                         button.key.clear();

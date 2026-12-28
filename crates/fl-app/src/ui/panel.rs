@@ -48,7 +48,10 @@ impl Screen {
             return Middle::List;
         }
         if width >= LIST + PANEL {
-            return Middle::Both((width * 0.42).clamp(PANEL, width - LIST));
+            let chosen = self.view.config.interface.panel_width;
+            let chosen = (chosen > 0).then_some(chosen as f32);
+            let chosen = self.panel_width.or(chosen).unwrap_or(width * 0.42);
+            return Middle::Both(chosen.clamp(PANEL, width - LIST));
         }
         // With no room for both, the one with what is being edited.
         match self.selected {
@@ -58,7 +61,41 @@ impl Screen {
         }
     }
 
+    /// The border between the list and the panel, which can be moved (U24).
+    /// `rect`: that of the panel.
+    pub(super) fn panel_border(&mut self, ui: &Ui, rect: Rect) {
+        let place = Rect::from_min_max(pos2(rect.left() - 11.0, rect.top() + 10.0), rect.max);
+        let place = place.with_max_x(rect.left() - 1.0);
+        let id = ui.scope_id().with("panel-border");
+        let border = ui.interact(place, id, Sense::click_and_drag());
+        let border = border.on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+        let says = self.tr.t("panel-border");
+        border.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Splitter, true, &says));
+        if border.hovered() || border.dragged() {
+            let line = Stroke::new(2.0, theme::ACCENT_300);
+            ui.painter().vline(place.center().x, place.y_range(), line);
+        }
+        if let Some(at) = border.interact_pointer_pos().filter(|_| border.dragged()) {
+            let middle = rect.left() - place.center().x;
+            self.panel_width = Some(rect.right() - at.x - middle);
+        }
+        // Two clicks bring back the one that suits the window.
+        let chosen = if border.double_clicked() {
+            Some(0)
+        } else {
+            // As it is seen, not as far as the hand went.
+            border.drag_stopped().then(|| rect.width().round() as u32)
+        };
+        if let Some(width) = chosen {
+            self.panel_width = None;
+            self.change_config(|config| config.interface.panel_width = width);
+        }
+    }
+
     pub(super) fn panel(&mut self, ui: &mut Ui) {
+        let place = ui.max_rect();
+        self.panel_seen = Some(place);
+        self.drop_hint(ui, place);
         egui::Frame::new().inner_margin(12).show(ui, |ui| {
             ui.horizontal(|ui| {
                 widgets::heading(ui, &self.tr.t("panel-title"));
@@ -70,8 +107,17 @@ impl Screen {
                     }
                     let add = ui.button(icon::PLUS);
                     super::controls::named(&add, &self.tr.t("panel-add"));
-                    Popup::menu(&add)
-                        .show(|ui| self.when_open(ui, |s, ui| s.add_kinds(ui, Place::Panel)));
+                    Popup::menu(&add).show(|ui| {
+                        self.when_open(ui, |s, ui| {
+                            s.add_kinds(ui, Place::Panel);
+                            ui.separator();
+                            let one = !s.view.show.panel.is_empty();
+                            let page = egui::Button::new(s.tr.t("page-new"));
+                            if ui.add_enabled(one, page).clicked() {
+                                s.new_page();
+                            }
+                        })
+                    });
                 });
             });
             ui.add_space(4.0);
@@ -80,6 +126,9 @@ impl Screen {
                 widgets::note(ui, &self.tr.t("panel-empty"));
                 return;
             }
+            self.page_tabs(ui);
+            let buttons = show.panel.iter().filter(|b| self.is_on_page(b));
+            let buttons: Vec<&Button> = buttons.collect();
             let area = ScrollArea::vertical().id_salt("panel").auto_shrink(false);
             area.show(ui, |ui| {
                 ui.spacing_mut().item_spacing = vec2(GAP, GAP);
@@ -87,7 +136,7 @@ impl Screen {
                 let width = ui.available_width() - 12.0;
                 let columns = ((width + GAP) / (WIDTH + GAP)).floor().max(1.0);
                 let size = vec2((width + GAP) / columns - GAP, HEIGHT);
-                for row in show.panel.chunks(columns as usize) {
+                for row in buttons.chunks(columns as usize) {
                     ui.horizontal(|ui| {
                         for button in row {
                             self.panel_button(ui, size, button);
@@ -261,8 +310,15 @@ impl Screen {
         let Some(at) = panel.iter().position(|button| button.cue.id == cue) else {
             return;
         };
-        let to = if up { at.checked_sub(1) } else { Some(at + 1) };
-        if let Some(to) = to.filter(|to| *to < panel.len()) {
+        let page = panel.get(at).map(|button| &button.page);
+        // The next one on its page, over those of others.
+        let mut same = panel.iter().enumerate();
+        let same = same
+            .by_ref()
+            .filter(|(n, button)| Some(&button.page) == page && (up == (*n < at)) && *n != at)
+            .map(|(n, _)| n);
+        let to = if up { same.max() } else { same.min() };
+        if let Some(to) = to {
             self.edit(Edit::MoveButton { cue, to });
         }
     }
@@ -308,11 +364,13 @@ impl Screen {
             }
         });
         let _ = choice.response.labelled_by(label);
+        self.page_editor(ui, button);
         if key != button.key || again != button.again {
             self.edit(Edit::UpdateButton {
                 cue: id,
                 key,
                 again,
+                page: button.page.clone(),
             });
         }
     }

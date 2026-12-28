@@ -167,6 +167,7 @@ impl Screen {
     }
 
     pub(super) fn list(&mut self, ui: &mut Ui) {
+        self.rows_seen = Some(ui.max_rect());
         let height = self.row_height();
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
         let area = ui.available_rect_before_wrap();
@@ -277,7 +278,7 @@ impl Screen {
     }
 
     /// Where the files that are being dragged will go.
-    fn drop_hint(&self, ui: &Ui, area: Rect) {
+    pub(super) fn drop_hint(&self, ui: &Ui, area: Rect) {
         if ui.input(|i| !i.raw.hovered_files.is_empty()) {
             let stroke = Stroke::new(3.0, theme::ACCENT_300);
             ui.painter()

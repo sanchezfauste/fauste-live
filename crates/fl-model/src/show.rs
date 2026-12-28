@@ -277,6 +277,9 @@ pub struct Button {
     pub key: String,
     #[serde(default)]
     pub again: Again,
+    /// The name of its page (R80). Empty: the one of a panel without pages.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub page: String,
 }
 
 /// What a press does to a panel cue that sounds (R49).
@@ -353,6 +356,17 @@ impl Show {
 
     pub fn button(&self, id: CueId) -> Option<&Button> {
         self.panel.iter().find(|button| button.cue.id == id)
+    }
+
+    /// The pages of the panel, in the order of their first buttons (R80).
+    pub fn pages(&self) -> Vec<&str> {
+        let mut pages: Vec<&str> = Vec::new();
+        for button in &self.panel {
+            if !pages.contains(&button.page.as_str()) {
+                pages.push(&button.page);
+            }
+        }
+        pages
     }
 
     /// Its place in the list. A cue of the panel has none.
@@ -435,13 +449,14 @@ impl Show {
     }
 
     /// Adds a cue to the panel, or at its end when `index` is past it.
-    pub fn insert_button(&mut self, index: usize, cue: NewCue) -> CueId {
+    pub fn insert_button(&mut self, index: usize, cue: NewCue, page: String) -> CueId {
         let cue = Arc::new(self.give_id(cue));
         let id = cue.id;
         let button = Button {
             cue,
             key: String::new(),
             again: Again::default(),
+            page,
         };
         self.panel.insert(index.min(self.panel.len()), button);
         id

@@ -196,6 +196,16 @@ pub struct FileInfo {
     pub channels: Option<u16>,
     /// Why it cannot sound.
     pub error: Option<String>,
+    /// Another one when the file changes on the disk (R78).
+    #[serde(default)]
+    pub stamp: Option<Stamp>,
+}
+
+/// The size of a file and the time of its last change, in nanoseconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Stamp {
+    pub bytes: u64,
+    pub changed: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

@@ -12,6 +12,22 @@ which acts when it is pressed. In its details:
 - **If it is pressed while it sounds:** it starts again, it stops with a fade, or
   another one sounds over it.
 
+## Pages
+
+A panel with many sounds is easier with pages, such as one for each act. **New page**, in
+the menu of **+**, makes one, and what you add goes to the page that you see. In the details
+of a button you choose its page, and the pencil next to the pages changes the name of
+the one that is seen. A page goes away with its last button.
+
+The keys work whatever page is seen, and a page where something sounds says so with a
+loudspeaker.
+
+## Its place
+
+Drop audio files on the panel to add them there, or on the list to make them part of
+the show. Drag the border between the list and the panel to give more room to one of them;
+two clicks on it bring back the usual width.
+
 Behind the name of each button is the waveform of what it plays, lit as far as it has
 sounded.
 

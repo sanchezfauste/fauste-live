@@ -152,7 +152,13 @@ impl Screen {
             Capturing::Button(cue) => {
                 if let Some(button) = self.view.show.button(cue) {
                     let (key, again) = (key.name().to_owned(), button.again);
-                    self.edit(Edit::UpdateButton { cue, key, again });
+                    let page = button.page.clone();
+                    self.edit(Edit::UpdateButton {
+                        cue,
+                        key,
+                        again,
+                        page,
+                    });
                 }
             }
         }

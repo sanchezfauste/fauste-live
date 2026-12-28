@@ -14,6 +14,7 @@ pub mod media;
 mod meters;
 mod notices;
 mod outputs;
+mod pages;
 mod panel;
 mod part;
 mod portable;

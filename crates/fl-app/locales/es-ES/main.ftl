@@ -523,3 +523,13 @@ set-end-warning = Avisar antes de que acabe un cue (0: nunca)
 set-peak-hold = Un medidor mantiene su pico durante
 set-tone-level = Tono que prueba una salida, bajo el máximo digital
 set-tone-length = Cuánto suena en cada lado
+
+## The pages of the panel
+page-named = Página { $n }
+page-new = Página nueva
+page-of = Página del panel: { $page }
+page-sounding = Página del panel: { $page }, sonando
+page-rename = Cambiar el nombre de la página
+page-name = Nombre de la página
+field-page = Página
+panel-border = Ancho del panel

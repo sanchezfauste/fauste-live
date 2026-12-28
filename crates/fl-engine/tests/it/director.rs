@@ -124,7 +124,7 @@ fn a_file_that_is_back_is_not_broken_even_if_its_turn_passed() {
     indexed_wav(file.parent().unwrap(), "late.wav", RATE, 400);
     run.left(600);
     assert_eq!(run.media(late), Media::Broken, "nobody looks at it");
-    run.director.file_is_back(&file, run.now);
+    run.director.file_changed(&file, run.now);
     assert_eq!(run.media(late), Media::Loading);
 }
 
