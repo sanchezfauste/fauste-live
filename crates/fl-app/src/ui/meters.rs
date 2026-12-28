@@ -18,7 +18,7 @@ const FLOOR: f32 = -60.0;
 /// How fast a level falls, in decibels per second.
 const FALL: f32 = 30.0;
 /// The marks of the scale.
-const MARKS: [f32; 5] = [-40.0, -30.0, -20.0, -10.0, -5.0];
+const MARKS: [f32; 4] = [-40.0, -30.0, -20.0, -10.0];
 
 /// What the meter of an output shows, in decibels.
 #[derive(Debug, Clone, PartialEq)]
@@ -102,7 +102,7 @@ impl Screen {
                 .id_salt("meters")
                 .auto_shrink(false);
             area.show(ui, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_top(|ui| {
                     for meter in &shown {
                         self.meter(ui, meter);
                     }
