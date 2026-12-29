@@ -8,8 +8,8 @@ use serde::{Deserialize, Serialize};
 use crate::chain::{Chains, End, Entry, Link, Round, Step, millis};
 use crate::clock::{KeptTimes, NextTime, Settled, Times, Wall};
 use crate::{
-    Again, AudioCue, Config, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
-    StopCue, StopTarget, Then, Waiting,
+    Again, AtEnd, AudioCue, Config, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level,
+    Picture, Screen, Send, Show, Shown, StopCue, StopTarget, Then, Waiting,
 };
 
 /// A sounding instance of a cue.
@@ -69,6 +69,8 @@ pub enum Command {
     CancelTime(CueId),
     RestoreTime(CueId),
     Panic,
+    /// The screen, and nothing else (R119).
+    Black,
     Edit(Edit),
     Undo,
     Redo,
@@ -255,6 +257,7 @@ pub struct Live {
     /// The voice of what is entering, for the start that is being done.
     reserved: Option<VoiceId>,
     last_go: Option<Duration>,
+    screen: Screen,
     times: Times,
     /// Its time fired the standby cue, and until when GO is ignored (R102).
     guard: Option<(CueId, Duration)>,
@@ -291,6 +294,7 @@ impl Live {
             entering: None,
             reserved: None,
             last_go: None,
+            screen: Screen::default(),
             times: Times::default(),
             guard: None,
             by_time: BTreeMap::new(),
@@ -325,6 +329,26 @@ impl Live {
     pub fn with_times(mut self, kept: KeptTimes) -> Self {
         self.times.restore(kept);
         self
+    }
+
+    /// After a failure, with the picture that was on the screen (R121).
+    pub fn with_still(mut self, cue: Option<CueId>) -> Self {
+        let still = |cue: &CueId| self.show.cue(*cue).is_some_and(is_still);
+        if let Some(cue) = cue.filter(still) {
+            self.screen.show(Shown { cue, voice: None }, 0);
+        }
+        self
+    }
+
+    /// What must be on the screen (R114).
+    pub fn screen(&self) -> Screen {
+        self.screen
+    }
+
+    /// What [`Self::with_still`] needs.
+    pub fn still(&self) -> Option<CueId> {
+        let shown = self.screen.shown?.cue;
+        self.show.cue(shown).is_some_and(is_still).then_some(shown)
     }
 
     /// What [`Self::with_times`] needs.
@@ -636,7 +660,53 @@ impl Live {
             actions.extend(self.step(entry, now, config));
         }
         actions.extend(self.duck());
+        self.follow_screen(now);
         actions
+    }
+
+    /// The picture of a video goes with its voice (R117, R118).
+    fn follow_screen(&mut self, now: Duration) {
+        let Some(shown) = self.screen.shown else {
+            return;
+        };
+        let Some(id) = shown.voice else { return };
+        match self.voices.iter().find(|voice| voice.id == id) {
+            Some(voice) => {
+                if let Some(end) = voice.stops_at {
+                    let left = end.saturating_sub(now).as_millis();
+                    self.screen.black(u32::try_from(left).unwrap_or(u32::MAX));
+                }
+            }
+            None => {
+                let fade_ms = self.picture_of(shown.cue).map_or(0, |p| p.fade_ms);
+                self.screen.black(fade_ms);
+            }
+        }
+    }
+
+    fn picture_of(&self, id: CueId) -> Option<Picture> {
+        match &self.show.cue(id)?.kind {
+            CueKind::Audio(audio) => audio.picture,
+            _ => None,
+        }
+    }
+
+    /// The last image of a video that ends by itself may stay (R117).
+    fn keep_image(&mut self, voice: VoiceId) {
+        let by_itself = |v: &Voice| v.id == voice && v.stops_at.is_none();
+        let ends = self.voices.iter().any(by_itself);
+        if let Some(shown) = self.screen.shown
+            && shown.voice == Some(voice)
+            && ends
+            && self
+                .picture_of(shown.cue)
+                .is_some_and(|p| p.at_end == AtEnd::Stay)
+        {
+            self.screen.shown = Some(Shown {
+                voice: None,
+                ..shown
+            });
+        }
     }
 
     fn duck_of(&self, id: CueId) -> Option<Duck> {
@@ -756,6 +826,10 @@ impl Live {
             Command::CancelTime(id) => self.cancel_time(id, true),
             Command::RestoreTime(id) => self.cancel_time(id, false),
             Command::Panic => self.panic(),
+            Command::Black => {
+                self.screen.black(config.stop.fade_ms);
+                Vec::new()
+            }
             Command::Edit(_) | Command::Undo | Command::Redo if self.mode == Mode::Show => {
                 vec![Action::Notice(Notice::Locked)]
             }
@@ -775,6 +849,7 @@ impl Live {
         let (id, media) = match event {
             Event::VoiceEnded(voice) => {
                 let paused = self.is_paused(voice);
+                self.keep_image(voice);
                 self.voices.retain(|v| v.id != voice);
                 if let Some(entry) = self.chains.take_voice(voice)
                     && let Step::Until { follow, .. } = entry.step
@@ -1274,6 +1349,18 @@ impl Live {
             // The standby goes through it, and nothing fires it.
             CueKind::GoTo(_) => (Vec::new(), End::At(at)),
             CueKind::Wait(wait) => (Vec::new(), End::At(at + millis(wait.duration_ms))),
+            CueKind::Still(still) => {
+                if still.file.is_some() {
+                    let shown = Shown {
+                        cue: id,
+                        voice: None,
+                    };
+                    self.screen.show(shown, still.fade_ms);
+                } else {
+                    self.screen.black(still.fade_ms);
+                }
+                (Vec::new(), End::At(at))
+            }
             CueKind::Group(group) => {
                 if group.order.is_some() {
                     return Ok(self.in_order(id, link, at, now));
@@ -1486,6 +1573,11 @@ impl Live {
         // After another one of its group (R98).
         let round = self.chains.round(link.group);
         let rise_ms = round.and_then(|round| round.rise_ms.take());
+        if let Some(picture) = audio.picture {
+            let fade_ms = picture.fade_ms.max(rise_ms.unwrap_or(0));
+            let voice = Some(voice);
+            self.screen.show(Shown { cue: id, voice }, fade_ms);
+        }
         actions.push(Action::Start {
             voice,
             cue: id,
@@ -1527,6 +1619,9 @@ impl Live {
             let voice = voice.id;
             if fade.stop_target {
                 self.chains.discard(|entry| entry.is_of(voice));
+                if self.screen.shown.is_some_and(|s| s.voice == Some(voice)) {
+                    self.screen.black(duration_ms);
+                }
             }
             actions.push(Action::Fade {
                 voice,
@@ -1565,10 +1660,21 @@ impl Live {
                     StopTarget::All => true,
                 }
         });
-        if !waited && !self.voices.iter().any(reached) {
+        let seen = self.black_of(stop.target, stop.fade_ms);
+        if !waited && !seen && !self.voices.iter().any(reached) {
             return vec![Action::Notice(Notice::NothingSounding(id))];
         }
         self.stop_voices(reached, stop.fade_ms, now)
+    }
+
+    /// Takes a picture away, which has no voice (R118). A video goes with its
+    /// own.
+    fn black_of(&mut self, target: StopTarget, fade_ms: u32) -> bool {
+        let reached = |shown: &Shown| match target {
+            StopTarget::Cue(target) => shown.cue == target && shown.voice.is_none(),
+            StopTarget::All => true,
+        };
+        self.screen.shown.as_ref().is_some_and(reached) && self.screen.black(fade_ms)
     }
 
     /// Stops the voices that `reached` chooses, except those that a stop in
@@ -1611,6 +1717,7 @@ impl Live {
         self.asked = None;
         self.times.take_late();
         self.chains.clear();
+        self.screen.black(config.stop.fade_ms);
         if self.voices.is_empty() {
             return Vec::new();
         }
@@ -1636,6 +1743,7 @@ impl Live {
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
         self.asked = self.asked.filter(|asked| *asked != id);
         self.times.forget(id);
+        self.black_of(StopTarget::Cue(id), config.stop.fade_ms);
         self.last_press = Some((id, now));
         let show = &self.show;
         self.chains
@@ -1658,6 +1766,7 @@ impl Live {
         self.entering = None;
         self.chains.clear();
         self.voices.clear();
+        self.screen.black(0);
         vec![Action::SilenceAll]
     }
 
@@ -1738,6 +1847,10 @@ impl Live {
         new.keep_ids_of(&self.show);
         let old = std::mem::replace(&mut self.show, new);
         let show = &self.show;
+        let is_seen = |shown: Shown| show.cue(shown.cue).is_some_and(Cue::is_seen);
+        if !self.screen.shown.is_none_or(is_seen) {
+            self.screen.black(0);
+        }
         self.chains.discard(
             |entry| matches!(entry.step, Step::Wait(waiting) if show.cue(waiting.cue).is_none()),
         );
@@ -1803,6 +1916,11 @@ impl Live {
         }
         actions
     }
+}
+
+/// Whether it puts a picture that stays by itself.
+fn is_still(cue: &Cue) -> bool {
+    matches!(&cue.kind, CueKind::Still(still) if still.file.is_some())
 }
 
 fn max_voices(config: &Config) -> usize {

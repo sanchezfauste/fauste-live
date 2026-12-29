@@ -235,6 +235,7 @@ impl Screen {
             (ControlAction::Panic, self.tr.t("panic")),
             (ControlAction::Pause, self.tr.t("pause-all")),
             (ControlAction::Resume, self.tr.t("resume-all")),
+            (ControlAction::Black, self.tr.t("screen-black")),
             (ControlAction::Next, self.tr.t("key-next")),
             (ControlAction::Previous, self.tr.t("key-previous")),
         ];

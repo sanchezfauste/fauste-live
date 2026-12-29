@@ -21,6 +21,7 @@ mod pause;
 mod preparing;
 mod rehearsal;
 mod scenes;
+mod screen;
 mod show;
 mod stops;
 mod support;

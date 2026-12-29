@@ -23,6 +23,8 @@ pub enum ControlAction {
     Pause,
     /// Everything that is paused goes on.
     Resume,
+    /// The screen (R119).
+    Black,
     Next,
     Previous,
     /// The button of the panel in this place, from 1.

@@ -51,6 +51,8 @@ pub struct View {
     pub state: Arc<State>,
     /// To go on with the times of the day after a failure.
     pub times: KeptTimes,
+    /// The picture that returns after a failure (R121).
+    pub still: Option<CueId>,
 }
 
 /// The last view, and whether somebody has seen it.
@@ -78,6 +80,7 @@ impl Engine {
             patch: Arc::new(director.patch().clone()),
             state: Arc::new(director.state(Instant::now())),
             times: director.live().kept_times(),
+            still: director.live().still(),
         };
         let view = Arc::new(Mutex::new(Shown {
             view: first,
@@ -239,6 +242,7 @@ fn publish(director: &Director, view: &Mutex<Shown>) {
         patch,
         state,
         times: director.live().kept_times(),
+        still: director.live().still(),
     };
     *view.lock().unwrap_or_else(PoisonError::into_inner) = Shown {
         view: new,

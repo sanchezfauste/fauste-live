@@ -20,6 +20,7 @@ fn r63_every_address() {
         ("/fauste/panic", ControlAction::Panic),
         ("/fauste/pause", ControlAction::Pause),
         ("/fauste/resume", ControlAction::Resume),
+        ("/fauste/black", ControlAction::Black),
         ("/fauste/next", ControlAction::Next),
         ("/fauste/previous", ControlAction::Previous),
         ("/fauste/panel/12", ControlAction::Panel(12)),

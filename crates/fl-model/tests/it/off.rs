@@ -118,6 +118,8 @@ fn r96_it_is_an_edit_and_the_check_only_names_it() {
     let ids = s.ids();
     off(&mut s, 0);
     let seen = Seen {
+        screen: true,
+        video: true,
         broken: &|id| id == ids[0],
         damaged: &|_| false,
         channels: &|_| None,

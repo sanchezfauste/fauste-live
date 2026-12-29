@@ -12,6 +12,7 @@ use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
 use fc_analysis::{Cache, Envelope, Key};
 use fc_decode::priority::{Priority, set_current};
 use fc_dsp::loudness::{Loudness, LoudnessMeter};
+use fl_engine::sound::Sound;
 use fl_link::Stamp;
 use fl_model::{AnalysisConfig, Channels, CueId};
 
@@ -316,7 +317,8 @@ impl Desk {
 
     fn analyse(&mut self, subject: &Subject) -> End {
         let whole = loudness_key(&self.cache, subject, 0, None);
-        let mut decoder = match fl_engine::reader::open(&subject.file, subject.channels.as_ref()) {
+        let sound = fl_engine::reader::open(&subject.file, subject.channels.as_ref());
+        let mut decoder = match sound.and_then(Sound::into_decoder) {
             Ok(decoder) => decoder,
             Err(error) => return End::Found(Err(error)),
         };

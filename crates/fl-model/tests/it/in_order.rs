@@ -251,6 +251,8 @@ fn r99_the_check_warns_of_one_that_never_ends() {
     let problems = |s: &Stage| {
         let no = |_| false;
         let seen = Seen {
+            screen: true,
+            video: true,
             broken: &no,
             damaged: &no,
             channels: &|_| None,

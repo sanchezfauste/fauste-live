@@ -17,6 +17,7 @@ pub struct Config {
     pub output: OutputConfig,
     pub preload: PreloadConfig,
     pub panel: PanelConfig,
+    pub projection: ProjectionConfig,
     pub listen: ListenConfig,
     pub control: ControlConfig,
     pub remote: RemoteConfig,
@@ -32,6 +33,46 @@ pub struct Config {
 pub struct ListenConfig {
     /// `None`: there is no pre-listen.
     pub route: Option<Route>,
+}
+
+/// Where the pictures and videos of the show are seen (R122).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProjectionConfig {
+    pub place: Place,
+    /// A video is read with these lines at most. More ask more of the computer.
+    pub max_height: u32,
+}
+
+impl Default for ProjectionConfig {
+    fn default() -> Self {
+        Self {
+            place: Place::None,
+            max_height: 1080,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Place {
+    /// Nothing is projected.
+    #[default]
+    None,
+    /// To rehearse on a computer with one screen.
+    Window,
+    Screen(ScreenRef),
+}
+
+/// A screen of the system, by its name and where it is on the desktop.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreenRef {
+    pub name: String,
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
 }
 
 /// The cues that are fired freely (R48).
@@ -336,7 +377,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 40] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 41] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("go.early_fade_ms", &mut self.go.early_fade_ms, 0..=60_000),
             ("pause.fade_ms", &mut self.pause.fade_ms, 0..=10_000),
@@ -423,6 +464,11 @@ impl Config {
                 6..=36,
             ),
             ("analysis.peak_db", &mut self.analysis.peak_db, 0..=12),
+            (
+                "projection.max_height",
+                &mut self.projection.max_height,
+                240..=4320,
+            ),
             ("panel.ready", &mut self.panel.ready, 0..=1000),
             ("preload.cues", &mut self.preload.cues, 1..=100),
             ("preload.head_secs", &mut self.preload.head_secs, 1..=30),

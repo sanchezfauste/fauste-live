@@ -17,6 +17,7 @@ mod part;
 mod paste;
 mod patch;
 mod scene;
+mod screen;
 mod show;
 
 pub use chain::Waiting;
@@ -25,8 +26,8 @@ pub use check::{Problem, Seen, check};
 pub use clock::{KeptTimes, NextTime, Settled, Wall};
 pub use config::{
     AnalysisConfig, ClockConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig,
-    KeysConfig, ListenConfig, OutputConfig, PauseConfig, PreloadConfig, ReportConfig, StopConfig,
-    StoreConfig,
+    KeysConfig, ListenConfig, OutputConfig, PauseConfig, Place, PreloadConfig, ProjectionConfig,
+    ReportConfig, ScreenRef, StopConfig, StoreConfig,
 };
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;
@@ -38,6 +39,7 @@ pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use paste::Settings;
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
+pub use screen::{AtEnd, Fit, Picture, Screen, Shown, StillCue};
 pub use show::{
     Again, AudioCue, Button, Clears, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GoToCue,
     GroupCue, InOrder, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget,

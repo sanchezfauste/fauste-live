@@ -225,6 +225,7 @@ fn command_of(order: &Order, show: &Show) -> Option<Command> {
         Order::Do(ControlAction::Panic) => Command::Panic,
         Order::Do(ControlAction::Pause) => Command::PauseAll,
         Order::Do(ControlAction::Resume) => Command::ResumeAll,
+        Order::Do(ControlAction::Black) => Command::Black,
         Order::Do(ControlAction::Next) => Command::StandbyNext,
         Order::Do(ControlAction::Previous) => Command::StandbyPrevious,
         Order::Do(ControlAction::Panel(place)) => {
@@ -1018,6 +1019,7 @@ mod tests {
         assert_eq!(act(ControlAction::Panic), Some(Command::Panic));
         assert_eq!(act(ControlAction::Pause), Some(Command::PauseAll));
         assert_eq!(act(ControlAction::Resume), Some(Command::ResumeAll));
+        assert_eq!(act(ControlAction::Black), Some(Command::Black));
         assert_eq!(act(ControlAction::Next), Some(Command::StandbyNext));
         assert_eq!(act(ControlAction::Previous), Some(Command::StandbyPrevious));
         let button = show.panel[0].cue.id;

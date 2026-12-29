@@ -9,13 +9,14 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, unbounded};
+use fc_decode::MAX_CHANNELS;
 use fc_decode::priority::{Priority, set_current};
-use fc_decode::{FileDecoder, MAX_CHANNELS};
 use fc_dsp::resample::{StreamResampler, aligned_preroll};
 use fl_model::{Channels, Part, SHORTEST_LOOP_MS};
 use rtrb::Producer;
 
 use crate::clip::{Clip, End, Looped, Place, Tail};
+use crate::sound::Sound;
 
 /// A file to prepare for a device.
 #[derive(Debug, Clone, PartialEq)]
@@ -55,7 +56,7 @@ pub struct Said {
 
 pub fn look(file: &Path) -> Result<Said, String> {
     let look = || {
-        FileDecoder::open(file).map(|decoder| Said {
+        Sound::open(file).map(|decoder| Said {
             secs: decoder.duration_hint_secs(),
             channels: count(&decoder),
         })
@@ -64,7 +65,7 @@ pub fn look(file: &Path) -> Result<Said, String> {
         .unwrap_or_else(|_| Err(format!("{}: the decoder failed", file.display())))
 }
 
-fn count(decoder: &FileDecoder) -> Option<u16> {
+fn count(decoder: &Sound) -> Option<u16> {
     // Those after them cannot be heard, so they are not there to choose.
     u16::try_from(decoder.channels().min(MAX_CHANNELS))
         .ok()
@@ -72,8 +73,8 @@ fn count(decoder: &FileDecoder) -> Option<u16> {
 }
 
 /// Opens a file to play these channels of it.
-pub fn open(file: &Path, channels: Option<&Channels>) -> Result<FileDecoder, String> {
-    let mut decoder = FileDecoder::open(file)?;
+pub fn open(file: &Path, channels: Option<&Channels>) -> Result<Sound, String> {
+    let mut decoder = Sound::open(file)?;
     if let Some(chosen) = channels.and_then(|chosen| chosen.valid(count(&decoder))) {
         let places =
             |side: &[u16]| -> Vec<usize> { side.iter().copied().map(usize::from).collect() };
@@ -245,7 +246,7 @@ trait Blocks: Send {
 
 /// A file as stereo at the rate of the device.
 struct Source {
-    decoder: FileDecoder,
+    decoder: Sound,
     rate: u32,
     resampler: Option<StreamResampler>,
     block: Vec<f32>,
