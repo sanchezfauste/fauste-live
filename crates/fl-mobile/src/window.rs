@@ -136,6 +136,8 @@ impl System for Phone {
                     .map(|file| keep_media(file, media).map_err(text))
                     .collect()
             }
+            // It projects nothing, and does not ask for them.
+            Wanted::Seen { .. } => Ok(Vec::new()),
             Wanted::Show => {
                 let chosen = self.pick(Pick::Show, &self.fresh("in")?)?;
                 let Some(folder) = chosen.first() else {

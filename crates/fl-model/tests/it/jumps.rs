@@ -11,6 +11,8 @@ fn go_to(target: u64) -> NewCue {
 
 fn problems(show: &Show) -> Vec<Problem> {
     let seen = Seen {
+        screen: true,
+        video: true,
         broken: &|_| false,
         damaged: &|_| false,
         channels: &|_| None,

@@ -9,7 +9,7 @@ english-link = "Przeczytaj oryginał po angielsku"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "1aa3551d929b17c33557770082b127548306b74e6ed723bdea00fc2a504c8ca7"
+index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
 privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
 
 [common]
@@ -38,6 +38,8 @@ chains-title = "Cue uruchamiające cue"
 chains = "Czekanie, kontynuowanie i podążanie oraz grupy uruchamiające kilka cue naraz. Wszystko, co ma nadejść, jest na ekranie i można to anulować."
 loops-title = "Pętle, które czekają na aktora"
 loops = "Przycinaj, wyciszaj i zapętlaj na przebiegu. Z pętli wychodzi się na końcu powtórzenia, a muzyka kończy się tak, jak ją skomponowano."
+projection-title = "Także obrazy i wideo"
+projection = "Z projektorem to samo GO daje obraz i dźwięk, z przenikaniem i czernią. Jeśli wideo zawiedzie, dźwięk trwa."
 panel-title = "Panel efektów"
 panel = "Dzwonek i grzmot mają własny przycisk i klawisz, osobno od listy, na tylu stronach, ile chcesz."
 outputs-title = "Dowolna liczba wyjść"

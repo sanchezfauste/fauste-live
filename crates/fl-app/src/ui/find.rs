@@ -58,7 +58,7 @@ impl Screen {
         }
         let has = |parts: &[&str]| parts.iter().any(|part| plain(part).contains(&text));
         let of_cue = |cue: &Cue| {
-            let file = cue.file().and_then(|file| file.file_name());
+            let file = cue.source().and_then(|file| file.file_name());
             let file = file.map(|name| name.to_string_lossy().into_owned());
             has(&[
                 &cue.number,

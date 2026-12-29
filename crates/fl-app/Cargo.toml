@@ -30,6 +30,8 @@ fl-engine.workspace = true
 fl-link.workspace = true
 fl-model.workspace = true
 fl-store.workspace = true
+fl-video.workspace = true
+serde.workspace = true
 fluent-bundle.workspace = true
 icu_normalizer.workspace = true
 jiff.workspace = true
@@ -42,6 +44,7 @@ unic-langid.workspace = true
 
 # What a phone does in other ways (`fl-mobile`).
 [target.'cfg(not(target_os = "android"))'.dependencies]
+winit.workspace = true
 keepawake.workspace = true
 pollster.workspace = true
 rfd.workspace = true
@@ -55,6 +58,7 @@ winit = { workspace = true, features = ["wayland-csd-adwaita"] }
 egui_kittest.workspace = true
 fluent-syntax.workspace = true
 hound.workspace = true
+image.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 
@@ -71,7 +75,7 @@ priority = "optional"
 # `$auto` sees only linked libraries; the window system ones are loaded at
 # run time, so they are listed by hand.
 depends = "$auto, libxkbcommon0, libegl1 | libgl1, libwayland-client0 | libx11-6"
-recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal"
+recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal, ffmpeg"
 assets = [
     ["target/release/fauste-live", "usr/bin/", "755"],
     ["../../packaging/linux/com.sanchezfauste.FausteLive.desktop", "usr/share/applications/", "644"],
@@ -125,6 +129,7 @@ assets = [
 
 [package.metadata.generate-rpm.recommends]
 pipewire-pulseaudio = "*"
+"/usr/bin/ffmpeg" = "*"
 "libwayland-client.so.0()(64bit)" = "*"
 "libxkbcommon-x11.so.0()(64bit)" = "*"
 "libX11-xcb.so.1()(64bit)" = "*"

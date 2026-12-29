@@ -2,7 +2,7 @@
 
 use egui::{ComboBox, DragValue, Ui};
 use egui_phosphor::regular as icon;
-use fl_model::{Config, ControlAction, ControlConfig, Trigger};
+use fl_model::{Config, ControlAction, ControlConfig, Place, ScreenRef, Trigger};
 
 use super::i18n::LOCALES;
 use super::keys::Action;
@@ -97,6 +97,13 @@ const FILES: [Number; 4] = [
     ("set-backups", |c| &mut c.store.backups, 0..=100, ""),
 ];
 
+const SEEN: [Number; 1] = [(
+    "set-seen-height",
+    |c| &mut c.projection.max_height,
+    240..=4320,
+    "",
+)];
+
 const ANALYSIS: [Number; 4] = [
     (
         "set-loudness",
@@ -144,6 +151,9 @@ impl Screen {
         if !self.touch {
             self.control(ui);
         }
+        if !self.touch && self.view.controls.is_none() {
+            self.projection(ui);
+        }
         self.remote_settings(ui);
         widgets::subheading(ui, &self.tr.t("settings-show"));
         self.numbers(ui, &SHOW);
@@ -180,6 +190,63 @@ impl Screen {
                 self.capturing = (!waiting).then_some(Capturing::Show(action));
             }
         });
+    }
+
+    /// Where the pictures are seen (R122).
+    fn projection(&mut self, ui: &mut Ui) {
+        widgets::subheading(ui, &self.tr.t("settings-projection"));
+        let old = self.view.config.projection.place.clone();
+        let mut places = vec![
+            (Place::None, self.tr.t("place-none")),
+            (Place::Window, self.tr.t("place-window")),
+        ];
+        let mut is_there = !matches!(old, Place::Screen(_));
+        for (monitor, at) in self.monitors.iter().zip(1..) {
+            let screen = &monitor.screen;
+            let name = match screen.name.is_empty() {
+                true => at.to_string(),
+                false => screen.name.clone(),
+            };
+            let mut text = format!("{name} ({}×{})", screen.width, screen.height);
+            if monitor.is_own {
+                text = format!("{text} · {}", self.tr.t("place-this"));
+            }
+            let same =
+                |old: &ScreenRef| old.name == screen.name && (old.x, old.y) == (screen.x, screen.y);
+            // It is the same one with another size, too.
+            let is_it = matches!(&old, Place::Screen(old) if same(old));
+            is_there |= is_it;
+            let place = if is_it {
+                old.clone()
+            } else {
+                Place::Screen(screen.clone())
+            };
+            places.push((place, text));
+        }
+        if let (Place::Screen(screen), false) = (&old, is_there) {
+            let text = format!("{} · {}", screen.name, self.tr.t("place-gone"));
+            places.push((old.clone(), text));
+        }
+        let label = widgets::field_label(ui, &self.tr.t("set-projection"));
+        let now = places.iter().find(|(place, _)| *place == old);
+        let mut new = old.clone();
+        let choice = ComboBox::from_id_salt("projection")
+            .selected_text(now.map(|(_, text)| text.clone()).unwrap_or_default())
+            .width(ui.available_width().min(360.0))
+            .truncate();
+        let choice = choice.show_ui(ui, |ui| {
+            for (place, text) in places {
+                ui.selectable_value(&mut new, place, text);
+            }
+        });
+        let _ = choice.response.labelled_by(label);
+        if new != old {
+            self.change_config(|config| config.projection.place = new);
+        }
+        self.numbers(ui, &SEEN);
+        if !self.view.projection.video {
+            widgets::note(ui, &self.tr.t("projection-no-video"));
+        }
     }
 
     /// MIDI and OSC (R61 to R63).
@@ -235,6 +302,7 @@ impl Screen {
             (ControlAction::Panic, self.tr.t("panic")),
             (ControlAction::Pause, self.tr.t("pause-all")),
             (ControlAction::Resume, self.tr.t("resume-all")),
+            (ControlAction::Black, self.tr.t("screen-black")),
             (ControlAction::Next, self.tr.t("key-next")),
             (ControlAction::Previous, self.tr.t("key-previous")),
         ];

@@ -18,5 +18,7 @@ Every change applies at once unless it says otherwise. Each computer keeps its o
   holds its peak, and the tone that [tries an output](outputs.md).
 - **Trimming and matching:** what counts as silence, how much of it is left, and how loud
   the matched cues are. See [Trim silences](sound.md#trim-silences).
+- **Projection:** the screen where pictures and videos are seen, and the most lines of a video.
+  See [Pictures and videos](projection.md).
 - **Control from outside:** MIDI and OSC. See [Pedals, pads and other programs](control.md).
 - **Control from another device:** see [From another device](remote.md).

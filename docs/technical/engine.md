@@ -23,6 +23,12 @@ the next block.
 The director looks after everything else every 10 ms while something sounds,
 loads or is lost, and every 250 ms otherwise.
 
+## Videos
+
+A video is an audio cue: `sound.rs` gives the readers its sound, or silence if it has none,
+and more silence if its picture is longer (R116). `State::screen` adds to what the model
+says where the voice is, and which cues with a picture may come next.
+
 ## Files that change
 
 `file_changed` drops what was prepared of a file that another program changed, and it is

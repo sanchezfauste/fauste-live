@@ -146,6 +146,29 @@ impl Report {
         self.row(now, what, cue, show, more);
     }
 
+    /// Something could not be projected (R120).
+    #[cfg(not(target_os = "android"))]
+    pub fn not_seen(&self, file: &std::path::Path, why: &str, show: &Show) {
+        let mut cues = show.all_cues();
+        let cue = cues.find(|cue| cue.is_seen() && cue.source().is_some_and(|own| own == file));
+        let what = self.tr.t("report-not-seen");
+        let cue = cue.map(|cue| cue.id);
+        self.row(Instant::now(), what, cue, show, why.to_owned());
+    }
+
+    #[cfg(not(target_os = "android"))]
+    pub fn projection(&self, status: &fl_link::ProjectionStatus, show: &Show) {
+        let what = if status.fallen {
+            "projection-fallen"
+        } else if status.lost {
+            "projection-lost"
+        } else {
+            "report-projection-back"
+        };
+        let what = self.tr.t(what);
+        self.row(Instant::now(), what, None, show, String::new());
+    }
+
     pub fn save(&self, event: &SaveEvent, show: &Show) {
         if let SaveEvent::Failed { error, .. } = event {
             let what = self.tr.t("saved-failed");
@@ -163,6 +186,7 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
             Command::StandbyPrevious => (tr.t("report-previous"), None),
             Command::FadeStopAll => (tr.t("fade-stop"), None),
             Command::Panic => (tr.t("panic"), None),
+            Command::Black => (tr.t("screen-black"), None),
             Command::StopCue(cue) => (tr.t("report-stop-cue"), Some(*cue)),
             Command::Press(cue) => (tr.t("report-press"), Some(*cue)),
             Command::PauseCue(cue) => (tr.t("report-pause-cue"), Some(*cue)),
@@ -188,5 +212,7 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
         Happened::Enters(cue) => (tr.t("report-enters"), Some(*cue)),
         Happened::EntersNow(cue) => (tr.t("report-enters-now"), Some(*cue)),
         Happened::Ends(cue) => (tr.t("report-ends"), Some(*cue)),
+        Happened::Shows(cue) => (tr.t("report-shows"), Some(*cue)),
+        Happened::Dark => (tr.t("report-dark"), None),
     })
 }

@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::scene::Item;
-use crate::{Channels, Level, NewScene, Part, Scene, SceneId};
+use crate::{Channels, Level, NewScene, Part, Picture, Scene, SceneId, StillCue};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -134,6 +134,7 @@ impl Cue {
                 && own.part == new.part
                 && own.duck == new.duck
                 && own.clears == new.clears
+                && own.picture == new.picture
         }
     }
 
@@ -158,6 +159,32 @@ impl Cue {
         match &self.kind {
             CueKind::Audio(audio) => Some(&audio.file),
             _ => None,
+        }
+    }
+
+    /// The file that it needs, to be heard or seen.
+    pub fn source(&self) -> Option<&PathBuf> {
+        match &self.kind {
+            CueKind::Audio(audio) => Some(&audio.file),
+            CueKind::Still(still) => still.file.as_ref(),
+            _ => None,
+        }
+    }
+
+    pub fn set_source(&mut self, file: PathBuf) {
+        match &mut self.kind {
+            CueKind::Audio(audio) => audio.file = file,
+            CueKind::Still(still) if still.file.is_some() => still.file = Some(file),
+            _ => {}
+        }
+    }
+
+    /// Whether it puts something on the screen (R115, R116).
+    pub fn is_seen(&self) -> bool {
+        match &self.kind {
+            CueKind::Audio(audio) => audio.picture.is_some(),
+            CueKind::Still(_) => true,
+            _ => false,
         }
     }
 }
@@ -204,6 +231,8 @@ pub enum CueKind {
     Group(GroupCue),
     /// Takes the standby to another cue of the list (R107).
     GoTo(GoToCue),
+    /// Puts a picture or black on the screen (R115).
+    Still(StillCue),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -226,6 +255,9 @@ pub struct AudioCue {
     /// It stops the others when it starts (R92).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clears: Option<Clears>,
+    /// Its file is a video that is seen (R116).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<Picture>,
 }
 
 /// How a cue stops the others when it starts to sound (R92).
@@ -286,6 +318,7 @@ impl AudioCue {
             channels: None,
             duck: None,
             clears: None,
+            picture: None,
         }
     }
 }
@@ -515,7 +548,7 @@ impl Show {
     }
 
     /// All that firing a cue fires, and what [`Self::after_chain`] says.
-    pub(crate) fn chain(&self, mut id: CueId) -> (Vec<CueId>, Option<CueId>) {
+    pub fn chain(&self, mut id: CueId) -> (Vec<CueId>, Option<CueId>) {
         let mut fired = vec![id];
         fired.extend(self.members(id).into_iter().map(|(cue, _)| cue));
         while self.cue(id).is_some_and(|cue| cue.then.goes_on()) {

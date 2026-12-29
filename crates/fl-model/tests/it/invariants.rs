@@ -1,6 +1,7 @@
 use fl_model::{
-    Action, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, InOrder, Layout, Level, Mode,
-    NewCue, NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue, Wall,
+    Action, AtEnd, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, InOrder, Layout, Level,
+    Mode, NewCue, NewScene, OutputId, Picture, Row, SceneId, StillCue, StopTarget, Then, VoiceId,
+    WaitCue, Wall,
 };
 use proptest::prelude::*;
 
@@ -15,6 +16,8 @@ enum Step {
     /// It repeats until GO, and stops the others.
     Repeat(CueId, bool),
     Wait(u64),
+    /// Its file is a video that is seen.
+    Seen(CueId, bool),
     /// Its time of the day, in seconds from now.
     Timed(CueId, u32),
 }
@@ -28,6 +31,15 @@ fn go_to(target: CueId) -> NewCue {
     NewCue::new("j", CueKind::GoTo(GoToCue { target }))
 }
 
+fn still(black: bool) -> NewCue {
+    let file = (!black).then(|| "s.png".into());
+    let still = StillCue {
+        file,
+        ..StillCue::default()
+    };
+    NewCue::new("s", CueKind::Still(still))
+}
+
 fn step() -> impl Strategy<Value = Step> {
     let new_cue = prop_oneof![
         Just(audio("new")),
@@ -35,6 +47,7 @@ fn step() -> impl Strategy<Value = Step> {
         (cue(), 0..3000_u32).prop_map(|(c, ms)| stop(StopTarget::Cue(c), ms)),
         (0..3000_u32).prop_map(|ms| stop(StopTarget::All, ms)),
         cue().prop_map(go_to),
+        any::<bool>().prop_map(still),
     ];
     let edit = prop_oneof![
         (0..12_usize, new_cue).prop_map(|(index, cue)| Edit::AddCue { index, cue }),
@@ -76,6 +89,8 @@ fn step() -> impl Strategy<Value = Step> {
         1 => Just(Step::Do(Command::SetMode(Mode::Show))),
         1 => Just(Step::Do(Command::SetMode(Mode::Rehearsal))),
         1 => Just(Step::Do(Command::Panic)),
+        1 => Just(Step::Do(Command::Black)),
+        2 => (cue(), any::<bool>()).prop_map(|(id, stays)| Step::Seen(id, stays)),
         1 => Just(Step::Do(Command::PauseAll)),
         1 => Just(Step::Do(Command::ResumeAll)),
         1 => cue().prop_map(|id| Step::Do(Command::PauseCue(id))),
@@ -132,6 +147,17 @@ proptest! {
                     }
                     continue;
                 }
+                Step::Seen(id, stays) => {
+                    if s.live.show().cue(id).is_some() {
+                        s.update(id, |cue| {
+                            if let CueKind::Audio(audio) = &mut cue.kind {
+                                let at_end = if stays { AtEnd::Stay } else { AtEnd::Black };
+                                audio.picture = Some(Picture { at_end, ..Picture::default() });
+                            }
+                        });
+                    }
+                    continue;
+                }
                 Step::Repeat(id, clears) => {
                     if s.live.show().cue(id).is_some_and(|cue| cue.file().is_some()) {
                         let done = s.update(id, |cue| {
@@ -146,6 +172,7 @@ proptest! {
                 }
                 Step::Do(command) => {
                     let panic = command == Command::Panic;
+                    let dark = matches!(command, Command::Panic | Command::Black | Command::FadeStopAll);
                     let go = command == Command::Go { repeat: false };
                     let play = match command {
                         Command::Play(id) if s.live.mode() == Mode::Rehearsal => Some(id),
@@ -153,6 +180,9 @@ proptest! {
                     };
                     played = play.is_some();
                     let actions = s.apply(command);
+                    if dark {
+                        prop_assert_eq!(s.live.screen().shown, None);
+                    }
                     if panic {
                         prop_assert!(s.live.voices().is_empty());
                     }
@@ -198,6 +228,11 @@ proptest! {
             prop_assert!(s.live.voices().len() <= 4);
             for voice in s.live.voices() {
                 prop_assert!(show.cue(voice.cue).is_some());
+            }
+            if let Some(shown) = s.live.screen().shown {
+                prop_assert!(show.cue(shown.cue).is_some_and(|cue| cue.is_seen()));
+                let of_it = |v: &fl_model::Voice| Some(v.id) == shown.voice && v.cue == shown.cue;
+                prop_assert!(shown.voice.is_none() || s.live.voices().iter().any(of_it));
             }
             if let Some(id) = s.live.standby() {
                 prop_assert!(show.cue(id).is_some_and(|cue| cue.rests()));
@@ -250,7 +285,8 @@ proptest! {
                 1 => fade(target, -9.0, ms > 200),
                 2 => stop(if ms > 200 { StopTarget::All } else { StopTarget::Cue(target) }, ms),
                 3 => NewCue::new("w", CueKind::Wait(WaitCue { duration_ms: ms })),
-                4 => go_to(target),
+                4 if ms % 2 == 0 => go_to(target),
+                4 => still(ms > 200),
                 _ => {
                     let in_order = InOrder { crossfade_ms: ms, times: ms % 3 };
                     let order = (ms % 2 == 0).then_some(in_order);

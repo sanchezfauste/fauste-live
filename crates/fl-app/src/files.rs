@@ -53,7 +53,7 @@ impl Files {
 
     /// The show changed: its new files are looked at.
     pub fn follow(&mut self, show: &Show) {
-        let files = show.all_cues().filter_map(|cue| cue.file().cloned());
+        let files = show.all_cues().filter_map(|cue| cue.source().cloned());
         let files: HashSet<PathBuf> = files.collect();
         if files != self.asked {
             self.known.retain(|file, _| files.contains(file));
@@ -73,7 +73,7 @@ impl Files {
 
     pub fn of(&self, show: &Show) -> Vec<FileInfo> {
         let info = |cue: &std::sync::Arc<fl_model::Cue>| {
-            let Found { what, stamp } = self.known.get(cue.file()?)?;
+            let Found { what, stamp } = self.known.get(cue.source()?)?;
             Some(FileInfo {
                 cue: cue.id,
                 secs: what.as_ref().ok().and_then(|said| said.secs),
@@ -93,6 +93,19 @@ fn stamp(file: &Path) -> Option<Stamp> {
     Some(Stamp {
         bytes: about.len(),
         changed: changed.map_or(0, |at| u64::try_from(at.as_nanos()).unwrap_or(0)),
+    })
+}
+
+/// A picture only has to be there: whoever shows it says if it is damaged.
+fn look_at(file: &Path) -> Result<Said, String> {
+    if !fl_video::is_picture(file) {
+        return reader::look(file);
+    }
+    let opened = std::fs::File::open(file);
+    opened.map_err(|error| format!("{}: {error}", file.display()))?;
+    Ok(Said {
+        secs: None,
+        channels: None,
     })
 }
 
@@ -145,7 +158,7 @@ fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Found)>, agai
             changing.remove(&file);
             // Before it is read: a change meanwhile is seen at the next look.
             let stamp = stamp(&file);
-            let what = reader::look(&file);
+            let what = look_at(&file);
             let found = Found { what, stamp };
             if known.get(&file) != Some(&found) {
                 known.insert(file.clone(), found.clone());

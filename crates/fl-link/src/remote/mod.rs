@@ -83,6 +83,7 @@ pub(crate) fn is_allowed(command: &Command) -> bool {
         | Command::ResumeCue(_)
         | Command::PauseAll
         | Command::ResumeAll
+        | Command::Black
         | Command::Panic => true,
         Command::SetMode(_) | Command::Edit(_) | Command::Undo | Command::Redo => false,
     }

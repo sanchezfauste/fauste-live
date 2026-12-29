@@ -6,6 +6,7 @@
     clippy::unwrap_used
 )]
 
+mod config;
 mod files;
 mod portable;
 mod report;

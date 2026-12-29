@@ -20,6 +20,7 @@ Press **Add**:
 | Cue | What it does |
 |---|---|
 | **Audio files…** | Plays a file. Several may sound at once |
+| **Pictures and videos…**, **Black screen** | What the [projector](projection.md) shows |
 | **Fade** | Takes another cue up or down to a level, in a time. It can stop it at the end |
 | **Stop** | Stops one cue, or everything |
 | **Loop exit** | Lets a cue leave its [loop](sound.md#loops) at the end of the pass |

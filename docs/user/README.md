@@ -1,6 +1,6 @@
 # Fauste Live — User guide
 
-Fauste Live fires the sound cues of a live show. You prepare a list of cues
+Fauste Live fires the sound cues of a live show, and the pictures and videos of its projector. You prepare a list of cues
 and press **GO** to play the next one.
 
 > **Built with AI assistance, provided as is.** Fauste Live, this guide and
@@ -19,6 +19,7 @@ GO, the stops and the notices never move and nothing covers them.
 | [Getting started](getting-started.md) | Installing, a first show |
 | [Cues and GO](cues.md) | The list, scenes, fades, stops, groups, cues that fire cues |
 | [The part of a sound](sound.md) | Start, end, fades and loops on the waveform |
+| [Pictures and videos](projection.md) | A projector that follows the same GO |
 | [The panel](panel.md) | Effects fired at any moment |
 | [Outputs](outputs.md) | Which sound leaves through which channel |
 | [Pedals, pads and other programs](control.md) | Control by MIDI and OSC |

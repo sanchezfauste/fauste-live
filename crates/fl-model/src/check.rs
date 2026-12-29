@@ -15,6 +15,10 @@ pub struct Seen<'a> {
     pub channels: &'a dyn Fn(CueId) -> Option<u16>,
     /// How long its file is, when it is known.
     pub length_ms: &'a dyn Fn(CueId) -> Option<u32>,
+    /// Whether there is a screen to project on (R127).
+    pub screen: bool,
+    /// Whether videos can be seen.
+    pub video: bool,
     /// The outputs whose device is not there.
     pub lost: &'a [OutputId],
     /// Where the show is. `None`: it has no place yet.
@@ -27,6 +31,10 @@ pub enum Problem {
     Lost(OutputId),
     Broken(CueId),
     Damaged(CueId),
+    /// Something is to be projected, and there is no screen for it (R127).
+    NoScreen,
+    /// There are videos, and nothing to read them with (R127).
+    NoVideo,
     /// It acts on a cue that is not there.
     NoTarget(CueId),
     EmptyGroup(CueId),
@@ -69,6 +77,12 @@ pub fn check(show: &Show, patch: &Patch, seen: &Seen) -> Vec<Problem> {
         .collect();
     let unassigned = outputs().filter(|output| patch.route(*output).is_none());
     found.extend(unassigned.map(Problem::Unassigned));
+    let on = || show.all_cues().filter(|cue| !cue.off && cue.is_seen());
+    if on().next().is_some() && !seen.screen {
+        found.push(Problem::NoScreen);
+    } else if on().any(|cue| cue.file().is_some()) && !seen.video {
+        found.push(Problem::NoVideo);
+    }
     for cue in show.all_cues() {
         of_cue(show, cue, seen, &mut found);
     }
@@ -108,6 +122,17 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
                 .folder
                 .is_some_and(|folder| !audio.file.starts_with(folder))
             {
+                found.push(Problem::Outside(id));
+            }
+            true
+        }
+        CueKind::Still(still) => {
+            if still.file.is_some() && (seen.broken)(id) {
+                found.push(Problem::Broken(id));
+            }
+            let outside =
+                |folder: &Path| still.file.as_ref().is_some_and(|f| !f.starts_with(folder));
+            if seen.folder.is_some_and(outside) {
                 found.push(Problem::Outside(id));
             }
             true

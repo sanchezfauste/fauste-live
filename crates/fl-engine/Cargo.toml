@@ -13,6 +13,7 @@ fc-backends.workspace = true
 fc-decode.workspace = true
 fc-dsp.workspace = true
 fl-model.workspace = true
+fl-video.workspace = true
 rtrb.workspace = true
 serde.workspace = true
 tracing.workspace = true

@@ -50,6 +50,9 @@ impl Cue {
                 if what.fades {
                     own.part.fade_in_ms = from.part.fade_in_ms;
                     own.part.fade_out_ms = from.part.fade_out_ms;
+                    if let (Some(own), Some(from)) = (&mut own.picture, from.picture) {
+                        own.fade_ms = from.fade_ms;
+                    }
                 }
                 if what.others {
                     own.duck = from.duck;
@@ -66,6 +69,9 @@ impl Cue {
                 }
             }
             (CueKind::Stop(own), CueKind::Stop(from)) if what.fades => {
+                own.fade_ms = from.fade_ms;
+            }
+            (CueKind::Still(own), CueKind::Still(from)) if what.fades => {
                 own.fade_ms = from.fade_ms;
             }
             _ => {}

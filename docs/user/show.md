@@ -29,7 +29,7 @@ sound. The ones that are missing show a plain bar.
 ## The check
 
 **Check**, in the bar, lists what would fail: a file that is missing, a cue that
-acts on another that was deleted, an output with no device. Each line leads to its
+acts on another that was deleted, an output with no device, a picture with no screen. Each line leads to its
 place. When you change to Show, a notice says if something would fail, but it never
 stops you.
 
@@ -49,9 +49,10 @@ Carry it on two different drives.
 1. The computer is plugged in, and its notifications and updates are off.
 2. The outputs sound where they should: [try each one](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Check** says that everything is ready.
-4. The clock of the computer is right, if a cue has a time of the day.
-5. The first cue is on standby.
-6. The mode is **Show**, and below is the next time, if there is one.
+4. The projector shows its first picture, if there is [one](projection.md).
+5. The clock of the computer is right, if a cue has a time of the day.
+6. The first cue is on standby.
+7. The mode is **Show**, and below is the next time, if there is one.
 
 ## The report
 

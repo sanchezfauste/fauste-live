@@ -23,6 +23,8 @@ use crate::tone::Tone;
 
 /// How often a broken file is tried again.
 const BROKEN_RETRY: Duration = Duration::from_secs(5);
+/// How many of the next pictures are said.
+const NEXT_SEEN: usize = 2;
 /// How far ahead a sound that moves to another device is prepared.
 const MOVE_AHEAD: f64 = 0.3;
 
@@ -67,6 +69,10 @@ pub enum Happened {
     Enters(CueId),
     /// Another GO brought it in before that.
     EntersNow(CueId),
+    /// It is on the screen.
+    Shows(CueId),
+    /// The screen is in black.
+    Dark,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -145,6 +151,35 @@ pub struct TimerState {
     pub loading: bool,
 }
 
+/// What must be on the screen now (R114).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreenState {
+    /// Another one each time that it changes.
+    pub serial: u64,
+    pub fade_ms: u32,
+    /// `None`: black.
+    pub shown: Option<ShownState>,
+    /// What may come after it, to have it open.
+    pub next: Vec<CueId>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShownState {
+    pub cue: CueId,
+    /// What a video follows. `None`: a picture, or the last image of a video.
+    pub video: Option<Playing>,
+}
+
+/// Where a video is.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Playing {
+    pub secs: f64,
+    pub paused: bool,
+    /// It goes back from the second moment to the first one.
+    pub looped: Option<(f64, f64)>,
+}
+
 /// What the interface draws.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
@@ -175,6 +210,8 @@ pub struct State {
     /// The groups in order that are going (R100).
     #[serde(default)]
     pub going: Vec<Going>,
+    #[serde(default)]
+    pub screen: ScreenState,
     /// The next GO ends the pass of this one, and fires nothing yet (R83).
     #[serde(default)]
     pub holding: Option<CueId>,
@@ -390,6 +427,8 @@ pub struct Director {
     pub(crate) tone: Tone,
     notices: Vec<EngineNotice>,
     records: Vec<Record>,
+    /// The last one that was noted.
+    screen: u64,
     last_go: Option<(Instant, Instant, VoiceId)>,
     go_timing: Option<GoTiming>,
     starved: u64,
@@ -444,6 +483,7 @@ impl Director {
             tone: Tone::default(),
             notices: Vec::new(),
             records: Vec::new(),
+            screen: 0,
             last_go: None,
             go_timing: None,
             starved: 0,
@@ -738,11 +778,77 @@ impl Director {
             times: self.live.times(),
             times_wait: self.live.times_wait(),
             going: self.live.going(),
+            screen: self.screen_state(),
             holding: self.live.holding(),
             outputs: show.outputs.iter().map(output_state).collect(),
             last_go: self.go_timing,
             starved: self.starved,
             xruns: self.buses.iter().map(Bus::xruns).sum(),
+        }
+    }
+
+    fn screen_state(&self) -> ScreenState {
+        let screen = self.live.screen();
+        let playing = |voice: VoiceId| {
+            let sounding = self.sounding.iter().find(|s| s.voice == voice);
+            let paused = self.live.voices().iter().any(|v| v.id == voice && v.paused);
+            let of = |sounding: &Sounding| Playing {
+                secs: sounding.position_secs(),
+                paused,
+                looped: sounding
+                    .place
+                    .looped
+                    .filter(|_| sounding.looping() == Looping::Yes),
+            };
+            sounding.map_or(
+                Playing {
+                    secs: 0.0,
+                    paused,
+                    looped: None,
+                },
+                of,
+            )
+        };
+        ScreenState {
+            serial: screen.serial,
+            fade_ms: screen.fade_ms,
+            shown: screen.shown.map(|shown| ShownState {
+                cue: shown.cue,
+                video: shown.voice.map(playing),
+            }),
+            next: self.next_seen(),
+        }
+    }
+
+    /// The next cues that will put something on the screen.
+    fn next_seen(&self) -> Vec<CueId> {
+        let show = self.live.show();
+        let mut next: Vec<CueId> = self.live.timers().iter().map(|w| w.cue).collect();
+        next.extend(self.live.coming());
+        if let Some(standby) = self.live.standby() {
+            let (fired, after) = show.chain(standby);
+            next.push(standby);
+            next.extend(fired);
+            next.extend(after);
+        }
+        let mut seen = Vec::new();
+        for id in next.into_iter().flat_map(|id| self.live.needs(id)) {
+            let is_seen = show.cue(id).is_some_and(|c| c.is_seen() && !c.off);
+            if is_seen && !seen.contains(&id) {
+                seen.push(id);
+            }
+        }
+        seen.truncate(NEXT_SEEN);
+        seen
+    }
+
+    /// Notes what is seen, for the report.
+    fn record_screen(&mut self, now: Instant) {
+        let screen = self.live.screen();
+        if screen.serial != self.screen {
+            self.screen = screen.serial;
+            let what = screen.shown.map(|shown| shown.cue);
+            self.record(now, what.map_or(Happened::Dark, Happened::Shows));
         }
     }
 
@@ -831,6 +937,7 @@ impl Director {
                 Action::Notice(notice) => self.notices.push(EngineNotice::Show(notice)),
             }
         }
+        self.record_screen(now);
     }
 
     fn record_action(&mut self, action: &Action, now: Instant) {

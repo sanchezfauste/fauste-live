@@ -20,6 +20,7 @@ mod lost;
 mod mixer;
 mod pause;
 mod reader;
+mod screen;
 mod support;
 mod tone;
 

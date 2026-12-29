@@ -60,8 +60,8 @@ fn dotted(at: &str) -> String {
     at.trim_start_matches('/').replace('/', ".")
 }
 
-/// Takes from `user` every value that `all` has and that is of its kind. Those
-/// that are neither texts nor numbers are left in `others`, with their place.
+/// Takes from `user` every number that `all` has. Those that are of another
+/// kind are left in `others`, with their place.
 fn merge(
     all: &mut Value,
     user: &Value,
@@ -79,9 +79,8 @@ fn merge(
         match all.get_mut(key) {
             None => warnings.push(format!("{name}: unknown, ignored")),
             Some(all @ Value::Object(_)) => merge(all, value, &place, others, warnings),
-            Some(old @ Value::String(_)) if value.is_string() => *old = value.clone(),
-            Some(Value::String(_)) => warnings.push(format!("{name}: a text was expected")),
-            Some(Value::Null | Value::Bool(_) | Value::Array(_)) => {
+            // A text may be one of a few, or stand for something longer.
+            Some(Value::Null | Value::Bool(_) | Value::Array(_) | Value::String(_)) => {
                 others.push((place, value.clone()));
             }
             Some(old) => match value.as_u64().map(u32::try_from) {

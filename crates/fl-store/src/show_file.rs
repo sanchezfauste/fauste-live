@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-use fl_model::{Cue, CueKind, Scene, Show};
+use fl_model::{Cue, Scene, Show};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -214,13 +214,11 @@ fn relative(file: &Path, folder: &Path) -> PathBuf {
 
 pub(crate) fn change_files(show: &mut Show, change: impl Fn(&Path) -> PathBuf) {
     for cue in show.all_cues_mut() {
-        let Some(new) = cue.file().map(|file| change(file)) else {
+        let Some(new) = cue.source().map(|file| change(file)) else {
             continue;
         };
         let mut changed: Cue = Cue::clone(cue);
-        if let CueKind::Audio(audio) = &mut changed.kind {
-            audio.file = new;
-        }
+        changed.set_source(new);
         *cue = Arc::new(changed);
     }
 }

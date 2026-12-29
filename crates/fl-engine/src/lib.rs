@@ -9,5 +9,6 @@ mod join;
 pub mod listen;
 pub mod mixer;
 pub mod reader;
+pub mod sound;
 pub mod tone;
 pub mod whole;

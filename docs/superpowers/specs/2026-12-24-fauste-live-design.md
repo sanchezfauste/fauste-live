@@ -28,7 +28,7 @@ It is a sibling of Fauste Player: same method, same documentation, same visual i
 
 - Multitrack audio editing.
 - Radio playout: that is Fauste Player.
-- Video, timecode, lighting, plugins and a synchronised backup computer: possible later, with their own specs. The backup computer is the answer to a failed computer; Phase 1 does not protect from that.
+- Timecode, lighting, plugins and a synchronised backup computer: possible later, with their own specs. The backup computer is the answer to a failed computer; Phase 1 does not protect from that.
 
 ### Anti-goals (a failure even if it technically works)
 
@@ -436,9 +436,14 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
 | 7. The sound at sight | Waveforms wherever a cue is shown, trimming silences and matching levels on request, end warning, meters with scale and memory, level and tone of each output, files that change on the disk, pages of the panel, the languages of the family |
 | 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113 and U26 to U30: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
-| Later | Video, timecode, lighting, plugins, a synchronised backup computer |
+| 9. Projection | [Its own design](2026-12-29-phase9-projection-design.md), rules R114 to R127 and U31 to U33: pictures, videos and black on a projector, in a process of their own |
+| Later | Timecode, lighting, plugins, a synchronised backup computer |
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 9
+
+1. The projection, end to end.
 
 ### Plans of Phase 8
 

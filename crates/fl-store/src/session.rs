@@ -21,6 +21,8 @@ pub struct Session {
     /// The times of the day that the operator accepted. A normal end leaves
     /// none (R103).
     pub times: KeptTimes,
+    /// The picture that was on the screen. A normal end leaves none (R121).
+    pub still: Option<CueId>,
 }
 
 pub fn load_session(paths: &Paths) -> Session {

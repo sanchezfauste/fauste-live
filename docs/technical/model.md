@@ -63,6 +63,14 @@ with, and the engine sends `Event::Crosses` when it is that near its end (R98).
 A group in order holds no other, so a show file cannot make one that never lets go. `fires`
 gives what a group fires by itself, and `members`, all that is under it.
 
+## The screen
+
+`screen.rs` says what is projected (R114): the cue, the voice that it follows if it is a
+video, how long it takes to come in, and a serial number that changes with it.
+`Live::screen()` is a state and not an order, so whoever knows the last one knows all. It
+follows the voices: a video that ends or stops takes its picture with it (R117, R118). A
+picture is not a voice, and ends at once for what follows it (R115).
+
 ## Pause
 
 `Voice::paused` keeps a voice out of the ducking and of the next GO. The entries of `Chains`

@@ -9,19 +9,24 @@ use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use fl_app::shapes::{Measure, Shape, Subject, Wanted};
-use fl_app::ui::screen::{Place, Request, Screen};
+use fl_app::ui::screen::{Monitor, Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
 use fl_control::Status;
-use fl_engine::director::{EngineNotice, Looping, OutputState, State, TimerState, VoiceState};
+use fl_engine::director::{
+    EngineNotice, Looping, OutputState, ScreenState, ShownState, State, TimerState, VoiceState,
+};
 use fl_engine::listen::{ListenNotice, ListenState};
 use fl_engine::whole::Whole;
 use fl_link::remote::{Code, RemoteError};
-use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
+use fl_link::{
+    Device, FileInfo, LinkNotice, ProjectionStatus, RemoteStatus, ShowView, ToEngine, ToInterface,
+};
 use fl_model::{
-    Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
-    Duck, Edit, Event, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId,
-    Patch, Problem, Row, SceneId, Show, Then, Trigger, VoiceId, Wall,
+    Action, Again, AtEnd, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind,
+    DeviceRef, Duck, Edit, Event, Fit, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene,
+    Notice, OutputId, Patch, Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Show,
+    StillCue, Then, Trigger, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -190,6 +195,18 @@ impl Stage {
             times: self.live.times(),
             times_wait: self.live.times_wait(),
             holding: self.live.holding(),
+            screen: {
+                let screen = self.live.screen();
+                ScreenState {
+                    serial: screen.serial,
+                    fade_ms: screen.fade_ms,
+                    shown: screen.shown.map(|shown| ShownState {
+                        cue: shown.cue,
+                        video: None,
+                    }),
+                    next: Vec::new(),
+                }
+            },
             tone: self.tone,
             media: show
                 .all_cues()
@@ -3411,4 +3428,181 @@ fn u28_the_next_time_is_in_the_strip_and_can_be_cancelled() {
     s.click("Restore the time of 1.2 Rain");
     let expected = [Command::CancelTime(rain), Command::RestoreTime(rain)];
     assert_eq!(s.commands(), expected);
+}
+
+/// A picture, a video and black, after what the show has.
+fn with_seen() -> Stage {
+    let mut show = show(0);
+    let still = StillCue {
+        file: Some("/Forest.png".into()),
+        ..StillCue::default()
+    };
+    show.push(NewCue::new("Forest", CueKind::Still(still)));
+    let mut video = AudioCue::new("/Storm.mp4".into(), &show);
+    video.picture = Some(Picture::default());
+    show.push(NewCue::new("Storm", CueKind::Audio(video)));
+    show.push(NewCue::new("Dark", CueKind::Still(StillCue::default())));
+    Stage::with(show)
+}
+
+#[test]
+fn u31_pictures_videos_and_black_are_added() {
+    let mut s = Stage::new();
+    s.click("Add");
+    s.click("Pictures and videos…");
+    assert!(s.asked.contains(&Request::PickSeen(Place::List)));
+    let files = ["/a/Sea.JPG", "/a/Boat.mkv", "/a/Wind.wav"].map(Into::into);
+    s.h.state_mut().add_files(files.to_vec(), Place::List);
+    s.settle();
+    let kinds = s.live.show().cues.iter().map(|cue| {
+        let has_picture = matches!(&cue.kind, CueKind::Audio(audio) if audio.picture.is_some());
+        (cue.name.clone(), cue.file().is_some(), has_picture)
+    });
+    let kinds = kinds.collect::<Vec<_>>();
+    let is = |name: &str, sounds, seen| kinds.contains(&(name.into(), sounds, seen));
+    assert!(is("Sea", false, false) && is("Boat", true, true) && is("Wind", true, false));
+    s.click("Add");
+    s.click("Black screen");
+    let black = CueKind::Still(StillCue::default());
+    assert!(s.live.show().cues.iter().any(|cue| cue.kind == black));
+}
+
+#[test]
+fn u31_a_row_says_what_it_is() {
+    let s = with_seen();
+    let said = |name: &str| s.row(name).accesskit_node().label().unwrap();
+    assert!(said("Forest").contains("picture"), "{}", said("Forest"));
+    assert!(said("Storm").contains("video"));
+    assert!(said("Dark").contains("black"));
+}
+
+#[test]
+fn u32_what_is_projected_is_seen_below_with_its_way_to_black() {
+    let mut s = with_seen();
+    let forest = s.cues()[2];
+    s.live.apply(Command::Standby(forest), s.now, &s.config);
+    s.live
+        .apply(Command::Go { repeat: false }, s.now, &s.config);
+    s.tell();
+    s.settle();
+    assert!(
+        s.row("Forest")
+            .accesskit_node()
+            .label()
+            .unwrap()
+            .contains("on the screen")
+    );
+    assert!(
+        s.h.query_by_label_contains("Forest, on the screen")
+            .is_some()
+    );
+    s.click("Leave the screen in black");
+    assert_eq!(s.commands(), [Command::Black]);
+    assert!(s.h.query_by_label("Leave the screen in black").is_none());
+}
+
+#[test]
+fn u33_the_details_say_how_it_is_seen() {
+    let mut s = with_seen();
+    s.click_row("Storm");
+    s.reach("On the screen");
+    s.click("It covers the screen and loses its edges");
+    s.reach("At its end stays");
+    s.click("Its last image");
+    let picture = |s: &Stage| match &s.live.show().cues[3].kind {
+        CueKind::Audio(audio) => audio.picture,
+        _ => panic!("not a video"),
+    };
+    let expected = Picture {
+        fit: Fit::Fill,
+        fade_ms: 0,
+        at_end: AtEnd::Stay,
+    };
+    assert_eq!(picture(&s), Some(expected));
+    s.reach("Project its picture");
+    assert_eq!(picture(&s), None);
+    // Its picture can be asked for again.
+    assert!(s.sees("Project its picture"));
+    s.click_row("Forest");
+    assert!(s.sees("Change…") || s.sees("Change the file…"), "its file");
+    assert!(!s.sees("At its end stays"));
+    s.click_row("1.1");
+    assert!(!s.sees("Project its picture"), "a sound has none");
+}
+
+#[test]
+fn r122_the_place_of_the_projection_is_chosen_among_the_screens() {
+    let mut s = Stage::with(show(0));
+    let screen = |name: &str, x| ScreenRef {
+        name: name.into(),
+        x,
+        y: 0,
+        width: 1920,
+        height: 1080,
+    };
+    let monitor = |name: &str, x, is_own| Monitor {
+        screen: screen(name, x),
+        is_own,
+    };
+    s.h.state_mut().monitors = vec![monitor("A", 0, true), monitor("B", 1920, false)];
+    s.click("Settings");
+    s.reach("Pictures and videos are seen on");
+    assert!(s.sees("A (1920×1080) · this window is there"));
+    s.click("B (1920×1080)");
+    assert_eq!(
+        s.config.projection.place,
+        FlPlace::Screen(screen("B", 1920))
+    );
+    // It was taken away: it is still the chosen one.
+    s.h.state_mut().monitors.pop();
+    s.settle();
+    s.reach("Pictures and videos are seen on");
+    assert!(
+        s.h.query_all_by_label_contains("B · not connected")
+            .next()
+            .is_some()
+    );
+}
+
+#[test]
+fn r124_a_lost_screen_and_a_projection_that_falls_are_told() {
+    let mut s = with_seen();
+    let status = |lost, fallen| {
+        ToInterface::Projection(ProjectionStatus {
+            on: true,
+            lost,
+            fallen,
+            video: true,
+        })
+    };
+    s.send(status(true, false));
+    s.settle();
+    assert!(s.sees("The screen of the projection is not there"));
+    s.send(status(false, true));
+    s.settle();
+    assert!(s.sees("The projection fails again and again"));
+    s.send(status(false, false));
+    s.settle();
+    assert!(!s.sees("The projection fails again and again"));
+    s.notice(LinkNotice::NotSeen {
+        file: "/Forest.png".into(),
+        why: "it is damaged".into(),
+    });
+    assert!(s.sees("Forest is not seen on the screen"));
+}
+
+#[test]
+fn r127_the_check_tells_what_the_projection_lacks() {
+    let mut s = with_seen();
+    let on = |on| {
+        ToInterface::Projection(ProjectionStatus {
+            on,
+            ..ProjectionStatus::default()
+        })
+    };
+    let has = |s: &Stage, problem: Problem| s.h.state().view.problems.contains(&problem);
+    assert!(has(&s, Problem::NoScreen));
+    s.send(on(true));
+    s.settle();
+    assert!(!has(&s, Problem::NoScreen) && has(&s, Problem::NoVideo));
 }

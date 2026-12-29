@@ -3,7 +3,7 @@
 
 use std::process::ExitCode;
 
-use fl_app::{console, host, ui};
+use fl_app::{console, host, projector, ui};
 use fl_store::Paths;
 
 const HELP: &str = "\
@@ -12,6 +12,7 @@ Fauste Live
   fauste-live           opens the window, and starts the engine if it does not run
   fauste-live console   the same with a text interface
   fauste-live engine    the engine, which the application starts by itself
+  fauste-live projection   the pictures and videos, which the engine starts
   fauste-live --version
 
 An interface that falls is started again by the engine, with `--restarted`.
@@ -33,6 +34,7 @@ fn main() -> ExitCode {
     };
     let result = match args.as_slice() {
         ["engine"] => host::run(&paths),
+        ["projection"] => projector::window::run(&paths),
         [] => ui::window::run(&paths, false),
         ["--restarted"] => ui::window::run(&paths, true),
         ["console"] => console::run(&paths, false),

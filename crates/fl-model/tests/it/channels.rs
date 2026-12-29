@@ -39,6 +39,8 @@ fn r50_the_check_says_when_the_choice_is_ignored() {
     show.push(audio("plain"));
     let problems = |count: Option<u16>| {
         let seen = Seen {
+            screen: true,
+            video: true,
             broken: &|_| false,
             damaged: &|_| false,
             channels: &|_| count,

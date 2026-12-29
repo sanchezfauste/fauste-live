@@ -22,6 +22,7 @@ fl-control = { path = "crates/fl-control" }
 fl-link = { path = "crates/fl-link" }
 fl-model = { path = "crates/fl-model" }
 fl-store = { path = "crates/fl-store" }
+fl-video = { path = "crates/fl-video" }
 assert_no_alloc = "1.1.2"
 crossbeam-channel = "0.5.17"
 directories = "6.0.0"
@@ -35,6 +36,7 @@ getrandom = "0.4.4"
 hound = "3.5.1"
 interprocess = "2.4.11"
 jni = "0.22.5"
+image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 jiff = "1.1.1"
 keepawake = "0.6.1"

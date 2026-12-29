@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use fl_model::{
     Action, Command, Config, CueId, CueKind, DeviceRef, Edit, GroupCue, Live, Mode, NewCue, Notice,
-    Patch, Problem, Route, Seen, Show, StopTarget, check,
+    Patch, Picture, Problem, Route, Seen, Show, StillCue, StopTarget, check,
 };
 
 use crate::support::{Stage, audio, fade, notice, show, stop};
@@ -51,6 +51,8 @@ fn seen<'a>(
         damaged: &|_| false,
         length_ms,
         channels: &|_| None,
+        screen: true,
+        video: true,
         lost: &[],
         folder: None,
     }
@@ -103,6 +105,8 @@ fn r52_what_would_fail_goes_first() {
     let damaged = |cue| cue == ids[0];
     let broken = |cue| cue == ids[2];
     let what = Seen {
+        screen: true,
+        video: true,
         lost: &lost,
         damaged: &damaged,
         ..seen(&broken, &|_| None)
@@ -144,4 +148,51 @@ fn r52_what_is_to_be_looked_at() {
         [Problem::PartIgnored(inside), Problem::Outside(outside)]
     );
     assert!(!found.iter().any(|problem| problem.fails()));
+}
+
+#[test]
+fn r127_what_cannot_be_projected() {
+    let mut show = Show::new("test");
+    let still = |file: Option<&str>| {
+        let file = file.map(Into::into);
+        let still = StillCue {
+            file,
+            ..StillCue::default()
+        };
+        NewCue::new("s", CueKind::Still(still))
+    };
+    show.push(still(None));
+    let picture = show.push(still(Some("/a.png")));
+    let route = |show: &Show| assigned(show);
+    let with = |screen, video, broken: &dyn Fn(CueId) -> bool, show: &Show| {
+        let what = Seen {
+            screen,
+            video,
+            ..seen(broken, &|_| None)
+        };
+        check(show, &route(show), &what)
+    };
+    let fine = |_| false;
+    assert_eq!(
+        with(true, false, &fine, &show),
+        [],
+        "pictures need no program"
+    );
+    assert_eq!(with(false, true, &fine, &show), [Problem::NoScreen]);
+    let broken = with(true, true, &|cue| cue == picture, &show);
+    assert_eq!(broken, [Problem::Broken(picture)]);
+    let mut video = audio("/a.mp4");
+    if let CueKind::Audio(audio) = &mut video.kind {
+        audio.picture = Some(Picture::default());
+    }
+    let video = show.push(video);
+    assert_eq!(with(true, false, &fine, &show), [Problem::NoVideo]);
+    assert!(Problem::NoVideo.fails() && Problem::NoScreen.fails());
+    // One that is off needs nothing.
+    let turn = |show: &mut Show, id| {
+        let at = show.position(id).unwrap();
+        Arc::make_mut(&mut show.cues[at]).off = true;
+    };
+    turn(&mut show, video);
+    assert_eq!(with(true, false, &fine, &show), [Problem::Off(video)]);
 }

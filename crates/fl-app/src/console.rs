@@ -7,11 +7,12 @@ use std::time::{Duration, Instant};
 use crossbeam_channel::{Receiver, TryRecvError, unbounded};
 use fl_engine::director::State;
 use fl_link::{Bye, Client, Kind, ShowView, ToEngine, ToInterface};
-use fl_model::{AudioCue, Command, Config, CueId, CueKind, Edit, Mode, NewCue, NewScene};
+use fl_model::{Command, Config, CueId, Edit, Mode, NewCue, NewScene};
 use fl_store::Paths;
 
 use crate::launch::{self, Missing};
 use crate::logging;
+use crate::ui::media::kind_of;
 
 const HELP: &str = "go, next, previous, stop, pause, resume, times, panic, add <file>, scene <name>, undo, redo, status, \
 devices, new <name>, open <file>, save <file>, interval <ms>, play <cue id>, press <cue id>, \
@@ -270,8 +271,7 @@ impl Console {
         let show = &self.show.as_ref()?.show;
         let file: PathBuf = std::path::absolute(file).ok()?;
         let name = file.file_stem()?.to_string_lossy().into_owned();
-        let audio = AudioCue::new(file, show);
-        let mut cue = NewCue::new(&name, CueKind::Audio(audio));
+        let mut cue = NewCue::new(&name, kind_of(file, show));
         cue.number = show.next_cue_number(usize::MAX);
         Some(Edit::AddCue {
             index: usize::MAX,
