@@ -4,10 +4,15 @@
 |---|---|
 | Space | GO |
 | Escape | Fade and stop all; twice, stop now |
+| P | Pause all, or go on |
 | ↑ ↓ | Move the standby |
+| Ctrl+F | Find a cue |
+| Ctrl+D | Duplicate what is selected |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Ctrl+O, Ctrl+N | Open a show, new show |
 | Delete | Delete what is selected |
 
 On macOS, ⌘ takes the place of Ctrl. While you type in a field, the keys write in
-it: Escape leaves the field first. The first four can be changed in **Settings**.
+it: Escape leaves the field first. GO, the stops, the pause and the arrows can be
+changed in **Settings**. If a button of the panel already had the P, it keeps it, and a
+notice asks for another key for the pause.

@@ -31,7 +31,8 @@ conflict, reliability wins.
    with at least one test per rule, named after it (`r7_…`). The engine and
    the interface only execute and display.
 6. **Nothing plays by itself** after a start, a crash or the opening of a
-   show, and one GO never fires two cues.
+   show, except a cue at its time of the day, which the operator accepted
+   (R103). One GO never fires two cues.
 7. **Real-time safety.** Code on the device callback never allocates, frees,
    locks, logs, does I/O or panics.
 8. **The engine never waits for the interface**, and the interface never

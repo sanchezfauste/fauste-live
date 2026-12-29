@@ -13,6 +13,8 @@ and sends what the operator does. It decides nothing about the show.
 | `view` | What follows from what is known: rows with folded scenes, notices by gravity |
 | `controls`, `notices`, `list`, `sounding` | The parts that are always there |
 | `editor` | The details of a cue or a scene |
+| `find` | What is looked for in the list and the panel (R113) |
+| `settings_of` | Copying the settings of a cue to others (R112) |
 | `part` | The page of the waveform |
 | `shape` | The waveforms of the panel, of what sounds and of the standby cue, and the list of files whose analysis is wanted |
 | `propose` | Trimming the silences and matching the levels: what is asked, what came, and one edit for all (R73 to R75) |

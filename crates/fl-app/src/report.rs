@@ -121,6 +121,9 @@ impl Report {
                 Notice::Loading(cue) => (tr.t("report-loading"), Some(*cue)),
                 Notice::NothingSounding(cue) => (tr.t("report-no-target"), Some(*cue)),
                 Notice::TooManyVoices(cue) => (tr.t("report-too-many"), Some(*cue)),
+                Notice::AtItsTime(cue) => (tr.t("report-at-time"), Some(*cue)),
+                Notice::Missed(cue) => (tr.t("report-missed"), Some(*cue)),
+                Notice::JustFired(cue) => (tr.t("report-just-fired"), Some(*cue)),
                 // Of an edit, which is not of the show.
                 Notice::CueSounding(_) | Notice::LastOutput | Notice::Locked => return,
             },
@@ -162,7 +165,15 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
             Command::Panic => (tr.t("panic"), None),
             Command::StopCue(cue) => (tr.t("report-stop-cue"), Some(*cue)),
             Command::Press(cue) => (tr.t("report-press"), Some(*cue)),
+            Command::PauseCue(cue) => (tr.t("report-pause-cue"), Some(*cue)),
+            Command::ResumeCue(cue) => (tr.t("report-resume-cue"), Some(*cue)),
+            Command::PauseAll => (tr.t("pause-all"), None),
+            Command::ResumeAll => (tr.t("resume-all"), None),
+            Command::NextIn(cue) => (tr.t("report-next-in"), Some(*cue)),
             Command::LeaveLoop(cue) => (tr.t("report-leave"), Some(*cue)),
+            Command::AcceptTimes => (tr.t("times-accept"), None),
+            Command::CancelTime(cue) => (tr.t("report-cancel-time"), Some(*cue)),
+            Command::RestoreTime(cue) => (tr.t("report-restore-time"), Some(*cue)),
             // Not possible in Show.
             Command::Play(_)
             | Command::Seek { .. }
@@ -174,6 +185,8 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
         Happened::Starts(cue) => (tr.t("report-starts"), Some(*cue)),
         Happened::Fades(cue) => (tr.t("report-fades"), Some(*cue)),
         Happened::Stops(cue) => (tr.t("report-stops"), Some(*cue)),
+        Happened::Enters(cue) => (tr.t("report-enters"), Some(*cue)),
+        Happened::EntersNow(cue) => (tr.t("report-enters-now"), Some(*cue)),
         Happened::Ends(cue) => (tr.t("report-ends"), Some(*cue)),
     })
 }

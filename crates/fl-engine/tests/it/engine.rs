@@ -37,6 +37,7 @@ fn spawn(show: Show, mut config: Config) -> Engine {
             device: device.0,
         }),
         readers: Readers::spawn().unwrap(),
+        clock: Box::new(|| fl_model::Wall { day: 0, ms: 0 }),
         threads: true,
     };
     Engine::spawn(Director::new(setup, Instant::now())).unwrap()

@@ -22,7 +22,7 @@ other.
 ## What it does
 
 The device shows the same list, the same GO and what sounds on the computer. It can fire,
-stop, move the standby and use the panel. It cannot edit the show, change the mode or
+stop, pause, move the standby, use the panel and cancel a time of the day. It cannot edit the show, change the mode or
 the settings.
 
 It plays nothing itself. **Play here** takes it back to its own show.

@@ -6,6 +6,7 @@
 mod chain;
 mod channels;
 mod check;
+mod clock;
 mod config;
 mod control;
 mod edit;
@@ -13,6 +14,7 @@ pub mod file_name;
 mod level;
 mod live;
 mod part;
+mod paste;
 mod patch;
 mod scene;
 mod show;
@@ -20,18 +22,24 @@ mod show;
 pub use chain::Waiting;
 pub use channels::Channels;
 pub use check::{Problem, Seen, check};
+pub use clock::{KeptTimes, NextTime, Settled, Wall};
 pub use config::{
-    AnalysisConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig,
-    ListenConfig, OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
+    AnalysisConfig, ClockConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig,
+    KeysConfig, ListenConfig, OutputConfig, PauseConfig, PreloadConfig, ReportConfig, StopConfig,
+    StoreConfig,
 };
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;
 pub use level::Level;
-pub use live::{Action, Command, Event, Live, Media, Mode, Notice, Voice, VoiceId};
+pub use live::{
+    Action, Command, Entering, Event, Going, Live, Media, Mode, Notice, Voice, VoiceId,
+};
 pub use part::{Loop, Part, SHORTEST_LOOP_MS};
+pub use paste::Settings;
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
-    Again, AudioCue, Button, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GroupCue, Layout,
-    LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget, Then, WaitCue,
+    Again, AudioCue, Button, Clears, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GoToCue,
+    GroupCue, InOrder, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget,
+    Then, WaitCue,
 };

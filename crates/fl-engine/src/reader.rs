@@ -12,7 +12,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use fc_decode::priority::{Priority, set_current};
 use fc_decode::{FileDecoder, MAX_CHANNELS};
 use fc_dsp::resample::{StreamResampler, aligned_preroll};
-use fl_model::{Channels, Part};
+use fl_model::{Channels, Part, SHORTEST_LOOP_MS};
 use rtrb::Producer;
 
 use crate::clip::{Clip, End, Looped, Place, Tail};
@@ -26,6 +26,8 @@ pub struct Job {
     /// Where to start in the file. `None`: at the start of its part.
     pub from_secs: Option<f64>,
     pub part: Part,
+    /// It repeats until it is asked to end (R82): its loop, or all its part.
+    pub repeats: bool,
     /// Those that it plays of a file with more than two (R50).
     pub channels: Option<Channels>,
     pub head_secs: u32,
@@ -86,45 +88,76 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
     let length_ms = length.map(|secs| (secs * 1000.0).ceil() as u32);
     let part = job.part.valid(length_ms);
     let from = job.from_secs.unwrap_or(secs(part.from_ms)).max(0.0);
-    let looped = part.looped.filter(|looped| from < secs(looped.to_ms));
-    let Some(looped) = looped else {
+    // In seconds, because the end of a file is seldom a whole millisecond.
+    let mut looped = part
+        .looped
+        .map(|looped| (secs(looped.from_ms), secs(looped.to_ms), looped.times));
+    if job.repeats {
+        if looped.is_none() {
+            let end = match part.to_ms.map(secs).or(length) {
+                Some(end) => end,
+                None => measure(job)?,
+            };
+            let start = secs(part.from_ms);
+            let shortest = secs(SHORTEST_LOOP_MS);
+            looped = (end - start >= shortest).then_some((start, end, None));
+        }
+        looped = looped.map(|(start, end, _)| (start, end, None));
+    }
+    let Some((loop_from, loop_to, times)) = looped.filter(|(_, to, _)| from < *to) else {
         return prepare_plain(job, source, &part, from);
     };
 
-    let frames = |ms: u32| frames(secs(ms), job.rate);
-    let (start, end) = (frames(looped.from_ms), frames(looped.to_ms));
+    let (start, end) = (frames(loop_from, job.rate), frames(loop_to, job.rate));
     let first = self::frames(from, job.rate);
     let passes = Passes {
         first: Some(Cut::new(source, from, job.rate, &part, length)?.ending(end)),
         file: job.file.clone(),
         channels: job.channels.clone(),
         rate: job.rate,
-        from: secs(looped.from_ms),
+        from: loop_from,
         end,
         pass: None,
         kept: Vec::new(),
-        keeps: looped.to_ms - looped.from_ms <= job.whole_secs.saturating_mul(1000),
+        keeps: loop_to - loop_from <= f64::from(job.whole_secs),
         whole: false,
         at: 0,
     };
     let (mut clip, mut feeds) = into_clip(job, passes, job.head_secs)?;
     let mut rest = job.clone();
     rest.part.looped = None;
-    rest.from_secs = Some(secs(looped.to_ms));
+    rest.repeats = false;
+    rest.from_secs = Some(loop_to);
     let (after, more) = prepare_file(&rest)?;
     feeds.extend(more);
     let in_secs = |frames: u64| frames as f64 / f64::from(job.rate);
     clip.place = Place {
         from: in_secs(first),
         looped: Some((in_secs(start), in_secs(end))),
+        times,
+        end: after.place.end,
     };
     clip.looped = Some(Looped {
         next_end: end.saturating_sub(first),
         pass: end - start,
-        times: looped.times,
+        times,
         after: Box::new(after),
     });
     Ok((clip, feeds))
+}
+
+/// The length of a file that does not say it, by reading all of it.
+fn measure(job: &Job) -> Result<f64, String> {
+    let mut source = Source::open(&job.file, job.channels.as_ref(), job.rate)?;
+    let (mut block, mut samples) = (Vec::new(), 0);
+    loop {
+        block.clear();
+        let more = source.next_block(&mut block)?;
+        samples += block.len();
+        if !more {
+            return Ok(samples as f64 / 2.0 / f64::from(job.rate));
+        }
+    }
 }
 
 fn prepare_plain(
@@ -133,9 +166,13 @@ fn prepare_plain(
     part: &Part,
     from: f64,
 ) -> Result<(Clip, Vec<Feed>), String> {
-    let place = Place { from, looped: None };
     let length = source.length_secs;
     let end = part.to_ms.map(secs);
+    let mut place = Place {
+        from,
+        end: end.or(length),
+        ..Place::default()
+    };
     // Not every decoder can go to the very end.
     if end.or(length).is_some_and(|end| from >= end) {
         let mut clip = Clip::whole(Vec::new());
@@ -152,6 +189,10 @@ fn prepare_plain(
     let mut cut = Cut::new(source, from, job.rate, part, length)?;
     cut.end = end.map(|end| frames(end, job.rate));
     let (mut clip, feeds) = into_clip(job, cut, head)?;
+    if clip.tail.is_none() {
+        let read = clip.head.len() as f64 / 2.0 / f64::from(job.rate);
+        place.end = Some(from + read);
+    }
     clip.place = place;
     Ok((clip, feeds))
 }

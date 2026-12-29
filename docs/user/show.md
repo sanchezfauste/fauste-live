@@ -7,6 +7,7 @@ The switch in the bar changes the mode with one click, and interrupts nothing.
 | | Rehearsal | Show |
 |---|---|---|
 | GO, the stops, the panel | yes | yes |
+| Cues at a time of the day | no | yes |
 | Play any cue from its row | yes | no |
 | Move inside what sounds | yes | no |
 | Edit, undo, open another show | yes | no |
@@ -48,8 +49,9 @@ Carry it on two different drives.
 1. The computer is plugged in, and its notifications and updates are off.
 2. The outputs sound where they should: [try each one](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Check** says that everything is ready.
-4. The first cue is on standby.
-5. The mode is **Show**.
+4. The clock of the computer is right, if a cue has a time of the day.
+5. The first cue is on standby.
+6. The mode is **Show**, and below is the next time, if there is one.
 
 ## The report
 

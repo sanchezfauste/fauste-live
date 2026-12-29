@@ -60,8 +60,14 @@ The user guide is in English, with AI translations into ten more languages.
 - **A panel with pages,** which takes the files that are dropped on it and the width that
   you give it.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
-  at its end, and groups that fire several at once. All that is to come is on
-  screen and can be cancelled.
+  at its end, and groups that fire several at once or one after another, with a
+  crossfade. All that is to come is on screen and can be cancelled.
+- **Music that waits for the stage:** a cue repeats until GO, and the next one enters
+  when the pass ends, with no gap. Pause one cue, or everything, and go on from there.
+- **At a time of the day:** the bell of the interval, fired by the clock in the show,
+  always announced and never late.
+- **A list that changes with the show:** turn off what is not needed tonight, jump to
+  another cue, duplicate, copy settings from one cue to a scene, and find any of them.
 - **A panel of effects:** cues fired at any moment with a button or a key, apart
   from the list and with no effect on it.
 - **Rehearsal and Show modes:** in rehearsal, play any cue from its row and jump
@@ -246,6 +252,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
 | 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
+| 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
 
 ## Documentation
 

@@ -6,15 +6,19 @@
     clippy::unwrap_used
 )]
 
+mod at_go;
 mod chains;
+mod clock;
 mod director;
 mod duck;
 mod engine;
 mod files;
+mod in_order;
 mod listen;
 mod load;
 mod lost;
 mod mixer;
+mod pause;
 mod reader;
 mod support;
 mod tone;

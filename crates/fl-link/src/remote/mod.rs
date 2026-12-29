@@ -75,6 +75,14 @@ pub(crate) fn is_allowed(command: &Command) -> bool {
         | Command::Press(_)
         | Command::Seek { .. }
         | Command::LeaveLoop(_)
+        | Command::NextIn(_)
+        | Command::AcceptTimes
+        | Command::CancelTime(_)
+        | Command::RestoreTime(_)
+        | Command::PauseCue(_)
+        | Command::ResumeCue(_)
+        | Command::PauseAll
+        | Command::ResumeAll
         | Command::Panic => true,
         Command::SetMode(_) | Command::Edit(_) | Command::Undo | Command::Redo => false,
     }

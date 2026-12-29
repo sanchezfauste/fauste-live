@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use fc_backends::{AudioBackend, DeviceId, OfflineBackend, OfflineDevice};
@@ -7,7 +7,7 @@ use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::reader::Readers;
 use fl_model::{
     AudioCue, Command, Config, CueId, CueKind, DeviceRef, Level, Live, Media, NewCue, OutputId,
-    Patch, Route, Send, Show,
+    Patch, Route, Send, Show, Wall,
 };
 
 /// The value of frame `i` in the files of [`indexed_wav`]: exact in 16 bits,
@@ -86,6 +86,8 @@ pub struct Rig {
 
 /// The rig once the show is open.
 pub struct Running {
+    /// What the clock of the computer says.
+    pub wall: Arc<Mutex<Wall>>,
     pub director: Director,
     pub backend: OfflineBackend,
     pub now: Instant,
@@ -170,6 +172,8 @@ impl Rig {
     }
 
     fn open_on(self, backend: Arc<dyn AudioBackend>) -> Running {
+        let wall = Arc::new(Mutex::new(Wall { day: 0, ms: 0 }));
+        let said = wall.clone();
         let setup = Setup {
             live: Live::new(self.show, None),
             patch: self.patch,
@@ -177,6 +181,7 @@ impl Rig {
             backends: vec![backend],
             default_device: Some(device_ref("main")),
             readers: Readers::by_hand(),
+            clock: Box::new(move || *said.lock().unwrap()),
             threads: false,
         };
         Running {
@@ -184,6 +189,7 @@ impl Rig {
             backend: self.backend,
             now: self.now,
             notices: Vec::new(),
+            wall,
             _dir: self.dir,
         }
     }

@@ -20,7 +20,7 @@ const AFTER: Then = Then::Follow { after_ms: 0 };
 
 fn group(cues: &[u64]) -> NewCue {
     let cues = cues.iter().map(|id| CueId(*id)).collect();
-    NewCue::new("group", CueKind::Group(GroupCue { cues }))
+    NewCue::new("group", CueKind::Group(GroupCue { cues, order: None }))
 }
 
 fn starts(actions: &[Action], ids: &[CueId]) -> Vec<usize> {

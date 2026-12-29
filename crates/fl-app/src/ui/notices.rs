@@ -35,6 +35,10 @@ enum Action {
     /// What would fail in the show.
     Check,
     StopMeasuring,
+    /// Everything that is paused goes on.
+    Resume,
+    /// The times of the day of this show are active (R103).
+    AcceptTimes,
 }
 
 /// What the button that closes a notice does.
@@ -42,6 +46,7 @@ enum Action {
 enum Close {
     News(u64),
     Check,
+    PauseKey,
 }
 
 enum Asked {
@@ -123,6 +128,37 @@ impl Screen {
                 format!("{} {why}", self.tr.t("standby-is-broken-more")),
                 actions,
                 None,
+            );
+        }
+        let paused = self.view.paused();
+        if !paused.is_empty() {
+            let names = paused.iter().filter_map(|cue| self.view.short_name(*cue));
+            let names: Vec<String> = names.collect();
+            add(
+                Gravity::Warning,
+                self.tr.ta("paused", &[("cues", &names.join(", "))]),
+                self.tr.t("paused-more"),
+                vec![Action::Resume],
+                None,
+            );
+        }
+        if self.view.state.times_wait {
+            add(
+                Gravity::Warning,
+                self.tr.t("times-wait"),
+                self.tr.t("times-wait-more"),
+                vec![Action::AcceptTimes],
+                None,
+            );
+        }
+        if self.pause_key_is_taken() && !self.pause_key_closed {
+            let key = self.key_name(&self.view.config.interface.keys.pause);
+            add(
+                Gravity::Later,
+                self.tr.ta("pause-key-taken", &[("key", &key)]),
+                self.tr.t("pause-key-taken-more"),
+                Vec::new(),
+                Some(Close::PauseKey),
             );
         }
         if let Some((path, error, copy)) = &self.view.save_failed {
@@ -241,6 +277,13 @@ impl Screen {
                 Notice::Locked => answer(self.tr.t("locked")),
                 Notice::LastOutput => answer(self.tr.t("last-output")),
                 Notice::Broken(id) => answer(self.tr.ta("left-out", &[("cue", &cue(id))])),
+                Notice::AtItsTime(id) => answer(self.tr.ta("at-its-time", &[("cue", &cue(id))])),
+                Notice::JustFired(id) => answer(self.tr.ta("just-fired", &[("cue", &cue(id))])),
+                Notice::Missed(id) => Some((
+                    Gravity::Warning,
+                    self.tr.ta("time-missed", &[("cue", &cue(id))]),
+                    self.tr.t("time-missed-more"),
+                )),
                 Notice::TooSoon | Notice::Loading(_) => None,
             },
             LinkNotice::Engine(EngineNotice::DeviceBack { device }) => {
@@ -428,6 +471,7 @@ impl Screen {
             match id {
                 Close::News(id) => self.view.news.retain(|news| news.id != id),
                 Close::Check => self.check_closed = true,
+                Close::PauseKey => self.pause_key_closed = true,
             }
         }
         match asked {
@@ -511,6 +555,18 @@ impl Screen {
             Action::StopMeasuring => {
                 if ui.button(self.tr.t("match-stop")).clicked() {
                     *asked = Some(Asked::request(Request::StopMeasuring));
+                }
+            }
+            Action::Resume => {
+                if ui.button(self.tr.t("resume-all")).clicked() {
+                    let resume = ToEngine::command(Command::ResumeAll, std::time::Instant::now());
+                    *asked = Some(Asked::request(Request::Engine(resume)));
+                }
+            }
+            Action::AcceptTimes => {
+                if ui.button(self.tr.t("times-accept")).clicked() {
+                    let accept = ToEngine::command(Command::AcceptTimes, std::time::Instant::now());
+                    *asked = Some(Asked::request(Request::Engine(accept)));
                 }
             }
             Action::Retry => {

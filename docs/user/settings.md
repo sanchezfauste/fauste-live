@@ -6,6 +6,10 @@ Every change applies at once unless it says otherwise. Each computer keeps its o
   others are translated with AI.
 - **Ignore a second GO within:** the protection against a double press.
 - **Fade of the stops:** how long **Fade and stop all** takes.
+- **Fade of the pause**, and the fade of what repeats when a second GO brings in the next
+  cue.
+- **Times of the day:** how long GO is ignored after the clock fired the standby cue, and how
+  late a cue that was not ready may enter. See [At a time of the day](cues.md#at-a-time-of-the-day).
 - **Cues that are kept ready**, and the **memory** for them: more is safer with slow
   drives, and uses more memory.
 - **Sample rate** and **Buffer:** a smaller buffer answers sooner and asks more of the

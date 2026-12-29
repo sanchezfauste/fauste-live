@@ -153,7 +153,8 @@ impl Screen {
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
         let voice = self.view.voice(id).cloned();
         let timer = self.view.timer(id).copied();
-        let is_broken = self.view.broken(id).is_some();
+        let is_off = cue.off;
+        let is_broken = self.view.broken(id).is_some() && !is_off;
         let painter = ui.painter_at(rect);
         let (fill, hover) = if voice.is_some() {
             (theme::ON_AIR, theme::ON_AIR_HOVER)
@@ -201,7 +202,11 @@ impl Screen {
         let name = name_of(cue);
         let (left, right) = (Align2::LEFT_CENTER, Align2::RIGHT_CENTER);
         let font = theme::semibold(15.0);
-        widgets::line(&painter, name_place, left, &name, font, theme::TEXT);
+        let colour = match is_off && voice.is_none() {
+            true => theme::NEUTRAL_500,
+            false => theme::TEXT,
+        };
+        widgets::line(&painter, name_place, left, &name, font, colour);
         let time = match (&voice, &timer) {
             (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
             (None, Some(timer)) if timer.loading => icon::HOURGLASS.to_owned(),
@@ -228,6 +233,8 @@ impl Screen {
             key => self.key_name(key),
         };
         let sign = match (is_broken, timer.is_some()) {
+            _ if voice.as_ref().is_some_and(|voice| voice.paused) => icon::PAUSE,
+            _ if is_off => icon::PROHIBIT,
             (true, _) => icon::WARNING,
             (_, true) => icon::TIMER,
             _ => "",
@@ -241,6 +248,11 @@ impl Screen {
             (voice.is_some(), "row-sounding"),
             (ending.is_some(), "voice-ending"),
             (is_broken, "row-broken"),
+            (is_off, "row-off"),
+            (
+                voice.as_ref().is_some_and(|voice| voice.paused),
+                "row-paused",
+            ),
         ] {
             if is {
                 spoken.push(self.tr.t(word));
@@ -291,6 +303,17 @@ impl Screen {
             }
             if self.view.is_locked() {
                 return;
+            }
+            if ui.button(self.tr.t("cue-duplicate")).clicked() {
+                self.duplicate(id);
+            }
+            let turn = if is_off {
+                "cue-turn-on"
+            } else {
+                "cue-turn-off"
+            };
+            if ui.button(self.tr.t(turn)).clicked() {
+                self.change_cue(id, |cue| cue.off = !cue.off);
             }
             for (key, up) in [("panel-earlier", true), ("panel-later", false)] {
                 if ui.button(self.tr.t(key)).clicked() {

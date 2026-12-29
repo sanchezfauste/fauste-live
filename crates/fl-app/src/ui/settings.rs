@@ -19,7 +19,7 @@ type Number = (
     &'static str,
 );
 
-const SHOW: [Number; 3] = [
+const SHOW: [Number; 7] = [
     (
         "set-go-interval",
         |c| &mut c.go.min_interval_ms,
@@ -27,6 +27,30 @@ const SHOW: [Number; 3] = [
         " ms",
     ),
     ("set-stop-fade", |c| &mut c.stop.fade_ms, 0..=60_000, " ms"),
+    (
+        "set-pause-fade",
+        |c| &mut c.pause.fade_ms,
+        0..=10_000,
+        " ms",
+    ),
+    (
+        "set-early-fade",
+        |c| &mut c.go.early_fade_ms,
+        0..=60_000,
+        " ms",
+    ),
+    (
+        "set-clock-guard",
+        |c| &mut c.clock.guard_ms,
+        0..=10_000,
+        " ms",
+    ),
+    (
+        "set-clock-late",
+        |c| &mut c.clock.late_ms,
+        500..=60_000,
+        " ms",
+    ),
     ("set-undo", |c| &mut c.edit.undo_levels, 1..=10_000, ""),
 ];
 /// What is taken when a device is opened.
@@ -140,6 +164,7 @@ impl Screen {
             Action::Stop => "key-stop",
             Action::Next => "key-next",
             Action::Previous => "key-previous",
+            Action::Pause => "key-pause",
         });
         let now = self.key_name(action.name(&self.view.config.interface.keys));
         let waiting = self.capturing == Some(Capturing::Show(action));
@@ -208,6 +233,8 @@ impl Screen {
             (ControlAction::Go, self.tr.t("key-go")),
             (ControlAction::FadeStopAll, self.tr.t("fade-stop")),
             (ControlAction::Panic, self.tr.t("panic")),
+            (ControlAction::Pause, self.tr.t("pause-all")),
+            (ControlAction::Resume, self.tr.t("resume-all")),
             (ControlAction::Next, self.tr.t("key-next")),
             (ControlAction::Previous, self.tr.t("key-previous")),
         ];

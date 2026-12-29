@@ -51,6 +51,8 @@ fn order(message: &OscMessage) -> Option<Order> {
         "panic" => ControlAction::Panic,
         "next" => ControlAction::Next,
         "previous" => ControlAction::Previous,
+        "pause" => ControlAction::Pause,
+        "resume" => ControlAction::Resume,
         what => {
             let place = what.strip_prefix("panel/")?.parse().ok()?;
             ControlAction::Panel(place)

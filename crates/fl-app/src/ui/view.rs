@@ -211,7 +211,13 @@ impl View {
                     self.show = self.confirmed.clone();
                     answer
                 }
-                Notice::EndOfList | Notice::NothingSounding(_) | Notice::TooManyVoices(_) => answer,
+                // It stays until somebody reads it.
+                Notice::Missed(_) => None,
+                Notice::EndOfList
+                | Notice::NothingSounding(_)
+                | Notice::TooManyVoices(_)
+                | Notice::AtItsTime(_)
+                | Notice::JustFired(_) => answer,
             },
             // It is in the state.
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
@@ -329,6 +335,37 @@ impl View {
     }
 
     /// The first time that something will fire it.
+    /// Whether something sounds or waits that could be paused (R89).
+    pub fn can_pause(&self) -> bool {
+        let sounds = |v: &VoiceState| !v.paused && !v.stopping;
+        self.state.voices.iter().any(sounds) || self.state.timers.iter().any(|t| !t.paused)
+    }
+
+    /// The cues that are paused, each one once.
+    pub fn paused(&self) -> Vec<CueId> {
+        let voices = self.state.voices.iter().filter(|v| v.paused && !v.stopping);
+        let timers = self.state.timers.iter().filter(|timer| timer.paused);
+        let mut cues = Vec::new();
+        for cue in voices.map(|v| v.cue).chain(timers.map(|t| t.cue)) {
+            if !cues.contains(&cue) {
+                cues.push(cue);
+            }
+        }
+        cues
+    }
+
+    /// How long until the standby cue enters by itself (U26).
+    pub fn enters_in(&self) -> Option<f64> {
+        let after = self.state.entering?.after;
+        let voice = self
+            .state
+            .voices
+            .iter()
+            .find(|voice| voice.voice == after)?;
+        let (_, end) = self.span(voice.cue)?;
+        Some((end - voice.position_secs).max(0.0))
+    }
+
     pub fn timer(&self, cue: CueId) -> Option<&TimerState> {
         self.state.timers.iter().find(|timer| timer.cue == cue)
     }

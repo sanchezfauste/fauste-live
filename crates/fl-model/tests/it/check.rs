@@ -89,7 +89,7 @@ fn r52_what_would_fail_goes_first() {
     let gone = ids[3];
     let fades = bad.push(fade(gone, -10.0, false));
     let stops = bad.push(stop(StopTarget::Cue(gone), 0));
-    let group = |cues| NewCue::new("", CueKind::Group(GroupCue { cues }));
+    let group = |cues| NewCue::new("", CueKind::Group(GroupCue { cues, order: None }));
     let empty = bad.push(group(Vec::new()));
     let holds = bad.push(group(vec![ids[0], gone]));
     bad.cues.retain(|cue| cue.id != gone);

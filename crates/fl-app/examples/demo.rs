@@ -217,6 +217,7 @@ fn main() {
     let thunder = push(&mut show, "2.5", cue);
     let group = CueKind::Group(GroupCue {
         cues: vec![rain, thunder],
+        order: None,
     });
     push(&mut show, "2.6", NewCue::new(words.names[2], group));
     let stop = CueKind::Stop(StopCue {

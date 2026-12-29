@@ -11,6 +11,7 @@ fn job(file: std::path::PathBuf, rate: u32) -> Job {
         rate,
         from_secs: None,
         part: Part::default(),
+        repeats: false,
         channels: None,
         head_secs: 1,
         whole_secs: 2,

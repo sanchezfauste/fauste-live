@@ -87,7 +87,7 @@ de-click and frees its identity, and the new part rises in the same block with
 the level and the fade of that moment. Only the last seek asked for counts, and
 if the file cannot be read the voice stays where it is.
 
-A voice has four gains, multiplied: its level, what another cue lowers it
+A voice has five gains, multiplied: its level, its pause, what another cue lowers it
 (`Mix::Duck`, R55), a stop that only goes down, and its pan (left and right into each channel of the device). Every change
 is a ramp of at least `engine.declick_ms`. A voice whose file is late plays
 silence, counts it (`State::starved`) and goes on; its fades and stops take
@@ -99,6 +99,22 @@ The director calls `Live::tick` in each turn, and its thread sleeps no longer
 than `next_due`, so a wait ends at its moment within the block of the device. A
 **follow** counts from when the director sees that the voice ended, some 10 ms
 later.
+
+## Joins, pauses and crossfades
+
+- **Join** (R86, `join`): the voice is already in the mixers with `after`, and begins on the
+  sample that follows the last one of the other. If it plays on another device, or a device
+  changes, it starts as any other, some hundredths of a second later.
+- **Pause** (R88): the mixer fades the voice out and then reads no more of its file. The
+  fades that the director follows move by the time that it was paused.
+- **Crossfade** (R98): `follow_crosses` compares what is left of each voice of a group in
+  order with the length of the next one. `Place::length` knows it once the file is read.
+
+## The clock of the computer
+
+`Setup::clock` says the time of the day, and is asked in each turn while the show has times
+and is in Show. The thread sleeps no longer than until the next one. The file of the next cue
+with a time is never left out for memory.
 
 ## Files that do not answer
 

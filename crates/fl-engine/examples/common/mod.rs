@@ -9,7 +9,7 @@ use fc_backends::{AudioBackend, system_backends};
 use fl_engine::director::{Director, Setup};
 use fl_engine::engine::Engine;
 use fl_engine::reader::Readers;
-use fl_model::{Config, DeviceRef, Live, Media, Patch, Show};
+use fl_model::{Config, DeviceRef, Live, Media, Patch, Show, Wall};
 
 /// The value of an option of the command line.
 pub fn option(name: &str) -> Option<String> {
@@ -74,6 +74,7 @@ pub fn engine(show: Show, config: Config) -> Engine {
         live: Live::new(show, None),
         patch: Patch::default(),
         readers: Readers::spawn().expect("threads"),
+        clock: Box::new(|| Wall { day: 0, ms: 0 }),
         config,
         backends,
         default_device: Some(device),

@@ -18,6 +18,14 @@ pub(super) struct Pages {
     followed: Option<CueId>,
 }
 
+impl Pages {
+    /// Brings a page into view.
+    pub fn see(&mut self, page: &str) {
+        page.clone_into(&mut self.seen);
+        self.renaming = false;
+    }
+}
+
 impl Screen {
     /// Those of the show, and the one that was just made.
     fn all_pages(&self) -> Vec<String> {

@@ -78,6 +78,10 @@ pub struct Voice {
     leave: Option<u64>,
     /// Frames of the head already played.
     head_at: usize,
+    /// It waits for the end of this voice, and starts on the next frame (R86).
+    after: Option<VoiceId>,
+    /// The frame of the last block where it ended by itself.
+    ended_at: Option<usize>,
     /// Frames to wait before the first one.
     delay: u64,
     /// Frames to leave out before the first one that is heard.
@@ -90,6 +94,9 @@ pub struct Voice {
     /// From 1 to 0 while it stops, and from 0 to 1 while it rises.
     stop: Ramp,
     stopping: bool,
+    /// From 1 to 0 while it is paused, and back.
+    hold: Ramp,
+    held: bool,
     /// Another voice has its identity.
     released: bool,
     pan: Pan,
@@ -109,6 +116,8 @@ impl Voice {
             read: 0,
             leave: None,
             head_at: 0,
+            after: None,
+            ended_at: None,
             delay: 0,
             skip: 0,
             level: Ramp::hold(level),
@@ -116,6 +125,8 @@ impl Voice {
             duck: Ramp::hold(1.0),
             stop: Ramp::hold(1.0),
             stopping: false,
+            hold: Ramp::hold(1.0),
+            held: false,
             released: false,
             pan,
             pan_to: None,
@@ -124,6 +135,13 @@ impl Voice {
             finished: false,
         };
         (Box::new(voice), shared)
+    }
+
+    /// Starts on the frame that follows the last one of another voice, when
+    /// that one ends by itself, or with [`Mix::Begin`].
+    pub fn after(mut self: Box<Self>, voice: VoiceId) -> Box<Self> {
+        self.after = Some(voice);
+        self
     }
 
     /// Starts `frames` later.
@@ -143,6 +161,13 @@ impl Voice {
         if let Some(times) = self.clip.looped.as_mut().and_then(|l| l.times.as_mut()) {
             *times = times.saturating_sub(passes);
         }
+        self
+    }
+
+    /// Paused from the start.
+    pub fn paused(mut self: Box<Self>) -> Box<Self> {
+        self.hold = Ramp::hold(0.0);
+        self.held = true;
         self
     }
 
@@ -296,6 +321,10 @@ impl Voice {
 #[derive(Debug)]
 pub enum Mix {
     Start(Box<Voice>),
+    /// One that waits for the end of another starts now.
+    Begin {
+        voice: VoiceId,
+    },
     Level {
         voice: VoiceId,
         to: f32,
@@ -310,6 +339,15 @@ pub enum Mix {
         frames: u32,
     },
     Stop {
+        voice: VoiceId,
+        frames: u32,
+    },
+    /// It waits where it is, and its fades with it.
+    Pause {
+        voice: VoiceId,
+        frames: u32,
+    },
+    Resume {
         voice: VoiceId,
         frames: u32,
     },
@@ -393,7 +431,9 @@ impl Mixer {
         out.fill(0.0);
         let channels = channels.max(1);
         for block in out.chunks_mut(CHUNK * channels) {
+            let mut waits = false;
             for voice in &mut self.voices {
+                waits |= voice.after.is_some();
                 mix(
                     voice,
                     block,
@@ -403,12 +443,39 @@ impl Mixer {
                     self.epoch,
                 );
             }
+            if waits {
+                self.join(block, channels);
+            }
         }
         self.give_back();
         for frame in out.chunks_exact(channels) {
             for (sample, peak) in frame.iter().zip(self.peaks.iter()) {
                 // The bits of positive floats keep their order.
                 peak.fetch_max(sample.abs().to_bits(), Ordering::Relaxed);
+            }
+        }
+    }
+
+    /// Starts what waits for a voice that ended in this block.
+    fn join(&mut self, block: &mut [f32], channels: usize) {
+        for index in 0..self.voices.len() {
+            let after = self.voices.get(index).and_then(|voice| voice.after);
+            let Some(after) = after else { continue };
+            let ended = |voice: &Voice| voice.ended_at.filter(|_| voice.id == after);
+            let Some(at) = self.voices.iter().find_map(|voice| ended(voice)) else {
+                continue;
+            };
+            if let Some(voice) = self.voices.get_mut(index) {
+                voice.after = None;
+                voice.delay = at as u64;
+                mix(
+                    voice,
+                    block,
+                    channels,
+                    &mut self.scratch,
+                    self.declick,
+                    self.epoch,
+                );
             }
         }
     }
@@ -426,6 +493,11 @@ impl Mixer {
                     } else {
                         voice.shared.ended.store(true, Ordering::Release);
                         let _ = self.used.push(Used::Voice(voice));
+                    }
+                }
+                Mix::Begin { voice } => {
+                    if let Some(voice) = self.voice(voice) {
+                        voice.after = None;
                     }
                 }
                 Mix::Level {
@@ -450,6 +522,20 @@ impl Mixer {
                     let frames = frames.max(self.declick);
                     if let Some(voice) = self.voice(voice) {
                         voice.begin_stop(frames);
+                    }
+                }
+                Mix::Pause { voice, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.held = true;
+                        voice.hold.retarget(0.0, frames, Curve::Linear);
+                    }
+                }
+                Mix::Resume { voice, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.held = false;
+                        voice.hold.retarget(1.0, frames, Curve::Linear);
                     }
                 }
                 Mix::Pan { voice, pan } => {
@@ -548,9 +634,26 @@ fn mix(
     declick: u32,
     epoch: Instant,
 ) {
+    // In the block where it ended, or was going to start.
+    voice.ended_at = None;
+    if voice.after.is_some() {
+        voice.finished = voice.stopping;
+        return;
+    }
     if voice.finished {
         return;
     }
+    if voice.held {
+        // Not one frame more than those that are heard.
+        let left = voice.hold.remaining() as usize;
+        if left == 0 {
+            voice.finished = voice.stopping;
+            return;
+        }
+        let long = block.len().min(left.saturating_mul(channels));
+        block = block.get_mut(..long).unwrap_or_default();
+    }
+    let mut start = 0;
     if voice.delay > 0 {
         let wait = usize::try_from(voice.delay)
             .unwrap_or(usize::MAX)
@@ -561,6 +664,7 @@ fn mix(
             voice.level.next_gain();
             voice.duck.next_gain();
         }
+        start = wait;
         block = block.get_mut(wait * channels..).unwrap_or_default();
         if voice.stopping || block.is_empty() {
             voice.finished = voice.stopping;
@@ -591,7 +695,8 @@ fn mix(
             voice.then_stop = false;
             voice.begin_stop(declick);
         }
-        let gain = voice.level.next_gain() * voice.duck.next_gain() * voice.stop.next_gain();
+        let gain = voice.level.next_gain() * voice.duck.next_gain();
+        let gain = gain * voice.stop.next_gain() * voice.hold.next_gain();
         let (left, right) = (left * gain, right * gain);
         let [peak_left, peak_right] = peaks;
         peaks = [peak_left.max(left.abs()), peak_right.max(right.abs())];
@@ -621,6 +726,7 @@ fn mix(
     let ended = ended || voice.clip.tail.is_none();
     if silent || read < frames && ended && voice.at_end() {
         voice.finished = true;
+        voice.ended_at = (!silent && !voice.stopping).then_some(start + read);
     } else if read < frames {
         voice.shared.starved.fetch_add(1, Ordering::Relaxed);
     }

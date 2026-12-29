@@ -20,8 +20,8 @@ use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
-    Duck, Edit, Event, Live, Media, Mode, NewCue, NewScene, Notice, OutputId, Patch, Problem, Row,
-    SceneId, Show, Then, Trigger, VoiceId,
+    Duck, Edit, Event, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId,
+    Patch, Problem, Row, SceneId, Show, Then, Trigger, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -185,6 +185,11 @@ impl Stage {
             mode: self.live.mode(),
             asked: self.live.asked(),
             listening: self.listening,
+            entering: self.live.entering(),
+            going: self.live.going(),
+            times: self.live.times(),
+            times_wait: self.live.times_wait(),
+            holding: self.live.holding(),
             tone: self.tone,
             media: show
                 .all_cues()
@@ -199,6 +204,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: self.position,
                     stopping: voice.stops_at.is_some(),
+                    paused: voice.paused,
                     looping: self.looping,
                     peaks: [0.5, 0.25],
                 })
@@ -209,7 +215,8 @@ impl Stage {
                 .iter()
                 .map(|timer| TimerState {
                     cue: timer.cue,
-                    left_secs: timer.at.saturating_sub(self.now).as_secs_f64(),
+                    left_secs: timer.left(self.now).as_secs_f64(),
+                    paused: timer.paused.is_some(),
                     loading: timer.loading,
                 })
                 .collect(),
@@ -1997,8 +2004,8 @@ impl Stage {
         self.h.get_by_role_and_label(Role::Button, name).rect()
     }
 
-    fn controls(&self) -> [egui::Rect; 3] {
-        ["GO", "Fade and stop all", "STOP NOW"].map(|name| self.rect_of(name))
+    fn controls(&self) -> [egui::Rect; 4] {
+        ["GO", "Pause all", "Fade and stop all", "STOP NOW"].map(|name| self.rect_of(name))
     }
 
     /// Whatever a finger can use is inside the screen.
@@ -3052,4 +3059,356 @@ fn on_a_phone(tag: &'static str) -> Vec<String> {
         }
     }
     outside
+}
+
+// Phase 8: running the list.
+
+#[test]
+fn r94_a_cue_is_turned_off_and_its_row_says_so() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.reach("Turned off");
+    assert!(s.live.show().cues[1].off);
+    let row = s.row("1.2 Rain").accesskit_node().label().unwrap();
+    assert!(row.contains("turned off"), "{row}");
+    assert!(s.h.query_by_label("Play 1.2 Rain").is_none());
+    assert!(s.h.query_by_label("Put on standby").is_none());
+    s.reach("Turned off");
+    assert!(!s.live.show().cues[1].off);
+}
+
+/// Adds a jump at the end, to the first cue.
+fn with_jump() -> Stage {
+    let mut show = show(2);
+    let target = show.cues[0].id;
+    let mut jump = NewCue::new("Go to 1.1 Overture", CueKind::GoTo(GoToCue { target }));
+    jump.number = "2.3".into();
+    show.push(jump);
+    Stage::with(show)
+}
+
+#[test]
+fn u29_a_press_on_where_a_jump_leads_selects_it() {
+    let mut s = with_jump();
+    let row = s.row("2.3").rect();
+    let text = s.row("2.3").accesskit_node().label().unwrap();
+    assert!(text.contains("go to") && text.contains("→ 1.1"), "{text}");
+    s.h.hover_at(pos2(row.right() - 100.0, row.center().y));
+    s.h.drag_at(pos2(row.right() - 100.0, row.center().y));
+    s.h.drop_at(pos2(row.right() - 100.0, row.center().y));
+    s.settle();
+    assert_eq!(s.field("Name").value().as_deref(), Some("Overture"));
+}
+
+#[test]
+fn r107_a_jump_is_added_and_says_where_it_goes() {
+    let mut s = Stage::new();
+    s.click_row("2.2");
+    s.click("Add");
+    s.click("Go to");
+    let show = s.live.show();
+    let added = show.cues.last().unwrap();
+    let first = show.cues[2].id;
+    assert_eq!(added.kind, CueKind::GoTo(GoToCue { target: first }));
+    assert_eq!(added.name, "Go to 2.1 Thunder1");
+    assert!(!s.sees("Wait before it"), "it has none");
+}
+
+#[test]
+fn u30_ctrl_d_duplicates_what_is_selected() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::D);
+    s.settle();
+    assert_eq!(s.live.show().cues[2].name, "Rain");
+    assert_eq!(s.live.show().cues[2].number, "1.3");
+    assert_eq!(s.field("Number").value().as_deref(), Some("1.3"));
+}
+
+#[test]
+fn r112_settings_go_to_every_cue_of_a_scene_in_one_step() {
+    let mut s = Stage::new();
+    let id = s.cues()[0];
+    let mut cue = s.live.show().cue(id).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut cue.kind {
+        audio.level = fl_model::Level::new(-7.0);
+    }
+    s.live
+        .apply(Command::Edit(Edit::UpdateCue(cue)), s.now, &s.config);
+    s.tell();
+    s.click_row("1.1");
+    s.reach("Copy its settings");
+    s.click_row("2 Storm");
+    s.reach("Paste");
+    let level = |s: &Stage, n: usize| match &s.live.show().cues[n].kind {
+        CueKind::Audio(audio) => audio.level.db(),
+        _ => panic!("not audio"),
+    };
+    assert_eq!([1, 2, 3].map(|n| level(&s, n)), [0.0, -7.0, -7.0]);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    s.settle();
+    assert_eq!([2, 3].map(|n| level(&s, n)), [0.0, 0.0]);
+}
+
+fn search(s: &mut Stage, text: &str) {
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    s.settle();
+    s.field("Number, name, notes or file").type_text(text);
+    s.settle();
+}
+
+#[test]
+fn r113_a_cue_is_found_without_its_accents_and_the_standby_stays() {
+    let mut show = show(2);
+    let mut cue = NewCue::new(
+        "Canción última",
+        CueKind::Wait(fl_model::WaitCue { duration_ms: 1 }),
+    );
+    cue.number = "2.3".into();
+    show.push(cue);
+    let mut s = Stage::with(show);
+    let standby = s.live.standby();
+    let scene = s.scene(1);
+    s.h.state_mut().fold(scene);
+    s.commands();
+    search(&mut s, "ULTIMA");
+    assert!(s.sees("1 found"));
+    s.key(Key::Enter);
+    assert_eq!(s.live.standby(), standby);
+    assert_eq!(s.field("Name").value().as_deref(), Some("Canción última"));
+    s.row("2.3");
+    assert!(s.sees("1/1"));
+    assert_eq!(s.commands(), [], "GO was not pressed");
+}
+
+#[test]
+fn r113_enter_goes_from_one_to_the_next_and_round() {
+    let mut s = Stage::new();
+    search(&mut s, "thunder");
+    for expected in ["Thunder1", "Thunder2", "Thunder1"] {
+        s.key(Key::Enter);
+        assert_eq!(s.field("Name").value().as_deref(), Some(expected));
+    }
+    s.click("Close the search");
+    assert!(!s.sees("found"));
+}
+
+#[test]
+fn r113_a_button_of_the_panel_is_found_in_show() {
+    let mut show = show(2);
+    let audio = AudioCue::new("/bell.wav".into(), &show);
+    show.insert_button(
+        0,
+        NewCue::new("Doorbell", CueKind::Audio(audio)),
+        "x".into(),
+    );
+    let mut s = Stage::with(show);
+    s.live.apply(Command::SetMode(Mode::Show), s.now, &s.config);
+    s.tell();
+    s.settle();
+    search(&mut s, "bell");
+    s.key(Key::Enter);
+    assert!(s.sees("1/1"));
+}
+
+#[test]
+fn u26_the_screen_says_when_the_next_cue_enters() {
+    let mut s = Stage::new();
+    s.click_row("1.1");
+    s.choose(
+        "After it",
+        "At GO: it repeats until GO, and then the next one enters",
+    );
+    assert_eq!(s.live.show().cues[0].then, Then::AtGo);
+    let row = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(row.contains("repeats until GO"), "{row}");
+    s.looping = Looping::Yes;
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    assert!(s.sees("STANDBY, 1.2, Rain"));
+    assert!(!s.sees("ENTERS"));
+    s.looping = Looping::Leaving;
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    // Of 200 seconds, 80 have sounded.
+    assert!(s.sees("ENTERS IN 02:00, 1.2, Rain"));
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    assert!(s.sees("STANDBY, 2.1, Thunder1"));
+}
+
+#[test]
+fn r92_what_a_cue_stops_is_chosen_and_its_row_says_so() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.reach("Stop the others when it starts");
+    s.reach("Those of the panel too");
+    let CueKind::Audio(audio) = &s.live.show().cues[1].kind else {
+        panic!("not audio");
+    };
+    let clears = audio.clears.unwrap();
+    assert_eq!((clears.fade_ms, clears.panel), (2000, true));
+    let row = s.row("1.2").accesskit_node().label().unwrap();
+    assert!(row.contains("stops the others"), "{row}");
+}
+
+#[test]
+fn u27_p_pauses_everything_and_then_it_goes_on() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::P);
+    assert!(s.sees("Paused: 1.1"));
+    assert!(
+        s.row("1.1")
+            .accesskit_node()
+            .label()
+            .unwrap()
+            .contains("paused")
+    );
+    s.key(Key::P);
+    assert!(!s.sees("Paused: 1.1"));
+    let expected = [GO, Command::PauseAll, Command::ResumeAll];
+    assert_eq!(s.commands(), expected);
+}
+
+#[test]
+fn u27_the_controls_of_the_pause() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.click("Pause 1.1 Overture");
+    s.click("Resume 1.1 Overture");
+    s.click("Pause all");
+    s.commands();
+    // The control and the notice.
+    let resumes: Vec<_> = s.h.get_all_by_label("Resume").collect();
+    assert_eq!(resumes.len(), 2);
+    for resume in resumes {
+        resume.click();
+    }
+    s.settle();
+    assert_eq!(s.commands()[0], Command::ResumeAll);
+    assert!(!s.live.voices()[0].paused);
+}
+
+#[test]
+fn u27_with_something_sounding_the_control_pauses_the_rest() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::P);
+    s.now += Duration::from_secs(5);
+    s.key(Key::Space);
+    s.commands();
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::PauseAll]);
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::ResumeAll]);
+}
+
+#[test]
+fn u27_a_button_that_had_the_key_keeps_it() {
+    let mut show = show(0);
+    let audio = AudioCue::new("/bell.wav".into(), &show);
+    let bell = NewCue::new("Bell", CueKind::Audio(audio));
+    let bell = show.insert_button(0, bell, String::new());
+    show.panel[0].key = "P".into();
+    let mut s = Stage::with(show);
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::Press(bell)]);
+    assert!(s.sees("P is of a button of the panel, so Pause all has no key"));
+    s.click("Settings");
+    s.click("Pause all, or resume: P");
+    s.key(Key::K);
+    s.commands();
+    s.key(Key::K);
+    assert_eq!(s.commands(), [Command::PauseAll]);
+}
+
+/// The two thunders in order, in a group at the start of the list.
+fn with_playlist() -> (Stage, CueId) {
+    let mut show = show(2);
+    let cues: Vec<CueId> = show.cues.iter().skip(2).map(|cue| cue.id).collect();
+    let group = GroupCue { cues, order: None };
+    let mut group = NewCue::new("Storm music", CueKind::Group(group));
+    group.number = "0".into();
+    let id = show.insert(0, group);
+    (Stage::with(show), id)
+}
+
+#[test]
+fn r97_a_group_is_put_in_order_from_its_details() {
+    let (mut s, id) = with_playlist();
+    s.click_row("0");
+    s.click("One after another");
+    s.reach("Repeat until it is stopped");
+    s.reach("Move 2.2 Thunder2 up in the group");
+    s.commands();
+    let Some(CueKind::Group(group)) = s.live.show().cue(id).map(|cue| cue.kind.clone()) else {
+        panic!("a group");
+    };
+    assert_eq!(group.order.map(|order| order.times), Some(0));
+    assert!(group.cues[0] > group.cues[1]);
+}
+
+#[test]
+fn r100_a_group_in_order_has_its_row_in_the_strip() {
+    let (mut s, id) = with_playlist();
+    s.click_row("0");
+    s.click("One after another");
+    s.key(Key::Space);
+    s.commands();
+    s.click("Next cue of 0 Storm music");
+    assert_eq!(s.commands(), [Command::NextIn(id)]);
+    let row = s.h.get_all_by_role(Role::ProgressIndicator);
+    let said: Vec<_> = row.filter_map(|row| row.accesskit_node().label()).collect();
+    assert!(
+        said.iter()
+            .any(|text| text.contains("Storm music, 2.2 Thunder2 2/2")),
+        "{said:?}"
+    );
+    s.click("Stop 0 Storm music");
+    assert_eq!(s.commands(), [Command::StopCue(id)]);
+    assert!(s.live.going().is_empty());
+}
+
+impl Stage {
+    /// The clock of the computer, on the day of the show.
+    fn clock(&mut self, secs: u32) {
+        let wall = Wall {
+            day: 1,
+            ms: secs * 1000,
+        };
+        self.live.clock(wall, self.now, &self.config);
+        self.tell();
+        self.settle();
+    }
+}
+
+#[test]
+fn u28_a_time_of_the_day_is_set_in_the_details_and_seen_in_its_row() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.reach("Fire it at a time of the day");
+    s.commands();
+    let rain = s.cues()[1];
+    assert_eq!(s.live.show().cue(rain).unwrap().at, Some(21 * 3600));
+    let said = s.row("1.2").accesskit_node().label().unwrap();
+    assert!(said.contains("at 21:00:00"), "{said}");
+}
+
+#[test]
+fn u28_the_next_time_is_in_the_strip_and_can_be_cancelled() {
+    let mut show = show(2);
+    let rain = show.cues[1].id;
+    std::sync::Arc::make_mut(&mut show.cues[1]).at = Some(21 * 3600);
+    let mut s = Stage::with(show);
+    s.live = Live::new(s.live.show().clone(), None).in_mode(Mode::Show);
+    s.clock(20 * 3600);
+    assert!(s.sees("The times of the day of this show are not active"));
+    s.click("Activate the times");
+    assert_eq!(s.commands(), [Command::AcceptTimes]);
+    s.clock(20 * 3600);
+    s.click("Cancel the time of 1.2 Rain for today");
+    s.click("Restore the time of 1.2 Rain");
+    let expected = [Command::CancelTime(rain), Command::RestoreTime(rain)];
+    assert_eq!(s.commands(), expected);
 }

@@ -209,6 +209,7 @@ impl Screen {
             }
         });
         ui.separator();
+        self.find_item(ui);
         if ui.button(self.tr.t("menu-fold")).clicked() {
             self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();
         }
@@ -236,17 +237,23 @@ impl Screen {
         };
         let panic = part(area.right() - 150.0, 150.0);
         let stop = part(panic.left() - 10.0 - 170.0, 170.0);
+        let pause = part(stop.left() - 10.0 - 104.0, 104.0);
         let go = part(area.left(), 260.0);
         let left = area.left() + CARD;
-        let standby = part(left, (stop.left() - 20.0 - left).max(0.0));
+        let standby = part(left, (pause.left() - 20.0 - left).max(0.0));
 
         self.standby_card(ui, standby);
-        self.show_controls(ui, go, stop, panic);
+        self.show_controls(ui, go, [pause, stop, panic]);
     }
 
-    pub(super) fn show_controls(&mut self, ui: &mut Ui, go: Rect, stop: Rect, panic: Rect) {
+    /// `stops`: **Pause all**, **Fade and stop all** and the panic.
+    pub(super) fn show_controls(&mut self, ui: &mut Ui, go: Rect, stops: [Rect; 3]) {
+        let [pause, stop, panic] = stops;
         if self.go_button(ui, go) {
             self.command(Command::Go { repeat: false });
+        }
+        if self.pause_button(ui, pause) {
+            self.command(self.pause_or_resume());
         }
         let keys = &self.view.config.interface.keys;
         let key = match self.touch {
@@ -282,12 +289,57 @@ impl Screen {
         }
     }
 
+    fn pause_button(&self, ui: &Ui, rect: Rect) -> bool {
+        let resumes = self.pause_or_resume() == Command::ResumeAll;
+        let look = Look {
+            fill: if resumes {
+                theme::AMBER_BG
+            } else {
+                theme::SURFACE
+            },
+            hover: if resumes {
+                theme::AMBER_HOVER
+            } else {
+                theme::NEUTRAL_800
+            },
+            text: match (resumes, self.view.can_pause()) {
+                (true, _) => theme::AMBER_TEXT,
+                (false, true) => theme::TEXT,
+                (false, false) => theme::NEUTRAL_500,
+            },
+            border: if resumes {
+                theme::AMBER
+            } else {
+                theme::NEUTRAL_700
+            },
+        };
+        let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
+        let key = match self.touch || self.pause_key_is_taken() {
+            true => String::new(),
+            false => self.key_name(&self.view.config.interface.keys.pause),
+        };
+        // On a small screen there is only room for its sign.
+        let (text, size) = match self.size {
+            Size::Wide => (title.as_str(), 18.0),
+            _ if resumes => (icon::PLAY, 26.0),
+            _ => (icon::PAUSE, 26.0),
+        };
+        let font = theme::semibold(size);
+        let response = widgets::big_button(ui, rect, (text, font), &key, &look);
+        named(&response, &title);
+        widgets::pressed(ui, &response)
+    }
+
     fn go_button(&self, ui: &Ui, rect: Rect) -> bool {
         let waiting = self.view.state.waiting.is_some();
         let caption = if self.view.too_soon.is_some() {
             self.tr.t("go-too-soon")
         } else if waiting {
             self.tr.t("go-loading")
+        } else if self.view.state.entering.is_some() {
+            self.tr.t("go-enters-now")
+        } else if self.view.state.holding.is_some() {
+            self.tr.t("go-ends-pass")
         } else if self.touch {
             String::new()
         } else {
@@ -322,7 +374,14 @@ impl Screen {
         let (label, colour) = if broken.is_some() {
             (self.tr.t("standby-broken"), theme::AMBER)
         } else {
-            (self.tr.t("standby"), theme::STANDBY_TEXT)
+            match self.view.enters_in() {
+                Some(left) => {
+                    let left = widgets::time(left.ceil());
+                    let enters = self.tr.ta("standby-enters", &[("time", &left)]);
+                    (enters, theme::STANDBY_LIGHT)
+                }
+                None => (self.tr.t("standby"), theme::STANDBY_TEXT),
+            }
         };
         let mut spoken = label.clone();
         let painter = ui.painter_at(rect);

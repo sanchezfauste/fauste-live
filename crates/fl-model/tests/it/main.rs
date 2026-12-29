@@ -2,16 +2,23 @@
 //! rule of the spec (§4) carries its number.
 #![allow(clippy::expect_used, clippy::indexing_slicing, clippy::unwrap_used)]
 
+mod at_go;
 mod chains;
 mod channels;
 mod check;
+mod clock;
 mod duck;
 mod editing;
 mod go;
+mod in_order;
 mod invariants;
+mod jumps;
+mod off;
 mod panel;
 mod part;
 mod patch;
+mod pause;
+mod preparing;
 mod rehearsal;
 mod scenes;
 mod show;

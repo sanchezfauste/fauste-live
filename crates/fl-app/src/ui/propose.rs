@@ -51,12 +51,19 @@ impl Screen {
 
     /// The audio cues of a scene and of the ones inside of it.
     pub(super) fn cues_of_scene(&self, scene: SceneId) -> Vec<CueId> {
+        let mut cues = self.all_of_scene(scene);
+        let is_audio = |id: &CueId| self.view.show.cue(*id).is_some_and(|c| c.file().is_some());
+        cues.retain(is_audio);
+        cues
+    }
+
+    pub(super) fn all_of_scene(&self, scene: SceneId) -> Vec<CueId> {
         let show = &self.view.show;
         let (start, end) = show.scene_rows(scene).unwrap_or_default();
         let rows = show.rows().skip(start).take(end.saturating_sub(start));
         let cues = rows.filter_map(|row| match row {
-            Row::Cue(cue) if cue.file().is_some() => Some(cue.id),
-            _ => None,
+            Row::Cue(cue) => Some(cue.id),
+            Row::Scene(_) => None,
         });
         cues.collect()
     }

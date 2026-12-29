@@ -10,6 +10,8 @@ use crate::{ControlConfig, RemoteConfig, Route};
 pub struct Config {
     pub go: GoConfig,
     pub stop: StopConfig,
+    pub pause: PauseConfig,
+    pub clock: ClockConfig,
     pub engine: EngineConfig,
     pub edit: EditConfig,
     pub output: OutputConfig,
@@ -130,6 +132,8 @@ pub struct KeysConfig {
     pub stop: String,
     pub next: String,
     pub previous: String,
+    /// Pauses everything, and makes it go on (U27).
+    pub pause: String,
 }
 
 impl Default for KeysConfig {
@@ -139,6 +143,7 @@ impl Default for KeysConfig {
             stop: "Escape".to_owned(),
             next: "Down".to_owned(),
             previous: "Up".to_owned(),
+            pause: "P".to_owned(),
         }
     }
 }
@@ -232,6 +237,9 @@ impl Default for PreloadConfig {
 pub struct GoConfig {
     /// A GO sooner than this after another is ignored (R5). 0 turns it off.
     pub min_interval_ms: u32,
+    /// How long a cue that repeats takes to leave when a second GO brings the
+    /// next one in before its end (R84).
+    pub early_fade_ms: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -239,6 +247,23 @@ pub struct GoConfig {
 pub struct StopConfig {
     /// The fade of **Fade stop all** (R11).
     pub fade_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PauseConfig {
+    /// How long a cue takes to pause, and to go on (R88).
+    pub fade_ms: u32,
+}
+
+/// Cues at a time of the day.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClockConfig {
+    /// How long GO is ignored after a time fired the standby cue (R102).
+    pub guard_ms: u32,
+    /// How late a cue may be fired (R105).
+    pub late_ms: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -264,6 +289,7 @@ impl Default for GoConfig {
     fn default() -> Self {
         Self {
             min_interval_ms: 300,
+            early_fade_ms: 300,
         }
     }
 }
@@ -271,6 +297,21 @@ impl Default for GoConfig {
 impl Default for StopConfig {
     fn default() -> Self {
         Self { fade_ms: 2000 }
+    }
+}
+
+impl Default for PauseConfig {
+    fn default() -> Self {
+        Self { fade_ms: 200 }
+    }
+}
+
+impl Default for ClockConfig {
+    fn default() -> Self {
+        Self {
+            guard_ms: 2000,
+            late_ms: 5000,
+        }
     }
 }
 
@@ -295,8 +336,12 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 36] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 40] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
+            ("go.early_fade_ms", &mut self.go.early_fade_ms, 0..=60_000),
+            ("pause.fade_ms", &mut self.pause.fade_ms, 0..=10_000),
+            ("clock.guard_ms", &mut self.clock.guard_ms, 0..=10_000),
+            ("clock.late_ms", &mut self.clock.late_ms, 500..=60_000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),

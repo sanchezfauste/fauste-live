@@ -19,7 +19,11 @@ If the cue sounds already, the changes are heard the next time that it is fired.
 To leave it, press **Leave loop** on the cue below, in what sounds, or prepare a
 **Loop exit** cue for GO to fire. The pass in progress ends and the sound goes on
 to what follows the loop. That is how music waits for an actor and still ends as it
-was composed.
+was composed. To bring in the next cue with the same GO, use
+[Repeat until GO](cues.md#music-that-waits).
+
+A cue that repeats all of its part has no fade out at the end of each pass, so that it
+joins with its start.
 
 ## Trim silences
 

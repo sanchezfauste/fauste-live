@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CueId, Show, Then, VoiceId};
+use crate::{CueId, Show, VoiceId};
 
 /// A cue that will be fired.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -15,6 +15,25 @@ pub struct Waiting {
     pub at: Duration,
     /// Its time came, and its file is not ready (R44).
     pub loading: bool,
+    /// When it was paused (R89).
+    #[serde(default)]
+    pub paused: Option<Duration>,
+}
+
+impl Waiting {
+    pub(crate) fn new(cue: CueId, at: Duration) -> Self {
+        Self {
+            cue,
+            at,
+            loading: false,
+            paused: None,
+        }
+    }
+
+    /// What is left of its wait. It does not move while it is paused.
+    pub fn left(&self, now: Duration) -> Duration {
+        self.at.saturating_sub(self.paused.unwrap_or(now))
+    }
 }
 
 /// Where a cue was fired from.
@@ -26,6 +45,8 @@ pub(crate) struct Link {
     pub group: Option<u64>,
     /// Whether what comes after it is done too.
     pub goes_on: bool,
+    /// Whether it is inside a group in order (R97).
+    pub in_order: bool,
 }
 
 /// When a cue ends.
@@ -43,6 +64,8 @@ pub(crate) enum Step {
     Wait(Waiting),
     /// The cue that comes after this one in the list.
     Next { after: CueId, at: Duration },
+    /// A group in order fires its next cue, or ends.
+    Turn { at: Duration },
     /// A cue that was done and whose end matters. `follow`: this cue fires
     /// the next one, this long after its end.
     Until {
@@ -56,11 +79,35 @@ pub(crate) struct Entry {
     pub id: u64,
     pub link: Link,
     pub step: Step,
+    /// Since when it is paused (R89).
+    pub paused: Option<Duration>,
+}
+
+/// A group in order that is going (R97).
+#[derive(Debug, Clone)]
+pub(crate) struct Round {
+    /// Its entry.
+    pub group: u64,
+    pub cue: CueId,
+    /// Of what it fires.
+    pub link: Link,
+    pub items: Vec<(CueId, Duration)>,
+    /// How many of them were fired or left out.
+    pub next: usize,
+    /// The one that it fired last.
+    pub now: Option<CueId>,
+    /// How many times it went to its end.
+    pub done: u32,
+    /// When this time began.
+    pub since: Duration,
+    /// How long the next one takes to rise (R98).
+    pub rise_ms: Option<u32>,
 }
 
 #[derive(Debug, Default)]
 pub(crate) struct Chains {
     entries: Vec<Entry>,
+    rounds: Vec<Round>,
     last_id: u64,
 }
 
@@ -76,26 +123,136 @@ impl Chains {
             chain: self.new_id(),
             group: None,
             goes_on,
+            in_order: false,
         }
     }
 
     pub fn add(&mut self, link: Link, step: Step) -> u64 {
         let id = self.new_id();
-        self.entries.push(Entry { id, link, step });
+        self.entries.push(Entry {
+            id,
+            link,
+            step,
+            paused: None,
+        });
         id
+    }
+
+    /// Pauses what waits, or only what is of one GO.
+    pub fn pause(&mut self, chain: Option<u64>, now: Duration) {
+        let of_it = |entry: &&mut Entry| chain.is_none_or(|chain| entry.link.chain == chain);
+        for entry in self.entries.iter_mut().filter(of_it) {
+            entry.paused.get_or_insert(now);
+        }
+    }
+
+    /// Everything goes on, as late as it was paused.
+    pub fn resume(&mut self, now: Duration) {
+        for entry in &mut self.entries {
+            let Some(since) = entry.paused.take() else {
+                continue;
+            };
+            let late = now.saturating_sub(since);
+            match &mut entry.step {
+                Step::Wait(Waiting { at, .. })
+                | Step::Next { at, .. }
+                | Step::Turn { at }
+                | Step::Until {
+                    end: End::At(at), ..
+                } => *at += late,
+                Step::Until { .. } => {}
+            }
+        }
     }
 
     pub fn clear(&mut self) {
         self.entries.clear();
+        self.rounds.clear();
+    }
+
+    /// Begins a group in order, which already has its entry.
+    pub fn begin(&mut self, group: u64, cue: CueId, link: Link, at: Duration) {
+        self.rounds.push(Round {
+            group,
+            cue,
+            link,
+            items: Vec::new(),
+            next: 0,
+            now: None,
+            done: 0,
+            since: at,
+            rise_ms: None,
+        });
+    }
+
+    pub fn rounds(&self) -> &[Round] {
+        &self.rounds
+    }
+
+    pub fn round(&mut self, group: Option<u64>) -> Option<&mut Round> {
+        self.rounds
+            .iter_mut()
+            .find(|round| Some(round.group) == group)
+    }
+
+    /// The group in order that waits for this voice to end.
+    pub fn round_of(&self, voice: VoiceId) -> Option<&Round> {
+        let entry = self.entries.iter().find(|entry| entry.is_of(voice))?;
+        let mut rounds = self.rounds.iter();
+        rounds.find(|round| Some(round.group) == entry.link.group)
+    }
+
+    /// Ends a group in order, and does what follows it.
+    pub fn finish(&mut self, group: u64, at: Duration) {
+        self.rounds.retain(|round| round.group != group);
+        if let Some(index) = self.entries.iter().position(|e| e.id == group) {
+            let entry = self.entries.remove(index);
+            if let Step::Until { follow, .. } = entry.step {
+                self.ended(entry.link, follow, at);
+            }
+        }
+    }
+
+    /// Takes out what a group in order is doing, and gives its voices.
+    /// `whole`: the group too.
+    pub fn take_out(&mut self, group: u64, whole: bool) -> Vec<VoiceId> {
+        let mut inside = vec![group];
+        // What is inside was always added after it.
+        for entry in &self.entries {
+            if entry
+                .link
+                .group
+                .is_some_and(|group| inside.contains(&group))
+            {
+                inside.push(entry.id);
+            }
+        }
+        let voice = |entry: &Entry| match entry.step {
+            Step::Until {
+                end: End::Voice(voice),
+                ..
+            } if inside.contains(&entry.id) => Some(voice),
+            _ => None,
+        };
+        let voices = self.entries.iter().filter_map(voice).collect();
+        if whole {
+            self.discard(|entry| inside.contains(&entry.id));
+        } else {
+            let gone = |entry: &Entry| entry.id != group && inside.contains(&entry.id);
+            self.entries.retain(|entry| !gone(entry));
+        }
+        voices
     }
 
     /// Takes the first thing whose time has come. One that waits for its file
     /// is taken when `loads` says that it no longer does.
     pub fn take_due(&mut self, now: Duration, loads: impl Fn(CueId) -> bool) -> Option<Entry> {
         let due = |entry: &Entry| match entry.step {
+            _ if entry.paused.is_some() => None,
             Step::Wait(w) if w.loading => (!loads(w.cue)).then_some(w.at),
             Step::Wait(Waiting { at, .. })
             | Step::Next { at, .. }
+            | Step::Turn { at }
             | Step::Until {
                 end: End::At(at), ..
             } => Some(at).filter(|at| *at <= now),
@@ -133,6 +290,10 @@ impl Chains {
         if self.entries.iter().any(|e| e.link.group == Some(group)) {
             return;
         }
+        if self.rounds.iter().any(|round| round.group == group) {
+            self.add(link, Step::Turn { at });
+            return;
+        }
         if let Some(index) = self.entries.iter().position(|e| e.id == group) {
             let entry = self.entries.remove(index);
             if let Step::Until { follow, .. } = entry.step {
@@ -149,22 +310,29 @@ impl Chains {
     /// so nothing follows it. Returns whether there was something.
     pub fn discard(&mut self, gone: impl Fn(&Entry) -> bool) -> bool {
         let before = self.entries.len();
-        let groups: Vec<u64> = self
+        let mut groups: Vec<u64> = self
             .entries
             .extract_if(.., |entry| gone(entry))
             .filter_map(|entry| entry.link.group)
             .collect();
-        for group in groups {
-            if !self.entries.iter().any(|e| e.link.group == Some(group)) {
-                self.entries.retain(|e| e.id != group);
+        while let Some(group) = groups.pop() {
+            if self.entries.iter().any(|e| e.link.group == Some(group)) {
+                continue;
             }
+            // The one that holds it may be left with nothing too.
+            let empty = self.entries.extract_if(.., |entry| entry.id == group);
+            groups.extend(empty.filter_map(|entry| entry.link.group));
         }
+        let entries = &self.entries;
+        self.rounds
+            .retain(|round| entries.iter().any(|entry| entry.id == round.group));
         self.entries.len() < before
     }
 
     /// What will be fired and when it will, the soonest first.
     pub fn waiting(&self, show: &Show) -> Vec<Waiting> {
-        let waits = |entry: &Entry| entry.fires(show);
+        let is_on = |waiting: &Waiting| show.cue(waiting.cue).is_some_and(|cue| !cue.off);
+        let waits = |entry: &Entry| entry.fires(show).filter(is_on);
         let mut all: Vec<Waiting> = self.entries.iter().filter_map(waits).collect();
         all.sort_by_key(|waiting| waiting.at);
         all
@@ -172,9 +340,10 @@ impl Chains {
 
     /// When the first thing that waits for a moment is due.
     pub fn next_due(&self) -> Option<Duration> {
-        let moments = self.entries.iter().filter_map(|entry| match entry.step {
+        let going = self.entries.iter().filter(|entry| entry.paused.is_none());
+        let moments = going.filter_map(|entry| match entry.step {
             Step::Wait(waiting) => (!waiting.loading).then_some(waiting.at),
-            Step::Next { at, .. } => Some(at),
+            Step::Next { at, .. } | Step::Turn { at } => Some(at),
             Step::Until {
                 end: End::At(at), ..
             } => Some(at),
@@ -189,6 +358,7 @@ impl Chains {
         for entry in &self.entries {
             let mut next = match entry.step {
                 Step::Wait(waiting) => Some(waiting.cue),
+                Step::Turn { .. } => None,
                 Step::Next { after, .. } => show.following(after),
                 Step::Until { follow, .. } => follow.and_then(|(cue, _)| show.following(cue)),
             };
@@ -197,10 +367,11 @@ impl Chains {
                     break;
                 }
                 coming.push(cue.id);
-                let more = entry.link.goes_on && cue.then != Then::Nothing;
+                let more = entry.link.goes_on && cue.then.goes_on();
                 next = show.following(cue.id).filter(|_| more);
             }
         }
+        coming.retain(|id| show.cue(*id).is_some_and(|cue| !cue.off));
         coming
     }
 }
@@ -208,13 +379,17 @@ impl Chains {
 impl Entry {
     /// The cue that it will fire, if it only waits for a moment.
     pub fn fires(&self, show: &Show) -> Option<Waiting> {
+        let waiting = self.will_fire(show)?;
+        Some(Waiting {
+            paused: self.paused,
+            ..waiting
+        })
+    }
+
+    fn will_fire(&self, show: &Show) -> Option<Waiting> {
         let next = |after: CueId, at: Duration| {
             let next = show.following(after).and_then(|id| show.cue(id))?;
-            Some(Waiting {
-                cue: next.id,
-                at: at + millis(next.wait_ms),
-                loading: false,
-            })
+            Some(Waiting::new(next.id, at + millis(next.wait_ms)))
         };
         match self.step {
             Step::Wait(waiting) => Some(waiting),
@@ -223,7 +398,7 @@ impl Entry {
                 end: End::At(at),
                 follow: Some((after, wait)),
             } => next(after, at + wait),
-            Step::Until { .. } => None,
+            Step::Turn { .. } | Step::Until { .. } => None,
         }
     }
 

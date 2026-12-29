@@ -1,6 +1,8 @@
 # Troubleshooting
 
-Nothing plays by itself after a failure. That is never the way back: GO is.
+Nothing plays by itself after a failure. That is never the way back: GO is. The only
+exception is a cue with a [time of the day](cues.md#at-a-time-of-the-day), if you had gone to
+Show before.
 
 | What you see | What happens | What to do |
 |---|---|---|
@@ -9,6 +11,8 @@ Nothing plays by itself after a failure. That is never the way back: GO is.
 | **The window does not answer** | The sound goes on | Open Fauste Live again: the new window takes its place |
 | **The sound engine ended** | What sounded stops. Another one starts, with the show as it was and the same cue on standby | Press GO, or in Rehearsal take the cue to its place |
 | **A cue cannot sound** | GO does nothing on it | Move the standby down to skip it, or find its file from the notice |
+| **GO does nothing, and what sounds is paused** | GO fires the cue on standby. It does not make what is paused go on | Press **Resume** |
+| **A cue was not fired at its time** | It was not ready, everything was paused, or the clock jumped over it | Press GO on it if it is still needed |
 | **The show is not being saved** | The show goes on, and a copy is kept in another folder | Make room or connect the drive. It tries again by itself |
 
 ## No sound

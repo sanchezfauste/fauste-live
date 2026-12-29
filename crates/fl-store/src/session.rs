@@ -3,7 +3,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use fl_model::{CueId, Mode, Patch};
+use fl_model::{CueId, KeptTimes, Mode, Patch};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -18,6 +18,9 @@ pub struct Session {
     pub standby: Option<CueId>,
     /// It comes back too (R32).
     pub mode: Mode,
+    /// The times of the day that the operator accepted. A normal end leaves
+    /// none (R103).
+    pub times: KeptTimes,
 }
 
 pub fn load_session(paths: &Paths) -> Session {

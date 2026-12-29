@@ -85,6 +85,29 @@ impl Show {
         })
     }
 
+    /// The scenes that hold a cue.
+    pub fn holders(&self, id: CueId) -> Vec<SceneId> {
+        let mut holders: Vec<&Scene> = Vec::new();
+        for row in self.rows() {
+            match row {
+                Row::Cue(cue) if cue.id == id => return holders.iter().map(|s| s.id).collect(),
+                Row::Cue(_) => {}
+                Row::Scene(scene) => {
+                    holders.retain(|above| above.depth < scene.depth);
+                    holders.push(scene);
+                }
+            }
+        }
+        Vec::new()
+    }
+
+    /// The first cue of the scene that holds what is before a place among the
+    /// cues.
+    pub fn scene_start(&self, until: usize) -> usize {
+        let starts = self.scenes.iter().map(|scene| scene.at);
+        starts.filter(|at| *at < until).max().unwrap_or(0)
+    }
+
     pub fn scene(&self, id: SceneId) -> Option<&Scene> {
         self.scenes.iter().find(|scene| scene.id == id)
     }
