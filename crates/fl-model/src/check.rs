@@ -40,6 +40,10 @@ pub enum Problem {
     PartIgnored(CueId),
     /// Its file is not in the folder of the show (S2).
     Outside(CueId),
+    /// It leads back to itself with no cue on the way (R109).
+    Circle(CueId),
+    /// It was turned off (R96).
+    Off(CueId),
 }
 
 impl Problem {
@@ -48,7 +52,7 @@ impl Problem {
     pub fn fails(self) -> bool {
         !matches!(
             self,
-            Self::Unassigned(_) | Self::PartIgnored(_) | Self::Outside(_)
+            Self::Unassigned(_) | Self::PartIgnored(_) | Self::Outside(_) | Self::Off(_)
         )
     }
 }
@@ -72,6 +76,10 @@ pub fn check(show: &Show, patch: &Patch, seen: &Seen) -> Vec<Problem> {
 
 fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
     let id = cue.id;
+    if cue.off {
+        found.push(Problem::Off(id));
+        return;
+    }
     let is_there = |target: CueId| show.cue(target).is_some();
     let targets = match &cue.kind {
         CueKind::Audio(audio) => {
@@ -107,6 +115,12 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
             StopTarget::Cue(target) => is_there(target),
             StopTarget::All => true,
         },
+        CueKind::GoTo(jump) => {
+            if show.is_circle(id) {
+                found.push(Problem::Circle(id));
+            }
+            show.position(jump.target).is_some()
+        }
         CueKind::Wait(_) => true,
         CueKind::Group(group) => {
             if show.members(id).is_empty() {

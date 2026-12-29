@@ -181,6 +181,8 @@ pub struct Screen {
     pub(super) shape: super::part::Seen,
     pub(super) shapes: super::shape::Shown,
     pub(super) proposing: super::propose::Proposing,
+    pub(super) copied: super::settings_of::Copied,
+    pub(super) find: Option<super::find::Find>,
     pub(super) copying: Option<super::portable::Copying>,
     pub(super) reading: Option<super::check::Reading>,
     /// Whether the notice of what would fail was closed, since the last
@@ -247,6 +249,8 @@ impl Screen {
             shape: super::part::Seen::default(),
             shapes: super::shape::Shown::default(),
             proposing: super::propose::Proposing::default(),
+            copied: super::settings_of::Copied::default(),
+            find: None,
             copying: None,
             reading: None,
             check_closed: false,
@@ -490,6 +494,26 @@ impl Screen {
             // The engine prepares it, in case it goes on standby.
             self.ask(Request::Engine(ToEngine::Select(Some(cue))));
         }
+    }
+
+    pub fn fold(&mut self, scene: SceneId) {
+        self.folded.insert(scene);
+    }
+
+    /// Selects a row and brings it into view, wherever it is.
+    pub(super) fn bring(&mut self, ui: &egui::Ui, selected: Selected) {
+        self.page = Page::List;
+        if let Selected::Cue(cue) = selected {
+            let holders = self.view.show.holders(cue);
+            self.folded.retain(|scene| !holders.contains(scene));
+        }
+        self.select(ui, selected);
+        self.reveal = Some(selected);
+    }
+
+    pub(super) fn duplicate(&mut self, cue: CueId) {
+        self.adding = true;
+        self.edit(Edit::Duplicate(cue));
     }
 
     /// The row where what is added goes: after what is selected, or at the
@@ -811,7 +835,10 @@ impl Screen {
                 _ => middle.inner_margin(18),
             })
             .show(ui, |ui| match self.page {
-                Page::List if only_panel => self.panel(ui),
+                Page::List if only_panel => {
+                    self.find_bar(ui);
+                    self.panel(ui);
+                }
                 _ => self.page(ui),
             });
         if let Some(rect) = border {

@@ -4,7 +4,7 @@ use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui,
 use egui_phosphor::regular as icon;
 use fl_model::{
     AudioCue, Button, Channels, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue,
-    GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
+    GoToCue, GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -74,7 +74,7 @@ impl Screen {
         let button = self.view.show.button(id).cloned();
         let in_panel = button.is_some();
         ui.horizontal_wrapped(|ui| {
-            if !in_panel && ui.button(self.tr.t("cue-to-standby")).clicked() {
+            if !in_panel && cue.rests() && ui.button(self.tr.t("cue-to-standby")).clicked() {
                 self.command(Command::Standby(id));
             }
             if self.view.is_locked() {
@@ -112,11 +112,21 @@ impl Screen {
                 }
             }
             CueKind::Group(group) => self.group_editor(ui, id, group),
+            CueKind::GoTo(jump) => self.jump_editor(ui, id, *jump),
         }
         if let Some(button) = button {
             self.button_editor(ui, button);
         }
-        self.chain_editor(ui, cue, button.is_some());
+        ui.add_space(6.0);
+        let mut off = cue.off;
+        let turn = ui.checkbox(&mut off, self.tr.t("field-off"));
+        if turn.on_hover_text(self.tr.t("field-off-more")).changed() {
+            self.change_cue(id, |cue| cue.off = off);
+        }
+        if !matches!(cue.kind, CueKind::GoTo(_)) {
+            self.chain_editor(ui, cue, button.is_some());
+        }
+        self.settings_editor(ui, Some(id), &[id]);
     }
 
     /// The number and the name, side by side.
@@ -387,6 +397,22 @@ impl Screen {
         widgets::note(ui, &self.tr.t("leave-note"));
     }
 
+    fn jump_editor(&mut self, ui: &mut Ui, id: CueId, jump: GoToCue) {
+        let label = self.tr.t("field-go-to");
+        let cues = self.landings();
+        if let Some(Some(target)) = self.choice_of(ui, &label, &cues, Some(jump.target), false) {
+            let (old, new) = (self.jump_name(jump.target), self.jump_name(target));
+            self.change_cue(id, |cue| {
+                cue.kind = CueKind::GoTo(GoToCue { target });
+                // A name that said where it went follows it.
+                if cue.name == old {
+                    cue.name = new;
+                }
+            });
+        }
+        widgets::note(ui, &self.tr.t("go-to-note"));
+    }
+
     /// What it waits, and what comes after it (R41, R42).
     fn chain_editor(&mut self, ui: &mut Ui, cue: &Cue, in_panel: bool) {
         widgets::subheading(ui, &self.tr.t("field-chain"));
@@ -451,7 +477,8 @@ impl Screen {
         let choice = ComboBox::from_id_salt("group").width(ui.available_width());
         let choice = choice.show_ui(ui, |ui| {
             for cue in self.view.show.all_cues() {
-                let is_free = cue.id != id && !group.cues.contains(&cue.id);
+                let jumps = matches!(cue.kind, CueKind::GoTo(_));
+                let is_free = cue.id != id && !jumps && !group.cues.contains(&cue.id);
                 if is_free && ui.selectable_label(false, full_name(cue)).clicked() {
                     new.cues.push(cue.id);
                 }
@@ -472,8 +499,18 @@ impl Screen {
         now: Option<CueId>,
         all: bool,
     ) -> Option<Option<CueId>> {
+        self.choice_of(ui, label, &self.audio_cues(), now, all)
+    }
+
+    fn choice_of(
+        &self,
+        ui: &mut Ui,
+        label: &str,
+        cues: &[(CueId, String)],
+        now: Option<CueId>,
+        all: bool,
+    ) -> Option<Option<CueId>> {
         let label = widgets::field_label(ui, label);
-        let cues = self.audio_cues();
         let shown = match now {
             None => self.tr.t("target-all"),
             Some(id) => {
@@ -494,7 +531,7 @@ impl Screen {
             {
                 chosen = Some(None);
             }
-            for (id, name) in &cues {
+            for (id, name) in cues {
                 if ui.selectable_label(now == Some(*id), name).clicked() {
                     chosen = Some(Some(*id));
                 }
@@ -536,6 +573,8 @@ impl Screen {
             widgets::subheading(ui, &self.tr.t("scene-sound"));
             self.propose_buttons(ui, &cues);
         }
+        let all = self.all_of_scene(id);
+        self.settings_editor(ui, None, &all);
         ui.add_space(12.0);
         if ui.button(self.tr.t("scene-remove")).clicked() {
             self.remove_scene(id, false);

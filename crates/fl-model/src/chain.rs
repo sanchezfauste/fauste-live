@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{CueId, Show, Then, VoiceId};
+use crate::{CueId, Show, VoiceId};
 
 /// A cue that will be fired.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -164,7 +164,8 @@ impl Chains {
 
     /// What will be fired and when it will, the soonest first.
     pub fn waiting(&self, show: &Show) -> Vec<Waiting> {
-        let waits = |entry: &Entry| entry.fires(show);
+        let is_on = |waiting: &Waiting| show.cue(waiting.cue).is_some_and(|cue| !cue.off);
+        let waits = |entry: &Entry| entry.fires(show).filter(is_on);
         let mut all: Vec<Waiting> = self.entries.iter().filter_map(waits).collect();
         all.sort_by_key(|waiting| waiting.at);
         all
@@ -197,10 +198,11 @@ impl Chains {
                     break;
                 }
                 coming.push(cue.id);
-                let more = entry.link.goes_on && cue.then != Then::Nothing;
+                let more = entry.link.goes_on && cue.then.goes_on();
                 next = show.following(cue.id).filter(|_| more);
             }
         }
+        coming.retain(|id| show.cue(*id).is_some_and(|cue| !cue.off));
         coming
     }
 }

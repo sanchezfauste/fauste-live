@@ -1,7 +1,7 @@
 # Phase 8: running the list — Design
 
 - **Date:** 2026-12-29
-- **Status:** Waiting for the maintainer's approval
+- **Status:** Approved by the maintainer on 2026-12-29
 - **Extends:** the [design spec](2026-12-24-fauste-live-design.md). Its rules hold, except where this document says that one changes. The numbers of the rules go on from there.
 - **Next:** video has its own design, after this one is built (§9).
 

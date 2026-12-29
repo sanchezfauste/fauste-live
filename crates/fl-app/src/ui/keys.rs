@@ -172,6 +172,8 @@ impl Screen {
         let undo = taken(Modifiers::COMMAND, Key::Z);
         let open = taken(Modifiers::COMMAND, Key::O);
         let new = taken(Modifiers::COMMAND, Key::N);
+        let find = taken(Modifiers::COMMAND, Key::F);
+        let duplicate = self.page == Page::List && taken(Modifiers::COMMAND, Key::D);
         // What is deleted must be seen.
         let delete = self.page == Page::List && taken(Modifiers::NONE, Key::Delete);
         if redo {
@@ -185,6 +187,12 @@ impl Screen {
         }
         if new {
             self.new_show();
+        }
+        if find {
+            self.open_find();
+        }
+        if duplicate && let Some(Selected::Cue(cue)) = self.selected {
+            self.duplicate(cue);
         }
         if delete && let Some(selected) = self.selected {
             match selected {

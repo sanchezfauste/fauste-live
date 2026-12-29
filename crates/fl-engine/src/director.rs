@@ -516,6 +516,7 @@ impl Director {
         !self.sounding.is_empty()
             || self.listen.is_busy()
             || self.tone.is_busy()
+            || self.live.next_due().is_some()
             || !self.live.timers().is_empty()
             || !self.pending.is_empty()
             || self.buses.iter().any(Bus::is_away)
@@ -1278,7 +1279,9 @@ impl Director {
                 vec![id]
             };
             for id in cues {
-                let has_file = show.cue(id).is_some_and(|cue| cue.file().is_some());
+                let has_file = show
+                    .cue(id)
+                    .is_some_and(|cue| !cue.off && cue.file().is_some());
                 if has_file && !wanted.contains(&id) {
                     wanted.push(id);
                 }

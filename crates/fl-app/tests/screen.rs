@@ -20,8 +20,8 @@ use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
-    Duck, Edit, Event, Live, Media, Mode, NewCue, NewScene, Notice, OutputId, Patch, Problem, Row,
-    SceneId, Show, Then, Trigger, VoiceId,
+    Duck, Edit, Event, GoToCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId, Patch,
+    Problem, Row, SceneId, Show, Then, Trigger, VoiceId,
 };
 use fl_store::Portable;
 
@@ -3052,4 +3052,154 @@ fn on_a_phone(tag: &'static str) -> Vec<String> {
         }
     }
     outside
+}
+
+// Phase 8: running the list.
+
+#[test]
+fn r94_a_cue_is_turned_off_and_its_row_says_so() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.reach("Turned off");
+    assert!(s.live.show().cues[1].off);
+    let row = s.row("1.2 Rain").accesskit_node().label().unwrap();
+    assert!(row.contains("turned off"), "{row}");
+    assert!(s.h.query_by_label("Play 1.2 Rain").is_none());
+    assert!(s.h.query_by_label("Put on standby").is_none());
+    s.reach("Turned off");
+    assert!(!s.live.show().cues[1].off);
+}
+
+/// Adds a jump at the end, to the first cue.
+fn with_jump() -> Stage {
+    let mut show = show(2);
+    let target = show.cues[0].id;
+    let mut jump = NewCue::new("Go to 1.1 Overture", CueKind::GoTo(GoToCue { target }));
+    jump.number = "2.3".into();
+    show.push(jump);
+    Stage::with(show)
+}
+
+#[test]
+fn u29_a_press_on_where_a_jump_leads_selects_it() {
+    let mut s = with_jump();
+    let row = s.row("2.3").rect();
+    let text = s.row("2.3").accesskit_node().label().unwrap();
+    assert!(text.contains("go to") && text.contains("→ 1.1"), "{text}");
+    s.h.hover_at(pos2(row.right() - 100.0, row.center().y));
+    s.h.drag_at(pos2(row.right() - 100.0, row.center().y));
+    s.h.drop_at(pos2(row.right() - 100.0, row.center().y));
+    s.settle();
+    assert_eq!(s.field("Name").value().as_deref(), Some("Overture"));
+}
+
+#[test]
+fn r107_a_jump_is_added_and_says_where_it_goes() {
+    let mut s = Stage::new();
+    s.click_row("2.2");
+    s.click("Add");
+    s.click("Go to");
+    let show = s.live.show();
+    let added = show.cues.last().unwrap();
+    let first = show.cues[2].id;
+    assert_eq!(added.kind, CueKind::GoTo(GoToCue { target: first }));
+    assert_eq!(added.name, "Go to 2.1 Thunder1");
+    assert!(!s.sees("Wait before it"), "it has none");
+}
+
+#[test]
+fn u30_ctrl_d_duplicates_what_is_selected() {
+    let mut s = Stage::new();
+    s.click_row("1.2 Rain");
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::D);
+    s.settle();
+    assert_eq!(s.live.show().cues[2].name, "Rain");
+    assert_eq!(s.live.show().cues[2].number, "1.3");
+    assert_eq!(s.field("Number").value().as_deref(), Some("1.3"));
+}
+
+#[test]
+fn r112_settings_go_to_every_cue_of_a_scene_in_one_step() {
+    let mut s = Stage::new();
+    let id = s.cues()[0];
+    let mut cue = s.live.show().cue(id).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut cue.kind {
+        audio.level = fl_model::Level::new(-7.0);
+    }
+    s.live
+        .apply(Command::Edit(Edit::UpdateCue(cue)), s.now, &s.config);
+    s.tell();
+    s.click_row("1.1");
+    s.reach("Copy its settings");
+    s.click_row("2 Storm");
+    s.reach("Paste");
+    let level = |s: &Stage, n: usize| match &s.live.show().cues[n].kind {
+        CueKind::Audio(audio) => audio.level.db(),
+        _ => panic!("not audio"),
+    };
+    assert_eq!([1, 2, 3].map(|n| level(&s, n)), [0.0, -7.0, -7.0]);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    s.settle();
+    assert_eq!([2, 3].map(|n| level(&s, n)), [0.0, 0.0]);
+}
+
+fn search(s: &mut Stage, text: &str) {
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    s.settle();
+    s.field("Number, name, notes or file").type_text(text);
+    s.settle();
+}
+
+#[test]
+fn r113_a_cue_is_found_without_its_accents_and_the_standby_stays() {
+    let mut show = show(2);
+    let mut cue = NewCue::new(
+        "Canción última",
+        CueKind::Wait(fl_model::WaitCue { duration_ms: 1 }),
+    );
+    cue.number = "2.3".into();
+    show.push(cue);
+    let mut s = Stage::with(show);
+    let standby = s.live.standby();
+    let scene = s.scene(1);
+    s.h.state_mut().fold(scene);
+    s.commands();
+    search(&mut s, "ULTIMA");
+    assert!(s.sees("1 found"));
+    s.key(Key::Enter);
+    assert_eq!(s.live.standby(), standby);
+    assert_eq!(s.field("Name").value().as_deref(), Some("Canción última"));
+    s.row("2.3");
+    assert!(s.sees("1/1"));
+    assert_eq!(s.commands(), [], "GO was not pressed");
+}
+
+#[test]
+fn r113_enter_goes_from_one_to_the_next_and_round() {
+    let mut s = Stage::new();
+    search(&mut s, "thunder");
+    for expected in ["Thunder1", "Thunder2", "Thunder1"] {
+        s.key(Key::Enter);
+        assert_eq!(s.field("Name").value().as_deref(), Some(expected));
+    }
+    s.click("Close the search");
+    assert!(!s.sees("found"));
+}
+
+#[test]
+fn r113_a_button_of_the_panel_is_found_in_show() {
+    let mut show = show(2);
+    let audio = AudioCue::new("/bell.wav".into(), &show);
+    show.insert_button(
+        0,
+        NewCue::new("Doorbell", CueKind::Audio(audio)),
+        "x".into(),
+    );
+    let mut s = Stage::with(show);
+    s.live.apply(Command::SetMode(Mode::Show), s.now, &s.config);
+    s.tell();
+    s.settle();
+    search(&mut s, "bell");
+    s.key(Key::Enter);
+    assert!(s.sees("1/1"));
 }

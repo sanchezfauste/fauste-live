@@ -35,6 +35,7 @@ getrandom = "0.4.4"
 hound = "3.5.1"
 interprocess = "2.4.11"
 jni = "0.22.5"
+icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 jiff = "1.1.1"
 keepawake = "0.6.1"
 if-addrs = "0.16.0"

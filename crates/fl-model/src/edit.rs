@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::scene::{self, Item};
 use crate::{
-    Again, Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId, Show,
+    Again, Button, Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId,
+    Show,
 };
 
 /// A change of the show. One that names something that is not there does
@@ -26,6 +27,8 @@ pub enum Edit {
     UpdateCue(Cue),
     /// Several, in one step of undo.
     UpdateCues(Vec<Cue>),
+    /// A copy after a cue, or after a button without its key (R111).
+    Duplicate(CueId),
     /// To the panel. The indexes count its buttons.
     AddButton {
         index: usize,
@@ -101,6 +104,7 @@ impl Edit {
                     update_cue(show, new);
                 }
             }
+            Self::Duplicate(id) => duplicate(show, id),
             Self::AddButton { index, cue, page } => {
                 show.insert_button(index, cue, page);
             }
@@ -166,6 +170,28 @@ impl Edit {
             }
             Self::RemoveOutput(id) => remove_output(show, id),
         }
+    }
+}
+
+fn duplicate(show: &mut Show, id: CueId) {
+    let Some(mut copy) = show.cue(id).cloned() else {
+        return;
+    };
+    copy.id = CueId(show.free_id());
+    if let Some(index) = show.panel.iter().position(|b| b.cue.id == id) {
+        if let Some(button) = show.panel.get(index).cloned() {
+            let button = Button {
+                cue: Arc::new(copy),
+                key: String::new(),
+                ..button
+            };
+            show.panel.insert(index + 1, button);
+        }
+    } else if let Some(row) = show.cue_row(id) {
+        copy.number = show.next_cue_number(row + 1);
+        let mut items = show.items();
+        items.insert(row + 1, Item::Cue(Arc::new(copy)));
+        show.set_items(items);
     }
 }
 

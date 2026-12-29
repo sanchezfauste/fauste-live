@@ -1848,6 +1848,7 @@ dependencies = [
  "fluent-bundle",
  "fluent-syntax",
  "hound",
+ "icu_normalizer",
  "jiff",
  "keepawake",
  "pollster",

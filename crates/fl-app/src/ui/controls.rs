@@ -209,6 +209,7 @@ impl Screen {
             }
         });
         ui.separator();
+        self.find_item(ui);
         if ui.button(self.tr.t("menu-fold")).clicked() {
             self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();
         }

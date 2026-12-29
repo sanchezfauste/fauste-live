@@ -68,7 +68,14 @@ pub struct Cue {
     /// What comes after it (R42).
     #[serde(default)]
     pub then: Then,
+    /// It keeps its place, and nothing fires it (R94).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub off: bool,
     pub kind: CueKind,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
 }
 
 /// Whether a cue fires the next one of the list.
@@ -83,7 +90,19 @@ pub enum Then {
     Follow { after_ms: u32 },
 }
 
+impl Then {
+    /// Whether the next cue is fired by this one, and not by a GO.
+    pub fn goes_on(self) -> bool {
+        !matches!(self, Self::Nothing)
+    }
+}
+
 impl Cue {
+    /// Whether the standby can be on it (R94, R107).
+    pub fn rests(&self) -> bool {
+        !self.off && !matches!(self.kind, CueKind::GoTo(_))
+    }
+
     /// Whether the other is this one with nothing but its levels changed.
     pub(crate) fn only_levels(&self, other: &Self) -> bool {
         let (CueKind::Audio(own), CueKind::Audio(new)) = (&self.kind, &other.kind) else {
@@ -151,6 +170,8 @@ pub enum CueKind {
     Wait(WaitCue),
     /// Fires several cues at once.
     Group(GroupCue),
+    /// Takes the standby to another cue of the list (R107).
+    GoTo(GoToCue),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -250,6 +271,11 @@ pub struct GroupCue {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LeaveCue {
+    pub target: CueId,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GoToCue {
     pub target: CueId,
 }
 
@@ -374,37 +400,119 @@ impl Show {
         self.cues.iter().position(|cue| cue.id == id)
     }
 
-    /// The cue after `id` in the list.
+    /// The cue after `id` in the list where the standby can rest. It does not
+    /// follow the jumps, which is the way out of them (R109).
     pub fn next_after(&self, id: CueId) -> Option<CueId> {
-        let next = self.position(id)?.checked_add(1)?;
-        self.cues.get(next).map(|cue| cue.id)
+        let mut after = self.cues.iter().skip(self.position(id)?).skip(1);
+        after.find(|cue| cue.rests()).map(|cue| cue.id)
+    }
+
+    /// The cue before `id` where the standby can rest.
+    pub fn previous_before(&self, id: Option<CueId>) -> Option<CueId> {
+        let end = id
+            .and_then(|id| self.position(id))
+            .unwrap_or(self.cues.len());
+        let before = self.cues.iter().take(end);
+        before.rev().find(|cue| cue.rests()).map(|cue| cue.id)
     }
 
     /// The cue that comes after `id` for a chain (R42): the next one of the
-    /// list. What a group fires is not after it (R43).
+    /// list. What a group fires is not after it (R43), and a jump ends the
+    /// chain (R108). One that is off is there, because its times count (R95).
     pub fn following(&self, id: CueId) -> Option<CueId> {
-        self.next_but(id, &self.members(id))
+        let next = self.next_but(id, &self.members(id))?;
+        self.jump(next).is_none().then_some(next)
     }
 
-    /// The first cue after `id` that firing it does not fire (R42).
+    /// The cue for the standby after firing `id`: the first one that firing
+    /// it does not fire (R42).
     pub fn after_chain(&self, mut id: CueId) -> Option<CueId> {
-        let mut fired = self.members(id);
-        while self.cue(id)?.then != Then::Nothing {
-            id = self.following(id)?;
-            fired.extend(self.members(id));
+        let mut fired = vec![id];
+        fired.extend(self.members(id).into_iter().map(|(cue, _)| cue));
+        while self.cue(id)?.then.goes_on() {
+            let Some(next) = self.following(id) else {
+                break;
+            };
+            id = next;
+            fired.push(id);
+            fired.extend(self.members(id).into_iter().map(|(cue, _)| cue));
         }
-        self.next_but(id, &fired)
+        self.rest_from(self.position(id)?.checked_add(1)?, fired)
+    }
+
+    /// Where the standby goes when it would go to `id`: there, or on past
+    /// what is off (R94) and through the jumps (R107).
+    pub fn rest_at(&self, id: CueId) -> Option<CueId> {
+        self.rest_from(self.position(id)?, Vec::new())
+    }
+
+    /// The first cue where the standby can rest.
+    pub fn first_rest(&self) -> Option<CueId> {
+        self.rest_from(0, Vec::new())
+    }
+
+    /// `passed`: those that are not looked at.
+    fn rest_from(&self, mut index: usize, mut passed: Vec<CueId>) -> Option<CueId> {
+        let mut jumped = Vec::new();
+        loop {
+            let cue = self.cues.get(index)?;
+            if passed.contains(&cue.id) {
+                index += 1;
+            } else if let Some(to) = self.jump(cue.id).filter(|_| !jumped.contains(&cue.id)) {
+                jumped.push(cue.id);
+                index = to;
+                // They may be fired again from there.
+                passed.clear();
+            } else if cue.rests() {
+                return Some(cue.id);
+            } else {
+                // What a group holds is left out with it.
+                passed.extend(self.members(cue.id).into_iter().map(|(cue, _)| cue));
+                index += 1;
+            }
+        }
+    }
+
+    /// The place where a jump leads. `None`: it is not one, it is off, or
+    /// its target is not in the list.
+    fn jump(&self, id: CueId) -> Option<usize> {
+        let cue = self.cue(id).filter(|cue| !cue.off)?;
+        match cue.kind {
+            CueKind::GoTo(jump) => self.position(jump.target),
+            _ => None,
+        }
+    }
+
+    /// Whether a jump comes back to itself without a cue on the way (R109).
+    pub fn is_circle(&self, id: CueId) -> bool {
+        let mut seen = Vec::new();
+        let mut at = self.jump(id);
+        while let Some(cue) = at.and_then(|index| self.cues.get(index)) {
+            if cue.id == id {
+                return true;
+            }
+            if cue.rests() || seen.contains(&cue.id) {
+                return false;
+            }
+            seen.push(cue.id);
+            let below = || self.position(cue.id)?.checked_add(1);
+            at = self.jump(cue.id).or_else(below);
+        }
+        false
     }
 
     fn next_but(&self, id: CueId, fired: &[(CueId, Duration)]) -> Option<CueId> {
         let rest = self.cues.iter().skip(self.position(id)?).skip(1);
-        let mut ids = rest.map(|cue| cue.id);
+        // A jump that leads nowhere is not there (R109).
+        let nowhere =
+            |cue: &Cue| matches!(cue.kind, CueKind::GoTo(_)) && self.jump(cue.id).is_none();
+        let mut ids = rest.filter(|cue| !nowhere(cue)).map(|cue| cue.id);
         ids.find(|id| !fired.iter().any(|(cue, _)| cue == id))
     }
 
     /// All that a group fires, each cue once, with the time from the group to
-    /// it (R43, R46). A group inside it adds its own wait. Of another cue,
-    /// nothing.
+    /// it (R43, R46). A group inside it adds its own wait, and what is off is
+    /// left out (R95). Of another cue, nothing.
     pub fn members(&self, group: CueId) -> Vec<(CueId, Duration)> {
         if !self
             .cue(group)
@@ -417,13 +525,18 @@ impl Show {
         let mut open = vec![(group, Duration::ZERO)];
         while let Some((id, start)) = open.pop() {
             let Some(cue) = self.cue(id) else { continue };
-            let CueKind::Group(held) = &cue.kind else {
-                members.push((id, start));
-                continue;
+            let held = match &cue.kind {
+                CueKind::Group(held) => held,
+                // The standby goes through it, and nothing fires it (R110).
+                CueKind::GoTo(_) => continue,
+                _ => {
+                    members.push((id, start));
+                    continue;
+                }
             };
             // The last one is opened first.
             for id in held.cues.iter().rev() {
-                if let Some(cue) = self.cue(*id).filter(|_| !seen.contains(id)) {
+                if let Some(cue) = self.cue(*id).filter(|cue| !cue.off && !seen.contains(id)) {
                     seen.push(*id);
                     let wait = Duration::from_millis(cue.wait_ms.into());
                     open.push((*id, start + wait));
@@ -481,6 +594,7 @@ impl Show {
             colour,
             wait_ms,
             then,
+            off: false,
             kind,
         }
     }

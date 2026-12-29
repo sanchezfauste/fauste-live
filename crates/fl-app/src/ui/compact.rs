@@ -112,7 +112,10 @@ impl Screen {
             })
             .show(ui, |ui| match self.page {
                 Page::List if self.details && self.selected.is_some() => self.editor(ui),
-                Page::List if self.panel == Some(true) => self.panel(ui),
+                Page::List if self.panel == Some(true) => {
+                    self.find_bar(ui);
+                    self.panel(ui);
+                }
                 _ => self.page(ui),
             });
     }

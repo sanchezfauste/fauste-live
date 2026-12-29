@@ -1,6 +1,6 @@
 use fl_model::{
-    Action, Command, CueId, CueKind, Edit, Event, GroupCue, Layout, Level, Mode, NewCue, NewScene,
-    OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue,
+    Action, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, Layout, Level, Mode, NewCue,
+    NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue,
 };
 use proptest::prelude::*;
 
@@ -11,6 +11,7 @@ use crate::support::{Stage, audio, fade, started, stop};
 enum Step {
     Do(Command),
     Tell(Event),
+    Turn(CueId),
     Wait(u64),
 }
 
@@ -19,16 +20,22 @@ fn cue() -> impl Strategy<Value = CueId> {
     (0..14_u64).prop_map(CueId)
 }
 
+fn go_to(target: CueId) -> NewCue {
+    NewCue::new("j", CueKind::GoTo(GoToCue { target }))
+}
+
 fn step() -> impl Strategy<Value = Step> {
     let new_cue = prop_oneof![
         Just(audio("new")),
         (cue(), -120_f32..20.0, any::<bool>()).prop_map(|(c, db, stop)| fade(c, db, stop)),
         (cue(), 0..3000_u32).prop_map(|(c, ms)| stop(StopTarget::Cue(c), ms)),
         (0..3000_u32).prop_map(|ms| stop(StopTarget::All, ms)),
+        cue().prop_map(go_to),
     ];
     let edit = prop_oneof![
         (0..12_usize, new_cue).prop_map(|(index, cue)| Edit::AddCue { index, cue }),
         cue().prop_map(Edit::RemoveCue),
+        cue().prop_map(Edit::Duplicate),
         (cue(), 0..12_usize).prop_map(|(cue, to)| Edit::MoveCue { cue, to }),
         (0..12_usize, 0..4_u8).prop_map(|(index, depth)| Edit::AddScene {
             index,
@@ -72,6 +79,7 @@ fn step() -> impl Strategy<Value = Step> {
         1 => cue().prop_map(|id| Step::Tell(Event::MediaLoading(id))),
         1 => cue().prop_map(|id| Step::Tell(Event::MediaBroken(id))),
         2 => (0..20_u64).prop_map(|id| Step::Tell(Event::VoiceEnded(VoiceId(id)))),
+        2 => cue().prop_map(Step::Turn),
         4 => (0..1500_u64).prop_map(Step::Wait),
     ]
 }
@@ -89,6 +97,12 @@ proptest! {
             let (actions, may_start) = match step {
                 Step::Wait(ms) => {
                     s.wait(ms);
+                    continue;
+                }
+                Step::Turn(id) => {
+                    if s.live.show().cue(id).is_some() {
+                        prop_assert!(started(&s.update(id, |cue| cue.off = !cue.off)).is_empty());
+                    }
                     continue;
                 }
                 Step::Do(command) => {
@@ -140,7 +154,7 @@ proptest! {
                 prop_assert!(show.cue(voice.cue).is_some());
             }
             if let Some(id) = s.live.standby() {
-                prop_assert!(show.cue(id).is_some());
+                prop_assert!(show.cue(id).is_some_and(|cue| cue.rests()));
             }
             if let Some(id) = s.live.waiting() {
                 prop_assert_eq!(s.live.standby(), Some(id));
@@ -172,9 +186,10 @@ proptest! {
     #[test]
     fn random_chains_end_and_the_stops_silence_them(
         cues in prop::collection::vec(
-            (0..5_u8, 0..400_u32, 0..3_u8, prop::collection::vec(cue(), 0..5)),
+            (0..6_u8, 0..400_u32, 0..3_u8, prop::collection::vec(cue(), 0..5)),
             1..10,
         ),
+        off in prop::collection::vec(cue(), 0..4),
         steps in prop::collection::vec((0..4_u8, cue(), 0..600_u64), 1..30),
         panic in any::<bool>(),
     ) {
@@ -185,6 +200,7 @@ proptest! {
                 1 => fade(target, -9.0, ms > 200),
                 2 => stop(if ms > 200 { StopTarget::All } else { StopTarget::Cue(target) }, ms),
                 3 => NewCue::new("w", CueKind::Wait(WaitCue { duration_ms: ms })),
+                4 => go_to(target),
                 _ => NewCue::new("g", CueKind::Group(GroupCue { cues: held })),
             };
             cue.wait_ms = ms / 100 * 50;
@@ -196,6 +212,11 @@ proptest! {
             cue
         });
         let mut s = Stage::new(new.collect());
+        for id in off {
+            if s.live.show().cue(id).is_some() {
+                s.update(id, |cue| cue.off = true);
+            }
+        }
         for (what, id, ms) in steps {
             match what {
                 0 | 1 => { s.apply(Command::Go { repeat: false }); }

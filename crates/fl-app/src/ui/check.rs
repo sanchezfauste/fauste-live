@@ -121,7 +121,9 @@ impl Screen {
             | Problem::NoOutput(cue)
             | Problem::PartIgnored(cue)
             | Problem::ChannelsIgnored(cue)
-            | Problem::Outside(cue) => cue,
+            | Problem::Outside(cue)
+            | Problem::Circle(cue)
+            | Problem::Off(cue) => cue,
         };
         let what = match problem {
             Problem::Broken(_) => self.tr.t("check-broken"),
@@ -139,6 +141,8 @@ impl Screen {
             Problem::ChannelsIgnored(_) => self.tr.t("check-channels"),
             Problem::PartIgnored(_) => self.tr.t("check-part"),
             Problem::Outside(_) => self.tr.t("check-outside"),
+            Problem::Circle(_) => self.tr.t("check-circle"),
+            Problem::Off(_) => self.tr.t("check-off"),
             Problem::Lost(_) | Problem::Unassigned(_) => String::new(),
         };
         let shown = self.view.show.cue(cue);

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::chain::{Chains, End, Entry, Link, Step, millis};
 use crate::{
-    Again, AudioCue, Config, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
+    Again, AudioCue, Config, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
     StopCue, StopTarget, Then, Waiting,
 };
 
@@ -190,7 +190,7 @@ impl Live {
     pub fn new(show: Show, standby: Option<CueId>) -> Self {
         let standby = standby
             .filter(|id| show.position(*id).is_some())
-            .or_else(|| show.cues.first().map(|cue| cue.id));
+            .map_or_else(|| show.first_rest(), |id| show.rest_at(id));
         Self {
             show,
             standby,
@@ -361,7 +361,8 @@ impl Live {
             Command::Go { repeat: true } => Vec::new(),
             Command::Go { repeat: false } => self.go(now, config),
             Command::Standby(id) => {
-                if self.show.position(id).is_some() {
+                let in_list = self.show.position(id).and_then(|at| self.show.cues.get(at));
+                if in_list.is_some_and(|cue| cue.rests()) {
                     self.set_standby(id);
                 }
                 Vec::new()
@@ -373,10 +374,8 @@ impl Live {
                 Vec::new()
             }
             Command::StandbyPrevious => {
-                let position = self.standby.and_then(|id| self.show.position(id));
-                let previous = position.unwrap_or(self.show.cues.len()).checked_sub(1);
-                if let Some(cue) = previous.and_then(|index| self.show.cues.get(index)) {
-                    self.set_standby(cue.id);
+                if let Some(cue) = self.show.previous_before(self.standby) {
+                    self.set_standby(cue);
                 }
                 Vec::new()
             }
@@ -481,6 +480,8 @@ impl Live {
                 // does not fall behind.
                 let at = if waiting.loading { now } else { waiting.at };
                 let refused = match self.media(id) {
+                    // Its times count (R95).
+                    _ if self.is_off(id) => Vec::new(),
                     Media::Loading => {
                         let loading = Waiting {
                             loading: true,
@@ -503,6 +504,10 @@ impl Live {
                 refused
             }
         }
+    }
+
+    fn is_off(&self, id: CueId) -> bool {
+        self.show.cue(id).is_some_and(|cue| cue.off)
     }
 
     /// Keeps account of what comes after a cue that was done.
@@ -558,7 +563,8 @@ impl Live {
         let hurried = self
             .last_press
             .is_some_and(|(cue, last)| cue == id && now.saturating_sub(last) < interval);
-        if self.mode == Mode::Show || self.show.cue(id).is_none() || hurried {
+        let there = self.show.cue(id).is_some_and(Cue::rests);
+        if self.mode == Mode::Show || !there || hurried {
             return Vec::new();
         }
         self.last_press = Some((id, now));
@@ -581,7 +587,8 @@ impl Live {
     }
 
     fn press(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
-        let Some(button) = self.show.button(id) else {
+        let button = self.show.button(id).filter(|button| !button.cue.off);
+        let Some(button) = button else {
             return Vec::new();
         };
         let (again, wait_ms) = (button.again, button.cue.wait_ms);
@@ -690,6 +697,8 @@ impl Live {
                 }
                 (left, End::At(at))
             }
+            // The standby goes through it, and nothing fires it.
+            CueKind::GoTo(_) => (Vec::new(), End::At(at)),
             CueKind::Wait(wait) => (Vec::new(), End::At(at + millis(wait.duration_ms))),
             CueKind::Group(_) => {
                 self.group(id, link, at);
@@ -975,11 +984,12 @@ impl Live {
             let kind = |show: &Show| show.cue(*id).map(|cue| cue.kind.clone());
             same_file(*id) || (file(&old, *id).is_none() && kind(&self.show) == kind(&old))
         };
-        self.waiting = self.waiting.filter(as_it_was);
-        self.asked = self.asked.filter(as_it_was);
+        let is_on = |id: &CueId| self.show.cue(*id).is_some_and(Cue::rests);
+        self.waiting = self.waiting.filter(as_it_was).filter(is_on);
+        self.asked = self.asked.filter(as_it_was).filter(is_on);
         self.standby = match self.standby {
-            Some(id) => still_there(id, &old, &self.show),
-            None if old.cues.is_empty() => self.show.cues.first().map(|cue| cue.id),
+            Some(id) => still_there(id, &old, &self.show).and_then(|id| self.show.rest_at(id)),
+            None if old.cues.is_empty() => self.show.first_rest(),
             None => None,
         };
         let actions = self.update_voices(&old);

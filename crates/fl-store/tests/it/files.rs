@@ -38,10 +38,10 @@ fn s1_a_newer_version_is_refused() {
     let path = dir.path().join("show");
     save_show(&path, &doc(&[]), 3).unwrap();
     save_show(&path, &doc(&[]), 3).unwrap();
-    change(&path, |file| file["schema_version"] = json!(2));
+    change(&path, |file| file["schema_version"] = json!(99));
     let before = fs::read(&path).unwrap();
     // Not even an older backup: the operator would edit an old show.
-    assert_eq!(load_show(&path, 3), Err(OpenError::TooNew(2)));
+    assert_eq!(load_show(&path, 3), Err(OpenError::TooNew(99)));
     assert_eq!(fs::read(&path).unwrap(), before);
 }
 

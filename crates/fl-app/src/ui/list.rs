@@ -4,8 +4,8 @@ use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, 
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{
-    Command, Cue, CueId, CueKind, Edit, FadeCue, GroupCue, LeaveCue, Level, Row, Scene, StopCue,
-    StopTarget, Then, WaitCue,
+    Command, Cue, CueId, CueKind, Edit, FadeCue, GoToCue, GroupCue, LeaveCue, Level, Row, Scene,
+    StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::screen::{Place, Request, Screen, Selected};
@@ -35,6 +35,10 @@ struct Line {
     broken: bool,
     /// A play asked for it, and it is loading.
     asked: bool,
+    /// It was turned off (R94).
+    off: bool,
+    /// The cue where a jump leads (U29).
+    leads: Option<CueId>,
     /// What it waits, and what comes after it (U15).
     chain: Option<(String, String)>,
     /// Of a scene: whether it is folded, and what it hides.
@@ -104,6 +108,7 @@ impl Screen {
             CueKind::Leave(_) => self.tr.t("kind-leave"),
             CueKind::Wait(_) => self.tr.t("kind-wait"),
             CueKind::Group(_) => self.tr.t("kind-group"),
+            CueKind::GoTo(_) => self.tr.t("kind-go-to"),
         }
     }
 
@@ -126,7 +131,7 @@ impl Screen {
             CueKind::Stop(StopCue { fade_ms: 0, .. }) => self.tr.t("time-cut"),
             CueKind::Stop(stop) => widgets::short_time(stop.fade_ms),
             CueKind::Wait(wait) => widgets::short_time(wait.duration_ms),
-            CueKind::Leave(_) | CueKind::Group(_) => String::new(),
+            CueKind::Leave(_) | CueKind::Group(_) | CueKind::GoTo(_) => String::new(),
         }
     }
 
@@ -149,6 +154,10 @@ impl Screen {
             }
             CueKind::Fade(fade) => target(fade.target),
             CueKind::Leave(leave) => target(leave.target),
+            CueKind::GoTo(jump) => {
+                let (name, _) = target(jump.target);
+                (name, self.view.show.position(jump.target).is_none())
+            }
             CueKind::Wait(_) => (String::new(), false),
             CueKind::Group(group) => {
                 let gone = |id: &CueId| self.view.show.cue(*id).is_none();
@@ -170,6 +179,7 @@ impl Screen {
         self.rows_seen = Some(ui.max_rect());
         let height = self.row_height();
         ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
+        self.find_bar(ui);
         let area = ui.available_rect_before_wrap();
         if area.width() >= NARROW {
             let header = Rect::from_min_size(area.min, vec2(area.width(), HEADER));
@@ -300,6 +310,11 @@ impl Screen {
             sounding: self.view.voice(cue.id).is_some(),
             broken: self.view.broken(cue.id).is_some(),
             asked: self.view.state.asked == Some(cue.id),
+            off: cue.off,
+            leads: match cue.kind {
+                CueKind::GoTo(jump) => Some(jump.target),
+                _ => None,
+            },
             chain: self.chain_text(cue),
             scene: None,
         }
@@ -347,6 +362,7 @@ impl Screen {
             (line.standby, "row-standby"),
             (line.sounding, "row-sounding"),
             (line.broken, "row-broken"),
+            (line.off, "row-off"),
         ] {
             if is {
                 parts.push(self.tr.t(key));
@@ -402,12 +418,20 @@ impl Screen {
         let sign = match line.scene {
             Some(Some(_)) => icon::CARET_RIGHT,
             Some(None) => icon::CARET_DOWN,
+            None if line.off => icon::PROHIBIT,
             None if line.broken => icon::WARNING,
             None if line.standby => icon::ARROW_FAT_RIGHT,
             None if line.sounding => icon::SPEAKER_HIGH,
             None => "",
         };
-        let colour = if line.broken {
+        // It keeps its place, but it does not count.
+        let plain_text = match line.off && !line.sounding {
+            true => theme::NEUTRAL_500,
+            false => theme::TEXT,
+        };
+        let colour = if line.off {
+            plain_text
+        } else if line.broken {
             theme::AMBER
         } else {
             theme::TEXT
@@ -441,7 +465,7 @@ impl Screen {
             let width = widgets::line(painter, place, right, signs, font(14.0), colour);
             name.max.x -= width + 10.0;
         }
-        let width = widgets::line(painter, name, left, &line.name, font(15.0), theme::TEXT);
+        let width = widgets::line(painter, name, left, &line.name, font(15.0), plain_text);
         if let Some(Some(folded)) = line.scene {
             name.min.x += width + 14.0;
             self.draw_folded(ui, name, folded);
@@ -449,7 +473,7 @@ impl Screen {
         let plain = font(15.0);
         let is_narrow = rect.width() < NARROW;
         if !is_narrow {
-            widgets::line(painter, columns.kind, left, &line.kind, plain, theme::TEXT);
+            widgets::line(painter, columns.kind, left, &line.kind, plain, plain_text);
         }
         let right = Align2::RIGHT_CENTER;
         widgets::line(
@@ -458,7 +482,7 @@ impl Screen {
             right,
             &line.time,
             font(15.0),
-            theme::TEXT,
+            plain_text,
         );
         if is_narrow {
             return;
@@ -467,7 +491,7 @@ impl Screen {
         let colour = if *missing {
             theme::AMBER_TEXT
         } else {
-            theme::TEXT
+            plain_text
         };
         widgets::line(painter, columns.target, left, target, font(15.0), colour);
     }
@@ -518,6 +542,14 @@ impl Screen {
         {
             self.command(Command::Standby(cue));
         } else if response.clicked() {
+            let target = Columns::of(rect).target;
+            let on_target = pointer.is_some_and(|at| target.contains(at));
+            let leads = line.leads.filter(|_| on_target);
+            let leads = leads.filter(|cue| self.view.show.position(*cue).is_some());
+            if let Some(cue) = leads {
+                self.bring(ui, Selected::Cue(cue));
+                return;
+            }
             self.select(ui, line.selected);
         }
         Popup::context_menu(response).show(|ui| self.row_menu(ui, line, asked));
@@ -532,7 +564,7 @@ impl Screen {
             (icon::STOP, "row-stop")
         } else if line.asked {
             (icon::HOURGLASS, "row-loading")
-        } else if self.view.rehearses() && !line.broken {
+        } else if self.view.rehearses() && !line.broken && !line.off && line.leads.is_none() {
             (icon::PLAY, "row-play")
         } else {
             return;
@@ -591,7 +623,10 @@ impl Screen {
                 asked.push(what);
             }
         };
-        if let Selected::Cue(cue) = line.selected {
+        if let Selected::Cue(cue) = line.selected
+            && !line.off
+            && line.leads.is_none()
+        {
             item("cue-to-standby", MenuItem::Standby(cue));
         }
         if self.view.is_locked() {
@@ -604,7 +639,15 @@ impl Screen {
             }
         };
         match line.selected {
-            Selected::Cue(_) => {
+            Selected::Cue(cue) => {
+                item("cue-duplicate", MenuItem::Duplicate(cue));
+                let turn = if line.off {
+                    "cue-turn-on"
+                } else {
+                    "cue-turn-off"
+                };
+                item(turn, MenuItem::Turn(cue));
+                item("settings-copy", MenuItem::Copy(cue));
                 item("move-up", MenuItem::Move(line.selected, true));
                 item("move-down", MenuItem::Move(line.selected, false));
                 item("cue-remove", MenuItem::Remove(line.selected, false));
@@ -622,6 +665,9 @@ impl Screen {
     fn attend_menu(&mut self, item: MenuItem) {
         match item {
             MenuItem::Standby(cue) => self.command(Command::Standby(cue)),
+            MenuItem::Duplicate(cue) => self.duplicate(cue),
+            MenuItem::Turn(cue) => self.change_cue(cue, |cue| cue.off = !cue.off),
+            MenuItem::Copy(cue) => self.copy_settings(cue),
             MenuItem::Move(selected, up) => self.move_by_one(selected, up),
             MenuItem::Renumber(Selected::Scene(scene)) => self.edit(Edit::Renumber(Some(scene))),
             MenuItem::Renumber(Selected::Cue(_)) => {}
@@ -778,6 +824,16 @@ impl Screen {
             let duration_ms = 5000;
             self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }), place);
         }
+        // Nor does the standby go to the panel.
+        let first = self.jump_target();
+        let jump = egui::Button::new(self.tr.t("add-go-to"));
+        if place == Place::List
+            && ui.add_enabled(first.is_some(), jump).clicked()
+            && let Some(target) = first
+        {
+            let name = self.jump_name(target);
+            self.add_cue(&name, CueKind::GoTo(GoToCue { target }), place);
+        }
         if ui.button(self.tr.t("add-group")).clicked() {
             let name = self.tr.t("group-named");
             self.add_cue(&name, CueKind::Group(GroupCue::default()), place);
@@ -809,6 +865,35 @@ impl Screen {
             .map(|cue| cue.id)
     }
 
+    /// The first cue of the scene where a jump goes, which is what is most
+    /// often repeated, or that of the list.
+    fn jump_target(&self) -> Option<CueId> {
+        let cues = &self.view.show.cues;
+        let selected = match self.selected {
+            Some(Selected::Cue(cue)) => self.view.show.position(cue),
+            _ => None,
+        };
+        let until = selected.map_or(cues.len(), |at| at + 1);
+        let start = self.view.show.scene_start(until);
+        let own = cues.get(start..until).unwrap_or_default().iter();
+        own.chain(cues)
+            .find(|cue| !matches!(cue.kind, CueKind::GoTo(_)))
+            .map(|cue| cue.id)
+    }
+
+    pub(super) fn jump_name(&self, target: CueId) -> String {
+        let cue = self.view.show.cue(target).map(full_name);
+        let cue = cue.unwrap_or_default();
+        self.tr.ta("go-to-named", &[("cue", &cue)])
+    }
+
+    /// The cues of the list where a jump may lead.
+    pub(super) fn landings(&self) -> Vec<(CueId, String)> {
+        let cues = self.view.show.cues.iter();
+        let real = cues.filter(|cue| !matches!(cue.kind, CueKind::GoTo(_)));
+        real.map(|cue| (cue.id, full_name(cue))).collect()
+    }
+
     /// The cues that sound, to choose one.
     pub(super) fn audio_cues(&self) -> Vec<(CueId, String)> {
         let audio = self.view.show.all_cues().filter(|cue| cue.file().is_some());
@@ -820,6 +905,11 @@ impl Screen {
 #[derive(Debug, Clone, Copy)]
 enum MenuItem {
     Standby(CueId),
+    Duplicate(CueId),
+    /// On or off.
+    Turn(CueId),
+    /// Its settings, for others.
+    Copy(CueId),
     /// `true`: up.
     Move(Selected, bool),
     Renumber(Selected),
@@ -842,6 +932,8 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         sounding: hides.sounding,
         broken: false,
         asked: false,
+        off: false,
+        leads: None,
         chain: None,
         scene: Some(folded),
     }
