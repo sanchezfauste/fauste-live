@@ -8,7 +8,7 @@ form, not in a public issue. Include the version, the platform, and the
 steps or file that trigger the problem. We aim to acknowledge reports within
 a week.
 
-There is no release yet. Afterwards, only the latest one gets fixes.
+Only the latest release gets fixes.
 
 ## Threat model
 

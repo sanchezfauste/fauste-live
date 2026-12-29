@@ -44,6 +44,7 @@ With the git hooks on, `pre-push` runs it when `target/` is over 10 GB.
 
 - Two real hours on a real device, which each release needs. The last ones, on 2026-12-24 on
   one Linux computer: 1667 GOs, no xruns, no blocks without file, memory stable.
+  0.1.0 went out without repeating them on its last changes, and says so in the README.
 - Android on a real phone. On an emulator it was tried by hand ([Android](mobile.md#trying-it)).
 - Load and latency on Windows, macOS and small computers.
 - A full disk. It takes the path of any error of writing, which is tested with

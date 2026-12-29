@@ -27,11 +27,11 @@ runs in a process of its own, so it goes on if the window fails.
 
 ![Main screen](docs/images/main-screen.png)
 
-The user guide is in English, with an AI translation into Español.
+The user guide is in English, with AI translations into ten more languages.
 
-> **In development: do not use it in a real show yet.** There is no release. It
-> can be built and tried, but it has not run for hours on real computers. See
-> the [Roadmap](#roadmap).
+> **An early version: rehearse with it before you trust it with a show.** It has
+> not been used in a real show yet, and it has run for hours only on one Linux
+> computer. See the [Roadmap](#roadmap).
 
 > **Built with AI assistance, provided as is.** Fauste Live, its documentation
 > and its translations are developed with substantial help from AI tools. It
@@ -100,7 +100,7 @@ and DSD, among others.
 
 ## Install
 
-There is no release yet. When there is one, its packages will be on the
+The packages of each version are on the
 [releases page](https://github.com/sanchezfauste/fauste-live/releases), each file
 with a `.sha256` next to it:
 
@@ -231,8 +231,8 @@ Details are in the [technical documentation](docs/technical/README.md).
 - [release-please](https://github.com/googleapis/release-please) keeps a release
   PR open that bumps the version and writes the changelog. Merging it tags
   `vX.Y.Z`, publishes the GitHub release and attaches the packages.
-- There is no release yet: see what comes
-  [before one](docs/technical/release-process.md#before-a-release).
+- See what comes
+  [before a release](docs/technical/release-process.md#before-a-release).
 
 ## Roadmap
 

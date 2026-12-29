@@ -150,7 +150,7 @@ How the website and the translations are made is in
   names (`model`, `engine`, `store`, `link`, `control`, `app`, `ui`, `deps`, `ci`, `docs`). The body
   explains *why*. Agent commits end with the trailer the harness provides.
 - SemVer. release-please keeps a release PR open; **merging it publishes a
-  release, which only the maintainer decides**. There are no releases yet. See
+  release, which only the maintainer decides**. See
   [`release-process.md`](docs/technical/release-process.md).
 
 ## Where things are
