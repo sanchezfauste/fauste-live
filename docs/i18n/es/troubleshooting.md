@@ -17,6 +17,7 @@ a Función.
 | **No está la pantalla de la proyección** | El sonido sigue. La imagen nunca pasa a otra pantalla | Mira el cable. La imagen vuelve sola |
 | **La proyección falla una y otra vez** | Ya no se vuelve a arrancar. El sonido sigue | Elige otra vez su pantalla en **Ajustes**, y revisa el controlador de la tarjeta gráfica |
 | **… no se ve en la pantalla** | Se queda lo que había | Mira si el archivo se abre en otro programa. Para los vídeos, busca [FFmpeg](projection.md#before-you-start) en **Ajustes** |
+| **Un mensaje no se envía** a su destino | El sonido y la lista siguen. El otro equipo no oyó ese mensaje | Hazlo a mano en ese equipo. Mira su cable, y su destino en **Ajustes** |
 | **El espectáculo no se está guardando** | La función sigue, y se guarda una copia en otra carpeta | Haz sitio o conecta el disco. Se vuelve a intentar solo |
 
 ## No hay sonido {#no-sound}

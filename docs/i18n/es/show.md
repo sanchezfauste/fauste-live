@@ -51,9 +51,10 @@ Llévalo en dos discos distintos.
 2. Las salidas suenan donde deben: [prueba cada una](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprobar** dice que todo está listo.
 4. El proyector muestra su primera imagen, si [hay proyector](projection.md).
-5. El reloj del ordenador está en hora, si algún cue tiene una hora del día.
-6. El primer cue está preparado.
-7. El modo es **Función**, y abajo se ve la próxima hora, si la hay.
+5. Las luces responden a **Enviar ahora**, si algún cue [les envía mensajes](messages.md).
+6. El reloj del ordenador está en hora, si algún cue tiene una hora del día.
+7. El primer cue está preparado.
+8. El modo es **Función**, y abajo se ve la próxima hora, si la hay.
 
 ## El informe {#the-report}
 

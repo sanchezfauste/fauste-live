@@ -15,6 +15,7 @@ Jedynym wyjątkiem jest cue z [godziną](cues.md#at-a-time-of-the-day), jeśli w
 | **Nie ma ekranu projekcji** | Dźwięk trwa. Obraz nigdy nie przechodzi na inny ekran | Sprawdź kabel. Obraz wróci sam |
 | **Projekcja ciągle zawodzi** | Nie jest już uruchamiana. Dźwięk trwa | Wybierz ponownie jej ekran w **Ustawienia** i sprawdź sterownik karty graficznej |
 | **… nie jest widoczny na ekranie** | Zostaje to, co było | Sprawdź, czy plik otwiera się w innym programie. W przypadku wideo poszukaj [FFmpeg](projection.md#before-you-start) w **Ustawienia** |
+| **Komunikat nie jest wysyłany** do swojego celu | Dźwięk i lista działają dalej. Drugie urządzenie nie usłyszało tego komunikatu | Zrób to ręcznie na tamtym urządzeniu. Sprawdź jego kabel i jego cel w **Ustawienia** |
 | **Spektakl nie jest zapisywany** | Spektakl trwa, a kopia jest trzymana w innym folderze | Zrób miejsce lub podłącz dysk. Próbuje ponownie sam |
 
 ## Brak dźwięku {#no-sound}

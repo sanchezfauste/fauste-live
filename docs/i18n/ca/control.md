@@ -35,6 +35,8 @@ Un primer argument de 0 és un botó que es deixa anar, i no fa res.
 Només s'escolten els programes d'aquest ordinador. **També des d'altres dispositius de la xarxa** ho obre a tots,
 sense contrasenya: fes servir una xarxa que només controlis tu.
 
+A l'inrevés, un cue pot [enviar missatges](messages.md) a altres equips.
+
 ## El que no poden fer {#what-they-cannot-do}
 
 El que arriba de fora segueix les mateixes regles que tu: dos GO massa seguits són un, i un

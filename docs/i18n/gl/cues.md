@@ -26,6 +26,7 @@ Preme **Engadir**:
 | **Saída do bucle** | Deixa que un cue saia do seu [bucle](sound.md#loops) ao final da pasada |
 | **Espera** | Dura un tempo e non fai nada |
 | **Grupo** | Dispara varios cues, á vez ou un detrás doutro |
+| **Mensaxe a outro equipo** | Dilles ás [luces ou a outro programa](messages.md) que facer |
 | **Ir a** | Leva o cue preparado a outro punto da lista |
 
 Selecciona un cue para ver os seus detalles: número, nome, notas, cor, nivel, e canto del vai

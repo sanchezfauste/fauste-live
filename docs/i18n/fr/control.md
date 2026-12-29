@@ -35,6 +35,8 @@ Un premier argument de 0 est un bouton qu'on relâche, et ne fait rien.
 Seuls les programmes de cet ordinateur sont écoutés. **Aussi depuis d'autres appareils du réseau** l'ouvre à tous, sans mot de passe :
 utilisez un réseau que vous seul contrôlez.
 
+Dans l'autre sens, un cue peut [envoyer des messages](messages.md) à d'autres appareils.
+
 ## Ce qu'ils ne peuvent pas faire {#what-they-cannot-do}
 
 Ce qui vient de l'extérieur suit les mêmes règles que vous : deux GO trop proches n'en font qu'un, et un cue

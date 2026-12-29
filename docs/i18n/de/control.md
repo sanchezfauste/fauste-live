@@ -34,6 +34,8 @@ Ein erstes Argument von 0 ist eine losgelassene Taste und tut nichts.
 Gehört werden nur Programme auf diesem Computer. **Auch von anderen Geräten im Netzwerk** öffnet es für alle, ohne Passwort: Nutzen Sie ein Netzwerk, das nur
 Sie kontrollieren.
 
+Umgekehrt kann ein Cue [Nachrichten](messages.md) an andere Geräte senden.
+
 ## Was sie nicht können {#what-they-cannot-do}
 
 Was von außen kommt, folgt denselben Regeln wie Sie: Zwei zu schnelle GO sind eines, und ein Cue, der nicht bereit ist, startet nicht den

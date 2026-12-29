@@ -21,4 +21,6 @@ Cada canvi s'aplica a l'instant si no es diu el contrari. Cada ordinador té la 
 - **Projecció:** la pantalla on es veuen les imatges i els vídeos, i les línies que pot tenir un
   vídeo com a màxim. Mira [Imatges i vídeos](projection.md).
 - **Control des de fora:** MIDI i OSC. Mira [Pedals, pads i altres programes](control.md).
+- **Missatges a altres equips:** on van des d'aquest ordinador els cues de missatge. Mira
+  [Llums i altres equips](messages.md).
 - **Control des d'un altre dispositiu:** mira [Des d'un altre dispositiu](remote.md).

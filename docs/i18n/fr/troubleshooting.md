@@ -16,6 +16,7 @@ auparavant.
 | **L'écran de la projection n'est pas là** | Le son continue. L'image ne va jamais sur un autre écran | Regardez le câble. L'image revient toute seule |
 | **La projection échoue encore et encore** | Elle n'est plus relancée. Le son continue | Choisissez à nouveau son écran dans **Paramètres**, et vérifiez le pilote de la carte graphique |
 | **… n'apparaît pas à l'écran** | Ce qui y était reste | Voyez si le fichier s'ouvre dans un autre programme. Pour les vidéos, cherchez [FFmpeg](projection.md#before-you-start) dans **Paramètres** |
+| **Un message n'est pas envoyé** à sa destination | Le son et la liste continuent. L'autre appareil n'a pas entendu ce message | Faites-le à la main sur cet appareil. Regardez son câble, et sa destination dans **Paramètres** |
 | **Le spectacle ne s'enregistre pas** | Le spectacle continue, et une copie est gardée dans un autre dossier | Faites de la place ou branchez le disque. Il réessaie tout seul |
 
 ## Pas de son {#no-sound}

@@ -42,9 +42,10 @@ Zabierz go na dwóch różnych nośnikach.
 2. Wyjścia brzmią tam, gdzie powinny: [wypróbuj każde](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Sprawdź** mówi, że wszystko jest gotowe.
 4. Projektor pokazuje swój pierwszy obraz, jeśli [jest projektor](projection.md).
-5. Zegar komputera wskazuje właściwy czas, jeśli jakiś cue ma godzinę.
-6. Pierwszy cue jest ustawiony jako następny.
-7. Tryb to **Spektakl**, a na dole widać najbliższą godzinę, jeśli jakaś jest.
+5. Światła reagują na **Wyślij teraz**, jeśli jakiś cue [wysyła im komunikaty](messages.md).
+6. Zegar komputera wskazuje właściwy czas, jeśli jakiś cue ma godzinę.
+7. Pierwszy cue jest ustawiony jako następny.
+8. Tryb to **Spektakl**, a na dole widać najbliższą godzinę, jeśli jakaś jest.
 
 ## Raport {#the-report}
 

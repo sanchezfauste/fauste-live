@@ -23,4 +23,6 @@ suyos.
 - **Proyección:** la pantalla donde se ven las imágenes y los vídeos, y las líneas que puede
   tener un vídeo como máximo. Consulta [Imágenes y vídeos](projection.md).
 - **Control desde fuera:** MIDI y OSC. Consulta [Pedales, pads y otros programas](control.md).
+- **Mensajes a otros equipos:** adónde van desde este ordenador los cues de mensaje. Consulta
+  [Luces y otros equipos](messages.md).
 - **Control desde otro dispositivo:** consulta [Desde otro dispositivo](remote.md).

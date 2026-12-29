@@ -25,6 +25,7 @@ Sakatu **Gehitu**:
 | **Begiztatik irtetea** | Cue bati bere [begiztatik](sound.md#loops) irteten uzten dio itzuliaren amaieran |
 | **Itxarotea** | Denbora bat irauten du eta ez du ezer egiten |
 | **Taldea** | Hainbat cue jaurtitzen ditu, batera edo bata bestearen atzetik |
+| **Mezua beste gailu bati** | [Argiei edo beste programa bati](messages.md) zer egin esaten die |
 | **Joan hona** | Zerrendako beste cue bat jartzen du prest |
 
 Hautatu cue bat bere xehetasunak ikusteko: zenbakia, izena, oharrak, kolorea, maila, eta zenbat doan [irteera](outputs.md) bakoitzera. Prest dagoen cuearen oharrak GOren ondoan ikusten

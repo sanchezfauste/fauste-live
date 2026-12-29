@@ -41,4 +41,5 @@ De telefoon kan ook de show van een computer bedienen, en zelf niets spelen: zie
 
 ## Wat er alleen op de computer is {#what-is-only-on-the-computer}
 
-Rijen en bestanden slepen, en de knop die de map met de verslagen opent.
+Rijen en bestanden slepen, de knop die de map met de verslagen opent, de [beelden en
+video's](projection.md), en de [berichten naar andere apparaten](messages.md).

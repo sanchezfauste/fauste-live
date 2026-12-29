@@ -26,6 +26,7 @@ Prima **Adicionar**:
 | **Saída do loop** | Deixa um cue sair do seu [loop](sound.md#loops) no fim da passagem |
 | **Espera** | Dura um tempo e não faz nada |
 | **Grupo** | Dispara vários cues, ao mesmo tempo ou um a seguir ao outro |
+| **Mensagem para outro equipamento** | Diz às [luzes ou a outro programa](messages.md) o que fazer |
 | **Ir para** | Leva o próximo cue para outro ponto da lista |
 
 Selecione um cue para ver os seus detalhes: número, nome, notas, cor, nível, e quanto dele vai

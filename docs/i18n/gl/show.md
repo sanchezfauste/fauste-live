@@ -50,9 +50,10 @@ Lévao en dúas unidades distintas.
 2. As saídas soan onde deben: [proba cada unha](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprobar** di que todo está listo.
 4. O proxector mostra a súa primeira imaxe, se [hai proxector](projection.md).
-5. O reloxo do ordenador está en hora, se algún cue ten unha hora do día.
-6. O primeiro cue está preparado.
-7. O modo é **Función**, e abaixo vese a próxima hora, se a hai.
+5. As luces responden a **Enviar agora**, se algún cue [lles envía mensaxes](messages.md).
+6. O reloxo do ordenador está en hora, se algún cue ten unha hora do día.
+7. O primeiro cue está preparado.
+8. O modo é **Función**, e abaixo vese a próxima hora, se a hai.
 
 ## O informe {#the-report}
 

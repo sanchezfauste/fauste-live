@@ -26,6 +26,7 @@ Appuyez sur **Ajouter** :
 | **Sortie de boucle** | Laisse un cue quitter sa [boucle](sound.md#loops) à la fin du passage |
 | **Attente** | Dure un temps et ne fait rien |
 | **Groupe** | Lance plusieurs cues, à la fois ou l'un après l'autre |
+| **Message à un autre appareil** | Dit aux [lumières ou à un autre programme](messages.md) quoi faire |
 | **Aller à** | Déplace le cue prêt vers un autre endroit de la liste |
 
 Sélectionnez un cue pour voir ses détails : numéro, nom, notes, couleur, niveau, et combien il en va à

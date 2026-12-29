@@ -6,6 +6,7 @@
 - [Les cues et GO](cues.md)
 - [La partie d'un son](sound.md)
 - [Images et vidéos](projection.md)
+- [Lumières et autres appareils](messages.md)
 - [Le panneau](panel.md)
 - [Les sorties](outputs.md)
 - [Pédales, pads et autres programmes](control.md)

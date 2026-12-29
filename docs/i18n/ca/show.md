@@ -50,9 +50,10 @@ Porta-la en dues unitats diferents.
 2. Les sortides sonen on toca: [prova-les una per una](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprova** diu que tot està a punt.
 4. El projector mostra la primera imatge, si [n'hi ha](projection.md).
-5. El rellotge de l'ordinador va a l'hora, si algun cue té una hora del dia.
-6. El primer cue està preparat.
-7. El mode és **Funció**, i a sota es veu la pròxima hora, si n'hi ha.
+5. Els llums responen a **Envia ara**, si algun cue [els envia missatges](messages.md).
+6. El rellotge de l'ordinador va a l'hora, si algun cue té una hora del dia.
+7. El primer cue està preparat.
+8. El mode és **Funció**, i a sota es veu la pròxima hora, si n'hi ha.
 
 ## L'informe {#the-report}
 

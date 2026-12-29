@@ -16,6 +16,7 @@ Spettacolo.
 | **Lo schermo della proiezione non c'è** | Il suono continua. L'immagine non passa mai a un altro schermo | Guarda il cavo. L'immagine torna da sola |
 | **La proiezione continua a non funzionare** | Non viene più avviata. Il suono continua | Scegli di nuovo il suo schermo in **Impostazioni**, e guarda il driver della scheda grafica |
 | **… non si vede sullo schermo** | Resta ciò che c'era | Guarda se il file si apre in un altro programma. Per i video, cerca [FFmpeg](projection.md#before-you-start) in **Impostazioni** |
+| **Un messaggio non viene inviato** alla sua destinazione | Il suono e la lista continuano. L'altro dispositivo non ha sentito quel messaggio | Fallo a mano su quel dispositivo. Guarda il suo cavo, e la sua destinazione in **Impostazioni** |
 | **Lo spettacolo non viene salvato** | Lo spettacolo continua, e se ne tiene una copia in un'altra cartella | Fai spazio o collega l'unità. Riprova da solo |
 
 ## Nessun suono {#no-sound}

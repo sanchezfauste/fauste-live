@@ -50,9 +50,10 @@ Portala su due unità diverse.
 2. Le uscite suonano dove devono: [prova ognuna](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Verifica** dice che è tutto pronto.
 4. Il proiettore mostra la sua prima immagine, se [c'è un proiettore](projection.md).
-5. L'orologio del computer è giusto, se un cue ha un'ora del giorno.
-6. Il primo cue è in standby.
-7. La modalità è **Spettacolo**, e in basso si vede il prossimo orario, se c'è.
+5. Le luci rispondono a **Invia ora**, se un cue [invia loro messaggi](messages.md).
+6. L'orologio del computer è giusto, se un cue ha un'ora del giorno.
+7. Il primo cue è in standby.
+8. La modalità è **Spettacolo**, e in basso si vede il prossimo orario, se c'è.
 
 ## Il rapporto {#the-report}
 

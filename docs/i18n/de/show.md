@@ -44,9 +44,10 @@ Nehmen Sie ihn auf zwei verschiedenen Datenträgern mit.
 2. Die Ausgänge erklingen, wo sie sollen: [jeden testen](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Prüfen** sagt, dass alles bereit ist.
 4. Der Projektor zeigt sein erstes Bild, wenn es [einen gibt](projection.md).
-5. Die Uhr des Computers geht richtig, wenn ein Cue eine Uhrzeit hat.
-6. Der erste Cue ist auf Standby.
-7. Der Modus ist **Vorstellung**, und unten steht die nächste Uhrzeit, wenn es eine gibt.
+5. Das Licht reagiert auf **Jetzt senden**, wenn ein Cue [ihm Nachrichten sendet](messages.md).
+6. Die Uhr des Computers geht richtig, wenn ein Cue eine Uhrzeit hat.
+7. Der erste Cue ist auf Standby.
+8. Der Modus ist **Vorstellung**, und unten steht die nächste Uhrzeit, wenn es eine gibt.
 
 ## Der Bericht {#the-report}
 
