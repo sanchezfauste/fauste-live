@@ -75,7 +75,7 @@ priority = "optional"
 # `$auto` sees only linked libraries; the window system ones are loaded at
 # run time, so they are listed by hand.
 depends = "$auto, libxkbcommon0, libegl1 | libgl1, libwayland-client0 | libx11-6"
-recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal"
+recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, libx11-xcb1, libxcursor1, libxi6, xdg-desktop-portal, ffmpeg"
 assets = [
     ["target/release/fauste-live", "usr/bin/", "755"],
     ["../../packaging/linux/com.sanchezfauste.FausteLive.desktop", "usr/share/applications/", "644"],
@@ -129,6 +129,7 @@ assets = [
 
 [package.metadata.generate-rpm.recommends]
 pipewire-pulseaudio = "*"
+"/usr/bin/ffmpeg" = "*"
 "libwayland-client.so.0()(64bit)" = "*"
 "libxkbcommon-x11.so.0()(64bit)" = "*"
 "libX11-xcb.so.1()(64bit)" = "*"

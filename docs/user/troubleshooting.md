@@ -13,6 +13,9 @@ Show before.
 | **A cue cannot sound** | GO does nothing on it | Move the standby down to skip it, or find its file from the notice |
 | **GO does nothing, and what sounds is paused** | GO fires the cue on standby. It does not make what is paused go on | Press **Resume** |
 | **A cue was not fired at its time** | It was not ready, everything was paused, or the clock jumped over it | Press GO on it if it is still needed |
+| **The screen of the projection is not there** | The sound goes on. The picture never goes to another screen | Look at the cable. The picture returns by itself |
+| **The projection fails again and again** | It is not started any more. The sound goes on | Choose its screen again in **Settings**, and look at the driver of the graphics card |
+| **… is not seen on the screen** | What was there stays | See if the file opens in another program. For videos, look for [FFmpeg](projection.md#before-you-start) in **Settings** |
 | **The show is not being saved** | The show goes on, and a copy is kept in another folder | Make room or connect the drive. It tries again by itself |
 
 ## No sound

@@ -9,7 +9,7 @@ english-link = "Leggi l'originale in inglese"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "1aa3551d929b17c33557770082b127548306b74e6ed723bdea00fc2a504c8ca7"
+index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
 privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
 
 [common]
@@ -38,6 +38,8 @@ chains-title = "Cue che lanciano cue"
 chains = "Attese, continua e segui, e gruppi che lanciano più cue insieme. Tutto ciò che deve arrivare si vede sullo schermo e si può annullare."
 loops-title = "Loop che aspettano l'attore"
 loops = "Taglia, sfuma e ripeti sulla forma d'onda. Dal loop si esce alla fine del passaggio, e la musica finisce come è stata composta."
+projection-title = "Anche immagini e video"
+projection = "Con un proiettore, lo stesso GO porta l'immagine e il suono, con dissolvenze e nero. Se un video non funziona, il suono continua."
 panel-title = "Un pannello di effetti"
 panel = "Il campanello e il tuono hanno il loro pulsante e il loro tasto, a parte dalla lista, su tutte le pagine che vuoi."
 outputs-title = "Tutte le uscite che vuoi"

@@ -1,6 +1,6 @@
 # Android (`fl-mobile`, `mobile/android`)
 
-The same program, with its two processes held by the system (spec §3.4).
+The same program, with its processes held by the system (spec §3.4).
 
 | Process | Kotlin | Rust |
 |---|---|---|
@@ -8,7 +8,7 @@ The same program, with its two processes held by the system (spec §3.4).
 | `:engine` | `EngineService`: foreground, awake, focus, notification | `engine.rs`: starts `fl_app::host` and says what it does |
 
 Both load `libfl_mobile.so` and talk through the local socket of
-[the two processes](processes.md).
+[the processes](processes.md).
 
 ## Who keeps what alive
 

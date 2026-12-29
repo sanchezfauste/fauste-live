@@ -25,8 +25,8 @@ to a third process, which draws. A video is an audio cue with a picture.
 
 ## Tasks
 
-- [ ] Model: kinds, screen, stops, session, check; tests `r114_…` to `r121_…`, `r127_…`, and the random shows.
-- [ ] `fl-video`, and the silence of the engine; tests with real videos.
-- [ ] The projection and its supervisor; tests with the real process.
-- [ ] The interface, in every language; tests `u31_…` to `u33_…`.
-- [ ] Guide, README, technical documents, packages.
+- [x] Model: kinds, screen, stops, session, check; tests `r114_…` to `r121_…`, `r127_…`, and the random shows.
+- [x] `fl-video`, and the silence of the engine; tests with real videos.
+- [x] The projection and its supervisor; tests with the real process.
+- [x] The interface, in every language; tests `u31_…` to `u33_…`.
+- [x] Guide, README, technical documents, packages.

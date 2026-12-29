@@ -68,6 +68,9 @@ The user guide is in English, with AI translations into ten more languages.
   always announced and never late.
 - **A list that changes with the show:** turn off what is not needed tonight, jump to
   another cue, duplicate, copy settings from one cue to a scene, and find any of them.
+- **Pictures and videos on a projector,** from the same list and with the same GO, with
+  crossfades and black. They run in a process of their own: if a video fails, the sound
+  goes on.
 - **A panel of effects:** cues fired at any moment with a button or a key, apart
   from the list and with no effect on it.
 - **Rehearsal and Show modes:** in rehearsal, play any cue from its row and jump
@@ -175,6 +178,7 @@ The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
 |---|---|
 | [`fl-model`](crates/fl-model) | The show and its rules as pure functions, editing and undo, the patch, configuration |
 | [`fl-engine`](crates/fl-engine) | Preparing cues, the real-time mixer, devices and their loss, the director thread |
+| [`fl-video`](crates/fl-video) | Reading pictures and, with the `ffmpeg` program, videos |
 | [`fl-store`](crates/fl-store) | Show files, backups, patches, session, configuration |
 | [`fl-link`](crates/fl-link) | What the engine and the interface say to each other, also from another device |
 | [`fl-control`](crates/fl-control) | MIDI and OSC as orders for the engine |
@@ -213,7 +217,7 @@ git config core.hooksPath .githooks                    # enable the hooks (see C
 ## How it is built
 
 The [design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) is
-binding: the rules of the show, the two processes, the engine, the latency
+binding: the rules of the show, the processes, the engine, the latency
 objective and the phases. Each phase is split into plans in
 [`docs/superpowers/plans`](docs/superpowers/plans), executed with test-driven
 development and reviewed, and reaches `master` through a pull request once CI
@@ -221,8 +225,8 @@ is green on every system.
 
 In short:
 
-- the engine and the interface are **two processes**: the sound goes on if the
-  window fails;
+- the engine, the interface and the projection are **processes of their own**: the
+  sound goes on if the others fail;
 - the **rules of the show** are pure functions, with at least one test for each;
 - cues are read and decoded before their GO, so the disk is not in its way;
 - a device that is lost does not stop the time of the show.
@@ -253,6 +257,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
 | 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
 | 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
+| 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
 
 ## Documentation
 

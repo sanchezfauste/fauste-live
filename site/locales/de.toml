@@ -9,7 +9,7 @@ english-link = "Das englische Original lesen"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "1aa3551d929b17c33557770082b127548306b74e6ed723bdea00fc2a504c8ca7"
+index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
 privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
 
 [common]
@@ -38,6 +38,8 @@ chains-title = "Cues, die Cues starten"
 chains = "Warten, Weiter und Folgen, und Gruppen, die mehrere Cues zugleich starten. Alles, was noch kommt, steht auf dem Bildschirm und lässt sich abbrechen."
 loops-title = "Loops, die auf den Schauspieler warten"
 loops = "Schneiden, blenden und loopen auf der Wellenform. Der Loop wird am Ende seines Durchgangs verlassen, und die Musik endet, wie sie komponiert wurde."
+projection-title = "Auch Bilder und Videos"
+projection = "Mit einem Projektor bringt dasselbe GO Bild und Ton, mit Überblendungen und Schwarz. Fällt ein Video aus, geht der Ton weiter."
 panel-title = "Ein Panel für Effekte"
 panel = "Die Türklingel und der Donner haben ihre eigene Schaltfläche und Taste, getrennt von der Liste, auf beliebig vielen Seiten."
 outputs-title = "Beliebig viele Ausgänge"

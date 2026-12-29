@@ -3,6 +3,7 @@
 #![cfg(target_os = "linux")]
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
+use std::collections::VecDeque;
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -410,6 +411,8 @@ struct Show {
     display: String,
     engine: Child,
     link: Option<Client>,
+    /// What it said and was not looked at yet.
+    said: VecDeque<ToInterface>,
 }
 
 impl Drop for Show {
@@ -449,6 +452,7 @@ impl Show {
             engine: Self::engine(home.path(), &screen.name),
             display: screen.name.clone(),
             link: None,
+            said: VecDeque::new(),
             home,
         };
         show.connect();
@@ -475,6 +479,9 @@ impl Show {
         self.link = Some(wait("the engine", || {
             Client::connect(&data, Duration::from_secs(10), Kind::Text, || {}).ok()
         }));
+        // It answers before its show is open.
+        let is_show = |message| matches!(message, ToInterface::Show(_)).then_some(());
+        self.hears("the show", is_show);
     }
 
     fn command(&mut self, command: Do) {
@@ -485,7 +492,16 @@ impl Show {
     /// Waits until the engine says something like this.
     fn hears<T>(&mut self, what: &str, mut find: impl FnMut(ToInterface) -> Option<T>) -> T {
         let link = self.link.as_mut().unwrap();
-        wait(what, || link.poll().into_iter().find_map(&mut find))
+        let said = &mut self.said;
+        wait(what, || {
+            said.extend(link.poll());
+            while let Some(message) = said.pop_front() {
+                if let Some(found) = find(message) {
+                    return Some(found);
+                }
+            }
+            None
+        })
     }
 
     /// The numbers of the processes that project.
