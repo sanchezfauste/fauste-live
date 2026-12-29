@@ -55,6 +55,7 @@ fn state(starved: u64) -> ToInterface {
         times: Vec::new(),
         times_wait: false,
         holding: None,
+        screen: fl_engine::director::ScreenState::default(),
         outputs: vec![],
         last_go: None,
         starved,

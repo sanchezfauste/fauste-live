@@ -9,7 +9,7 @@ use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
     AudioCue, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice,
-    OutputId, Patch, Row, SceneId, VoiceId,
+    OutputId, Patch, Picture, Row, SceneId, ScreenRef, StillCue, VoiceId,
 };
 
 use crate::shapes::{Measure, Wanted};
@@ -28,6 +28,8 @@ pub enum Request {
     Engine(ToEngine),
     /// Asks for audio files, to be added.
     PickAudio(Place),
+    /// Asks for pictures and videos, to be added.
+    PickSeen(Place),
     /// Asks for another file for a cue.
     PickFileFor(CueId),
     /// The files whose shape is wanted (R71).
@@ -75,6 +77,14 @@ pub enum Selected {
 pub enum Place {
     List,
     Panel,
+}
+
+/// A screen of this computer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Monitor {
+    pub screen: ScreenRef,
+    /// The window of the show is there.
+    pub is_own: bool,
 }
 
 /// What waits for its new key.
@@ -192,6 +202,8 @@ pub struct Screen {
     pub(super) pause_key_closed: bool,
     /// Fingers, not a mouse: the rows are taller and a drag scrolls (U19).
     pub touch: bool,
+    /// Those of this computer, to choose where the pictures are seen (U33).
+    pub monitors: Vec<Monitor>,
     /// The application keeps the shows itself (N5): there is no other place
     /// to save them.
     pub keeps_shows: bool,
@@ -258,6 +270,7 @@ impl Screen {
             check_closed: false,
             pause_key_closed: false,
             touch: false,
+            monitors: Vec::new(),
             keeps_shows: false,
             shows: super::shows::Shelf::default(),
             other: super::remote::Other::default(),
@@ -541,9 +554,18 @@ impl Screen {
         let mut show = fl_model::Show::clone(&self.view.show);
         self.adding = !files.is_empty();
         for (index, file) in (self.place()..).zip(files) {
-            let audio = AudioCue::new(file.clone(), &show);
             let name = file.file_stem().map(|stem| stem.to_string_lossy());
-            let mut cue = NewCue::new(&name.unwrap_or_default(), CueKind::Audio(audio));
+            let kind = if fl_video::is_picture(&file) {
+                CueKind::Still(StillCue {
+                    file: Some(file.clone()),
+                    ..StillCue::default()
+                })
+            } else {
+                let mut audio = AudioCue::new(file.clone(), &show);
+                audio.picture = fl_video::is_video(&file).then(Picture::default);
+                CueKind::Audio(audio)
+            };
+            let mut cue = NewCue::new(&name.unwrap_or_default(), kind);
             if place == Place::Panel {
                 let index = usize::MAX;
                 self.edit(Edit::AddButton {
@@ -562,14 +584,12 @@ impl Screen {
 
     pub fn set_file(&mut self, cue: CueId, file: PathBuf) {
         self.change_cue(cue, |cue| {
-            if let CueKind::Audio(audio) = &mut cue.kind {
-                let of_file = audio.file.file_stem().map(|s| s.to_string_lossy());
-                // A name that was that of the file follows it.
-                if of_file.is_some_and(|name| name == cue.name) {
-                    cue.name = String::new();
-                }
-                audio.file = file;
+            let of_file = cue.source().and_then(|file| file.file_stem());
+            // A name that was that of the file follows it.
+            if of_file.is_some_and(|name| name.to_string_lossy() == cue.name) {
+                cue.name = String::new();
             }
+            cue.set_source(file);
             cue.name = name_of(cue);
         });
     }

@@ -130,6 +130,9 @@ impl Screen {
         widgets::say(ui, title, "title", &text);
         let times = self.view.state.times.clone();
         let others = going.len() + timers.len() + times.len();
+        // What is projected goes first, where it is always seen (U32).
+        let shown = self.view.projected();
+        let above = usize::from(shown.is_some());
         ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             ScrollArea::vertical()
@@ -139,8 +142,13 @@ impl Screen {
                 .show_rows(
                     ui,
                     self.strip_row(),
-                    voices.len() + others + usize::from(listening.is_some()),
+                    above + voices.len() + others + usize::from(listening.is_some()),
                     |ui, range| {
+                        if let Some(shown) = shown.filter(|_| range.start == 0) {
+                            self.projected(ui, shown);
+                        }
+                        let range =
+                            range.start.saturating_sub(above)..range.end.saturating_sub(above);
                         let is_last = range.end > voices.len() + others;
                         let first = range.start.saturating_sub(voices.len());
                         let last = range.end.saturating_sub(voices.len());
@@ -456,6 +464,24 @@ impl Screen {
         let used = ui.push_id("headphones", |ui| self.aside(ui, &row));
         if used.inner.is_some() {
             self.listen(None, None);
+        }
+    }
+
+    /// What is on the screen, and its way to black (U32).
+    fn projected(&mut self, ui: &mut Ui, cue: CueId) {
+        let name = self.view.show.cue(cue).map(full_name);
+        let row = Aside {
+            icon: icon::PROJECTOR_SCREEN,
+            what: self.tr.t("row-shown"),
+            time: String::new(),
+            button: self.tr.t("screen-black"),
+            says: self.tr.t("screen-black-more"),
+            name: name.unwrap_or_default(),
+            next: None,
+        };
+        let used = ui.push_id("projected", |ui| self.aside(ui, &row));
+        if used.inner.is_some() {
+            self.command(Command::Black);
         }
     }
 

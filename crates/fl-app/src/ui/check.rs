@@ -99,7 +99,7 @@ impl Screen {
 
     fn read_files(&mut self) {
         let mut seen = HashSet::new();
-        let files = self.view.show.all_cues().filter_map(|cue| cue.file());
+        let files = self.view.show.all_cues().filter_map(|cue| cue.source());
         let files: Vec<PathBuf> = files.filter(|file| seen.insert(*file)).cloned().collect();
         self.view.forget_damage();
         self.reading = Some(Reading {
@@ -112,6 +112,8 @@ impl Screen {
     /// One line, which leads to where it is mended.
     fn problem(&mut self, ui: &mut Ui, problem: Problem) {
         let cue = match problem {
+            Problem::NoScreen => return self.of_projection(ui, "check-no-screen"),
+            Problem::NoVideo => return self.of_projection(ui, "check-no-video"),
             Problem::Lost(output) => return self.of_output(ui, "check-lost", output),
             Problem::Unassigned(output) => return self.of_output(ui, "check-unassigned", output),
             Problem::Broken(cue)
@@ -145,7 +147,9 @@ impl Screen {
             Problem::Outside(_) => self.tr.t("check-outside"),
             Problem::Circle(_) => self.tr.t("check-circle"),
             Problem::Off(_) => self.tr.t("check-off"),
-            Problem::Lost(_) | Problem::Unassigned(_) => String::new(),
+            Problem::Lost(_) | Problem::Unassigned(_) | Problem::NoScreen | Problem::NoVideo => {
+                String::new()
+            }
         };
         let shown = self.view.show.cue(cue);
         let name = shown.map(full_name).unwrap_or_default();
@@ -157,7 +161,7 @@ impl Screen {
                 _ => None,
             },
             Problem::Outside(_) => shown
-                .and_then(|cue| cue.file())
+                .and_then(|cue| cue.source())
                 .map(|file| file.display().to_string()),
             _ => None,
         };
@@ -165,6 +169,13 @@ impl Screen {
             self.page = Page::List;
             self.select(ui, Selected::Cue(cue));
             self.reveal = Some(Selected::Cue(cue));
+        }
+    }
+
+    fn of_projection(&mut self, ui: &mut Ui, key: &str) {
+        let name = self.tr.t("settings-projection");
+        if line(ui, true, &name, &self.tr.t(key), None) {
+            self.page = Page::Settings;
         }
     }
 

@@ -76,7 +76,7 @@ fn fill(
     let mut places: HashMap<&Path, PathBuf> = HashMap::new();
     // In the order of the show.
     let mut files = Vec::new();
-    for file in doc.show.all_cues().filter_map(|cue| cue.file()) {
+    for file in doc.show.all_cues().filter_map(|cue| cue.source()) {
         if !places.contains_key(file.as_path()) {
             places.insert(file, media.join(free_name(file, &mut taken)));
             files.push(file.as_path());

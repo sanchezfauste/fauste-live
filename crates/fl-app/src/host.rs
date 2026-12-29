@@ -31,6 +31,8 @@ use crate::outside::Outside;
 use crate::remotes::Remotes;
 use crate::report::Report;
 use crate::{audio, launch, logging};
+#[cfg(not(target_os = "android"))]
+use crate::{projector::Told, stage::Stage};
 
 /// How often the interface gets the state while something moves.
 const FRAME: Duration = Duration::from_millis(33);
@@ -123,6 +125,8 @@ pub fn run_with(
         heard: Status::default(),
         remotes,
         report,
+        #[cfg(not(target_os = "android"))]
+        stage: outside.is_none().then(Stage::new),
     };
     let result = host.run(&results);
     if let Some(outside) = outside {
@@ -175,6 +179,7 @@ impl Open {
             standby: self.seen.state.standby,
             mode: self.seen.state.mode,
             times: self.seen.times.clone(),
+            still: self.seen.still,
         }
     }
 }
@@ -207,6 +212,9 @@ struct Host {
     /// The devices that control this one.
     remotes: Remotes,
     report: Report,
+    /// What is projected. `None`: this device does not.
+    #[cfg(not(target_os = "android"))]
+    stage: Option<Stage>,
 }
 
 pub(crate) fn is_active(state: &State) -> bool {
@@ -269,6 +277,7 @@ impl Host {
             let saved = self.saver.events().clone();
             let orders = self.control.events().clone();
             let devices = self.remotes.events();
+            let projected = self.projections();
             select! {
                 recv(self.server.events()) -> event => match event {
                     Ok(event) => {
@@ -309,6 +318,11 @@ impl Host {
                         self.device(event);
                     }
                 }
+                recv(projected) -> answer => {
+                    if let Ok(answer) = answer {
+                        self.projected(answer);
+                    }
+                }
                 recv(saved) -> event => match event {
                     Ok(event) => self.saved(event),
                     Err(_) => self.restart_saver(),
@@ -316,6 +330,7 @@ impl Host {
                 default(wait) => {}
             }
             self.follow();
+            self.project();
             if let Some(status) = self.remotes.look() {
                 self.tell(ToInterface::Remote(status));
             }
@@ -334,6 +349,72 @@ impl Host {
             if starts && self.interface.look(connected, &self.config, Instant::now()) {
                 self.start_interface();
             }
+        }
+    }
+
+    #[cfg(target_os = "android")]
+    fn projections(&self) -> Receiver<()> {
+        crossbeam_channel::never()
+    }
+
+    #[cfg(target_os = "android")]
+    fn projected(&mut self, (): ()) {}
+
+    #[cfg(target_os = "android")]
+    fn project(&mut self) {}
+
+    #[cfg(not(target_os = "android"))]
+    fn projections(&self) -> Receiver<(u64, Told)> {
+        let told = self.stage.as_ref().map(|stage| stage.told.clone());
+        told.unwrap_or_else(crossbeam_channel::never)
+    }
+
+    /// Something that the projection says.
+    #[cfg(not(target_os = "android"))]
+    fn projected(&mut self, answer: (u64, Told)) {
+        let told = self.stage.as_mut().and_then(|stage| stage.hear(answer));
+        match told {
+            Some(Told::Failed { file, why }) => {
+                tracing::warn!(file = %file.display(), why, "it is not seen");
+                if let Some(open) = &self.open {
+                    self.report.not_seen(&file, &why, &open.seen.show);
+                }
+                self.notice(LinkNotice::NotSeen { file, why });
+            }
+            Some(Told::Key(action)) => {
+                // The same key pauses and goes on (U27).
+                let waits = |open: &Open| {
+                    let voices = &open.seen.state.voices;
+                    voices.iter().any(|v| v.paused) && voices.iter().all(|v| v.paused)
+                };
+                let action = match action {
+                    ControlAction::Pause if self.open.as_ref().is_some_and(waits) => {
+                        ControlAction::Resume
+                    }
+                    action => action,
+                };
+                let order = Order::Do(action);
+                let at = Instant::now();
+                self.controlled(Heard::Order { order, at });
+            }
+            Some(Told::Alive(_)) | None => {}
+        }
+    }
+
+    /// Tells the projection what must be seen.
+    #[cfg(not(target_os = "android"))]
+    fn project(&mut self) {
+        let (Some(stage), Some(open)) = (&mut self.stage, &self.open) else {
+            return;
+        };
+        let files = self.files.of(&open.seen.show);
+        stage.follow(&open.seen.state, &open.seen.show, &files, &self.config);
+        let before = stage.said().clone();
+        if let Some(status) = stage.news() {
+            if status.lost != before.lost || status.fallen != before.fallen {
+                self.report.projection(&status, &open.seen.show);
+            }
+            self.tell(ToInterface::Projection(status));
         }
     }
 
@@ -424,6 +505,10 @@ impl Host {
     fn whole(&self) -> Vec<ToInterface> {
         let config = Box::new(self.config.clone());
         let mut all = vec![ToInterface::Config(config)];
+        #[cfg(not(target_os = "android"))]
+        if let Some(stage) = &self.stage {
+            all.push(ToInterface::Projection(stage.said().clone()));
+        }
         if let Some(open) = &self.open {
             all.push(ToInterface::Show(show_view(open)));
             all.push(ToInterface::State(open.seen.state.clone()));
@@ -470,6 +555,14 @@ impl Host {
             tracing::info!(?config, "the configuration changes");
             self.control.set_config(&config.control);
             self.remotes.set_config(&config.remote);
+            #[cfg(not(target_os = "android"))]
+            if let Some(stage) = self
+                .stage
+                .as_mut()
+                .filter(|_| config.projection != self.config.projection)
+            {
+                stage.forgive();
+            }
             self.config = config;
             let _ = self.configs.send(self.config.clone());
         }
@@ -501,6 +594,10 @@ impl Host {
                 self.interface.connected();
                 self.tell(ToInterface::Control(self.heard.clone()));
                 self.tell(ToInterface::Remote(self.remotes.status().clone()));
+                #[cfg(not(target_os = "android"))]
+                if let Some(stage) = &self.stage {
+                    self.tell(ToInterface::Projection(stage.said().clone()));
+                }
                 if let Some(open) = &mut self.open {
                     open.sent = None;
                 }
@@ -666,7 +763,8 @@ impl Host {
         let live = match resume {
             Some(session) => Live::resume(show, session.standby)
                 .in_mode(self.mode)
-                .with_times(session.times),
+                .with_times(session.times)
+                .with_still(session.still),
             None => Live::new(show, None).in_mode(self.mode),
         };
         let engine = self.start_engine(live, patch, default_device);
@@ -761,10 +859,9 @@ impl Host {
     /// While there is a show, the computer does not sleep (A1).
     fn keep_awake(&mut self) {
         let mode = self.mode;
-        let active = self
-            .open
-            .as_ref()
-            .is_some_and(|open| is_active(&open.seen.state));
+        let active = self.open.as_ref().is_some_and(|open| {
+            is_active(&open.seen.state) || open.seen.state.screen.shown.is_some()
+        });
         let Some(awake) = &mut self.awake else {
             self.tell_outside();
             return;
@@ -809,7 +906,10 @@ impl Host {
             self.saver.patch(open.id.clone(), Patch::clone(&new.patch));
         }
         self.mode = new.state.mode;
-        let kept = |view: &View| (view.state.standby, view.state.mode, view.times.clone());
+        let kept = |view: &View| {
+            let state = &view.state;
+            (state.standby, state.mode, view.times.clone(), view.still)
+        };
         let is_other = kept(&before) != kept(new);
         if is_other {
             self.saver.session(open.session());
@@ -865,6 +965,10 @@ impl Host {
     /// Ends in order: silence, everything saved, and goodbye (P5).
     fn close(mut self) {
         self.follow();
+        #[cfg(not(target_os = "android"))]
+        if let Some(stage) = &mut self.stage {
+            stage.close();
+        }
         self.report.end();
         self.engine(Message::Command {
             command: Command::Panic,
@@ -881,6 +985,7 @@ impl Host {
         if let Some(open) = &self.open {
             self.saver.session(Session {
                 times: KeptTimes::default(),
+                still: None,
                 ..open.session()
             });
         }

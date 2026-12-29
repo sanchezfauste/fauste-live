@@ -13,6 +13,11 @@ pub enum Wanted {
         /// Where a copy is kept, on a device whose files may go away (N5).
         media: Option<PathBuf>,
     },
+    /// Pictures and videos, by the ends of their names.
+    Seen {
+        many: bool,
+        kinds: Vec<&'static str>,
+    },
     Show,
     /// Where to save a show, with the name that it has.
     ShowPlace(String),
@@ -91,6 +96,14 @@ mod desktop {
             let one = match wanted {
                 Wanted::Audio { many, .. } => {
                     let dialog = dialog.add_filter("Audio", EXTENSIONS);
+                    if *many {
+                        let files = wait(dialog.pick_files()).unwrap_or_default();
+                        return Ok(files.into_iter().map(path).collect());
+                    }
+                    wait(dialog.pick_file())
+                }
+                Wanted::Seen { many, kinds } => {
+                    let dialog = dialog.add_filter("Media", kinds);
                     if *many {
                         let files = wait(dialog.pick_files()).unwrap_or_default();
                         return Ok(files.into_iter().map(path).collect());

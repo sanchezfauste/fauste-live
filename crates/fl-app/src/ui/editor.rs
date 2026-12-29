@@ -3,9 +3,9 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit,
-    FadeCue, GoToCue, GroupCue, InOrder, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then,
-    WaitCue,
+    AtEnd, AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck,
+    Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, LeaveCue, Level, Picture, Scene, Send,
+    StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -113,6 +113,7 @@ impl Screen {
                 }
             }
             CueKind::Group(group) => self.group_editor(ui, id, group),
+            CueKind::Still(still) => self.still_editor(ui, id, still),
             CueKind::GoTo(jump) => self.jump_editor(ui, id, *jump),
         }
         if let Some(button) = button {
@@ -196,15 +197,7 @@ impl Screen {
     }
 
     fn audio_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
-        widgets::field_label(ui, &self.tr.t("field-file"));
-        let file = audio.file.file_name().unwrap_or_default();
-        let whole = audio.file.display().to_string();
-        let name = egui::Label::new(file.to_string_lossy().into_owned()).truncate();
-        ui.add(name).on_hover_text(whole);
-        if let Some(why) = self.view.broken(id) {
-            let why = format!("{} {} {why}", icon::WARNING, self.tr.t("file-broken"));
-            ui.add(egui::Label::new(RichText::new(why).color(theme::AMBER_TEXT)).wrap());
-        }
+        self.file_name(ui, id, &audio.file);
         // The file of a cue that sounds stays (R15).
         let silent = self.view.voice(id).is_none();
         let change = egui::Button::new(self.tr.t("file-change"));
@@ -223,6 +216,7 @@ impl Screen {
             self.change_audio(id, |audio| audio.level = level);
         }
         self.propose_buttons(ui, &[id]);
+        self.picture_editor(ui, id, audio);
         widgets::subheading(ui, &self.tr.t("field-sends"));
         let outputs = self.view.show.outputs.clone();
         for output in &outputs {
@@ -255,6 +249,88 @@ impl Screen {
         self.channels_editor(ui, id, audio.channels.as_deref());
         self.duck_editor(ui, id, audio.duck);
         self.clears_editor(ui, id, audio.clears);
+    }
+
+    fn file_name(&self, ui: &mut Ui, id: CueId, file: &std::path::Path) {
+        widgets::field_label(ui, &self.tr.t("field-file"));
+        let whole = file.display().to_string();
+        let name = file.file_name().unwrap_or_default();
+        let name = egui::Label::new(name.to_string_lossy().into_owned()).truncate();
+        ui.add(name).on_hover_text(whole);
+        if let Some(why) = self.view.broken(id) {
+            let why = format!("{} {} {why}", icon::WARNING, self.tr.t("file-broken"));
+            ui.add(egui::Label::new(RichText::new(why).color(theme::AMBER_TEXT)).wrap());
+        }
+    }
+
+    /// A picture, or black (U33).
+    fn still_editor(&mut self, ui: &mut Ui, id: CueId, still: &StillCue) {
+        let mut new = still.clone();
+        if let Some(file) = &still.file {
+            self.file_name(ui, id, file);
+            if ui.button(self.tr.t("file-change")).clicked() {
+                self.ask(Request::PickFileFor(id));
+            }
+            self.fit(ui, &mut new.fit);
+        }
+        let label = self.tr.t("field-seen-fade");
+        if let Some(fade_ms) = seconds(ui, &label, still.fade_ms) {
+            new.fade_ms = fade_ms;
+        }
+        if new != *still {
+            self.change_cue(id, |cue| cue.kind = CueKind::Still(new));
+        }
+    }
+
+    /// How a video is seen (U33).
+    fn picture_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
+        if audio.picture.is_none() && !fl_video::is_video(&audio.file) {
+            return;
+        }
+        ui.add_space(8.0);
+        let mut on = audio.picture.is_some();
+        let mut new = audio.picture;
+        if ui.checkbox(&mut on, self.tr.t("field-picture")).changed() {
+            new = on.then(Picture::default);
+        }
+        if let Some(picture) = &mut new {
+            self.fit(ui, &mut picture.fit);
+            let label = self.tr.t("field-seen-fade");
+            if let Some(fade_ms) = seconds(ui, &label, picture.fade_ms) {
+                picture.fade_ms = fade_ms;
+            }
+            let ends = [(AtEnd::Black, "end-black"), (AtEnd::Stay, "end-stay")];
+            self.one_of(ui, "field-at-end", &mut picture.at_end, ends);
+        }
+        if new != audio.picture {
+            self.change_audio(id, |audio| audio.picture = new);
+        }
+    }
+
+    fn fit(&self, ui: &mut Ui, fit: &mut Fit) {
+        let ways = [(Fit::Whole, "fit-whole"), (Fit::Fill, "fit-fill")];
+        self.one_of(ui, "field-fit", fit, ways);
+    }
+
+    fn one_of<T: Copy + PartialEq>(
+        &self,
+        ui: &mut Ui,
+        key: &str,
+        value: &mut T,
+        all: [(T, &str); 2],
+    ) {
+        let label = widgets::field_label(ui, &self.tr.t(key));
+        let now = all.iter().find(|(one, _)| one == value);
+        let choice = ComboBox::from_id_salt(key)
+            .selected_text(now.map(|(_, key)| self.tr.t(key)).unwrap_or_default())
+            .width(ui.available_width())
+            .truncate();
+        let choice = choice.show_ui(ui, |ui| {
+            for (one, key) in all {
+                ui.selectable_value(value, one, self.tr.t(key));
+            }
+        });
+        let _ = choice.response.labelled_by(label);
     }
 
     /// Which channels of its file go to each side (R50).

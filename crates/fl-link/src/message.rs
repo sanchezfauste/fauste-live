@@ -109,6 +109,8 @@ pub enum ToInterface {
     Control(Status),
     /// How another device can control this one.
     Remote(RemoteStatus),
+    /// What is projected, and where (R122).
+    Projection(ProjectionStatus),
     /// What is known of the files of the show. The others are being looked at.
     Files(Vec<FileInfo>),
     /// Somebody started the application again: come to the front.
@@ -158,6 +160,12 @@ pub enum LinkNotice {
         name: String,
         lost: bool,
     },
+    /// It is not seen, and why (R120).
+    NotSeen {
+        #[serde(with = "fl_model::file_name")]
+        file: PathBuf,
+        why: String,
+    },
     /// Why OSC is not heard.
     OscRefused(String),
     /// A device controls this one, or no longer (R69).
@@ -173,6 +181,20 @@ pub enum LinkNotice {
     /// What the operator chose is of no use, and why. It is said by the
     /// interface itself.
     Refused(String),
+}
+
+/// How the projection is.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ProjectionStatus {
+    /// It is there, or it should be.
+    pub on: bool,
+    /// Its screen is not there (R124).
+    pub lost: bool,
+    /// It fell too many times and is not started again.
+    pub fallen: bool,
+    /// Videos can be read: `ffmpeg` is there (R127).
+    pub video: bool,
 }
 
 /// What the operator needs to know to control this one from another device.

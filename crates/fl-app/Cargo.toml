@@ -30,6 +30,8 @@ fl-engine.workspace = true
 fl-link.workspace = true
 fl-model.workspace = true
 fl-store.workspace = true
+fl-video.workspace = true
+serde.workspace = true
 fluent-bundle.workspace = true
 icu_normalizer.workspace = true
 jiff.workspace = true
@@ -42,6 +44,7 @@ unic-langid.workspace = true
 
 # What a phone does in other ways (`fl-mobile`).
 [target.'cfg(not(target_os = "android"))'.dependencies]
+winit.workspace = true
 keepawake.workspace = true
 pollster.workspace = true
 rfd.workspace = true

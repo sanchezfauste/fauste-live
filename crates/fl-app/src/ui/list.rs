@@ -5,7 +5,7 @@ use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{
     Command, Cue, CueId, CueKind, Edit, FadeCue, GoToCue, GroupCue, LeaveCue, Level, Row, Scene,
-    StopCue, StopTarget, Then, WaitCue,
+    StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::screen::{Place, Request, Screen, Selected};
@@ -32,6 +32,8 @@ struct Line {
     colour: Option<Color32>,
     standby: bool,
     sounding: bool,
+    /// It is on the screen.
+    shown: bool,
     /// It sounds, but it waits where it is (R88).
     paused: bool,
     broken: bool,
@@ -104,7 +106,10 @@ impl Columns {
 impl Screen {
     pub(super) fn kind_name(&self, kind: &CueKind) -> String {
         match kind {
+            CueKind::Audio(audio) if audio.picture.is_some() => self.tr.t("kind-video"),
             CueKind::Audio(_) => self.tr.t("kind-audio"),
+            CueKind::Still(StillCue { file: None, .. }) => self.tr.t("kind-black"),
+            CueKind::Still(_) => self.tr.t("kind-picture"),
             CueKind::Fade(_) => self.tr.t("kind-fade"),
             CueKind::Stop(_) => self.tr.t("kind-stop"),
             CueKind::Leave(_) => self.tr.t("kind-leave"),
@@ -133,6 +138,8 @@ impl Screen {
             CueKind::Stop(StopCue { fade_ms: 0, .. }) => self.tr.t("time-cut"),
             CueKind::Stop(stop) => widgets::short_time(stop.fade_ms),
             CueKind::Wait(wait) => widgets::short_time(wait.duration_ms),
+            CueKind::Still(StillCue { fade_ms: 0, .. }) => String::new(),
+            CueKind::Still(still) => widgets::short_time(still.fade_ms),
             CueKind::Leave(_) | CueKind::Group(_) | CueKind::GoTo(_) => String::new(),
         }
     }
@@ -160,7 +167,7 @@ impl Screen {
                 let (name, _) = target(jump.target);
                 (name, self.view.show.position(jump.target).is_none())
             }
-            CueKind::Wait(_) => (String::new(), false),
+            CueKind::Wait(_) | CueKind::Still(_) => (String::new(), false),
             CueKind::Group(group) => {
                 let gone = |id: &CueId| self.view.show.cue(*id).is_none();
                 let text = self.tr.tn("scene-cues", group.cues.len());
@@ -310,6 +317,7 @@ impl Screen {
             colour: cue.colour.map(theme::colour),
             standby: self.view.state.standby == Some(cue.id),
             sounding: self.view.voice(cue.id).is_some(),
+            shown: self.view.projected() == Some(cue.id),
             paused: self.view.voice(cue.id).is_some_and(|voice| voice.paused),
             broken: self.view.broken(cue.id).is_some(),
             asked: self.view.state.asked == Some(cue.id),
@@ -375,6 +383,7 @@ impl Screen {
         for (is, key) in [
             (line.standby, "row-standby"),
             (line.sounding, "row-sounding"),
+            (line.shown, "row-shown"),
             (line.broken, "row-broken"),
             (line.off, "row-off"),
             (line.paused, "row-paused"),
@@ -438,6 +447,7 @@ impl Screen {
             None if line.standby => icon::ARROW_FAT_RIGHT,
             None if line.paused => icon::PAUSE,
             None if line.sounding => icon::SPEAKER_HIGH,
+            None if line.shown => icon::PROJECTOR_SCREEN,
             None => "",
         };
         // It keeps its place, but it does not count.
@@ -800,6 +810,10 @@ impl Screen {
         if ui.button(self.tr.t("add-audio")).clicked() {
             self.ask(Request::PickAudio(place));
         }
+        // A phone projects nothing.
+        if !self.touch && ui.button(self.tr.t("add-seen")).clicked() {
+            self.ask(Request::PickSeen(place));
+        }
         // A fade acts on another cue, so there must be one.
         let target = self.default_target();
         let fade = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-fade")));
@@ -849,6 +863,10 @@ impl Screen {
         {
             let name = self.jump_name(target);
             self.add_cue(&name, CueKind::GoTo(GoToCue { target }), place);
+        }
+        if !self.touch && ui.button(self.tr.t("add-black")).clicked() {
+            let name = self.tr.t("black-named");
+            self.add_cue(&name, CueKind::Still(StillCue::default()), place);
         }
         if ui.button(self.tr.t("add-group")).clicked() {
             let name = self.tr.t("group-named");
@@ -946,6 +964,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         colour: None,
         standby: hides.standby,
         sounding: hides.sounding,
+        shown: false,
         paused: false,
         broken: false,
         asked: false,

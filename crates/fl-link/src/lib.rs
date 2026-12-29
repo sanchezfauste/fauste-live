@@ -5,7 +5,7 @@
 
 mod client;
 mod endpoint;
-mod frame;
+pub mod frame;
 mod message;
 mod outbox;
 mod private;
@@ -15,8 +15,8 @@ mod server;
 pub use client::{Client, ConnectError};
 pub use endpoint::endpoint_file;
 pub use message::{
-    Bye, Device, FileInfo, Kind, LinkNotice, Refusal, RemoteStatus, ShowView, Stamp, ToEngine,
-    ToInterface, VERSION, asked,
+    Bye, Device, FileInfo, Kind, LinkNotice, ProjectionStatus, Refusal, RemoteStatus, ShowView,
+    Stamp, ToEngine, ToInterface, VERSION, asked,
 };
 pub use server::{Server, ServerEvent};
 

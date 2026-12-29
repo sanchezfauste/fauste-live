@@ -119,7 +119,7 @@ impl Screen {
         {
             let name = self.view.short_name(cue.id).unwrap_or_default();
             let mut actions = vec![Action::Skip];
-            if cue.file().is_some() && !self.view.is_locked() {
+            if cue.source().is_some() && !self.view.is_locked() {
                 actions.insert(0, Action::FindFile(cue.id));
             }
             add(
@@ -129,6 +129,20 @@ impl Screen {
                 actions,
                 None,
             );
+        }
+        let projection = &self.view.projection;
+        for (is, key, more) in [
+            (
+                projection.fallen,
+                "projection-fallen",
+                "projection-fallen-more",
+            ),
+            (projection.lost, "projection-lost", "projection-lost-more"),
+        ] {
+            if is && projection.on {
+                let (title, more) = (self.tr.t(key), self.tr.t(more));
+                add(Gravity::Danger, title, more, Vec::new(), None);
+            }
         }
         let paused = self.view.paused();
         if !paused.is_empty() {
@@ -329,6 +343,18 @@ impl Screen {
             )),
             LinkNotice::OscRefused(why) => {
                 Some((Gravity::Warning, self.tr.t("osc-refused"), why.clone()))
+            }
+            LinkNotice::NotSeen { file, why } => {
+                let mut cues = self.view.show.all_cues();
+                let is_it = |cue: &&std::sync::Arc<fl_model::Cue>| {
+                    cue.is_seen() && cue.source() == Some(file)
+                };
+                let name = match cues.find(is_it) {
+                    Some(cue) => super::view::full_name(cue),
+                    None => file.display().to_string(),
+                };
+                let title = self.tr.ta("not-seen", &[("cue", &name)]);
+                Some((Gravity::Warning, title, why.clone()))
             }
             LinkNotice::Device { name, lost } => {
                 let key = if *lost {

@@ -9,7 +9,7 @@ mod controls;
 mod editor;
 mod find;
 pub mod i18n;
-mod keys;
+pub(crate) mod keys;
 mod list;
 pub mod media;
 mod meters;

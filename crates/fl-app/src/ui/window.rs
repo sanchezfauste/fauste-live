@@ -18,7 +18,7 @@ use fl_store::{
     load_audio_folder, save_audio_folder, save_portable, shelf,
 };
 
-use super::media::audio_files;
+use super::media::media_files;
 use super::screen::{Place, Request, Screen};
 use super::system::{System, Wanted};
 use super::theme;
@@ -205,7 +205,7 @@ pub fn run_on(
 
 /// Files that are dropped on the window arrive only through X11.
 #[cfg(target_os = "linux")]
-fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
+pub(crate) fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
     let x11 = std::env::var_os("DISPLAY").is_some_and(|display| !display.is_empty());
     x11.then(|| -> eframe::EventLoopBuilderHook {
         Box::new(|builder| {
@@ -215,7 +215,7 @@ fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "android")))]
-fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
+pub(crate) fn event_loop() -> Option<eframe::EventLoopBuilderHook> {
     None
 }
 
@@ -588,7 +588,7 @@ impl Window {
                 Request::PlayHere => self.play_here(),
                 Request::Engine(message) => self.send(message),
                 Request::Add(paths, place) => {
-                    self.away("fl-files", move || Done::Add(audio_files(&paths), place));
+                    self.away("fl-files", move || Done::Add(media_files(&paths), place));
                 }
                 Request::Analyse(wanted) => {
                     if let Some(shapes) = &self.shapes {
@@ -669,6 +669,7 @@ impl Window {
                 }
                 Request::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
                 Request::PickAudio(_)
+                | Request::PickSeen(_)
                 | Request::PickFileFor(_)
                 | Request::OpenShow
                 | Request::BringShow
@@ -714,7 +715,19 @@ impl Window {
     /// Asks the operator with what the system has, one thing at a time.
     fn dialog(&mut self, request: Request) {
         let view = &self.screen.view;
+        let is_seen = |cue: &CueId| view.show.cue(*cue).is_some_and(|cue| cue.is_seen());
         let wanted = match &request {
+            Request::PickSeen(_) => Wanted::Seen {
+                many: true,
+                kinds: [fl_video::PICTURES, fl_video::VIDEOS].concat(),
+            },
+            Request::PickFileFor(cue) if is_seen(cue) => Wanted::Seen {
+                many: false,
+                kinds: match view.show.cue(*cue).and_then(|cue| cue.file()) {
+                    Some(_) => fl_video::VIDEOS.to_vec(),
+                    None => fl_video::PICTURES.to_vec(),
+                },
+            },
             Request::PickAudio(_) | Request::PickFileFor(_) => Wanted::Audio {
                 many: matches!(request, Request::PickAudio(_)),
                 media: self.paths.media(&view.id, view.path.as_deref()),
@@ -733,8 +746,8 @@ impl Window {
         let folder = folder.map(std::path::Path::to_path_buf);
         let (paths, system) = (self.paths.clone(), self.system.clone());
         self.away("fl-dialog", move || {
-            // Audio opens where it was chosen the last time.
-            let is_audio = matches!(wanted, Wanted::Audio { .. });
+            // Media opens where it was chosen the last time.
+            let is_audio = matches!(wanted, Wanted::Audio { .. } | Wanted::Seen { .. });
             let last = is_audio.then(|| load_audio_folder(&paths)).flatten();
             let files = match system.choose(&wanted, last.or(folder)) {
                 Ok(files) => files,
@@ -750,7 +763,7 @@ impl Window {
                 tracing::warn!(%error, "the folder is not remembered");
             }
             match request {
-                Request::PickAudio(place) => Done::Add(files, place),
+                Request::PickAudio(place) | Request::PickSeen(place) => Done::Add(files, place),
                 Request::PickFileFor(cue) => Done::File(cue, first),
                 Request::OpenShow | Request::BringShow => Done::Open(first),
                 Request::SaveShowAs => Done::SaveAs(with_extension(first)),
@@ -821,7 +834,13 @@ impl eframe::App for Window {
         }
     }
 
-    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        #[cfg(not(target_os = "android"))]
+        if let Some(window) = frame.winit_window() {
+            self.screen.monitors = crate::projector::window::monitors(window);
+        }
+        #[cfg(target_os = "android")]
+        let _ = frame;
         self.drawn = true;
         let screen = ui.max_rect();
         let room = self.system.room(screen, ui.ctx().pixels_per_point());

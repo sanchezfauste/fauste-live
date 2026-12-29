@@ -6,7 +6,9 @@ use std::sync::Arc;
 
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
-use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToInterface};
+use fl_link::{
+    Device, FileInfo, LinkNotice, ProjectionStatus, RemoteStatus, ShowView, ToInterface,
+};
 use fl_model::{
     Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Problem, Row, SceneId, Seen, Show,
     check,
@@ -63,6 +65,8 @@ pub struct View {
     pub control: Status,
     /// How another device controls this one (R66).
     pub remote: RemoteStatus,
+    /// Whether there is a screen for the pictures (R122).
+    pub projection: ProjectionStatus,
     /// The other one that this device controls (R70). The show is that one's.
     pub controls: Option<String>,
     pub config: Config,
@@ -116,6 +120,7 @@ impl Default for View {
             devices: Vec::new(),
             control: Status::default(),
             remote: RemoteStatus::default(),
+            projection: ProjectionStatus::default(),
             controls: None,
             config: Config::default(),
             saved: None,
@@ -168,6 +173,10 @@ impl View {
             ToInterface::Devices(devices) => self.devices = devices,
             ToInterface::Control(status) => self.control = status,
             ToInterface::Remote(status) => self.remote = status,
+            ToInterface::Projection(status) => {
+                self.projection = status;
+                self.examine();
+            }
             ToInterface::Config(config) => self.config = *config,
             ToInterface::Notice(notice) => self.notice(notice, now, clock),
             // The window attends to these.
@@ -231,6 +240,7 @@ impl View {
             | LinkNotice::FromBackup(_)
             | LinkNotice::Input { lost: true, .. }
             | LinkNotice::OscRefused(_)
+            | LinkNotice::NotSeen { .. }
             | LinkNotice::MaySleep
             | LinkNotice::SoundTaken
             | LinkNotice::AnotherEngine
@@ -293,6 +303,8 @@ impl View {
             channels: &|cue| self.channels(cue),
             length_ms: &ms,
             lost: &lost,
+            screen: self.projection.on && !self.projection.lost,
+            video: self.projection.video,
             folder: self.path.as_deref().and_then(Path::parent),
         };
         self.problems = check(&self.show, &self.patch, &seen);
@@ -304,7 +316,7 @@ impl View {
     }
 
     pub fn damage(&self, cue: CueId) -> Option<&Damage> {
-        self.damaged.get(self.show.cue(cue)?.file()?)
+        self.damaged.get(self.show.cue(cue)?.source()?)
     }
 
     pub fn set_damage(&mut self, file: &Path, damage: Option<Damage>) {
@@ -332,6 +344,11 @@ impl View {
 
     pub fn voice(&self, cue: CueId) -> Option<&VoiceState> {
         self.state.voices.iter().find(|voice| voice.cue == cue)
+    }
+
+    /// The cue that is on the screen.
+    pub fn projected(&self) -> Option<CueId> {
+        Some(self.state.screen.shown.as_ref()?.cue)
     }
 
     /// The first time that something will fire it.
@@ -483,7 +500,7 @@ pub fn shown<'a>(show: &'a Show, state: &State, folded: &HashSet<SceneId>) -> Ve
 /// The name of a cue, or that of its file.
 pub fn name_of(cue: &Cue) -> String {
     let file = || {
-        let stem = cue.file().and_then(|file| file.file_stem());
+        let stem = cue.source().and_then(|file| file.file_stem());
         stem.map(|stem| stem.to_string_lossy().into_owned())
     };
     if cue.name.is_empty() {
