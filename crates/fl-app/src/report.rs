@@ -147,6 +147,7 @@ impl Report {
     }
 
     /// Something could not be projected (R120).
+    #[cfg(not(target_os = "android"))]
     pub fn not_seen(&self, file: &std::path::Path, why: &str, show: &Show) {
         let mut cues = show.all_cues();
         let cue = cues.find(|cue| cue.is_seen() && cue.source().is_some_and(|own| own == file));
@@ -155,6 +156,7 @@ impl Report {
         self.row(Instant::now(), what, cue, show, why.to_owned());
     }
 
+    #[cfg(not(target_os = "android"))]
     pub fn projection(&self, status: &fl_link::ProjectionStatus, show: &Show) {
         let what = if status.fallen {
             "projection-fallen"
