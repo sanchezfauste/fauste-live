@@ -111,10 +111,12 @@ impl Stage {
         }
     }
 
-    /// The operator chooses a place: what fell before is forgotten.
+    /// The operator chooses a place: what fell or was missing before is
+    /// forgotten.
     pub fn forgive(&mut self) {
         self.falls.clear();
         self.status.fallen = false;
+        self.status.lost = false;
     }
 
     /// Keeps the projection there, and tells it what must be seen now.
@@ -298,4 +300,18 @@ fn at_start(cue: &Cue) -> Option<Playing> {
         paused: true,
         looped: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn r124_a_screen_that_is_no_longer_wanted_is_not_missed() {
+        let mut stage = Stage::new();
+        stage.status.lost = true;
+        assert!(stage.news().is_some_and(|status| status.lost));
+        stage.forgive();
+        assert!(stage.news().is_some_and(|status| !status.lost));
+    }
 }
