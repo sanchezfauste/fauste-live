@@ -20,7 +20,7 @@ const IDLE: Duration = Duration::from_millis(250);
 pub enum Message {
     /// `asked`: when the operator did it.
     Command {
-        command: Command,
+        command: Box<Command>,
         asked: Instant,
     },
     Select(Option<CueId>),
@@ -112,7 +112,7 @@ impl Engine {
     /// The operator does something now.
     pub fn command(&self, command: Command) {
         self.send(Message::Command {
-            command,
+            command: Box::new(command),
             asked: Instant::now(),
         });
     }
@@ -188,7 +188,7 @@ fn run(
 fn handle(director: &mut Director, message: Message) {
     let now = Instant::now();
     match message {
-        Message::Command { command, asked } => director.apply(command, asked, now),
+        Message::Command { command, asked } => director.apply(*command, asked, now),
         Message::Select(cue) => director.select(cue, now),
         Message::FileChanged(file) => director.file_changed(&file, now),
         Message::SetConfig(config) => director.set_config(*config),
