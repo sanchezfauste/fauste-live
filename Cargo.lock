@@ -1829,7 +1829,7 @@ checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
 
 [[package]]
 name = "fl-app"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "eframe",
@@ -1865,7 +1865,7 @@ dependencies = [
 
 [[package]]
 name = "fl-control"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "fl-model",
@@ -1877,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "fl-engine"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "assert_no_alloc",
  "crossbeam-channel",
@@ -1895,7 +1895,7 @@ dependencies = [
 
 [[package]]
 name = "fl-link"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "fl-control",
@@ -1914,7 +1914,7 @@ dependencies = [
 
 [[package]]
 name = "fl-mobile"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "eframe",
  "egui",
@@ -1929,7 +1929,7 @@ dependencies = [
 
 [[package]]
 name = "fl-model"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "proptest",
  "serde",
@@ -1938,7 +1938,7 @@ dependencies = [
 
 [[package]]
 name = "fl-store"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "directories",
