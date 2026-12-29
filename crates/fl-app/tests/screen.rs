@@ -20,8 +20,8 @@ use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
-    Duck, Edit, Event, Live, Media, Mode, NewCue, NewScene, Notice, Patch, Problem, Row, SceneId,
-    Show, Then, Trigger, VoiceId,
+    Duck, Edit, Event, Live, Media, Mode, NewCue, NewScene, Notice, OutputId, Patch, Problem, Row,
+    SceneId, Show, Then, Trigger, VoiceId,
 };
 use fl_store::Portable;
 
@@ -34,6 +34,11 @@ struct Stage {
     lost: bool,
     delay_ms: Option<u32>,
     looping: Looping,
+    /// Where each cue that sounds is.
+    position: f64,
+    /// Of each output.
+    peaks: Vec<f32>,
+    tone: Option<OutputId>,
     listening: Option<ListenState>,
     /// All that the screen asked for.
     asked: Vec<Request>,
@@ -109,6 +114,9 @@ impl Stage {
             lost: false,
             delay_ms: None,
             looping: Looping::No,
+            position: 80.0,
+            peaks: vec![0.0, 0.0],
+            tone: None,
             listening: None,
             asked: Vec::new(),
         };
@@ -176,6 +184,7 @@ impl Stage {
             mode: self.live.mode(),
             asked: self.live.asked(),
             listening: self.listening,
+            tone: self.tone,
             media: show
                 .all_cues()
                 .map(|c| (c.id, self.live.media(c.id)))
@@ -187,7 +196,7 @@ impl Stage {
                 .map(|voice| VoiceState {
                     voice: voice.id,
                     cue: voice.cue,
-                    position_secs: 80.0,
+                    position_secs: self.position,
                     stopping: voice.stops_at.is_some(),
                     looping: self.looping,
                     peaks: [0.5, 0.25],
@@ -213,7 +222,7 @@ impl Stage {
                     assigned: self.patch.route(output.id).is_some(),
                     lost: self.lost,
                     delay_ms: self.delay_ms,
-                    peaks: vec![0.0, 0.0],
+                    peaks: self.peaks.clone(),
                 })
                 .collect(),
             ..State::default()
@@ -242,6 +251,7 @@ impl Stage {
                             _ => None,
                         }));
                     }
+                    Request::Engine(ToEngine::Tone(output)) => self.tone = *output,
                     Request::Engine(ToEngine::SetPatch(patch)) => self.patch = patch.clone(),
                     Request::Engine(ToEngine::SetConfig(config)) => {
                         self.config = Config::clone(config);
@@ -1944,7 +1954,7 @@ fn the_notices_of_the_libraries_are_reached_from_the_about_page() {
     assert!(s.h.query_by_label("Libraries of other authors").is_none());
     s.h.state_mut().library_notices = Some("/licences/THIRD-PARTY.html".into());
     s.settle();
-    s.click("Libraries of other authors");
+    s.reach("Libraries of other authors");
     let file = "/licences/THIRD-PARTY.html".into();
     assert!(s.asked.contains(&Request::OpenNotices(file)));
 }
@@ -2666,4 +2676,102 @@ fn r75_it_can_be_stopped_by_hand() {
     s.settle();
     assert!(s.asked.contains(&Request::StopMeasuring));
     assert!(!s.sees("Measuring how loud"));
+}
+
+#[test]
+fn u21_the_end_of_a_cue_is_told() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    let ending = "about to end";
+    assert!(!s.sees(ending));
+    s.position = 189.9;
+    s.tell();
+    s.settle();
+    assert!(!s.sees(ending));
+    s.position = 190.1;
+    s.tell();
+    s.settle();
+    assert!(s.sees("1.1 Overture, -00:10, about to end"));
+    // One in a loop with no end has none.
+    s.looping = Looping::Yes;
+    s.tell();
+    s.settle();
+    assert!(!s.sees(ending));
+    s.looping = Looping::Leaving;
+    s.tell();
+    s.settle();
+    assert!(s.sees(ending));
+    let mut config = s.config.clone();
+    config.interface.end_warning_secs = 0;
+    s.send(ToInterface::Config(Box::new(config)));
+    s.settle();
+    assert!(!s.sees(ending));
+}
+
+#[test]
+fn u22_an_output_that_went_over_says_so_until_it_is_cleared() {
+    let mut s = Stage::new();
+    assert!(!s.sees("Highest peak"));
+    s.peaks = vec![0.5, 1.2];
+    s.tell();
+    s.settle();
+    s.peaks = vec![0.0, 0.0];
+    s.tell();
+    for _ in 0..50 {
+        s.settle();
+    }
+    assert!(s.sees("Main went over full scale: +1.6 dB"));
+    s.h.get_by_label_contains("went over").click();
+    s.settle();
+    assert!(!s.sees("went over"));
+    s.peaks = vec![0.5, 0.5];
+    s.tell();
+    s.settle();
+    assert!(s.sees("Highest peak of Main: -6.0 dB"));
+}
+
+#[test]
+fn u22_the_highest_peak_fits_on_a_phone() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.peaks = vec![1.2, 1.2];
+        s.tell();
+        s.settle();
+        let peak = s.h.get_by_label_contains("went over").rect();
+        let meter = s.h.get_by_role(Role::Meter).rect();
+        assert!(!peak.intersects(meter), "{peak} {meter} on {size}");
+        assert!(peak.right() <= size.x && peak.bottom() <= size.y, "{peak}");
+    }
+}
+
+#[test]
+fn r76_the_level_of_an_output_changes_also_in_show() {
+    let mut s = Stage::new();
+    s.click("Show mode");
+    s.click("Outputs");
+    let output = s.live.show().outputs[0].id;
+    let slider =
+        s.h.get_by_role_and_label(Role::Slider, "Level on this computer");
+    slider.focus();
+    s.settle();
+    s.key(Key::ArrowLeft);
+    assert!(s.patch.level(output).db() < 0.0);
+    assert_eq!(s.patch.route(output), None);
+}
+
+#[test]
+fn r77_an_output_is_tried_only_in_rehearsal() {
+    let mut s = Stage::new();
+    s.click("Outputs");
+    let output = s.live.show().outputs[0].id;
+    s.reach("Try Main with a tone");
+    assert_eq!(s.tone, Some(output));
+    s.tell();
+    s.settle();
+    s.reach("Stop the tone of Main");
+    assert_eq!(s.tone, None);
+    s.tell();
+    s.click("Show mode");
+    s.reach("Try Main with a tone");
+    assert_eq!(s.tone, None);
 }

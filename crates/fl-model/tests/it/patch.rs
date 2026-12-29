@@ -1,4 +1,4 @@
-use fl_model::{DeviceRef, Layout, OutputId, Patch, Route, Show};
+use fl_model::{DeviceRef, Layout, Level, OutputId, Patch, Route, Show};
 
 fn device(name: &str) -> DeviceRef {
     DeviceRef {
@@ -66,4 +66,32 @@ fn r25_channels_the_new_device_lacks_fall_back_to_its_first() {
     patch.set(OutputId(1), Some(route("usb", &[6, 7])));
     patch.send_elsewhere(&device("usb"), &device("mono"), 1);
     assert_eq!(patch.route(OutputId(1)).unwrap().channels, [0, 0]);
+}
+
+#[test]
+fn r76_an_output_has_a_level_on_this_computer() {
+    let mut patch = Patch::default();
+    let output = OutputId(1);
+    assert_eq!(patch.level(output), Level::UNITY);
+    // With no device, and it stays when it has one and when it is lost.
+    patch.set_level(output, Level::new(-6.0));
+    assert_eq!(patch.route(output), None);
+    patch.set(output, Some(route("usb", &[2, 3])));
+    patch.send_elsewhere(&device("usb"), &device("hdmi"), 2);
+    assert_eq!(patch.route(output), Some(&route("hdmi", &[0, 1])));
+    patch.set(output, None);
+    assert_eq!(patch.level(output), Level::new(-6.0));
+    let text = serde_json::to_string(&patch).unwrap();
+    assert_eq!(serde_json::from_str::<Patch>(&text).unwrap(), patch);
+    // As it was before.
+    patch.set_level(output, Level::UNITY);
+    assert_eq!(patch, Patch::default());
+}
+
+#[test]
+fn r76_a_patch_of_before_opens_at_unity() {
+    let old = r#"{"1":{"device":{"backend":"offline","device":"usb"},"channels":[2,3]}}"#;
+    let patch: Patch = serde_json::from_str(old).unwrap();
+    assert_eq!(patch.route(OutputId(1)), Some(&route("usb", &[2, 3])));
+    assert_eq!(patch.level(OutputId(1)), Level::UNITY);
 }

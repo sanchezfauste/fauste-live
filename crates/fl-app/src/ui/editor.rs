@@ -547,7 +547,7 @@ impl Screen {
 }
 
 /// Returns the new level when it changes.
-fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
+pub(super) fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
     level_slider_to(ui, label, level, 12.0)
 }
 

@@ -110,6 +110,10 @@ pub struct InterfaceConfig {
     pub unresponsive_ms: u32,
     /// The language of the texts, such as `es-ES`. Empty: that of the system.
     pub language: String,
+    /// The end of a cue is told this long before (U21). 0 turns it off.
+    pub end_warning_secs: u32,
+    /// How long a meter holds its highest peak (U22). 0 turns it off.
+    pub peak_hold_ms: u32,
     pub keys: KeysConfig,
 }
 
@@ -152,6 +156,8 @@ impl Default for InterfaceConfig {
             restart_window_secs: 60,
             unresponsive_ms: 3000,
             language: String::new(),
+            end_warning_secs: 10,
+            peak_hold_ms: 2000,
             keys: KeysConfig::default(),
         }
     }
@@ -169,6 +175,10 @@ pub struct OutputConfig {
     pub stall_ms: u32,
     /// A device that adds more than this to each GO is marked. 0 turns it off.
     pub warn_delay_ms: u32,
+    /// How far below full scale the tone that tries an output is (R77).
+    pub tone_db: u32,
+    /// How long it lasts, on each side.
+    pub tone_ms: u32,
 }
 
 /// What is kept ready so that GO is immediate (spec §5).
@@ -195,6 +205,8 @@ impl Default for OutputConfig {
             retry_ms: 1000,
             stall_ms: 1000,
             warn_delay_ms: 30,
+            tone_db: 18,
+            tone_ms: 1000,
         }
     }
 }
@@ -279,7 +291,7 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 31] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 35] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
@@ -309,6 +321,18 @@ impl Config {
                 "output.warn_delay_ms",
                 &mut self.output.warn_delay_ms,
                 0..=1000,
+            ),
+            ("output.tone_db", &mut self.output.tone_db, 0..=60),
+            ("output.tone_ms", &mut self.output.tone_ms, 100..=10_000),
+            (
+                "interface.end_warning_secs",
+                &mut self.interface.end_warning_secs,
+                0..=300,
+            ),
+            (
+                "interface.peak_hold_ms",
+                &mut self.interface.peak_hold_ms,
+                0..=60_000,
             ),
             (
                 "store.save_debounce_ms",

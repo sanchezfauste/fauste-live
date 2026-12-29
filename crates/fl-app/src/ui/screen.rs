@@ -162,7 +162,7 @@ pub struct Screen {
     /// The next row that appears was added here, and is selected.
     adding: bool,
     /// The level shown of each output, which falls slowly.
-    pub(super) meters: HashMap<OutputId, Vec<f32>>,
+    pub(super) meters: HashMap<OutputId, super::meters::Levels>,
     pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
     /// The last cue that was played from its row, and when.
     pub(super) played: Option<(CueId, f64)>,
@@ -737,7 +737,7 @@ impl Screen {
             .frame(plain(12, 0))
             .show(ui, |ui| self.notices(ui));
         Panel::bottom("sounding")
-            .exact_size(158.0)
+            .exact_size(168.0)
             .show_separator_line(false)
             .frame(plain(12, 10))
             .show(ui, |ui| self.sounding(ui));

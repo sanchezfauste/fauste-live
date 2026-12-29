@@ -9,6 +9,7 @@ It plays the show of `fl-model` on real devices.
 | `mixer` | The sound of one device, on its callback |
 | `bus` | One device: its stream, its mixer and the virtual clock |
 | `director` | Takes the actions of the model to the mixers and prepares the next cues |
+| `tone` | The tone that tries an output (R77) |
 | `listen` | What the operator hears in the headphones, apart from the show (R58) |
 | `engine` | The thread of the director, and the `View` that the interface draws |
 
@@ -29,6 +30,13 @@ loads or is lost, and every 250 ms otherwise.
 after each change of the show, the patch or the configuration (R59). It uses the mixer of
 the card when the show has it open, and opens a device only while it is needed. Its file
 is asked for when a reader is free (R60).
+
+## The level and the tone of an output
+
+The level of an output is in the patch (R76). `Director::pan` multiplies it into the gains
+of each voice, so a change is a ramp of the pan, with no other clip. `tone` plays a
+clip made in memory, as a voice that `Live` does not know, through the same gains (R77).
+It does not follow its output to another device.
 
 ## Preparing cues
 

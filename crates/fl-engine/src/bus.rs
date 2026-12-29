@@ -143,7 +143,7 @@ impl Bus {
         let rate = config.output.sample_rate;
         // Voices that end in a de-click take a place besides those that sound.
         // And the headphones never take the place of the show (R60).
-        let voices = config.engine.max_voices as usize * 2 + 2;
+        let voices = config.engine.max_voices as usize * 2 + 4;
         // Its channels are not known yet. Only the meters have this limit.
         let meters = 64;
         let declick = frames(config.engine.declick_ms, rate);

@@ -1,0 +1,281 @@
+//! The levels of what sounds and of the outputs (U22).
+
+use std::collections::HashMap;
+
+use egui::{Align2, Rect, Response, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui_phosphor::regular as icon;
+
+use super::compact::Size;
+use super::screen::Screen;
+use super::{theme, widgets};
+
+/// The width of a meter.
+pub(super) const METER: f32 = 150.0;
+/// Where there is little room.
+const SMALL: f32 = 90.0;
+/// The bottom of the meters, in decibels.
+const FLOOR: f32 = -60.0;
+/// How fast a level falls, in decibels per second.
+const FALL: f32 = 30.0;
+/// The marks of the scale.
+const MARKS: [f32; 4] = [-40.0, -30.0, -20.0, -10.0];
+
+/// What the meter of an output shows, in decibels.
+#[derive(Debug, Clone, PartialEq)]
+pub(super) struct Levels {
+    now: Vec<f32>,
+    /// The peak that is held on each channel, and since when.
+    held: Vec<(f32, f64)>,
+    /// The highest one since it was cleared.
+    highest: f32,
+}
+
+impl Levels {
+    /// What it shows once these peaks arrive.
+    fn after(before: Option<&Self>, peaks: &[f32], dt: f32, now: f64, hold: f64) -> Self {
+        let levels = fall(before.map(|before| &before.now), peaks, dt);
+        let held = levels.iter().enumerate().map(|(channel, level)| {
+            let held = before.and_then(|before| before.held.get(channel)).copied();
+            held.filter(|(held, since)| held > level && now - since < hold)
+                .unwrap_or((*level, now))
+        });
+        let held = held.collect();
+        let highest = peaks.iter().copied().map(decibels).fold(FLOOR, f32::max);
+        Self {
+            now: levels,
+            held,
+            highest: highest.max(before.map_or(FLOOR, |before| before.highest)),
+        }
+    }
+
+    /// Something still moves.
+    fn moves(&self) -> bool {
+        let held = self.held.iter().map(|(held, _)| held);
+        self.now.iter().chain(held).any(|level| *level > FLOOR)
+    }
+
+    /// Full scale was passed: the device cut the sound. A sample that is at
+    /// full scale is not cut.
+    fn is_over(&self) -> bool {
+        self.highest > 0.001
+    }
+}
+
+struct Meter {
+    output: fl_model::OutputId,
+    name: String,
+    lost: bool,
+    levels: Levels,
+}
+
+impl Screen {
+    pub(super) fn meters(&mut self, ui: &mut Ui, rect: Rect) {
+        let dt = ui.input(|i| i.stable_dt).min(0.5);
+        let hold = f64::from(self.view.config.interface.peak_hold_ms) / 1000.0;
+        let names: HashMap<_, _> = self
+            .view
+            .show
+            .outputs
+            .iter()
+            .map(|output| (output.id, output.name.clone()))
+            .collect();
+        let outputs = self.view.state.outputs.iter();
+        let shown: Vec<Meter> = outputs
+            .map(|state| {
+                let before = self.meters.get(&state.output);
+                Meter {
+                    output: state.output,
+                    name: names.get(&state.output).cloned().unwrap_or_default(),
+                    lost: state.lost,
+                    levels: Levels::after(before, &state.peaks, dt, self.now, hold),
+                }
+            })
+            .collect();
+        let moves = shown.iter().any(|meter| meter.levels.moves());
+        let known = shown.iter().map(|m| (m.output, m.levels.clone()));
+        self.meters = known.collect();
+        let builder = egui::UiBuilder::new().max_rect(rect);
+        ui.scope_builder(builder, |ui| {
+            // It is not as tall as a finger, and all of its height is touched.
+            ui.spacing_mut().interact_size.y = rect.height();
+            let area = ScrollArea::horizontal()
+                .id_salt("meters")
+                .auto_shrink(false);
+            area.show(ui, |ui| {
+                ui.horizontal_top(|ui| {
+                    for meter in &shown {
+                        self.meter(ui, meter);
+                    }
+                });
+            });
+        });
+        // While something sounds the states of the engine draw it.
+        if moves && self.view.state.voices.is_empty() {
+            let frame = std::time::Duration::from_millis(33);
+            ui.ctx().request_repaint_after(frame);
+        }
+    }
+
+    fn meter(&mut self, ui: &mut Ui, meter: &Meter) {
+        let name = &meter.name;
+        let (text, colour) = if meter.lost {
+            let lost = self.tr.t("output-lost");
+            (
+                format!("{} {name}: {lost}", icon::WARNING),
+                theme::AMBER_TEXT,
+            )
+        } else {
+            (name.clone(), theme::NEUTRAL_200)
+        };
+        let text = egui::RichText::new(text).font(theme::font(13.0));
+        ui.label(text.color(colour));
+        let height = ui.available_height();
+        // The figures of the scale are under the bars, where they fit.
+        let has_scale = height >= 26.0;
+        let width = match self.size {
+            Size::Wide => METER,
+            _ => SMALL,
+        };
+        let tall = if has_scale { height } else { 14.0 };
+        let (rect, response) = ui.allocate_exact_size(vec2(width, tall), Sense::hover());
+        let bars = rect.with_max_y(rect.top() + 14.0);
+        level_bars(ui, bars, &response, name, &meter.levels.now);
+        let painter = ui.painter();
+        for mark in MARKS {
+            let x = place(bars, mark);
+            let line = Stroke::new(1.0, theme::PANEL);
+            painter.vline(x, bars.y_range(), line);
+            if has_scale {
+                let figure = Rect::from_center_size(pos2(x, rect.bottom() - 6.0), vec2(24.0, 12.0));
+                let (text, font) = (format!("{mark:.0}"), theme::font(10.0));
+                let center = Align2::CENTER_CENTER;
+                widgets::line(painter, figure, center, &text, font, theme::NEUTRAL_500);
+            }
+        }
+        let count = meter.levels.held.len().max(1) as f32;
+        for (channel, (held, _)) in meter.levels.held.iter().enumerate() {
+            if *held > FLOOR {
+                let top = bars.top() + channel as f32 * bars.height() / count;
+                let line = Stroke::new(2.0, theme::TEXT);
+                let bar = top..=top + bars.height() / count - 1.0;
+                painter.vline(place(bars, *held), bar, line);
+            }
+        }
+        self.highest(ui, meter);
+        ui.add_space(18.0);
+    }
+
+    /// The highest peak. Touching it starts again.
+    fn highest(&mut self, ui: &mut Ui, meter: &Meter) {
+        let size = vec2(38.0, ui.available_height().max(14.0));
+        let highest = meter.levels.highest;
+        if highest <= FLOOR {
+            ui.allocate_exact_size(size, Sense::hover());
+            return;
+        }
+        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        let figure = rect.with_max_y(rect.top() + 14.0);
+        let is_over = meter.levels.is_over();
+        let level = format!("{highest:+.1}");
+        let arguments = [("output", &*meter.name), ("level", &*level)];
+        let key = if is_over {
+            "meter-over"
+        } else {
+            "meter-highest"
+        };
+        super::controls::named(&response, &self.tr.ta(key, &arguments));
+        let colour = if is_over {
+            ui.painter().rect_filled(figure, 0.0, theme::ON_AIR);
+            theme::TEXT
+        } else {
+            theme::NEUTRAL_400
+        };
+        let (center, font) = (Align2::CENTER_CENTER, theme::font(12.0));
+        widgets::line(ui.painter(), figure, center, &level, font, colour);
+        if response.has_focus() {
+            let line = Stroke::new(1.5, theme::ACCENT_300);
+            ui.painter()
+                .rect_stroke(figure, 0.0, line, egui::StrokeKind::Outside);
+        }
+        if response.clicked()
+            && let Some(levels) = self.meters.get_mut(&meter.output)
+        {
+            levels.highest = FLOOR;
+        }
+    }
+}
+
+fn decibels(peak: f32) -> f32 {
+    20.0 * peak.max(1.0e-6).log10()
+}
+
+/// The levels to show, in decibels: they rise at once and fall slowly.
+pub(super) fn fall(before: Option<&Vec<f32>>, peaks: &[f32], dt: f32) -> Vec<f32> {
+    let level = |(channel, peak): (usize, &f32)| {
+        let before = before.and_then(|levels| levels.get(channel)).copied();
+        let fallen = before.unwrap_or(FLOOR) - FALL * dt;
+        decibels(*peak).max(fallen).max(FLOOR)
+    };
+    peaks.iter().enumerate().map(level).collect()
+}
+
+fn place(bar: Rect, db: f32) -> f32 {
+    bar.left() + bar.width() * ((db - FLOOR) / -FLOOR).clamp(0.0, 1.0)
+}
+
+/// A bar for each channel.
+pub(super) fn level_bars(ui: &Ui, rect: Rect, response: &Response, name: &str, levels: &[f32]) {
+    let loudest = levels.iter().copied().fold(FLOOR, f32::max);
+    let spoken = format!("{name}: {loudest:.0} dB");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Meter, true, &spoken));
+    let height = rect.height() / levels.len().max(1) as f32;
+    for (channel, level) in levels.iter().enumerate() {
+        let top = rect.top() + channel as f32 * height;
+        let size = vec2(rect.width(), (height - 1.0).max(1.0));
+        let bar = Rect::from_min_size(pos2(rect.left(), top), size);
+        ui.painter().rect_filled(bar, 0.0, theme::NEUTRAL_800);
+        for (from, to, colour) in [
+            (FLOOR, -18.0, theme::METER_NORMAL),
+            (-18.0, -6.0, theme::METER_WARNING),
+            (-6.0, 0.0, theme::METER_DANGER),
+        ] {
+            if *level > from {
+                let (from, to) = (place(bar, from), place(bar, level.min(to)));
+                let part = bar.with_min_x(from).with_max_x(to);
+                ui.painter().rect_filled(part, 0.0, colour);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::indexing_slicing)]
+
+    use super::*;
+
+    #[test]
+    fn u22_a_peak_is_held_and_the_highest_stays() {
+        let after = |before: &Levels, peak: f32, now: f64| {
+            Levels::after(Some(before), &[peak], 0.1, now, 2.0)
+        };
+        let first = Levels::after(None, &[0.5], 0.1, 0.0, 2.0);
+        let close = |a: f32, b: f32| (a - b).abs() < 0.03;
+        assert!(close(first.highest, -6.02));
+        assert!(!first.is_over());
+        let second = after(&first, 0.0, 1.0);
+        assert!(close(second.now[0], -9.02), "it falls");
+        assert!(close(second.held[0].0, -6.02), "it is held");
+        let third = after(&second, 0.0, 2.1);
+        assert!(close(third.held[0].0, -12.02), "no longer");
+        assert!(close(third.highest, -6.02));
+        // A higher one takes its place at once.
+        let fourth = after(&second, 1.0, 1.1);
+        assert!(close(fourth.held[0].0, 0.0));
+        assert!(!fourth.is_over(), "full scale is not cut");
+        assert!(after(&fourth, 1.01, 1.2).is_over());
+        // Without holding, it goes with the level.
+        let free = Levels::after(Some(&first), &[0.0], 0.1, 0.1, 0.0);
+        assert_eq!(free.held[0].0, free.now[0]);
+    }
+}

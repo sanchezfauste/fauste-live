@@ -507,3 +507,19 @@ set-peak = Its peaks stay this far below full scale
 set-silence = What is this far below full scale is silence
 set-margin = Silence that is left at each side
 settings-analysis = Trimming and matching
+
+## The end of a cue, the meters and the tone
+voice-ending = about to end
+meter-highest = Highest peak of { $output }: { $level } dB. Press to clear it
+meter-over = { $output } went over full scale: { $level } dB. Press to clear it
+output-level = Level on this computer
+tone-try = Try it
+tone-try-output = Try { $output } with a tone
+tone-stop = Stop the tone
+tone-stop-output = Stop the tone of { $output }
+tone-more = A tone sounds in this output, on the left and then on the right. Only in rehearsal
+settings-levels = End warning, meters and tone
+set-end-warning = Warn before a cue ends (0: never)
+set-peak-hold = A meter holds its peak for
+set-tone-level = Tone that tries an output, below full scale
+set-tone-length = How long it sounds on each side

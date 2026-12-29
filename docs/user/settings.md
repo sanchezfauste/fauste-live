@@ -9,6 +9,8 @@ Every change applies at once unless it says otherwise. Each computer keeps its o
   drives, and uses more memory.
 - **Sample rate** and **Buffer:** a smaller buffer answers sooner and asks more of the
   computer. They take effect the next time that you open the program.
+- **End warning, meters and tone:** how long before its end a cue warns, how long a meter
+  holds its peak, and the tone that [tries an output](outputs.md).
 - **Trimming and matching:** what counts as silence, how much of it is left, and how loud
   the matched cues are. See [Trim silences](sound.md#trim-silences).
 - **Control from outside:** MIDI and OSC. See [Pedals, pads and other programs](control.md).

@@ -26,9 +26,9 @@ pre-listen. The meters keep their peaks in the window.
 
 ## Tasks
 
-- [ ] `Patch::level(output)`, `Patch::set_level`; the old format is read; tests `r76_…` in the model.
-- [ ] The director: the level in `pan`, with no new clip nor device; tests in the engine.
-- [ ] `tone.rs` and `ToEngine::Tone(OutputId)`; `output.tone_db` (18, 0 to 60), `output.tone_ms` (1000, 100 to 10000); tests `r77_…`.
-- [ ] Outputs page: level and **Try**; texts; tests.
-- [ ] `interface.end_warning_secs` (10, 0 to 300) and `interface.peak_hold_ms` (2000, 0 to 60000); the warning and the meters; tests `u21_…`, `u22_…`.
-- [ ] The long run of the engine; guide.
+- [x] `Patch::level(output)`, `Patch::set_level`; the old format is read; tests `r76_…` in the model.
+- [x] The director: the level in `pan`, with no new clip nor device; tests in the engine.
+- [x] `tone.rs` and `ToEngine::Tone(OutputId)`; `output.tone_db` (18, 0 to 60), `output.tone_ms` (1000, 100 to 10000); tests `r77_…`.
+- [x] Outputs page: level and **Try**; texts; tests.
+- [x] `interface.end_warning_secs` (10, 0 to 300) and `interface.peak_hold_ms` (2000, 0 to 60000); the warning and the meters; tests `u21_…`, `u22_…`.
+- [x] The long run of the engine; guide.

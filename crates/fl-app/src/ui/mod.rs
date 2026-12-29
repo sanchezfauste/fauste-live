@@ -11,6 +11,7 @@ pub mod i18n;
 mod keys;
 mod list;
 pub mod media;
+mod meters;
 mod notices;
 mod outputs;
 mod panel;

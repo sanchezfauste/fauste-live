@@ -39,6 +39,28 @@ const SOUND: [Number; 2] = [
     ),
     ("set-buffer", |c| &mut c.output.buffer_frames, 16..=8192, ""),
 ];
+/// What the screen shows, and the tone that tries an output.
+const SCREEN: [Number; 4] = [
+    (
+        "set-end-warning",
+        |c| &mut c.interface.end_warning_secs,
+        0..=300,
+        " s",
+    ),
+    (
+        "set-peak-hold",
+        |c| &mut c.interface.peak_hold_ms,
+        0..=60_000,
+        " ms",
+    ),
+    ("set-tone-level", |c| &mut c.output.tone_db, 0..=60, " dB"),
+    (
+        "set-tone-length",
+        |c| &mut c.output.tone_ms,
+        100..=10_000,
+        " ms",
+    ),
+];
 const FILES: [Number; 4] = [
     ("set-preload", |c| &mut c.preload.cues, 1..=100, ""),
     ("set-panel", |c| &mut c.panel.ready, 0..=1000, ""),
@@ -101,6 +123,8 @@ impl Screen {
         self.remote_settings(ui);
         widgets::subheading(ui, &self.tr.t("settings-show"));
         self.numbers(ui, &SHOW);
+        widgets::subheading(ui, &self.tr.t("settings-levels"));
+        self.numbers(ui, &SCREEN);
         widgets::subheading(ui, &self.tr.t("settings-analysis"));
         self.numbers(ui, &ANALYSIS);
         widgets::subheading(ui, &self.tr.t("settings-files"));

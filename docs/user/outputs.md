@@ -15,6 +15,23 @@ channels 1–2 and 3–4 of the card.
 An output that is not assigned sounds on the device of the system, so a show opens
 anywhere and nothing is lost.
 
+## The level of an output, and trying it
+
+Each output has a **level on this computer**, over that of every cue. Lower the whole
+show, or only the effects, without touching a cue: it is not in the show, so another
+theatre has its own. It can be changed in Show too, while it sounds.
+
+**Try it** plays a tone in that output, on the left and then on the right: that is how you
+know that each loudspeaker is where it should be. It works in Rehearsal, and any of the
+stops ends it. Its level and its length are in **Settings**.
+
+## The meters
+
+Under what sounds, each output has its level, in decibels below full scale. The white
+mark holds the last peak, and the figure is the highest one so far. If it turns red, the
+sum of the cues went over full scale and the sound was cut: lower that output, or the
+cues that sound together, and press the figure to start again.
+
 ## Listening in your headphones
 
 To hear a cue before the audience does, choose **Your headphones** at the end of

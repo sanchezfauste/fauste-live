@@ -164,7 +164,16 @@ impl Screen {
             theme::NEUTRAL_400
         };
         let font = theme::font(14.0);
-        widgets::line(&painter, below, right, &time, font.clone(), quiet);
+        let ending = voice.as_ref().and_then(|voice| self.ending(voice));
+        if ending == Some(true) {
+            // The button is red already.
+            let place = below.with_min_x(below.right() - 58.0);
+            let place = place.expand2(vec2(5.0, -2.0));
+            painter.rect_filled(place, 0.0, theme::TEXT);
+            widgets::line(&painter, below, right, &time, font.clone(), theme::ON_AIR);
+        } else {
+            widgets::line(&painter, below, right, &time, font.clone(), quiet);
+        }
         let key = match button.key.as_str() {
             "" => String::new(),
             key => self.key_name(key),
@@ -179,7 +188,11 @@ impl Screen {
 
         let mut spoken = vec![self.tr.ta("panel-fire", &[("cue", &name)])];
         spoken.extend([key, time]);
-        for (is, word) in [(voice.is_some(), "row-sounding"), (is_broken, "row-broken")] {
+        for (is, word) in [
+            (voice.is_some(), "row-sounding"),
+            (ending.is_some(), "voice-ending"),
+            (is_broken, "row-broken"),
+        ] {
             if is {
                 spoken.push(self.tr.t(word));
             }

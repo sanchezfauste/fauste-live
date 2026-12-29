@@ -517,6 +517,7 @@ impl Host {
             ToEngine::Learn(on) => self.control.learn(on),
             ToEngine::RenewCode => self.remotes.renew(),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
+            ToEngine::Tone(output) => self.engine(Message::Tone(output)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
             // The default device goes on through what the system chose now.
             ToEngine::SendElsewhere { lost, to, .. } if lost == to => {

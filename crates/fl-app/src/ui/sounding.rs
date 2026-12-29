@@ -7,6 +7,7 @@ use fl_engine::listen::ListenState;
 use fl_model::{Command, CueId, VoiceId};
 
 use super::compact::Size;
+use super::meters::{METER, fall, level_bars};
 use super::screen::Screen;
 use super::shape::Colours;
 use super::view::{Link, full_name, name_of};
@@ -17,12 +18,6 @@ const ROW: f32 = 32.0;
 const TOUCH_ROW: f32 = 46.0;
 /// A narrower strip has no meter for each cue.
 const NARROW: f32 = 560.0;
-/// The width of a meter.
-const METER: f32 = 150.0;
-/// The bottom of the meters, in decibels.
-const FLOOR: f32 = -60.0;
-/// How fast a level falls, in decibels per second.
-const FALL: f32 = 30.0;
 
 const SOUNDS: Colours = Colours {
     played: [theme::ON_AIR, theme::ON_AIR_TEXT],
@@ -44,6 +39,8 @@ struct Playing {
     span: Option<(f64, f64)>,
     looping: Looping,
     time: String,
+    /// It is about to end (U21), and whether this half second is lit.
+    ending: Option<bool>,
     stopping: bool,
 }
 
@@ -109,7 +106,7 @@ impl Screen {
             true => title
                 .with_min_x(title.right() + 8.0)
                 .with_max_x(inside.right()),
-            false => Rect::from_min_max(pos2(inside.left(), inside.bottom() - 18.0), inside.max),
+            false => Rect::from_min_max(pos2(inside.left(), inside.bottom() - 28.0), inside.max),
         };
         let bottom = if is_low {
             inside.bottom()
@@ -175,10 +172,22 @@ impl Screen {
                     Some((_, end)) => widgets::remaining(end, voice.position_secs),
                     None => widgets::time(voice.position_secs),
                 },
+                ending: self.ending(voice),
                 stopping: voice.stopping,
             })
         };
         voices.filter_map(describe).collect()
+    }
+
+    /// Whether a voice is about to end (U21), and if this half second is lit.
+    pub(super) fn ending(&self, voice: &fl_engine::director::VoiceState) -> Option<bool> {
+        let before = f64::from(self.view.config.interface.end_warning_secs);
+        if voice.looping == Looping::Yes {
+            return None;
+        }
+        let (_, end) = self.view.span(voice.cue).filter(|(from, to)| to > from)?;
+        let left = (end - voice.position_secs).max(0.0);
+        (left < before).then_some((left * 2.0) as u64 % 2 == 1)
     }
 
     fn voice(&mut self, ui: &mut Ui, voice: &Playing) {
@@ -273,8 +282,20 @@ impl Screen {
         let painter = ui.painter();
         let font = theme::semibold(18.0);
         let right = Align2::RIGHT_CENTER;
-        widgets::line(painter, time, right, &voice.time, font, theme::TEXT);
-        let spoken = format!("{} {}, {}", voice.number, voice.name, voice.time);
+        let colour = match voice.ending {
+            Some(true) => {
+                let lit = time.expand2(vec2(6.0, 0.0)).shrink2(vec2(0.0, 3.0));
+                painter.rect_filled(lit, 0.0, theme::ON_AIR);
+                theme::TEXT
+            }
+            Some(false) => theme::ON_AIR_TEXT,
+            None => theme::TEXT,
+        };
+        widgets::line(painter, time, right, &voice.time, font, colour);
+        let mut spoken = format!("{} {}, {}", voice.number, voice.name, voice.time);
+        if voice.ending.is_some() {
+            spoken = format!("{spoken}, {}", self.tr.t("voice-ending"));
+        }
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
         });
@@ -441,107 +462,6 @@ impl Screen {
                 cue: voice.cue,
                 secs,
             });
-        }
-    }
-
-    fn meters(&mut self, ui: &mut Ui, rect: Rect) {
-        let dt = ui.input(|i| i.stable_dt).min(0.5);
-        let outputs = self.view.state.outputs.iter();
-        let names: std::collections::HashMap<_, _> = self
-            .view
-            .show
-            .outputs
-            .iter()
-            .map(|output| (output.id, output.name.clone()))
-            .collect();
-        let mut meters = std::collections::HashMap::new();
-        let mut falling = false;
-        let builder = egui::UiBuilder::new().max_rect(rect);
-        let lost = self.tr.t("output-lost");
-        let old = &self.meters;
-        let shown: Vec<_> = outputs
-            .map(|state| {
-                let levels = fall(old.get(&state.output), &state.peaks, dt);
-                falling |= levels.iter().any(|level| *level > FLOOR);
-                meters.insert(state.output, levels.clone());
-                let name = names.get(&state.output).cloned().unwrap_or_default();
-                (name, state.lost, levels)
-            })
-            .collect();
-        ui.scope_builder(builder, |ui| {
-            // Nothing here is touched, so it is not as tall as a finger.
-            ui.spacing_mut().interact_size.y = rect.height();
-            let area = ScrollArea::horizontal()
-                .id_salt("meters")
-                .auto_shrink(false);
-            area.show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    for (name, is_lost, levels) in shown {
-                        meter(ui, &name, is_lost.then_some(&*lost), &levels);
-                    }
-                });
-            });
-        });
-        self.meters = meters;
-        // While something sounds the states of the engine draw it.
-        if falling && self.view.state.voices.is_empty() {
-            let frame = std::time::Duration::from_millis(33);
-            ui.ctx().request_repaint_after(frame);
-        }
-    }
-}
-
-/// The levels to show, in decibels: they rise at once and fall slowly.
-fn fall(before: Option<&Vec<f32>>, peaks: &[f32], dt: f32) -> Vec<f32> {
-    let level = |(channel, peak): (usize, &f32)| {
-        let new = 20.0 * peak.max(1.0e-6).log10();
-        let before = before.and_then(|levels| levels.get(channel)).copied();
-        new.max(before.unwrap_or(FLOOR) - FALL * dt).max(FLOOR)
-    };
-    peaks.iter().enumerate().map(level).collect()
-}
-
-fn meter(ui: &mut Ui, name: &str, lost: Option<&str>, levels: &[f32]) {
-    let text = match lost {
-        Some(lost) => format!("{} {name}: {lost}", icon::WARNING),
-        None => name.to_owned(),
-    };
-    let colour = if lost.is_some() {
-        theme::AMBER_TEXT
-    } else {
-        theme::NEUTRAL_200
-    };
-    ui.label(
-        egui::RichText::new(text)
-            .font(theme::font(13.0))
-            .color(colour),
-    );
-    let (rect, response) = ui.allocate_exact_size(vec2(METER, 14.0), Sense::hover());
-    level_bars(ui, rect, &response, name, levels);
-    ui.add_space(18.0);
-}
-
-/// A bar for each channel.
-fn level_bars(ui: &Ui, rect: Rect, response: &egui::Response, name: &str, levels: &[f32]) {
-    let loudest = levels.iter().copied().fold(FLOOR, f32::max);
-    let spoken = format!("{name}: {loudest:.0} dB");
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Meter, true, &spoken));
-    let height = rect.height() / levels.len().max(1) as f32;
-    for (channel, level) in levels.iter().enumerate() {
-        let top = rect.top() + channel as f32 * height;
-        let size = vec2(rect.width(), (height - 1.0).max(1.0));
-        let bar = Rect::from_min_size(pos2(rect.left(), top), size);
-        ui.painter().rect_filled(bar, 0.0, theme::NEUTRAL_800);
-        let at = |db: f32| bar.left() + bar.width() * ((db - FLOOR) / -FLOOR).clamp(0.0, 1.0);
-        for (from, to, colour) in [
-            (FLOOR, -18.0, theme::METER_NORMAL),
-            (-18.0, -6.0, theme::METER_WARNING),
-            (-6.0, 0.0, theme::METER_DANGER),
-        ] {
-            if *level > from {
-                let part = bar.with_min_x(at(from)).with_max_x(at(level.min(to)));
-                ui.painter().rect_filled(part, 0.0, colour);
-            }
         }
     }
 }

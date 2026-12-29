@@ -19,6 +19,9 @@ show, go to Rehearsal, correct it and come back.
 In Show the computer does not go to sleep by itself. If the system does not let
 the program prevent it, a notice says so.
 
+In the last ten seconds of a cue its time turns red and beats, also on its button of the
+panel. **Settings** changes how long before, or turns it off.
+
 While something sounds in Show, no waveform is worked out: the computer is for the
 sound. The ones that are missing show a plain bar.
 
@@ -43,7 +46,7 @@ Carry it on two different drives.
 ## Before the doors open
 
 1. The computer is plugged in, and its notifications and updates are off.
-2. The outputs sound where they should: play a cue on each one.
+2. The outputs sound where they should: [try each one](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Check** says that everything is ready.
 4. The first cue is on standby.
 5. The mode is **Show**.
