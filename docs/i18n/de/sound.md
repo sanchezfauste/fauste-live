@@ -1,0 +1,56 @@
+# Der Ausschnitt eines Klangs
+
+In den Details eines Audio-Cues öffnet **Ausschnitt, Blenden und Loop…** seine Wellenform. Die Marken ziehen oder die Zeiten eingeben. Das
+Mausrad vergrößert die Wellenform, und **Ganz anzeigen** stellt sie zurück.
+
+## Start, Ende und Blenden {#start-end-and-fades}
+
+- **Start** und **Ende** bestimmen, was von der Datei zu hören ist. Die Datei ändert sich nie.
+- **Einblenden** zählt ab dem Start, und **Ausblenden** endet am Ende.
+
+Erklingt der Cue schon, sind die Änderungen beim nächsten Start zu hören.
+
+## Loops {#loops}
+
+**Loop** wiederholt lückenlos, was zwischen seinem Start und seinem Ende liegt, eine Anzahl von **Durchgängen** oder **bis
+er verlassen wird**.
+
+Um ihn zu verlassen, unten bei dem, was erklingt, **Loop verlassen** am Cue drücken, oder einen Cue **Loop-Ausstieg** vorbereiten,
+den GO startet. Der laufende Durchgang endet, und der Klang geht mit dem weiter, was auf den Loop folgt. So wartet Musik auf
+einen Schauspieler und endet trotzdem so, wie sie komponiert wurde.
+
+## Stille kürzen {#trim-silences}
+
+**Stille kürzen** rückt den Start und das Ende dorthin, wo die Datei erklingt. Es steht in den Details eines Audio-Cues und bei
+seinem Ausschnitt, in den Details einer Szene für alle ihre Cues und im Menü der Show für alle. Es macht einen Ausschnitt nur
+kürzer und schneidet nie in einen Loop. **Rückgängig** nimmt es zurück, auch für alle auf einmal.
+
+## Pegel angleichen {#match-levels}
+
+**Pegel angleichen**, an denselben Stellen, gibt jedem Cue den Pegel, bei dem er so laut ist wie die anderen, so wie Lautheit gehört
+wird und nicht, wie seine Spitzen messen. Es zählt der Ausschnitt, den der Cue spielt. Keine Spitze geht über Vollaussteuerung,
+daher kann ein Cue mit hohen Spitzen leiser bleiben. Ein Klang, der kürzer als 0,4 Sekunden oder still ist, bleibt, wie er ist.
+
+Es ist ein Ausgangspunkt: Donner und Flüstern sollten nicht gleich laut sein. Gleichen Sie an und senken Sie dann nach Gehör, was
+in den Hintergrund gehört. Wie laut, und was als Stille gilt, steht in den **Einstellungen**.
+
+## Dateien mit mehr als zwei Kanälen {#files-with-more-than-two-channels}
+
+Eine Aufnahme kann jedes Instrument in einem eigenen Kanal haben. In den Details des Cues **Kanäle der Datei wählen** ankreuzen und
+angeben, welche nach **Links** und welche nach **Rechts** gehen. Um einen in der Mitte zu hören, ihn auf beiden
+Seiten ankreuzen. Mehrere auf einer Seite addieren sich, also den Pegel des Cues senken, wenn es zu viel ist.
+
+Ohne Wahl wird die Datei auf Stereo reduziert. Um jeden Kanal an seinen eigenen Ausgang zu senden, die Datei einmal für jeden
+hinzufügen, in jedem Cue Kanal und Ausgang wählen und sie mit einer Gruppe zusammen starten.
+
+## Die anderen absenken {#lowering-the-others}
+
+Für eine Stimme über Musik die Details des Cues öffnen, der **spricht**, und **Die anderen absenken, solange er erklingt** ankreuzen. Angeben, um wie viel, wie
+lange sie zum Absenken brauchen und wie lange zum Zurückkehren.
+
+Es wirkt auf alles, was erklingt und was inzwischen beginnt, und endet, wenn der Cue endet oder gestoppt wird. Zwei Cues, die
+absenken, senken einander nicht ab, und bei mehreren zugleich zählt der stärkste. Die Blenden der Musik laufen darunter weiter.
+
+## Anhören beim Vorbereiten {#listening-while-you-prepare}
+
+Im Modus **Probe** bringt ein Klick auf die Wellenform oder auf den Verlauf eines Cues, der erklingt, ihn dorthin.

@@ -1,0 +1,49 @@
+# Auf einem Telefon oder Tablet
+
+Fauste Live für Android ist dasselbe Programm, angeordnet für einen kleinen Bildschirm: dieselben Cues, dasselbe GO, dieselben Show-Dateien. Es braucht
+Android 10 oder neuer.
+
+## Der Bildschirm {#the-screen}
+
+- **GO** und die beiden Stopps sind immer an derselben Stelle und wirken beim Berühren.
+- Eine Zeile berühren, um sie auszuwählen. Unter der Liste öffnet **Bearbeiten** ihre Details, und **Auf Standby setzen** bereitet sie vor.
+- Die drei Schaltflächen oben sind das Menü, was sich hinzufügen lässt, und das Panel.
+- Im Querformat ist die Bedienung links und die Liste rechts.
+
+## Ihre Shows {#your-shows}
+
+Das Programm bewahrt seine Shows im Inneren auf, jede mit einer Kopie ihres Tons, sodass nichts, was Sie auf dem Telefon löschen oder verschieben, sie
+beschädigen kann. **Öffnen…** im Menü listet sie auf.
+
+- **Von einem Computer:** dort [Mit ihren Medien speichern…](show.md#to-another-computer) nutzen, den Ordner auf das Telefon kopieren und ihn mit
+  **Eine Show holen…** wählen.
+- **Auf einen Computer:** **Mit ihren Medien speichern…** im Menü, und einen Ordner wählen.
+
+Löschen Sie die Anwendung, gehen ihre Shows mit ihr: Holen Sie sie vorher heraus.
+
+## Während der Vorstellung {#during-the-show}
+
+- Die Show geht weiter, wenn Sie das Programm verlassen, den Bildschirm ausschalten oder das Fenster versagt. Eine Benachrichtigung sagt, was erklingt;
+  sie berühren, um zurückzukehren.
+- Im Modus **Vorstellung** bleibt der Bildschirm an.
+- Ein Anruf oder ein anderes Programm stoppt die Show nicht, aber beide können zu hören sein. **Das Telefon in den Flugmodus und auf Nicht stören
+  stellen**, bevor es losgeht.
+- Die Tasten des Kopfhörers tun nichts.
+- Das Ladegerät anschließen und einmal mit diesem Telefon proben: Manche Hersteller schließen Programme, um den Akku zu schonen. Tut Ihres das, nehmen Sie
+  Fauste Live in den Einstellungen des Systems vom Akkusparen aus.
+
+## Der Ton {#the-sound}
+
+Er geht über den Ausgang, den das Telefon nutzt: seinen Lautsprecher, Kopfhörer, eine USB-Soundkarte oder Bluetooth. Bluetooth fügt eine hörbare Verzögerung
+hinzu, also für Effekte, die genau sein müssen, ein Kabel nutzen. Wird es während der Vorstellung abgezogen, springt der Ton **nicht** auf den Lautsprecher:
+Die Show geht still weiter, und ein Hinweis sagt es. Wieder anstecken oder in diesem Hinweis wählen, wohin der Ton gehen soll.
+
+Unter [Ausgänge](outputs.md) können Sie einen festen zuweisen.
+
+## Als Fernbedienung {#as-a-remote-control}
+
+Das Telefon kann auch die Show eines Computers steuern und selbst nichts spielen: siehe [Von einem anderen Gerät](remote.md).
+
+## Was es nur am Computer gibt {#what-is-only-on-the-computer}
+
+Das Ziehen von Zeilen und Dateien und die Schaltfläche, die den Ordner der Berichte öffnet.

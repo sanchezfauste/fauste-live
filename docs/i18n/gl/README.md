@@ -1,0 +1,34 @@
+# Fauste Live — Guía de usuario
+
+<div class="ai-notice" role="note">Esta guía traduciuse con IA a partir da guía en inglés (7859023, commit 7859023) e pode conter erros. Ante calquera diferenza, vale a versión en inglés. <a href="../index.html" hreflang="en">Ler o orixinal en inglés</a></div>
+
+Fauste Live dispara os cues de son dun espectáculo en directo. Preparas unha lista de cues e
+premes **GO** para que soe o seguinte.
+
+> **Feito con axuda de IA e ofrecido tal cal.** Fauste Live, esta guía e as súas traducións
+> desenvólvense con axuda substancial de ferramentas de IA. Non ten ningunha garantía e úsalo
+> baixo a túa responsabilidade: le o
+> [descargo de responsabilidade](https://github.com/sanchezfauste/fauste-live#disclaimer),
+> en inglés.
+
+![Pantalla principal](../../images/main-screen.png)
+
+De arriba a abaixo, a xanela ten a **barra** cos menús e o modo, os **controis** con GO, os
+**avisos**, a **lista** e o que **soa** agora. GO, as paradas e os avisos non se moven nunca
+e nada os tapa.
+
+| Páxina | De que trata |
+|---|---|
+| [Primeiros pasos](getting-started.md) | Instalalo, un primeiro espectáculo |
+| [Os cues e GO](cues.md) | A lista, escenas, fundidos, paradas, grupos, cues que disparan cues |
+| [A parte dun son](sound.md) | Inicio, final, fundidos e bucles sobre a forma de onda |
+| [O panel](panel.md) | Efectos que se disparan en calquera momento |
+| [As saídas](outputs.md) | Que son sae por que canle |
+| [Pedais, pads e outros programas](control.md) | Control por MIDI e OSC |
+| [Desde outro dispositivo](remote.md) | Un móbil ou outro ordenador como mando |
+| [O día da función](show.md) | Ensaio e Función, a comprobación, levalo a outro ordenador, o informe |
+| [Nun móbil ou nunha tableta](phone.md) | O que cambia en Android |
+| [Configuración](settings.md) | O que se pode cambiar e que fai cada cousa |
+| [Teclado](keyboard.md) | As teclas |
+| [Datos e copias de seguridade](data-and-backups.md) | O ficheiro dun espectáculo, as súas copias, os cartafoles da aplicación, ficheiros de audio |
+| [Resolución de problemas](troubleshooting.md) | Que fai o programa cando algo falla e que facer |

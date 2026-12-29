@@ -12,4 +12,23 @@ botón, que actúa al pulsarlo. En sus detalles:
 - **Si se pulsa mientras suena:** empieza de nuevo, se para con un fundido, o suena otro
   encima.
 
+## Páginas {#pages}
+
+Un panel con muchos sonidos es más cómodo con páginas, por ejemplo una para cada acto.
+**Página nueva**, en el menú de **+**, crea una, y lo que añades va a la página que ves. En
+los detalles de un botón eliges su página, y el lápiz junto a las páginas cambia el nombre de
+la que se ve. Una página desaparece con su último botón.
+
+Las teclas funcionan se vea la página que se vea, y una página donde algo suena lo dice con
+un altavoz.
+
+## Su sitio {#its-place}
+
+Suelta archivos de audio en el panel para añadirlos ahí, o en la lista para que formen parte
+del espectáculo. Arrastra el borde entre la lista y el panel para dar más sitio a uno de los
+dos; dos clics en él devuelven el ancho habitual.
+
+Detrás del nombre de cada botón está la forma de onda de lo que reproduce, iluminada hasta
+donde ha sonado.
+
 El panel funciona en Ensayo y en Función.

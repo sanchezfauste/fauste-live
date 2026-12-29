@@ -22,6 +22,24 @@ prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que s
 el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
 aun así acaba como se compuso.
 
+## Recortar silencios {#trim-silences}
+
+**Recortar silencios** lleva el inicio y el fin a donde suena el archivo. Está en los detalles
+de un cue de audio y con su parte, en los detalles de una escena para todos sus cues, y en el
+menú del espectáculo para todos. Solo acorta una parte, y nunca corta un bucle. **Deshacer** lo
+devuelve, también para todos a la vez.
+
+## Igualar niveles {#match-levels}
+
+**Igualar nivel**, en los mismos sitios, da a cada cue el nivel con el que suena tan fuerte como
+los demás, tal como se oye el volumen y no como miden sus picos. Lo que cuenta es la parte que
+reproduce el cue. Ningún pico pasa de la escala completa, así que un cue con picos altos puede
+quedar más bajo. Un sonido de menos de 0,4 segundos, o en silencio, se queda como está.
+
+Es un punto de partida: un trueno y un susurro no deberían sonar igual de fuertes. Iguálalos, y
+después baja de oído los que van detrás. Lo fuerte que suenan, y lo que cuenta como silencio,
+está en **Ajustes**.
+
 ## Archivos con más de dos canales {#files-with-more-than-two-channels}
 
 Una grabación puede llevar cada instrumento en su propio canal. En los detalles del cue,

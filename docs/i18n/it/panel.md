@@ -1,0 +1,32 @@
+# Il pannello
+
+Il pannello ha cue che si lanciano in qualsiasi momento: un campanello, un telefono, un tuono. Sono
+separati dalla lista. GO non li raggiunge mai, e lanciarne uno non sposta mai lo standby.
+
+Premi **Pannello** per mostrarlo o nasconderlo, e **+** per aggiungere suoni. Ognuno è un
+pulsante, che agisce quando lo premi. Nei suoi dettagli:
+
+- **Tasto:** il tasto della tastiera che lo lancia. I tasti dello spettacolo, come quello di
+  GO, non si possono usare.
+- **Se si preme mentre suona:** ricomincia, si ferma in dissolvenza, o ne suona un altro sopra.
+
+## Pagine {#pages}
+
+Un pannello con molti suoni è più facile con le pagine, per esempio una per ogni atto.
+**Nuova pagina**, nel menu di **+**, ne crea una, e ciò che aggiungi va alla pagina che vedi. Nei
+dettagli di un pulsante scegli la sua pagina, e la matita accanto alle pagine cambia il nome di
+quella che si vede. Una pagina sparisce con il suo ultimo pulsante.
+
+I tasti funzionano qualunque pagina si veda, e una pagina dove suona qualcosa lo dice con un
+altoparlante.
+
+## Il suo posto {#its-place}
+
+Trascina file audio sul pannello per aggiungerli lì, o sulla lista per farne parte dello
+spettacolo. Trascina il bordo tra la lista e il pannello per dare più spazio a uno dei due; due clic
+su di esso riportano la larghezza abituale.
+
+Dietro il nome di ogni pulsante c'è la forma d'onda di ciò che riproduce, illuminata fin dove ha
+suonato.
+
+Il pannello funziona in Prova e in Spettacolo.

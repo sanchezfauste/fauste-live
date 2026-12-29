@@ -1,0 +1,46 @@
+# Emanaldiaren eguna
+
+## Entsegua eta Emanaldia {#rehearsal-and-show}
+
+Barrako etengailuak klik batekin aldatzen du modua, eta ez du ezer eteten.
+
+| | Entsegua | Emanaldia |
+|---|---|---|
+| GO, gelditzeak, panela | bai | bai |
+| Edozein cue bere errenkadatik jotzea | bai | ez |
+| Jotzen ari denaren barruan mugitzea | bai | ez |
+| Editatzea, desegitea, beste ikuskizun bat irekitzea | bai | ez |
+| Irteerak eta ezarpenak | bai | bai |
+
+Entseguan, cue bat bere errenkadatik jotzeak prest dagoen cuea dagoen lekuan uzten du; beraz, hurrengo GO tokatzen zena da oraindik. Emanaldian zerbait zuzendu behar bada, joan Entsegura, zuzendu eta itzuli.
+
+Emanaldi moduan ordenagailua ez da bere kabuz esekitzen. Sistemak ez badio programari hori eragozten uzten, abisu batek esaten du.
+
+Cue baten azken hamar segundoetan bere denbora gorri jartzen da eta taupaka hasten da, baita panelaren botoian ere. **Ezarpenak** atalak zenbat lehenago aldatzen du, edo itzali egiten du.
+
+Emanaldi moduan zerbait jotzen ari den bitartean ez da uhin-formarik kalkulatzen: ordenagailua soinuarentzat da. Falta direnek barra soil bat erakusten dute.
+
+## Egiaztapena {#the-check}
+
+**Egiaztatu** botoiak, barran, huts egingo lukeena zerrendatzen du: falta den fitxategi bat, ezabatu den beste bati eragiten dion cue bat, gailurik gabeko irteera bat. Lerro bakoitzak bere lekura eramaten du. Emanaldira aldatzean, abisu batek esaten du zerbaitek huts egingo lukeen, baina ez zaitu inoiz
+gelditzen.
+
+**Irakurri fitxategi guztiak amaieraraino** aukerak hondatutako fitxategiak ere aurkitzen ditu. Minutu batzuk behar ditu: egin publikoa sartu aurretik.
+
+## Beste ordenagailu batera {#to-another-computer}
+
+**Gorde bere fitxategiekin…** aukerak, ikuskizunaren menuan, karpeta berri bat egiten du ikuskizunarekin eta haren fitxategi guztien kopia batekin. Eraman karpeta osoa. Beste ordenagailuan, ireki barruan dagoen ikuskizuna, esleitu haren [irteerak](outputs.md) eta sakatu **Egiaztatu**.
+
+Eraman bi unitate desberdinetan.
+
+## Ateak ireki aurretik {#before-the-doors-open}
+
+1. Ordenagailua argindarrera konektatuta dago, eta haren jakinarazpenak eta eguneratzeak itzalita.
+2. Irteerek behar duten lekuan jotzen dute: [probatu bakoitza](outputs.md#the-level-of-an-output-and-trying-it).
+3. **Egiaztatu** aukerak dena prest dagoela esaten du.
+4. Lehen cuea prest dago.
+5. Modua **Emanaldia** da.
+
+## Txostena {#the-report}
+
+Emanaldi bakoitzak taula bat uzten du GO, hasiera, gelditze eta abisu bakoitzarekin eta haren orduarekin. **Emanaldien txostenak** aukerak, ikuskizunaren menuan, haien karpeta irekitzen du. Edozein kalkulu-orrik irakurtzen ditu.

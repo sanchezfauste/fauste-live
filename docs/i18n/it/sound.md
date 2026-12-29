@@ -1,0 +1,63 @@
+# La parte di un suono
+
+Nei dettagli di un cue audio, **Parte, dissolvenze e loop…** apre la sua forma d'onda. Trascina i segni o scrivi i
+tempi. La rotella ingrandisce la forma d'onda, e **Vedila intera** la riporta com'era.
+
+## Inizio, fine e dissolvenze {#start-end-and-fades}
+
+- **Inizio** e **Fine** scelgono che cosa si sente del file. Il file non cambia mai.
+- La **Dissolvenza in entrata** conta dall'inizio, e la **Dissolvenza in uscita** finisce alla fine.
+
+Se il cue sta già suonando, le modifiche si sentono la prossima volta che viene lanciato.
+
+## Loop {#loops}
+
+**Loop** ripete ciò che sta tra il suo inizio e la sua fine, senza interruzioni, un numero di
+**passaggi** o **finché non se ne esce**.
+
+Per uscirne, premi **Esci dal loop** sul cue, in basso, in ciò che suona, o prepara un cue di
+**Uscita dal loop** che GO lancerà. Il passaggio in corso finisce e il suono prosegue con ciò che segue
+il loop. È così che la musica aspetta un attore e finisce comunque com'è stata composta.
+
+## Tagliare i silenzi {#trim-silences}
+
+**Taglia i silenzi** sposta l'inizio e la fine dove il file suona. È nei dettagli di un cue audio e nella
+sua parte, nei dettagli di una scena per tutti i suoi cue, e nel menu dello spettacolo per tutti.
+Accorcia soltanto la parte e non taglia mai un loop. **Annulla** riporta tutto com'era, anche
+per tutti insieme.
+
+## Uniformare i livelli {#match-levels}
+
+**Uniforma il livello**, negli stessi posti, dà a ogni cue il livello con cui suona forte quanto gli altri,
+come si sente il volume e non come misurano i suoi picchi. Conta la parte che il cue riproduce.
+Nessun picco supera il fondo scala, quindi un cue con picchi alti può restare più basso. Un suono
+più corto di 0,4 secondi, o silenzioso, resta com'è.
+
+È un punto di partenza: un tuono e un sussurro non dovrebbero suonare ugualmente forti. Uniformali,
+e poi abbassa a orecchio quelli che devono stare dietro. Quanto forte, e che cosa conta come
+silenzio, è in **Impostazioni**.
+
+## File con più di due canali {#files-with-more-than-two-channels}
+
+Una registrazione può tenere ogni strumento in un canale suo. Nei dettagli del cue, spunta
+**Scegli i canali del file** e di' quali vanno a **Sinistro** e quali a **Destro**. Per
+sentirne uno al centro, spuntalo su entrambi i lati. Diversi su un lato si sommano, quindi abbassa
+il livello del cue se è troppo.
+
+Senza una scelta, il file viene ridotto a stereo. Per inviare ogni canale alla sua uscita, aggiungi
+il file una volta per ognuna, scegli il canale e l'uscita in ogni cue, e lanciali insieme con un
+gruppo.
+
+## Abbassare gli altri {#lowering-the-others}
+
+Per una voce sopra una musica, apri i dettagli del cue che **parla** e spunta **Abbassa gli altri mentre suona**. Di'
+di quanto, quanto tempo impiegano a scendere e quanto a risalire.
+
+Vale per tutto ciò che suona e tutto ciò che parte nel frattempo, e finisce quando il cue finisce o
+viene fermato. Due cue che abbassano non si abbassano a vicenda, e con diversi insieme conta quello
+che abbassa di più. Le dissolvenze della musica proseguono sotto.
+
+## Ascoltare mentre prepari {#listening-while-you-prepare}
+
+In modalità **Prova**, un clic sulla forma d'onda, o sull'avanzamento di un cue che
+suona, lo porta lì.

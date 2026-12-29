@@ -1,0 +1,40 @@
+# Irteerak
+
+Ikuskizun batek izena duten **irteera** bat edo gehiago ditu: *Nagusia*, *Efektuak*, *Agertokia*. Ikuskizun berri batek bat du, estereoan. **Irteerak** botoiak, barran, gehitu eta esleitu egiten ditu.
+
+- Cue bakoitzaren xehetasunetan aukeratzen duzu zenbat doan irteera bakoitzera.
+- **Irteerak** atalean aukeratzen duzu zein gailutatik eta kanaletatik ateratzen den irteera bakoitza **ordenagailu honetan**.
+
+Horrela, ikuskizuna ez dago soinu-txartelaren mende. Beste antzoki batean irteerak berriro esleitu besterik ez duzu egin behar, eta cueak dauden bezala geratzen dira. Nahasketa-mahai bat musika eta efektuak kanal desberdinetan dituela erabiltzeko, egin bi irteera eta
+esleitu txartelaren 1–2 eta 3–4 kanaletara.
+
+Esleitu gabeko irteera batek sistemaren gailuan jotzen du; beraz, ikuskizun bat edonon irekitzen da eta ez da ezer galtzen.
+
+## Irteera baten maila, eta probatzea {#the-level-of-an-output-and-trying-it}
+
+Irteera bakoitzak **maila bat du ordenagailu honetan**, cue bakoitzarenaren gainetik. Jaitsi ikuskizun osoa, edo efektuak soilik, cue bat ere ukitu gabe: ez dago ikuskizunean; beraz, beste antzoki batek berea du. Emanaldian ere alda daiteke, jotzen ari den bitartean.
+
+**Probatu** botoiak tonu bat jotzen du irteera horretan, ezkerrean eta gero eskuinean: horrela dakizu bozgorailu bakoitza dagokion lekuan dagoela. Entseguan funtzionatzen du, eta gelditzeetako edozeinek amaitzen du. Haren maila eta iraupena **Ezarpenak** atalean daude.
+
+## Neurgailuak {#the-meters}
+
+Jotzen ari denaren azpian, irteera bakoitzak bere maila du, eskala osoaren azpiko dezibeletan. Marka zuriak azken gailurrari eusten dio, eta zenbakia orain arteko altuena da. Gorri jartzen bada, cueen batura eskala osotik pasatu da eta soinua moztu egin da: jaitsi irteera hori, edo batera
+jotzen duten cueak, eta sakatu zenbakia berriro hasteko.
+
+## Zure aurikularretan entzutea {#listening-in-your-headphones}
+
+Cue bat publikoak baino lehen entzuteko, aukeratu **Zure aurikularrak** **Irteerak** atalaren amaieran: beste gailu bat, edo irteera batek ere erabiltzen ez dituen txarteleko kanalak, 3–4 adibidez. Gero sakatu aurikularrak cue baten xehetasunetan, edo haren uhin-formaren azpian; han, klik
+batek aurikularrak beste une batera eramaten ditu. Bi moduetan funtzionatzen du, eta ez du ikuskizunaren ezer mugitzen.
+
+Aplikazioak ez du inoiz bidaltzen irteera batek jotzen duen lekura, ezta beste gailu batera ere aurikularrak deskonektatzen badira. **GELDITU ORAIN** botoiak hori ere isiltzen du; **Itzali eta gelditu dena** botoiak ez.
+
+Txartel bera bi aldiz ager daiteke zerrendan, bat sistemaren bidez eta bestea zuzenean, eta aplikazioak ezin du jakin bera denik. Probatu publikoa sartu aurretik.
+
+## Hainbat gailu {#several-devices}
+
+Irteerak gailu desberdinetan egon daitezke aldi berean. Gailu bakoitzak bere erlojua du; beraz, bi soinu luze elkarrengandik urrun daitezke. Batera joan behar duenak gailu bakarra erabili beharko luke.
+
+## Zein gailu aukeratu {#which-device-to-choose}
+
+Ordenagailuaren soinu-sistemak atzerapen bat gehitzen die bere gailu partekatuei, eta Bluetooth-ek askoz gehiago. **Irteerak** atalak esaten du bakoitzak zenbat gehitzen dion GOri, anbar kolorez asko bada. GOk berehala erantzun dezan, erabili kabledun soinu-txartel bat eta, zerrendak eskaintzen badu,
+haren sarrera zuzena edo esklusiboa.

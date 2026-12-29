@@ -1,0 +1,58 @@
+# As saídas
+
+Um espetáculo tem uma ou mais **saídas** com um nome: *Principal*, *Efeitos*, *Palco*. Um
+espetáculo novo tem uma, em estéreo. **Saídas**, na barra, adiciona-as e atribui-as.
+
+- Nos detalhes de cada cue escolhe quanto dele vai para cada saída.
+- Em **Saídas** escolhe por que dispositivo e canais sai cada saída **neste
+  computador**.
+
+Assim o espetáculo não depende da placa de som. Noutro teatro só tem de atribuir de novo as
+saídas, e os cues ficam como estão. Para usar uma mesa de mistura com a música e os efeitos em
+canais diferentes, faça duas saídas e atribua-as aos canais 1–2 e 3–4 da placa.
+
+Uma saída não atribuída soa no dispositivo do sistema, por isso um espetáculo abre em qualquer
+lado e nada se perde.
+
+## O nível de uma saída, e testá-la {#the-level-of-an-output-and-trying-it}
+
+Cada saída tem um **nível neste computador**, por cima do de cada cue. Baixe todo o espetáculo,
+ou só os efeitos, sem tocar num cue: não está no espetáculo, por isso outro teatro tem o seu.
+Também pode ser mudado durante o espetáculo, enquanto soa.
+
+**Testar** faz soar um tom nessa saída, à esquerda e depois à direita: assim sabe que cada
+altifalante está onde deve. Funciona no ensaio, e qualquer das paragens termina-o. O seu nível e
+a sua duração estão em **Definições**.
+
+## Os medidores {#the-meters}
+
+Por baixo do que soa, cada saída tem o seu nível, em decibéis abaixo do máximo digital. A marca
+branca mantém o último pico, e o número é o mais alto até agora. Se ficar vermelho, a soma dos
+cues passou do máximo e o som foi cortado: baixe essa saída, ou os cues que soam juntos, e prima
+o número para recomeçar.
+
+## Ouvir nos auscultadores {#listening-in-your-headphones}
+
+Para ouvir um cue antes do público, escolha **Os seus auscultadores** no fim de **Saídas**: outro
+dispositivo, ou canais da placa que nenhuma saída use, como 3–4. Depois prima os auscultadores
+nos detalhes de um cue, ou por baixo da sua forma de onda, onde um clique leva os auscultadores
+para outro momento. Funciona nos dois modos, e não move nada do espetáculo.
+
+A aplicação nunca o envia para onde soa uma saída, nem para outro dispositivo se os
+auscultadores forem desligados. **PARAR JÁ** também o silencia; **Fade e parar tudo** não.
+
+A mesma placa pode aparecer duas vezes na lista, uma através do sistema e outra diretamente, e a
+aplicação não pode saber que é a mesma. Teste antes de o público entrar.
+
+## Vários dispositivos {#several-devices}
+
+As saídas podem estar em dispositivos diferentes ao mesmo tempo. Cada dispositivo tem o seu
+relógio, por isso dois sons longos podem afastar-se. O que tem de ficar junto deve usar um só
+dispositivo.
+
+## Que dispositivo escolher {#which-device-to-choose}
+
+O sistema de som do computador acrescenta um atraso aos seus dispositivos partilhados, e o
+Bluetooth acrescenta muito mais. **Saídas** diz quanto cada um acrescenta ao GO, em âmbar
+se for muito. Para o GO responder de imediato, use uma placa de som com cabo e, se a lista a
+oferecer, a sua entrada direta ou exclusiva.

@@ -1,0 +1,56 @@
+# O dia do espetáculo
+
+## Ensaio e Espetáculo {#rehearsal-and-show}
+
+O interruptor da barra muda o modo com um clique, e não interrompe nada.
+
+| | Ensaio | Espetáculo |
+|---|---|---|
+| GO, as paragens, o painel | sim | sim |
+| Reproduzir qualquer cue a partir da sua linha | sim | não |
+| Mover-se dentro do que soa | sim | não |
+| Editar, anular, abrir outro espetáculo | sim | não |
+| Saídas e definições | sim | sim |
+
+No ensaio, reproduzir um cue a partir da sua linha deixa o próximo cue onde está, por isso o GO
+seguinte continua a ser o que era devido. Se for preciso corrigir algo durante o espetáculo, passe
+a Ensaio, corrija e volte.
+
+Em modo Espetáculo o computador não se suspende sozinho. Se o sistema não deixar o programa
+impedi-lo, um aviso di-lo.
+
+Nos últimos dez segundos de um cue, o seu tempo fica vermelho e pulsa, também no seu botão do
+painel. **Definições** muda com quanta antecedência, ou desliga-o.
+
+Enquanto soa algo em modo Espetáculo, não se calcula nenhuma forma de onda: o computador é para o
+som. As que faltam mostram uma barra simples.
+
+## A verificação {#the-check}
+
+**Verificar**, na barra, lista o que falharia: um ficheiro em falta, um cue que atua sobre
+outro que foi eliminado, uma saída sem dispositivo. Cada linha leva ao seu lugar. Ao passar a
+Espetáculo, um aviso diz se algo falharia, mas nunca o impede.
+
+**Ler todos os ficheiros até ao fim** também encontra ficheiros danificados. Demora alguns minutos: faça-o antes de o
+público entrar.
+
+## Para outro computador {#to-another-computer}
+
+**Guardar com os seus ficheiros…**, no menu do espetáculo, cria uma pasta nova com o espetáculo e uma cópia
+de todos os seus ficheiros. Leve a pasta inteira. No outro computador, abra o espetáculo que está
+nela, atribua as suas [saídas](outputs.md) e prima **Verificar**.
+
+Leve-a em duas unidades diferentes.
+
+## Antes de abrir as portas {#before-the-doors-open}
+
+1. O computador está ligado à corrente, e as notificações e atualizações estão desligadas.
+2. As saídas soam onde devem: [teste cada uma](outputs.md#the-level-of-an-output-and-trying-it).
+3. **Verificar** diz que está tudo pronto.
+4. O primeiro cue está em espera de GO.
+5. O modo é **Espetáculo**.
+
+## O relatório {#the-report}
+
+Cada espetáculo deixa uma tabela com cada GO, início, paragem e aviso, e a sua hora.
+**Relatórios dos espetáculos**, no menu do espetáculo, abre a pasta deles. Qualquer folha de cálculo os lê.

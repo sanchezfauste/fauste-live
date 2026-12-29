@@ -1,0 +1,32 @@
+# Fauste Live — Benutzerhandbuch
+
+<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (7859023, Commit 7859023) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
+
+Fauste Live startet die Ton-Cues einer Live-Show. Sie bereiten eine Liste von Cues vor und drücken **GO**, um den
+nächsten abzuspielen.
+
+> **Mit KI-Unterstützung erstellt, ohne Gewähr.** Fauste Live, dieses Handbuch und seine Übersetzungen entstehen mit
+> wesentlicher Hilfe von KI-Werkzeugen. Es gibt keinerlei Gewährleistung, und die Nutzung erfolgt auf eigene Gefahr:
+> siehe den [Haftungsausschluss](https://github.com/sanchezfauste/fauste-live#disclaimer) auf Englisch.
+
+![Hauptfenster](../../images/main-screen.png)
+
+Von oben nach unten hat das Fenster die **Leiste** mit den Menüs und dem Modus, die **Bedienung** mit GO, die
+**Hinweise**, die **Liste** und das, was gerade **erklingt**. GO, die Stopps und die Hinweise bewegen sich nie, und nichts
+verdeckt sie.
+
+| Seite | Worum es geht |
+|---|---|
+| [Erste Schritte](getting-started.md) | Installation, eine erste Show |
+| [Cues und GO](cues.md) | Die Liste, Szenen, Blenden, Stopps, Gruppen, Cues, die Cues starten |
+| [Der Ausschnitt eines Klangs](sound.md) | Start, Ende, Blenden und Loops auf der Wellenform |
+| [Das Panel](panel.md) | Effekte, die jederzeit gestartet werden |
+| [Die Ausgänge](outputs.md) | Welcher Klang über welchen Kanal geht |
+| [Pedale, Pads und andere Programme](control.md) | Steuerung über MIDI und OSC |
+| [Von einem anderen Gerät](remote.md) | Ein Telefon oder ein anderer Computer als Fernbedienung |
+| [Der Tag der Vorstellung](show.md) | Probe und Vorstellung, die Prüfung, der Umzug auf einen anderen Computer, der Bericht |
+| [Auf einem Telefon oder Tablet](phone.md) | Was auf Android anders ist |
+| [Einstellungen](settings.md) | Was sich ändern lässt und was es bewirkt |
+| [Tastatur](keyboard.md) | Die Tasten |
+| [Daten und Sicherungen](data-and-backups.md) | Die Datei einer Show, ihre Sicherungen, die Ordner der Anwendung, Audiodateien |
+| [Fehlerbehebung](troubleshooting.md) | Was das Programm tut, wenn etwas versagt, und was zu tun ist |

@@ -16,6 +16,23 @@ asígnalas a los canales 1–2 y 3–4 de la tarjeta.
 Una salida sin asignar suena por el dispositivo del sistema, así que un
 espectáculo se abre en cualquier sitio y no se pierde nada.
 
+## El nivel de una salida, y probarla {#the-level-of-an-output-and-trying-it}
+
+Cada salida tiene un **nivel en este ordenador**, por encima del de cada cue. Baja todo el
+espectáculo, o solo los efectos, sin tocar un cue: no está en el espectáculo, así que otro teatro
+tiene el suyo. También se puede cambiar durante la función, mientras suena.
+
+**Probar** reproduce un tono en esa salida, primero a la izquierda y luego a la derecha: así sabes
+que cada altavoz está donde debe. Funciona en Ensayo, y cualquiera de las paradas lo termina. Su
+nivel y su duración están en **Ajustes**.
+
+## Los medidores {#the-meters}
+
+Debajo de lo que suena, cada salida tiene su nivel, en decibelios por debajo de la escala completa.
+La marca blanca mantiene el último pico, y el número es el más alto hasta ahora. Si se pone rojo,
+la suma de los cues pasó de la escala completa y el sonido se recortó: baja esa salida, o los cues
+que suenan juntos, y pulsa el número para volver a empezar.
+
 ## Escuchar en tus auriculares {#listening-in-your-headphones}
 
 Para oír un cue antes que el público, elige **Tus auriculares** al final de **Salidas**:

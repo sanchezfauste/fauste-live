@@ -1,0 +1,57 @@
+# Il giorno dello spettacolo
+
+## Prova e Spettacolo {#rehearsal-and-show}
+
+L'interruttore nella barra cambia la modalità con un clic, e non interrompe nulla.
+
+| | Prova | Spettacolo |
+|---|---|---|
+| GO, gli arresti, il pannello | sì | sì |
+| Riprodurre qualsiasi cue dalla sua riga | sì | no |
+| Muoversi dentro ciò che suona | sì | no |
+| Modificare, annullare, aprire un altro spettacolo | sì | no |
+| Uscite e impostazioni | sì | sì |
+
+In prova, riprodurre un cue dalla sua riga lascia lo standby dov'è, quindi il prossimo GO è ancora
+quello che toccava. Se bisogna correggere qualcosa durante lo spettacolo, passa a Prova, correggi e
+torna.
+
+In modalità Spettacolo il computer non si sospende da solo. Se il sistema non permette al programma di
+impedirlo, un avviso lo dice.
+
+Negli ultimi dieci secondi di un cue il suo tempo diventa rosso e pulsa, anche sul suo pulsante del
+pannello. **Impostazioni** cambia con quanto anticipo, o lo spegne.
+
+Mentre suona qualcosa in modalità Spettacolo non si calcola nessuna forma d'onda: il computer è per il
+suono. Quelle che mancano mostrano una barra semplice.
+
+## La verifica {#the-check}
+
+**Verifica**, nella barra, elenca ciò che fallirebbe: un file mancante, un cue che agisce su un
+altro che è stato eliminato, un'uscita senza dispositivo. Ogni riga porta al suo posto. Quando passi a
+Spettacolo, un avviso dice se qualcosa fallirebbe, ma non ti ferma mai.
+
+**Leggi ogni file fino alla fine** trova anche i file danneggiati. Richiede alcuni minuti: fallo prima che entri il
+pubblico.
+
+## Su un altro computer {#to-another-computer}
+
+**Salva con i suoi file…**, nel menu dello spettacolo, crea una cartella nuova con lo spettacolo e una
+copia di tutti i suoi file. Porta tutta la cartella. Sull'altro computer, apri lo spettacolo che
+contiene, assegna le sue [uscite](outputs.md) e premi **Verifica**.
+
+Portala su due unità diverse.
+
+## Prima di aprire le porte {#before-the-doors-open}
+
+1. Il computer è collegato alla corrente, e le notifiche e gli aggiornamenti sono spenti.
+2. Le uscite suonano dove devono: [prova ognuna](outputs.md#the-level-of-an-output-and-trying-it).
+3. **Verifica** dice che è tutto pronto.
+4. Il primo cue è in standby.
+5. La modalità è **Spettacolo**.
+
+## Il rapporto {#the-report}
+
+Ogni spettacolo lascia una tabella con ogni GO, inizio, arresto e avviso, e la sua ora.
+**Rapporti degli spettacoli**, nel menu dello spettacolo, apre la loro cartella. Qualsiasi foglio di calcolo li
+legge.

@@ -1,0 +1,53 @@
+# Fragment dźwięku
+
+W szczegółach cue audio **Fragment, przejścia i pętla…** otwiera jego przebieg. Przeciągnij znaczniki albo wpisz czasy. Kółko przybliża przebieg, a
+**Pokaż w całości** przywraca całość.
+
+## Początek, koniec i przejścia {#start-end-and-fades}
+
+- **Początek** i **Koniec** wybierają, co słychać z pliku. Plik nigdy się nie zmienia.
+- **Narastanie** liczy się od początku, a **Wyciszanie** kończy się na końcu.
+
+Jeśli cue już brzmi, zmiany słychać przy następnym uruchomieniu.
+
+## Pętle {#loops}
+
+**Pętla** powtarza to, co leży między jej początkiem a końcem, bez przerwy, podaną liczbę **powtórzeń** albo **aż do wyjścia z niej**.
+
+Aby z niej wyjść, naciśnij **Opuść pętlę** przy cue na dole, w tym, co brzmi, albo przygotuj cue **Wyjście z pętli**, który uruchomi GO. Bieżące
+powtórzenie dobiega końca, a dźwięk idzie dalej tym, co jest po pętli. Tak muzyka czeka na aktora i mimo to kończy się tak, jak ją skomponowano.
+
+## Przycinanie ciszy {#trim-silences}
+
+**Przytnij ciszę** przesuwa początek i koniec tam, gdzie plik brzmi. Jest w szczegółach cue audio i przy jego fragmencie, w szczegółach sceny dla
+wszystkich jej cue, oraz w menu spektaklu dla wszystkich. Tylko skraca fragment i nigdy nie przecina pętli. **Cofnij** przywraca poprzedni
+stan, także dla wszystkich naraz.
+
+## Wyrównywanie poziomów {#match-levels}
+
+**Wyrównaj poziom**, w tych samych miejscach, nadaje każdemu cue poziom, przy którym jest tak głośny jak inne, tak jak głośność się słyszy, a nie jak
+mierzą się jego szczyty. Liczy się fragment, który cue odtwarza. Żaden szczyt nie przekracza pełnej skali, więc cue o wysokich szczytach może
+zostać cichszy. Dźwięk krótszy niż 0,4 sekundy albo cisza zostają bez zmian.
+
+To punkt wyjścia: grzmot i szept nie powinny być równie głośne. Wyrównaj je, a potem na słuch ścisz te, które mają być w tle. Jak głośno, i co
+liczy się jako cisza, jest w **Ustawienia**.
+
+## Pliki z więcej niż dwoma kanałami {#files-with-more-than-two-channels}
+
+Nagranie może mieć każdy instrument we własnym kanale. W szczegółach cue zaznacz **Wybierz kanały pliku** i wskaż, które idą na **Lewy**, a
+które na **Prawy**. Aby słyszeć jeden pośrodku, zaznacz go po obu stronach. Kilka po jednej stronie się sumuje, więc ścisz cue, jeśli to
+za dużo.
+
+Bez wyboru plik jest sprowadzany do stereo. Aby wysłać każdy kanał do osobnego wyjścia, dodaj plik raz dla każdego, wybierz w każdym cue jego kanał i
+wyjście, i uruchom je razem grupą.
+
+## Ściszanie pozostałych {#lowering-the-others}
+
+Dla głosu na tle muzyki otwórz szczegóły cue, który **mówi**, i zaznacz **Ścisz pozostałe, gdy brzmi**. Podaj, o ile, jak długo się ściszają i jak długo wracają.
+
+Działa na wszystko, co brzmi i co w tym czasie się zacznie, i kończy się, gdy cue się skończy lub zostanie zatrzymany. Dwa cue, które ściszają, nie
+ściszają siebie nawzajem, a przy kilku naraz liczy się najgłębsze. Przejścia muzyki trwają pod spodem.
+
+## Słuchanie podczas przygotowań {#listening-while-you-prepare}
+
+W trybie **Próba** kliknięcie na przebiegu albo na postępie cue, który brzmi, przenosi go w to miejsce.
