@@ -1,11 +1,16 @@
 //! The part of a file that a cue plays, on its waveform (U14).
 
 use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, pos2, vec2};
-use fl_model::{Command, CueId, CueKind, Loop, Part, SHORTEST_LOOP_MS};
+use egui_phosphor::regular as icon;
+use fl_model::{
+    Command, CueId, CueKind, DRAWN_SILENCE_DB, Level, Loop, Part, Point, SHORTEST_LOOP_MS,
+    drawn_db, drawn_gain,
+};
 
 use crate::shapes::Subject;
 
-use super::editor::time_field;
+use super::controls::named;
+use super::editor::{level_slider_to, time_field};
 use super::screen::{Page, Screen};
 use super::view::full_name;
 use super::{theme, widgets};
@@ -26,6 +31,8 @@ pub(super) struct Seen {
     seen: Option<(f64, f64)>,
     /// The mark that is being dragged, and where it is.
     held: Option<(Mark, u32)>,
+    /// The point that is being dragged, and where it is.
+    moved: Option<(usize, Point)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,6 +70,37 @@ fn millis(secs: f64) -> u32 {
     (secs.max(0.0) * 1000.0).round() as u32
 }
 
+/// A moment that keeps a point between its neighbours.
+fn between(points: &[Point], index: usize, at_ms: u32) -> u32 {
+    let at = |index: Option<usize>| points.get(index?).map(|point| point.at_ms);
+    let first = at(index.checked_sub(1)).map_or(0, |before| before.saturating_add(1));
+    let last = at(index.checked_add(1)).map_or(u32::MAX, |after| after.saturating_sub(1));
+    at_ms.min(last).max(first)
+}
+
+fn x_of(rect: Rect, (from, to): (f64, f64), secs: f64) -> f32 {
+    rect.left() + ((secs - from) / (to - from)) as f32 * rect.width()
+}
+
+/// Where a level is on the waveform: 0 dB above, and silence below.
+fn y_of(rect: Rect, db: f32) -> f32 {
+    let down = db.clamp(DRAWN_SILENCE_DB, 0.0) / DRAWN_SILENCE_DB;
+    let (top, bottom) = (rect.top() + STRIP, rect.bottom() - STRIP);
+    top + down * (bottom - top)
+}
+
+fn level_at(rect: Rect, y: f32) -> Level {
+    let (top, bottom) = (rect.top() + STRIP, rect.bottom() - STRIP);
+    let down = ((y - top) / (bottom - top)).clamp(0.0, 1.0);
+    // In steps of 0.1 dB, as every other level.
+    let db = (down * DRAWN_SILENCE_DB * 10.0).round() / 10.0;
+    if db <= DRAWN_SILENCE_DB {
+        Level::OFF
+    } else {
+        Level::new(db)
+    }
+}
+
 impl Screen {
     pub(super) fn open_part(&mut self, cue: CueId) {
         self.page = Page::Part(cue);
@@ -93,6 +131,11 @@ impl Screen {
         let mut shown = audio.part.clone();
         if let Some((mark, ms)) = self.shape.held {
             mark.set(&mut shown, ms);
+        }
+        if let Some((index, point)) = self.shape.moved
+            && let Some(own) = shown.points.get_mut(index)
+        {
+            *own = point;
         }
         let length = known.unwrap_or_else(|| {
             let marks = [shown.from_ms, shown.to_ms.unwrap_or(0)];
@@ -138,6 +181,8 @@ impl Screen {
                     if first >= wave.secs {
                         break;
                     }
+                    // As it is heard, with the level that is drawn.
+                    let gain = drawn_gain(&part.points, first * 1000.0);
                     let [low, high, level] = wave.between(first, last);
                     let heard = first >= start && first < end;
                     let (colour, body) = if heard {
@@ -145,7 +190,7 @@ impl Screen {
                     } else {
                         (theme::NEUTRAL_800, theme::NEUTRAL_700)
                     };
-                    let y = |peak: i8| middle - f32::from(peak) / 127.0 * half;
+                    let y = |peak: i8| middle - f32::from(peak) / 127.0 * half * gain;
                     let line = Stroke::new(1.0, colour);
                     painter.vline(left + 0.5, y(high) - 0.5..=y(low) + 0.5, line);
                     // The level is the body, as in any other place.
@@ -173,6 +218,7 @@ impl Screen {
                 painter.line_segment([pos2(x(low), bottom), pos2(x(high), top)], fade);
             }
         }
+        self.draw_level(&painter, rect, part, (from, to));
         if let Some(voice) = self.view.voice(id) {
             let line = Stroke::new(2.0, theme::ON_AIR_TEXT);
             painter.vline(x(voice.position_secs), rect.y_range(), line);
@@ -199,6 +245,14 @@ impl Screen {
             let secs = at(pointer.x).clamp(0.0, length);
             self.command(Command::Seek { cue: id, secs });
         }
+        if response.double_clicked()
+            && !self.view.is_locked()
+            && let Some(pointer) = pointer
+        {
+            let at_ms = millis(at(pointer.x).clamp(0.0, length));
+            self.add_point(id, old, at_ms, level_at(rect, pointer.y));
+        }
+        self.drag_points(ui, rect, id, old, part, (from, to));
         let mut marks = vec![
             (Mark::Start, start, "part-start"),
             (Mark::End, end, "part-end"),
@@ -366,10 +420,145 @@ impl Screen {
                 }
             });
         });
-        if self.shape.held.is_none() && new != *part {
+        widgets::note(ui, &self.tr.t("part-help"));
+        self.point_fields(ui, &mut new, length);
+        if self.shape.held.is_none() && self.shape.moved.is_none() && new != *part {
             self.change_part(id, new);
         }
-        widgets::note(ui, &self.tr.t("part-help"));
+    }
+
+    fn draw_level(&self, painter: &egui::Painter, rect: Rect, part: &Part, seen: (f64, f64)) {
+        if part.points.is_empty() {
+            return;
+        }
+        let place = |at_ms: f64| {
+            let db = drawn_db(&part.points, at_ms);
+            pos2(x_of(rect, seen, at_ms / 1000.0), y_of(rect, db))
+        };
+        let mut line = vec![place(seen.0 * 1000.0)];
+        for point in &part.points {
+            let at = secs(point.at_ms);
+            if at > seen.0 && at < seen.1 {
+                let x = x_of(rect, seen, at);
+                line.push(pos2(x, y_of(rect, point.level.db())));
+            }
+        }
+        line.push(place(seen.1 * 1000.0));
+        painter.line(line, Stroke::new(2.0, theme::TEXT));
+    }
+
+    /// Each point can be taken with the pointer, between its neighbours.
+    fn drag_points(
+        &mut self,
+        ui: &Ui,
+        rect: Rect,
+        id: CueId,
+        old: &Part,
+        part: &Part,
+        seen: (f64, f64),
+    ) {
+        let painter = ui.painter_at(rect);
+        for (index, point) in part.points.iter().enumerate() {
+            let at = secs(point.at_ms);
+            if at < seen.0 || at > seen.1 {
+                continue;
+            }
+            let center = pos2(x_of(rect, seen, at), y_of(rect, point.level.db()));
+            painter.circle(center, 5.0, theme::BG, Stroke::new(2.0, theme::TEXT));
+            let sense = match self.view.is_locked() {
+                true => Sense::hover(),
+                false => Sense::drag(),
+            };
+            let area = Rect::from_center_size(center, vec2(18.0, 18.0));
+            let hand = ui.interact(area, ui.scope_id().with(("point", index)), sense);
+            let n = (index + 1).to_string();
+            let name = self.tr.ta("point-at", &[("n", &n)]);
+            let says = format!("{name}: {at:.3} s, {}", widgets::decibels(point.level));
+            hand.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, &says));
+            let hand = hand.on_hover_cursor(CursorIcon::Move);
+            if hand.dragged()
+                && let Some(pointer) = hand.interact_pointer_pos()
+            {
+                let aside = f64::from((pointer.x - rect.left()) / rect.width());
+                let there = millis(seen.0 + aside * (seen.1 - seen.0));
+                let point = Point {
+                    at_ms: between(&old.points, index, there),
+                    level: level_at(rect, pointer.y),
+                };
+                self.shape.moved = Some((index, point));
+            }
+            if hand.drag_stopped()
+                && let Some((index, point)) = self.shape.moved.take()
+            {
+                // The whole drag is one step of undo.
+                let mut new = old.clone();
+                if let Some(own) = new.points.get_mut(index) {
+                    *own = point;
+                }
+                self.change_part(id, new);
+            }
+        }
+    }
+
+    fn add_point(&mut self, id: CueId, old: &Part, at_ms: u32, level: Level) {
+        let mut new = old.clone();
+        let place = new.points.partition_point(|point| point.at_ms < at_ms);
+        // There is one there: it is that one that changes.
+        match new.points.get_mut(place).filter(|own| own.at_ms == at_ms) {
+            Some(own) => own.level = level,
+            None => new.points.insert(place, Point { at_ms, level }),
+        }
+        self.change_part(id, new);
+    }
+
+    /// Each point in figures.
+    fn point_fields(&mut self, ui: &mut Ui, part: &mut Part, length: f64) {
+        widgets::subheading(ui, &self.tr.t("points-title"));
+        let mut gone = None;
+        let places = part.points.clone();
+        for (index, point) in part.points.iter_mut().enumerate() {
+            let n = (index + 1).to_string();
+            let name = |key: &str| self.tr.ta(key, &[("n", &n)]);
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 22.0;
+                ui.vertical(|ui| {
+                    if let Some(ms) = time_field(ui, &name("point-at"), point.at_ms) {
+                        point.at_ms = between(&places, index, ms.min(millis(length)));
+                    }
+                });
+                ui.vertical(|ui| {
+                    ui.set_width(320.0_f32.min(ui.available_width() - 60.0));
+                    if let Some(level) = level_slider_to(ui, &name("point-level"), point.level, 0.0)
+                    {
+                        point.level = level;
+                    }
+                });
+                let remove = ui.button(icon::X);
+                named(&remove, &name("point-remove"));
+                if remove.clicked() {
+                    gone = Some(index);
+                }
+            });
+        }
+        if let Some(index) = gone {
+            part.points.remove(index);
+        }
+        if ui.button(self.tr.t("point-add")).clicked() {
+            let (from, to) = self.shape.seen.unwrap_or((0.0, length));
+            let at_ms = millis((from + to) / 2.0);
+            // On the line, so that nothing changes until it is moved.
+            let db = drawn_db(&part.points, f64::from(at_ms));
+            let level = match db <= DRAWN_SILENCE_DB {
+                true => Level::OFF,
+                false => Level::new(db),
+            };
+            let place = part.points.partition_point(|point| point.at_ms < at_ms);
+            let is_free = part.points.get(place).is_none_or(|own| own.at_ms != at_ms);
+            if is_free {
+                part.points.insert(place, Point { at_ms, level });
+            }
+        }
+        widgets::note(ui, &self.tr.t("points-help"));
     }
 
     fn change_part(&mut self, id: CueId, part: Part) {

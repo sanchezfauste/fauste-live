@@ -51,6 +51,7 @@ The user guide is in English, with AI translations into ten more languages.
 - **The part that you need:** start, end, fades and loops on the waveform, and the
   channels of a file with more than two. A loop
   goes on until the operator, or a cue, leaves it at the end of its pass.
+- **The level inside a sound:** points on the waveform take it down and up with the scene.
 - **The sound at sight:** the waveform of each cue on standby, in what sounds and on
   the buttons of the panel.
 - **Ready in a moment:** trim the silences and match the loudness of a cue, a scene or

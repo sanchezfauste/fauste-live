@@ -133,7 +133,7 @@ impl Cue {
             like.kind = self.kind.clone();
             like == *self
                 && own.file == new.file
-                && own.part == new.part
+                && own.part.only_levels(&new.part)
                 && own.duck == new.duck
                 && own.clears == new.clears
                 && own.picture == new.picture

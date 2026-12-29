@@ -12,7 +12,7 @@ use crossbeam_channel::{Receiver, Sender, unbounded};
 use fc_decode::MAX_CHANNELS;
 use fc_decode::priority::{Priority, set_current};
 use fc_dsp::resample::{StreamResampler, aligned_preroll};
-use fl_model::{Channels, Part, SHORTEST_LOOP_MS};
+use fl_model::{Channels, Part, Point, SHORTEST_LOOP_MS, drawn_gain};
 use rtrb::Producer;
 
 use crate::clip::{Clip, End, Looped, Place, Tail};
@@ -116,6 +116,7 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
         file: job.file.clone(),
         channels: job.channels.clone(),
         rate: job.rate,
+        points: part.points.clone(),
         from: loop_from,
         end,
         pass: None,
@@ -309,6 +310,9 @@ struct Cut {
     ended: bool,
     fade_in: (u64, u64),
     fade_out: Option<(u64, u64)>,
+    /// The level drawn over it (R143).
+    points: Arc<[Point]>,
+    rate: u32,
 }
 
 /// Silence that is added at a time.
@@ -334,6 +338,8 @@ impl Cut {
             ended: false,
             fade_in: (long(part.from_ms), long(part.fade_in_ms)),
             fade_out: fade_out.map(|end| (frames(end, rate), long(part.fade_out_ms))),
+            points: part.points.as_slice().into(),
+            rate,
         })
     }
 
@@ -357,6 +363,10 @@ impl Cut {
             if left < long {
                 gain *= part(left, long);
             }
+        }
+        if !self.points.is_empty() {
+            let ms = at as f64 * 1000.0 / f64::from(self.rate.max(1));
+            gain *= drawn_gain(&self.points, ms);
         }
         gain
     }
@@ -401,6 +411,8 @@ struct Passes {
     file: PathBuf,
     channels: Option<Channels>,
     rate: u32,
+    /// Those of its part: the level goes by the place in the file (R144).
+    points: Vec<Point>,
     /// Where each pass starts, in seconds, and ends, in frames.
     from: f64,
     end: u64,
@@ -434,7 +446,11 @@ impl Blocks for Passes {
             Some(pass) => pass,
             None => {
                 let source = Source::open(&self.file, self.channels.as_ref(), self.rate)?;
-                Cut::new(source, self.from, self.rate, &Part::default(), None)?.ending(self.end)
+                let part = Part {
+                    points: self.points.clone(),
+                    ..Part::default()
+                };
+                Cut::new(source, self.from, self.rate, &part, None)?.ending(self.end)
             }
         };
         let start = out.len();
