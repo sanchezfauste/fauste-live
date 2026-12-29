@@ -19,6 +19,7 @@ and sends what the operator does. It decides nothing about the show.
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `meters` | The levels of the outputs, with their peaks (U22) |
+| `pages` | The pages of the panel (R80, R81) |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
 | `outputs`, `settings`, `about` | The pages that take the place of the list |
 | `keys`, `i18n`, `theme`, `widgets`, `media` | Keys, texts, look, shared controls, kinds of file |
@@ -61,12 +62,17 @@ nothing, and shows plain bars.
 ## Files, dialogs and the engine
 
 Dialogs, the connection and the start of an engine run on other threads (U4).
-The engine process looks at how long each file is. When a file that could not
-be read can be read again, the engine is told and prepares its cue when needed.
+The engine process looks at how long each file is, and every 5 s at its size and the
+time of its last change (`files.rs`). One that changed is read again when two looks agree,
+so never while it is written, and the engine and the window are told (R78).
 
 The window opens after waiting up to two seconds for the engine, so a second
 copy of the application leaves without being seen. A window that panics does
 not say goodbye, and the engine starts another one (P3).
+
+No system says where the pointer is while files are dragged over the window. What is
+dropped waits for the next movement of the pointer, up to half a second, to know whether it
+goes to the list or to the panel (U23).
 
 ## Drawing
 

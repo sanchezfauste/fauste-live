@@ -7,7 +7,6 @@ use crate::shapes::Subject;
 
 use super::editor::time_field;
 use super::screen::{Page, Screen};
-use super::shape::subject_of;
 use super::view::full_name;
 use super::{theme, widgets};
 
@@ -78,7 +77,7 @@ impl Screen {
             self.page = Page::List;
             return;
         };
-        let subject = Some(subject_of(audio));
+        let subject = self.subject(id);
         if self.shape.subject != subject {
             self.shape = Seen {
                 subject,

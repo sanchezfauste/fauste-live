@@ -36,3 +36,7 @@ file with more than two channels is reduced to stereo, or you
 
 For a show, WAV or FLAC at the rate of your sound card (usually 48 000 Hz) is the
 least work for the computer.
+
+If you change a file with another program, the application takes the new one some seconds
+after it stops changing. In Show, the cues that are ready keep what they had until you go
+back to Rehearsal, so that nothing holds a GO.

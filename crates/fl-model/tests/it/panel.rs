@@ -10,7 +10,11 @@ fn stage(cues: Vec<NewCue>) -> (Stage, Vec<CueId>) {
     let mut s = Stage::with(2);
     for cue in cues {
         let index = usize::MAX;
-        s.edit(Edit::AddButton { index, cue });
+        s.edit(Edit::AddButton {
+            index,
+            cue,
+            page: String::new(),
+        });
     }
     let ids: Vec<CueId> = s.live.show().panel.iter().map(|b| b.cue.id).collect();
     for id in &ids {
@@ -21,7 +25,12 @@ fn stage(cues: Vec<NewCue>) -> (Stage, Vec<CueId>) {
 
 fn again(s: &mut Stage, cue: CueId, again: Again) {
     let key = String::new();
-    s.edit(Edit::UpdateButton { cue, key, again });
+    s.edit(Edit::UpdateButton {
+        cue,
+        key,
+        again,
+        page: String::new(),
+    });
 }
 
 #[test]
@@ -184,6 +193,7 @@ fn r47_a_key_is_of_one_button() {
             cue: *cue,
             key: "A".into(),
             again: Again::Restart,
+            page: String::new(),
         });
     }
     let keys: Vec<&str> = s.live.show().panel.iter().map(|b| &*b.key).collect();
@@ -200,4 +210,54 @@ fn a_show_without_a_panel_is_read_and_a_repeated_id_is_not() {
     assert!(read(&json).check().is_err());
     json.as_object_mut().unwrap().remove("panel");
     assert!(read(&json).panel.is_empty());
+}
+
+#[test]
+fn r80_the_pages_are_in_the_order_of_their_first_buttons() {
+    let (mut s, panel) = stage(vec![audio("a"), audio("b"), audio("c")]);
+    let pages = |s: &Stage| -> Vec<String> {
+        let pages = s.live.show().pages();
+        pages.into_iter().map(str::to_owned).collect()
+    };
+    let to = |s: &mut Stage, cue, page: &str| {
+        s.edit(Edit::UpdateButton {
+            cue,
+            key: String::new(),
+            again: Again::Restart,
+            page: page.into(),
+        });
+    };
+    assert_eq!(pages(&s), [""]);
+    to(&mut s, panel[1], "Act 2");
+    assert_eq!(pages(&s), ["", "Act 2"]);
+    s.edit(Edit::MoveButton {
+        cue: panel[1],
+        to: 0,
+    });
+    assert_eq!(pages(&s), ["Act 2", ""]);
+    let rename = |s: &mut Stage, from: &str, to: &str| {
+        s.edit(Edit::RenamePage {
+            from: from.into(),
+            to: to.into(),
+        });
+    };
+    rename(&mut s, "", "Act 1");
+    assert_eq!(pages(&s), ["Act 2", "Act 1"]);
+    // Two pages never become one by their name.
+    rename(&mut s, "Act 1", "Act 2");
+    assert_eq!(pages(&s), ["Act 2", "Act 1"]);
+    // One without buttons is not there, and undo brings it back.
+    s.edit(Edit::RemoveCue(panel[1]));
+    assert_eq!(pages(&s), ["Act 1"]);
+    s.apply(Command::Undo);
+    assert_eq!(pages(&s), ["Act 2", "Act 1"]);
+}
+
+#[test]
+fn r80_a_show_of_before_has_one_page() {
+    let (s, _) = stage(vec![audio("a")]);
+    let json = serde_json::to_string(s.live.show()).unwrap();
+    assert!(!json.contains("page"));
+    let show: Show = serde_json::from_str(&json).unwrap();
+    assert_eq!(show.pages(), [""]);
 }

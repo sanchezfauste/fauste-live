@@ -12,6 +12,7 @@ use crossbeam_channel::{Receiver, Sender, TryRecvError, unbounded};
 use fc_analysis::{Cache, Envelope, Key};
 use fc_decode::priority::{Priority, set_current};
 use fc_dsp::loudness::{Loudness, LoudnessMeter};
+use fl_link::Stamp;
 use fl_model::{AnalysisConfig, Channels, CueId};
 
 /// How long a stretch is: finer than an ear or a hand.
@@ -26,6 +27,8 @@ const LOOK: Duration = Duration::from_millis(50);
 pub struct Subject {
     pub file: PathBuf,
     pub channels: Option<Channels>,
+    /// Another one when the file changes: it is read again (R78).
+    pub stamp: Option<Stamp>,
 }
 
 /// The shape of a file, to be drawn.

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use egui::{Color32, Mesh, Painter, Rect, pos2};
-use fl_model::{AudioCue, CueId, CueKind};
+use fl_model::{CueId, CueKind};
 
 use super::screen::{Page, Request, Screen};
 use crate::shapes::{Shape, Subject, Wanted};
@@ -48,14 +48,6 @@ impl Shown {
     }
 }
 
-/// What a cue plays of its file.
-pub(super) fn subject_of(audio: &AudioCue) -> Subject {
-    Subject {
-        file: audio.file.clone(),
-        channels: audio.channels.as_deref().cloned(),
-    }
-}
-
 impl Screen {
     /// A file was analysed, or cannot be.
     pub fn set_shape(&mut self, subject: Subject, shape: Result<Arc<Shape>, String>) {
@@ -63,11 +55,16 @@ impl Screen {
         self.shapes.drawn.clear();
     }
 
-    fn subject(&self, cue: CueId) -> Option<Subject> {
-        match &self.view.show.cue(cue)?.kind {
-            CueKind::Audio(audio) => Some(subject_of(audio)),
-            _ => None,
-        }
+    /// What a cue plays of its file, as the file is now.
+    pub(super) fn subject(&self, cue: CueId) -> Option<Subject> {
+        let CueKind::Audio(audio) = &self.view.show.cue(cue)?.kind else {
+            return None;
+        };
+        Some(Subject {
+            file: audio.file.clone(),
+            channels: audio.channels.as_deref().cloned(),
+            stamp: self.view.files.get(&cue).and_then(|file| file.stamp),
+        })
     }
 
     /// `None`: it is not known yet.
@@ -101,8 +98,7 @@ impl Screen {
             let file = self.view.files.get(&cue.id);
             // One that cannot be read is asked for when it can.
             if file.is_some_and(|file| file.error.is_none())
-                && let CueKind::Audio(audio) = &cue.kind
-                && let subject = subject_of(audio)
+                && let Some(subject) = self.subject(cue.id)
                 && seen.insert(subject.clone())
             {
                 rest.push(subject);

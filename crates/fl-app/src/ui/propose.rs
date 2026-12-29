@@ -5,7 +5,6 @@ use egui::Ui;
 use fl_model::{Cue, CueId, CueKind, Edit, Level, Row, SceneId};
 
 use super::screen::{Request, Screen};
-use super::shape::subject_of;
 use crate::shapes::{Loud, Measure};
 
 /// How long the answer is seen, in seconds.
@@ -117,7 +116,7 @@ impl Screen {
             .valid(length.map(|secs| (secs * 1000.0).ceil() as u32));
         Some(Measure {
             cue: id,
-            subject: subject_of(audio),
+            subject: self.subject(id)?,
             from_ms: part.from_ms,
             to_ms: part.to_ms,
         })

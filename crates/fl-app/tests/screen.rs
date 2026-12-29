@@ -131,6 +131,7 @@ impl Stage {
             secs: Some(200.0),
             channels: Some(2),
             error: None,
+            stamp: None,
         });
         stage.send(ToInterface::Files(files.collect()));
         stage.send(ToInterface::Devices(
@@ -793,6 +794,7 @@ fn u8_go_with_a_broken_cue_says_why_and_how_to_go_on() {
         secs: None,
         channels: None,
         error: Some("the file is missing".into()),
+        stamp: None,
     }]));
     s.tell();
     s.settle();
@@ -1262,6 +1264,7 @@ fn whole(file: &str) -> Subject {
     Subject {
         file: file.into(),
         channels: None,
+        stamp: None,
     }
 }
 
@@ -1681,7 +1684,11 @@ impl Stage {
         let audio = AudioCue::new(format!("/{name}.wav").into(), self.live.show());
         let cue = NewCue::new(name, CueKind::Audio(audio));
         let index = usize::MAX;
-        let add = Command::Edit(Edit::AddButton { index, cue });
+        let add = Command::Edit(Edit::AddButton {
+            index,
+            cue,
+            page: String::new(),
+        });
         self.live.apply(add, self.now, &Config::default());
         let cue = self.live.show().panel.last().unwrap().cue.id;
         self.live
@@ -2184,7 +2191,11 @@ fn u19_a_finger_that_scrolls_fires_nothing() {
         "Door",
         CueKind::Wait(fl_model::WaitCue { duration_ms: 1000 }),
     );
-    let add = Edit::AddButton { index: 0, cue };
+    let add = Edit::AddButton {
+        index: 0,
+        cue,
+        page: String::new(),
+    };
     s.live.apply(Command::Edit(add), s.now, &s.config);
     s.tell();
     s.settle();
@@ -2396,6 +2407,7 @@ fn r50_the_channels_of_a_file_are_chosen() {
         secs: Some(200.0),
         channels: Some(6),
         error: None,
+        stamp: None,
     };
     s.send(ToInterface::Files(vec![six.clone()]));
     s.settle();
@@ -2485,6 +2497,7 @@ fn r71_a_file_that_cannot_be_read_is_not_analysed_until_it_can() {
         secs: Some(200.0),
         channels: Some(2),
         error: error.map(str::to_owned),
+        stamp: None,
     };
     let cue = s.cues()[0];
     s.asked.clear();
@@ -2532,7 +2545,11 @@ fn u20_the_waveform_is_wherever_the_cue_is() {
     let audio = AudioCue::new("/Bell.wav".into(), s.live.show());
     let cue = NewCue::new("Bell", CueKind::Audio(audio));
     let index = usize::MAX;
-    let add = Command::Edit(Edit::AddButton { index, cue });
+    let add = Command::Edit(Edit::AddButton {
+        index,
+        cue,
+        page: String::new(),
+    });
     s.live.apply(add, s.now, &Config::default());
     let bell = s.live.show().panel[0].cue.id;
     let files = s.cues().into_iter().chain([bell]).map(|cue| FileInfo {
@@ -2540,6 +2557,7 @@ fn u20_the_waveform_is_wherever_the_cue_is() {
         secs: Some(200.0),
         channels: Some(2),
         error: None,
+        stamp: None,
     });
     s.send(ToInterface::Files(files.collect()));
     s.tell();
@@ -2774,4 +2792,214 @@ fn r77_an_output_is_tried_only_in_rehearsal() {
     s.click("Show mode");
     s.reach("Try Main with a tone");
     assert_eq!(s.tone, None);
+}
+
+impl Stage {
+    fn page_of(&self, cue: CueId) -> String {
+        self.live.show().button(cue).unwrap().page.clone()
+    }
+
+    fn set_page(&mut self, cue: CueId, page: &str) {
+        let edit = Edit::UpdateButton {
+            cue,
+            key: String::new(),
+            again: Again::Restart,
+            page: page.into(),
+        };
+        self.live
+            .apply(Command::Edit(edit), self.now, &Config::default());
+        self.tell();
+        self.settle();
+    }
+
+    /// Drops a file, and the pointer is seen there later, or never.
+    fn drop_file(&mut self, at: Option<egui::Pos2>) -> Option<Place> {
+        self.asked.clear();
+        // Absolute on every system: `/new.wav` is not on Windows.
+        let path = std::env::temp_dir().join("new.wav");
+        let file: egui::DroppedFileHandle = Arc::new(Dropped(path.clone()));
+        self.h.input_mut().dropped_files.push(file);
+        self.settle();
+        if let Some(at) = at {
+            self.h.hover_at(at);
+            self.settle();
+        } else {
+            for _ in 0..3 {
+                self.settle();
+            }
+        }
+        self.asked.iter().find_map(|request| match request {
+            Request::Add(files, place) => {
+                assert_eq!(files, std::slice::from_ref(&path));
+                Some(*place)
+            }
+            _ => None,
+        })
+    }
+}
+
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        Err("it is only its name".into())
+    }
+}
+
+#[test]
+fn r80_a_new_page_takes_the_new_buttons_and_the_others_stay() {
+    let mut s = Stage::new();
+    let horn = s.button("Horn");
+    assert!(!s.sees("Page of the panel"), "one page is no page");
+    s.click("Add to the panel");
+    s.click("New page");
+    assert!(s.sees("Page of the panel: Page 2"));
+    assert!(!s.sees("Fire Horn"), "the new one is empty");
+    s.h.state_mut()
+        .add_files(vec!["/Bell.wav".into()], Place::Panel);
+    s.settle();
+    let bell = s.live.show().panel[1].cue.id;
+    assert_eq!(s.page_of(bell), "Page 2");
+    assert_eq!(s.page_of(horn), "");
+    assert!(s.sees("Fire Bell"));
+    s.click("Page of the panel: Page 1");
+    assert!(s.sees("Fire Horn") && !s.sees("Fire Bell"));
+}
+
+#[test]
+fn r80_a_page_is_renamed_and_goes_with_its_last_button() {
+    let mut s = Stage::new();
+    let (horn, bell) = (s.button("Horn"), s.button("Bell"));
+    s.set_page(bell, "Storm");
+    s.click("Page of the panel: Storm");
+    s.click("Rename the page");
+    s.field("Name of the page").focus();
+    s.settle();
+    s.field("Name of the page").type_text(" at sea");
+    s.settle();
+    s.key(Key::Enter);
+    s.settle();
+    assert_eq!(s.page_of(bell), "Storm at sea");
+    assert!(s.sees("Fire Bell"), "it is still seen");
+    // Its last button goes to the other: the one that is left is seen.
+    s.set_page(bell, "");
+    assert!(!s.sees("Page of the panel"));
+    assert!(s.sees("Fire Horn") && s.sees("Fire Bell"));
+    let _ = horn;
+}
+
+#[test]
+fn r80_a_button_moves_among_those_of_its_page() {
+    let mut s = Stage::new();
+    let (a, b, c) = (s.button("A1"), s.button("B1"), s.button("C1"));
+    s.set_page(b, "Storm");
+    s.click("Page of the panel: Page 1");
+    s.h.get_by_label("Fire C1").click_secondary();
+    s.settle();
+    s.click("Move before");
+    let order: Vec<CueId> = s.live.show().panel.iter().map(|b| b.cue.id).collect();
+    assert_eq!(order, [c, a, b]);
+}
+
+#[test]
+fn r81_the_keys_work_on_every_page_and_a_page_says_that_it_sounds() {
+    let mut s = Stage::new();
+    let (horn, bell) = (s.button("Horn"), s.button("Bell"));
+    let edit = Edit::UpdateButton {
+        cue: bell,
+        key: "B".into(),
+        again: Again::Restart,
+        page: "Storm".into(),
+    };
+    s.live.apply(Command::Edit(edit), s.now, &Config::default());
+    s.tell();
+    s.settle();
+    s.click("Page of the panel: Page 1");
+    assert!(s.sees("Fire Horn") && !s.sees("Fire Bell"));
+    s.commands();
+    s.key(Key::B);
+    assert_eq!(s.commands(), [Command::Press(bell)]);
+    assert!(s.sees("Page of the panel: Storm, sounding"));
+    let _ = horn;
+}
+
+#[test]
+fn u23_files_go_to_where_they_are_dropped() {
+    let mut s = Stage::new();
+    s.button("Horn");
+    let panel = s.h.get_by_label("Fire Horn").rect().center();
+    let list = s.row("1.2 Rain").rect().center();
+    assert_eq!(s.drop_file(Some(panel)), Some(Place::Panel));
+    assert_eq!(s.drop_file(Some(list)), Some(Place::List));
+    assert_eq!(s.drop_file(None), Some(Place::List), "it is not known");
+    s.click("Show mode");
+    assert_eq!(s.drop_file(Some(panel)), None, "Show takes none");
+}
+
+#[test]
+fn u23_when_only_the_panel_is_seen_they_go_there() {
+    let mut s = Stage::on(show(2), vec2(820.0, 820.0), false);
+    s.button("Horn");
+    s.click("Show or hide the panel");
+    assert_eq!(s.drop_file(None), Some(Place::Panel));
+}
+
+#[test]
+fn u24_the_border_of_the_panel_is_moved_and_stays() {
+    let mut s = Stage::new();
+    s.button("Horn");
+    let border = |s: &Stage| s.h.get_by_label("Width of the panel").rect().center();
+    let before = border(&s);
+    s.drag(before, before - vec2(60.0, 0.0));
+    s.settle();
+    let after = border(&s);
+    assert!((before.x - after.x - 60.0).abs() < 12.0, "{before} {after}");
+    let width = s.config.interface.panel_width;
+    assert!(width > 330);
+    // As far as each one can be used, and no more.
+    s.drag(after, egui::pos2(5.0, after.y));
+    s.settle();
+    assert!(border(&s).x > 540.0, "{}", border(&s));
+    let at = border(&s);
+    s.drag(at, egui::pos2(1195.0, at.y));
+    s.settle();
+    assert!(border(&s).x < 1200.0 - 330.0, "{}", border(&s));
+    assert_eq!(s.config.interface.panel_width, 330);
+}
+
+#[test]
+fn r78_a_file_that_changed_is_analysed_again() {
+    let mut s = Stage::new();
+    let cues = s.cues();
+    let wanted = |s: &Stage| {
+        let mut asked = s.asked.iter().rev();
+        let last = asked.find_map(|request| match request {
+            Request::Analyse(wanted) => Some(wanted.rest.clone()),
+            _ => None,
+        });
+        last.unwrap()
+    };
+    let before = wanted(&s);
+    s.asked.clear();
+    let stamp = fl_link::Stamp {
+        bytes: 9,
+        changed: 9,
+    };
+    let files = cues.iter().map(|cue| FileInfo {
+        cue: *cue,
+        secs: Some(100.0),
+        channels: Some(2),
+        error: None,
+        stamp: (*cue == cues[0]).then_some(stamp),
+    });
+    s.send(ToInterface::Files(files.collect()));
+    s.settle();
+    let after = wanted(&s);
+    assert_ne!(before[0], after[0]);
+    assert_eq!(before[1..], after[1..]);
 }

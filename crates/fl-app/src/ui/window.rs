@@ -587,10 +587,8 @@ impl Window {
                 },
                 Request::PlayHere => self.play_here(),
                 Request::Engine(message) => self.send(message),
-                Request::Add(paths) => {
-                    self.away("fl-files", move || {
-                        Done::Add(audio_files(&paths), Place::List)
-                    });
+                Request::Add(paths, place) => {
+                    self.away("fl-files", move || Done::Add(audio_files(&paths), place));
                 }
                 Request::Analyse(wanted) => {
                     if let Some(shapes) = &self.shapes {

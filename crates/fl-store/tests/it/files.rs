@@ -52,7 +52,7 @@ fn s2_paths_under_the_folder_travel_with_it() {
     let mut doc = doc(&[&old.join("sounds").join("a.wav")]);
     let horn = AudioCue::new(old.join("horn.wav"), &doc.show);
     let horn = NewCue::new("horn", CueKind::Audio(horn));
-    doc.show.insert_button(0, horn);
+    doc.show.insert_button(0, horn, String::new());
     save_show(&old.join("show"), &doc, 0).unwrap();
     let text = fs::read_to_string(old.join("show")).unwrap();
     assert!(text.contains("\"sounds/a.wav\""), "{text}");

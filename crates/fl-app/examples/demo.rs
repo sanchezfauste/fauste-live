@@ -238,27 +238,33 @@ fn main() {
         live.apply(fl_model::Command::Edit(edit), Default::default(), &config);
         live.show().clone()
     };
+    let [house, weather] = words.pages;
     let buttons = [
-        (10, "T", Colour::Blue),
-        (11, "D", Colour::Blue),
-        (1, "F", Colour::Orange),
-        (7, "R", Colour::Violet),
-        (4, "", Colour::Violet),
+        (10, "T", Colour::Blue, house),
+        (11, "D", Colour::Blue, house),
+        (1, "F", Colour::Orange, house),
+        (7, "R", Colour::Violet, weather),
+        (4, "", Colour::Violet, weather),
     ];
     let mut show = edit(Edit::Rename(words.show.to_owned()));
-    for (which, key, colour) in buttons {
+    for (which, key, colour, page) in buttons {
         let mut cue = make(&show, which);
         cue.colour = Some(colour);
         let index = usize::MAX;
-        show = edit(Edit::AddButton { index, cue });
+        let page = page.to_owned();
+        show = edit(Edit::AddButton {
+            index,
+            cue,
+            page: String::new(),
+        });
         let cue = show.panel.last().unwrap().cue.id;
         show = edit(Edit::UpdateButton {
             cue,
             key: key.to_owned(),
             again: Default::default(),
+            page,
         });
     }
-    let _ = words.pages;
 
     let paths = Paths::under(&home);
     let doc = ShowDoc::new(show);
