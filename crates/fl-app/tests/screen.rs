@@ -271,7 +271,7 @@ impl Stage {
             for request in &requests {
                 match request {
                     Request::Engine(ToEngine::Command { command, .. }) => {
-                        let done = self.live.apply(command.clone(), self.now, &self.config);
+                        let done = self.live.apply((**command).clone(), self.now, &self.config);
                         notices.extend(done.into_iter().filter_map(|action| match action {
                             Action::Notice(notice) => Some(notice),
                             _ => None,
@@ -300,7 +300,7 @@ impl Stage {
     fn commands(&mut self) -> Vec<Command> {
         let asked = std::mem::take(&mut self.asked).into_iter();
         let command = asked.filter_map(|request| match request {
-            Request::Engine(ToEngine::Command { command, .. }) => Some(command),
+            Request::Engine(ToEngine::Command { command, .. }) => Some(*command),
             _ => None,
         });
         command.collect()

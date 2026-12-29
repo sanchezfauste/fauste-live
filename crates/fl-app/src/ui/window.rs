@@ -549,7 +549,7 @@ impl Window {
                 Request::Engine(ToEngine::Command { command, age_us }) => {
                     // Without a connection it is lost, and never done later.
                     if let Some(client) = &other.client {
-                        client.order(command, asked(age_us));
+                        client.order(*command, asked(age_us));
                     }
                 }
                 Request::PlayHere => leaves = true,

@@ -127,8 +127,8 @@ fn a_message_goes_and_comes_back() {
     };
     assert!(matches!(
         *message,
-        ToEngine::Command { command: Command::Go { repeat: false }, age_us }
-            if age_us < 20_000_000
+        ToEngine::Command { command, age_us }
+            if *command == Command::Go { repeat: false } && age_us < 20_000_000
     ));
     let show = ToInterface::Show(ShowView {
         id: "test".into(),
