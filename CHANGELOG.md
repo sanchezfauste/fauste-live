@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.2.0](https://github.com/sanchezfauste/fauste-live/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* a cue is fired at a time of the day ([9d0548a](https://github.com/sanchezfauste/fauste-live/commit/9d0548a14b3ae08b92ec8f4cf3d5ed4f98b504e3))
+* a cue repeats until GO, and another may stop the others ([327e809](https://github.com/sanchezfauste/fauste-live/commit/327e809445ce31ad3bd0424c00c24c768956e6e1))
+* **app:** closing the window of a rehearsal ends the projection ([3cab8c5](https://github.com/sanchezfauste/fauste-live/commit/3cab8c5f5798e7ec6f45431a3dc34db5e5e01774))
+* **app:** the projection returns by itself and covers what was there ([39a7af6](https://github.com/sanchezfauste/fauste-live/commit/39a7af6af24bfb462b1b000907e737d7905ddf55))
+* cues that are off, jumps, and fewer steps to prepare a show ([052b7ae](https://github.com/sanchezfauste/fauste-live/commit/052b7ae179b674a73d4e491ae6734d51fc8dd688))
+* groups fire their cues one after another ([8266a23](https://github.com/sanchezfauste/fauste-live/commit/8266a23a9f1b5065dbba9222f83933c416207253))
+* **model:** pictures, videos and black are cues of the list ([92c3ca2](https://github.com/sanchezfauste/fauste-live/commit/92c3ca2ec96adf649423cb75e55846a83a435c56))
+* pause one cue, or everything ([20fdaca](https://github.com/sanchezfauste/fauste-live/commit/20fdaca0e5a9ba1bd8ad1e34e6b387a20f151b6b))
+* pictures and videos on a projector, from the same list ([b0cbfc7](https://github.com/sanchezfauste/fauste-live/commit/b0cbfc7dc0e567f31850d8f61079ff5239375f62))
+* running the list ([ffc7e53](https://github.com/sanchezfauste/fauste-live/commit/ffc7e53832e549c14025905c6bc49164c2c31d09))
+* **ui:** pictures and videos are added, seen in the list and projected ([f29c6da](https://github.com/sanchezfauste/fauste-live/commit/f29c6da70c0f6dfb28c7ab283dd25c478a5778f7))
+
+
+### Bug Fixes
+
+* **app:** a screen that is no longer wanted is not missed ([7d5796d](https://github.com/sanchezfauste/fauste-live/commit/7d5796d676665c132004592e7fcb1aab23d07dc0))
+* **app:** what only the projection needs is left out of Android ([629050c](https://github.com/sanchezfauste/fauste-live/commit/629050c64775f65b96a98d0b2db5157353552ea6))
+* **engine:** the report tells a GO before the notice about it ([9cde039](https://github.com/sanchezfauste/fauste-live/commit/9cde0390cd69469b9d31fc8fd8298b3baf4b1492))
+* **ui:** what sounds keeps its rows beside what is projected ([49c77c2](https://github.com/sanchezfauste/fauste-live/commit/49c77c205dfaaf5efb1d6b223ce46894d53ef595))
+
+
+### Documentation
+
+* design of phase 8, running the list ([789be7a](https://github.com/sanchezfauste/fauste-live/commit/789be7aa70778b32d4b62dea0404cc6fd99fc863))
+* how the list runs, in the guide and the technical documents ([9a32feb](https://github.com/sanchezfauste/fauste-live/commit/9a32febdeaf194ac548d628e352dac58ba53ddfe))
+* how to project, in the guide, the website and the technical documents ([47d10fc](https://github.com/sanchezfauste/fauste-live/commit/47d10fc691116a6be02ef577f81be50eb4f01b8f))
+* the guide and its pictures, in eleven languages, for the next release ([9882d8c](https://github.com/sanchezfauste/fauste-live/commit/9882d8c77682eaafa5f88fb0dfd19a11d3591763))
+* the guide and its translations tell how to run the list and to project ([9ac1c67](https://github.com/sanchezfauste/fauste-live/commit/9ac1c671674f113d86e026e47c4bf8bafd66985c))
+* the names of the controls in the page of the projection ([0c9bb05](https://github.com/sanchezfauste/fauste-live/commit/0c9bb0557833bb9c04d891738fa9b85e171bed72))
+* the pictures of the guide show the pause and the projection ([42b3031](https://github.com/sanchezfauste/fauste-live/commit/42b3031737e5708e83d659dd428cd4b8f568b8a2))
+
 ## 0.1.0 (2026-12-29)
 
 
