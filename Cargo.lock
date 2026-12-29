@@ -1725,8 +1725,8 @@ checksum = "caf1079563223d5d59d83c85886a56e586cfd5c1a26292e971a0fa266531ac5a"
 
 [[package]]
 name = "fc-analysis"
-version = "0.3.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+version = "0.4.0"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "fc-decode",
  "fc-dsp",
@@ -1736,8 +1736,8 @@ dependencies = [
 
 [[package]]
 name = "fc-backends"
-version = "0.3.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+version = "0.4.0"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "alsa",
  "audio_thread_priority",
@@ -1753,8 +1753,8 @@ dependencies = [
 
 [[package]]
 name = "fc-decode"
-version = "0.3.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+version = "0.4.0"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "ape-decoder",
  "opus-decoder",
@@ -1766,8 +1766,8 @@ dependencies = [
 
 [[package]]
 name = "fc-dsp"
-version = "0.3.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+version = "0.4.0"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "audioadapter-buffers",
  "rubato",
@@ -3629,7 +3629,7 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 [[package]]
 name = "opus-decoder"
 version = "0.1.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "thiserror 2.0.24",
 ]
@@ -4914,7 +4914,7 @@ dependencies = [
 [[package]]
 name = "symphonia-format-mkv"
 version = "0.6.1"
-source = "git+https://github.com/sanchezfauste/fauste-core?rev=192f4e32d86e4cbe999a4d886bbffafba23ebcd9#192f4e32d86e4cbe999a4d886bbffafba23ebcd9"
+source = "git+https://github.com/sanchezfauste/fauste-core?tag=v0.4.0#005e85a4464e0fe196d1e361b98efb0cdf23884f"
 dependencies = [
  "lazy_static",
  "log",
