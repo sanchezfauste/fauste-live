@@ -64,6 +64,7 @@ fn finish_writes_what_is_pending() {
         show: Some(path.clone()),
         standby: Some(CueId(3)),
         mode: Mode::Show,
+        ..Session::default()
     };
     saver.session(session.clone());
     assert_eq!(saver.finish(), [SaveEvent::Saved(path.clone())]);

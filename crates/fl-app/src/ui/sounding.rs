@@ -4,7 +4,7 @@ use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::{Looping, TimerState};
 use fl_engine::listen::ListenState;
-use fl_model::{Command, CueId, Going, VoiceId};
+use fl_model::{Command, CueId, Going, NextTime, VoiceId};
 
 use super::compact::Size;
 use super::meters::{METER, fall, level_bars};
@@ -128,7 +128,8 @@ impl Screen {
             pos2(inside.right(), bottom),
         );
         widgets::say(ui, title, "title", &text);
-        let others = going.len() + timers.len();
+        let times = self.view.state.times.clone();
+        let others = going.len() + timers.len() + times.len();
         ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             ScrollArea::vertical()
@@ -150,8 +151,13 @@ impl Screen {
                         for place in first..last.min(others) {
                             if let Some(group) = going.get(place) {
                                 self.going(ui, place, *group);
-                            } else if let Some(timer) = timers.get(place - going.len()) {
+                                continue;
+                            }
+                            let place = place - going.len();
+                            if let Some(timer) = timers.get(place) {
                                 self.timer(ui, place, timer);
+                            } else if let Some(time) = times.get(place - timers.len()) {
+                                self.next_time(ui, time);
                             }
                         }
                         if let Some(listening) = listening.filter(|_| is_last) {
@@ -391,6 +397,47 @@ impl Screen {
         let used = ui.push_id(("timer", place), |ui| self.aside(ui, &row));
         if used.inner.is_some() {
             self.command(Command::StopCue(timer.cue));
+        }
+    }
+
+    /// A cue that the clock will fire, and what is left (R104).
+    fn next_time(&mut self, ui: &mut Ui, next: &NextTime) {
+        let Some((cue, at)) = self
+            .view
+            .show
+            .cue(next.cue)
+            .and_then(|cue| Some((cue, cue.time()?)))
+        else {
+            return;
+        };
+        let name = full_name(cue);
+        let at = widgets::day_time(at);
+        let (what, button, says, command) = match next.cancelled {
+            true => (
+                "time-cancelled",
+                "time-restore",
+                "time-restore-cue",
+                Command::RestoreTime(next.cue),
+            ),
+            false => (
+                "row-at",
+                "timer-cancel",
+                "time-cancel-cue",
+                Command::CancelTime(next.cue),
+            ),
+        };
+        let row = Aside {
+            icon: icon::CLOCK,
+            what: self.tr.ta(what, &[("time", &at)]),
+            time: widgets::time(next.left_secs.into()),
+            button: self.tr.t(button),
+            says: self.tr.ta(says, &[("cue", &name)]),
+            next: None,
+            name,
+        };
+        let used = ui.push_id(("time", next.cue), |ui| self.aside(ui, &row));
+        if used.inner.is_some() {
+            self.command(command);
         }
     }
 

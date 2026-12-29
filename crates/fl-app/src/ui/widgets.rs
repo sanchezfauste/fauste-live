@@ -44,6 +44,12 @@ pub fn decibels(level: Level) -> String {
     }
 }
 
+/// A time of the day, in seconds since midnight.
+pub fn day_time(secs: u32) -> String {
+    let (hours, minutes) = (secs / 3600, secs / 60 % 60);
+    format!("{hours:02}:{minutes:02}:{:02}", secs % 60)
+}
+
 /// The time of day.
 pub fn clock() -> String {
     let now = jiff::ZonedDateTime::now();

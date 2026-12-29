@@ -328,6 +328,11 @@ impl Screen {
     fn chain_text(&self, cue: &Cue) -> Option<(String, String)> {
         let mut signs = Vec::new();
         let mut words = Vec::new();
+        if let Some(at) = cue.time() {
+            let time = widgets::day_time(at);
+            words.push(self.tr.ta("row-at", &[("time", &time)]));
+            signs.push(format!("{} {time}", icon::CLOCK));
+        }
         if cue.wait_ms > 0 {
             let time = widgets::short_time(cue.wait_ms);
             words.push(self.tr.ta("row-waits", &[("time", &time)]));

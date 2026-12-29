@@ -11,6 +11,7 @@ pub struct Config {
     pub go: GoConfig,
     pub stop: StopConfig,
     pub pause: PauseConfig,
+    pub clock: ClockConfig,
     pub engine: EngineConfig,
     pub edit: EditConfig,
     pub output: OutputConfig,
@@ -255,6 +256,16 @@ pub struct PauseConfig {
     pub fade_ms: u32,
 }
 
+/// Cues at a time of the day.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClockConfig {
+    /// How long GO is ignored after a time fired the standby cue (R102).
+    pub guard_ms: u32,
+    /// How late a cue may be fired (R105).
+    pub late_ms: u32,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct EngineConfig {
@@ -295,6 +306,15 @@ impl Default for PauseConfig {
     }
 }
 
+impl Default for ClockConfig {
+    fn default() -> Self {
+        Self {
+            guard_ms: 2000,
+            late_ms: 5000,
+        }
+    }
+}
+
 impl Default for EngineConfig {
     fn default() -> Self {
         Self {
@@ -316,10 +336,12 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 38] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 40] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("go.early_fade_ms", &mut self.go.early_fade_ms, 0..=60_000),
             ("pause.fade_ms", &mut self.pause.fade_ms, 0..=10_000),
+            ("clock.guard_ms", &mut self.clock.guard_ms, 0..=10_000),
+            ("clock.late_ms", &mut self.clock.late_ms, 500..=60_000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),

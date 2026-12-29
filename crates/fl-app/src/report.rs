@@ -121,6 +121,9 @@ impl Report {
                 Notice::Loading(cue) => (tr.t("report-loading"), Some(*cue)),
                 Notice::NothingSounding(cue) => (tr.t("report-no-target"), Some(*cue)),
                 Notice::TooManyVoices(cue) => (tr.t("report-too-many"), Some(*cue)),
+                Notice::AtItsTime(cue) => (tr.t("report-at-time"), Some(*cue)),
+                Notice::Missed(cue) => (tr.t("report-missed"), Some(*cue)),
+                Notice::JustFired(cue) => (tr.t("report-just-fired"), Some(*cue)),
                 // Of an edit, which is not of the show.
                 Notice::CueSounding(_) | Notice::LastOutput | Notice::Locked => return,
             },
@@ -168,6 +171,9 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
             Command::ResumeAll => (tr.t("resume-all"), None),
             Command::NextIn(cue) => (tr.t("report-next-in"), Some(*cue)),
             Command::LeaveLoop(cue) => (tr.t("report-leave"), Some(*cue)),
+            Command::AcceptTimes => (tr.t("times-accept"), None),
+            Command::CancelTime(cue) => (tr.t("report-cancel-time"), Some(*cue)),
+            Command::RestoreTime(cue) => (tr.t("report-restore-time"), Some(*cue)),
             // Not possible in Show.
             Command::Play(_)
             | Command::Seek { .. }

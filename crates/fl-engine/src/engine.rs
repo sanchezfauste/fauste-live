@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, unbounded};
 use fc_decode::priority::{Priority, set_current};
-use fl_model::{Command, Config, CueId, DeviceRef, OutputId, Patch, Show};
+use fl_model::{Command, Config, CueId, DeviceRef, KeptTimes, OutputId, Patch, Show};
 
 use crate::director::{Director, EngineNotice, Record, State};
 
@@ -49,6 +49,8 @@ pub struct View {
     pub show: Arc<Show>,
     pub patch: Arc<Patch>,
     pub state: Arc<State>,
+    /// To go on with the times of the day after a failure.
+    pub times: KeptTimes,
 }
 
 /// The last view, and whether somebody has seen it.
@@ -75,6 +77,7 @@ impl Engine {
             show: Arc::new(director.live().show().clone()),
             patch: Arc::new(director.patch().clone()),
             state: Arc::new(director.state(Instant::now())),
+            times: director.live().kept_times(),
         };
         let view = Arc::new(Mutex::new(Shown {
             view: first,
@@ -231,7 +234,12 @@ fn publish(director: &Director, view: &Mutex<Shown>) {
     } else {
         Arc::new(director.patch().clone())
     };
-    let new = View { show, patch, state };
+    let new = View {
+        show,
+        patch,
+        state,
+        times: director.live().kept_times(),
+    };
     *view.lock().unwrap_or_else(PoisonError::into_inner) = Shown {
         view: new,
         seen: false,

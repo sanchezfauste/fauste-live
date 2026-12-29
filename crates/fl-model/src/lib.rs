@@ -6,6 +6,7 @@
 mod chain;
 mod channels;
 mod check;
+mod clock;
 mod config;
 mod control;
 mod edit;
@@ -21,9 +22,11 @@ mod show;
 pub use chain::Waiting;
 pub use channels::Channels;
 pub use check::{Problem, Seen, check};
+pub use clock::{KeptTimes, NextTime, Settled, Wall};
 pub use config::{
-    AnalysisConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig,
-    ListenConfig, OutputConfig, PauseConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
+    AnalysisConfig, ClockConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig,
+    KeysConfig, ListenConfig, OutputConfig, PauseConfig, PreloadConfig, ReportConfig, StopConfig,
+    StoreConfig,
 };
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;

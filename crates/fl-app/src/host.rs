@@ -17,7 +17,9 @@ use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
-use fl_model::{Command, Config, ControlAction, DeviceRef, Live, Mode, Notice, Patch, Show};
+use fl_model::{
+    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Patch, Show, Wall,
+};
 use fl_store::{
     OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
     load_patch, load_session, load_show, save_config,
@@ -164,6 +166,17 @@ struct Open {
     seen: View,
     /// What the interface was sent last.
     sent: Option<Arc<State>>,
+}
+
+impl Open {
+    fn session(&self) -> Session {
+        Session {
+            show: Some(self.file.clone()),
+            standby: self.seen.state.standby,
+            mode: self.seen.state.mode,
+            times: self.seen.times.clone(),
+        }
+    }
 }
 
 struct Host {
@@ -650,10 +663,11 @@ impl Host {
         };
         let show = opened.doc.show.clone();
         let live = match resume {
-            Some(session) => Live::resume(show, session.standby),
-            None => Live::new(show, None),
+            Some(session) => Live::resume(show, session.standby)
+                .in_mode(self.mode)
+                .with_times(session.times),
+            None => Live::new(show, None).in_mode(self.mode),
         };
-        let live = live.in_mode(self.mode);
         let engine = self.start_engine(live, patch, default_device);
         let Some(engine) = engine else { return };
         tracing::info!(file = %file.display(), "a show is open");
@@ -665,11 +679,6 @@ impl Host {
         }
         let seen = engine.view();
         self.report.open(seen.state.mode, &seen.show, &self.config);
-        self.saver.session(Session {
-            show: Some(file.clone()),
-            standby: seen.state.standby,
-            mode: seen.state.mode,
-        });
         let is_draft = file == draft;
         self.open = Some(Open {
             engine,
@@ -679,6 +688,7 @@ impl Host {
             seen,
             sent: None,
         });
+        self.keep_session();
         if is_draft || opened.backup.is_some() {
             self.save();
         }
@@ -703,6 +713,7 @@ impl Host {
                 backends: self.backends.clone(),
                 default_device,
                 readers,
+                clock: Box::new(wall),
                 threads: true,
             };
             Engine::spawn(Director::new(setup, Instant::now()))
@@ -710,6 +721,12 @@ impl Host {
         engine
             .inspect_err(|error| tracing::error!(%error, "the show does not start"))
             .ok()
+    }
+
+    fn keep_session(&self) {
+        if let Some(open) = &self.open {
+            self.saver.session(open.session());
+        }
     }
 
     /// Saves the show as it was last seen.
@@ -728,13 +745,8 @@ impl Host {
         let Some(open) = &mut self.open else { return };
         open.file = path;
         open.draft = false;
-        let session = Session {
-            show: Some(open.file.clone()),
-            standby: open.seen.state.standby,
-            mode: open.seen.state.mode,
-        };
         self.save();
-        self.saver.session(session);
+        self.keep_session();
         self.send_show();
     }
 
@@ -796,13 +808,10 @@ impl Host {
             self.saver.patch(open.id.clone(), Patch::clone(&new.patch));
         }
         self.mode = new.state.mode;
-        let kept = |state: &State| (state.standby, state.mode);
-        if kept(&before.state) != kept(&new.state) {
-            self.saver.session(Session {
-                show: Some(open.file.clone()),
-                standby: new.state.standby,
-                mode: new.state.mode,
-            });
+        let kept = |view: &View| (view.state.standby, view.state.mode, view.times.clone());
+        let is_other = kept(&before) != kept(new);
+        if is_other {
+            self.saver.session(open.session());
         }
         if show {
             self.save();
@@ -867,6 +876,13 @@ impl Host {
             std::thread::sleep(Duration::from_millis(5));
         }
         self.follow();
+        // It was no failure: the times are accepted again (R103).
+        if let Some(open) = &self.open {
+            self.saver.session(Session {
+                times: KeptTimes::default(),
+                ..open.session()
+            });
+        }
         self.open = None;
         // From now on nobody finds this engine.
         let _ = std::fs::remove_file(fl_link::endpoint_file(&self.paths.data));
@@ -877,6 +893,17 @@ impl Host {
         drop(self.configs);
         let _ = self.configs_kept.recv_timeout(END);
         self.server.close(END);
+    }
+}
+
+/// What the clock of the computer says, in the place where it is.
+fn wall() -> Wall {
+    let now = jiff::ZonedDateTime::now();
+    let offset = i64::from(now.offset().seconds()) * 1000;
+    let ms = now.timestamp().as_millisecond().saturating_add(offset);
+    Wall {
+        day: ms.div_euclid(86_400_000),
+        ms: u32::try_from(ms.rem_euclid(86_400_000)).unwrap_or(0),
     }
 }
 

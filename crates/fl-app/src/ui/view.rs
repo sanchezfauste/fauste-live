@@ -211,7 +211,13 @@ impl View {
                     self.show = self.confirmed.clone();
                     answer
                 }
-                Notice::EndOfList | Notice::NothingSounding(_) | Notice::TooManyVoices(_) => answer,
+                // It stays until somebody reads it.
+                Notice::Missed(_) => None,
+                Notice::EndOfList
+                | Notice::NothingSounding(_)
+                | Notice::TooManyVoices(_)
+                | Notice::AtItsTime(_)
+                | Notice::JustFired(_) => answer,
             },
             // It is in the state.
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,

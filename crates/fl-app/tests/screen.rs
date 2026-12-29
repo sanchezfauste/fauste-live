@@ -21,7 +21,7 @@ use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, To
 use fl_model::{
     Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
     Duck, Edit, Event, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId,
-    Patch, Problem, Row, SceneId, Show, Then, Trigger, VoiceId,
+    Patch, Problem, Row, SceneId, Show, Then, Trigger, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -187,6 +187,8 @@ impl Stage {
             listening: self.listening,
             entering: self.live.entering(),
             going: self.live.going(),
+            times: self.live.times(),
+            times_wait: self.live.times_wait(),
             holding: self.live.holding(),
             tone: self.tone,
             media: show
@@ -3366,4 +3368,47 @@ fn r100_a_group_in_order_has_its_row_in_the_strip() {
     s.click("Stop 0 Storm music");
     assert_eq!(s.commands(), [Command::StopCue(id)]);
     assert!(s.live.going().is_empty());
+}
+
+impl Stage {
+    /// The clock of the computer, on the day of the show.
+    fn clock(&mut self, secs: u32) {
+        let wall = Wall {
+            day: 1,
+            ms: secs * 1000,
+        };
+        self.live.clock(wall, self.now, &self.config);
+        self.tell();
+        self.settle();
+    }
+}
+
+#[test]
+fn u28_a_time_of_the_day_is_set_in_the_details_and_seen_in_its_row() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.reach("Fire it at a time of the day");
+    s.commands();
+    let rain = s.cues()[1];
+    assert_eq!(s.live.show().cue(rain).unwrap().at, Some(21 * 3600));
+    let said = s.row("1.2").accesskit_node().label().unwrap();
+    assert!(said.contains("at 21:00:00"), "{said}");
+}
+
+#[test]
+fn u28_the_next_time_is_in_the_strip_and_can_be_cancelled() {
+    let mut show = show(2);
+    let rain = show.cues[1].id;
+    std::sync::Arc::make_mut(&mut show.cues[1]).at = Some(21 * 3600);
+    let mut s = Stage::with(show);
+    s.live = Live::new(s.live.show().clone(), None).in_mode(Mode::Show);
+    s.clock(20 * 3600);
+    assert!(s.sees("The times of the day of this show are not active"));
+    s.click("Activate the times");
+    assert_eq!(s.commands(), [Command::AcceptTimes]);
+    s.clock(20 * 3600);
+    s.click("Cancel the time of 1.2 Rain for today");
+    s.click("Restore the time of 1.2 Rain");
+    let expected = [Command::CancelTime(rain), Command::RestoreTime(rain)];
+    assert_eq!(s.commands(), expected);
 }

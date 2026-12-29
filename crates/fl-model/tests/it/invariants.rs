@@ -1,6 +1,6 @@
 use fl_model::{
     Action, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, InOrder, Layout, Level, Mode,
-    NewCue, NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue,
+    NewCue, NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue, Wall,
 };
 use proptest::prelude::*;
 
@@ -15,6 +15,8 @@ enum Step {
     /// It repeats until GO, and stops the others.
     Repeat(CueId, bool),
     Wait(u64),
+    /// Its time of the day, in seconds from now.
+    Timed(CueId, u32),
 }
 
 /// Ids small enough to hit the cues of the show, and to miss sometimes.
@@ -87,6 +89,7 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (0..20_u64).prop_map(|id| Step::Tell(Event::VoiceEnded(VoiceId(id)))),
         2 => cue().prop_map(Step::Turn),
         3 => (cue(), any::<bool>()).prop_map(|(id, clears)| Step::Repeat(id, clears)),
+        2 => (cue(), 0..4_u32).prop_map(|(id, secs)| Step::Timed(id, secs)),
         4 => (0..1500_u64).prop_map(Step::Wait),
     ]
 }
@@ -105,6 +108,22 @@ proptest! {
             let (actions, may_start) = match step {
                 Step::Wait(ms) => {
                     s.wait(ms);
+                    let ms = u32::try_from(s.now.as_millis()).unwrap();
+                    let is_show = s.live.mode() == Mode::Show;
+                    let now = s.now;
+                    let actions = s.live.clock(Wall { day: 0, ms }, now, &s.config);
+                    for cue in started(&actions) {
+                        let show = s.live.show();
+                        let timed = show.cue(cue).is_some_and(|cue| cue.at.is_some());
+                        prop_assert!(is_show && timed, "only at its time");
+                    }
+                    continue;
+                }
+                Step::Timed(id, secs) => {
+                    let at = u32::try_from(s.now.as_secs()).unwrap() + secs;
+                    if s.live.show().cue(id).is_some() {
+                        prop_assert!(started(&s.update(id, |cue| cue.at = Some(at))).is_empty());
+                    }
                     continue;
                 }
                 Step::Turn(id) => {

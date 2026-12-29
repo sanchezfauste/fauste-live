@@ -9,7 +9,7 @@ use fc_backends::AudioBackend;
 use fc_dsp::ramp::{Curve as Shape, Ramp};
 use fl_model::{
     Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Live, Media,
-    Mode, Notice, Output, OutputId, Patch, Send, Show, VoiceId,
+    Mode, NextTime, Notice, Output, OutputId, Patch, Send, Show, VoiceId, Wall,
 };
 use serde::{Deserialize, Serialize};
 
@@ -166,6 +166,12 @@ pub struct State {
     /// What enters when a cue that repeats ends (R84).
     #[serde(default)]
     pub entering: Option<Entering>,
+    /// The times of the day that come (R104).
+    #[serde(default)]
+    pub times: Vec<NextTime>,
+    /// They wait until the operator accepts them (R103).
+    #[serde(default)]
+    pub times_wait: bool,
     /// The groups in order that are going (R100).
     #[serde(default)]
     pub going: Vec<Going>,
@@ -368,6 +374,7 @@ pub struct Director {
     default_device: DeviceRef,
     pub(crate) buses: Vec<Bus>,
     readers: Readers,
+    clock: Clock,
     threads: bool,
     epoch: Instant,
     selected: Option<CueId>,
@@ -389,6 +396,9 @@ pub struct Director {
 }
 
 /// What a director starts with.
+/// Asked often, in the thread of the director.
+pub type Clock = Box<dyn Fn() -> Wall + std::marker::Send>;
+
 pub struct Setup {
     pub live: Live,
     pub patch: Patch,
@@ -398,6 +408,8 @@ pub struct Setup {
     /// device the show runs in silence.
     pub default_device: Option<DeviceRef>,
     pub readers: Readers,
+    /// What the clock of the computer says.
+    pub clock: Clock,
     /// Opens devices on threads of their own. `false` in tests.
     pub threads: bool,
 }
@@ -415,6 +427,7 @@ impl Director {
             }),
             buses: Vec::new(),
             readers: setup.readers,
+            clock: setup.clock,
             threads: setup.threads,
             // The times of the model start at 0, and an earlier instant may
             // not exist.
@@ -526,6 +539,12 @@ impl Director {
     /// Follows the devices, the files and the voices. To be called often
     /// while [`Self::is_busy`].
     pub fn tick(&mut self, now: Instant) {
+        if self.live.follows_clock() {
+            let due = self
+                .live
+                .clock((self.clock)(), self.time(now), &self.config);
+            self.run(due, now);
+        }
         let due = self.live.tick(self.time(now), &self.config);
         self.run(due, now);
         let mut changes: Vec<(DeviceRef, Change)> = Vec::new();
@@ -574,7 +593,8 @@ impl Director {
 
     /// How long until something is due, if nothing else happens.
     pub fn next_due(&self, now: Instant) -> Option<Duration> {
-        let due = self.live.next_due()?;
+        let moments = [self.live.next_due(), self.live.next_time()];
+        let due = moments.into_iter().flatten().min()?;
         Some(due.saturating_sub(self.time(now)))
     }
 
@@ -715,6 +735,8 @@ impl Director {
             voices: self.sounding.iter().map(voice_state).collect(),
             timers: timers.collect(),
             entering: self.live.entering(),
+            times: self.live.times(),
+            times_wait: self.live.times_wait(),
             going: self.live.going(),
             holding: self.live.holding(),
             outputs: show.outputs.iter().map(output_state).collect(),
@@ -1406,6 +1428,10 @@ impl Director {
         // Without them their chain would wait for ever.
         for waiting in self.live.timers() {
             add(waiting.cue, &mut wanted);
+        }
+        // Its time does not wait (R105).
+        for next in self.live.times().iter().filter(|next| !next.cancelled) {
+            add(next.cue, &mut wanted);
         }
         let urgent = wanted.len().max(1);
         for cue in self.live.coming() {

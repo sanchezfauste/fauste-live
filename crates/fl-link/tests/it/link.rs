@@ -52,6 +52,8 @@ fn state(starved: u64) -> ToInterface {
         timers: Vec::new(),
         entering: None,
         going: Vec::new(),
+        times: Vec::new(),
+        times_wait: false,
         holding: None,
         outputs: vec![],
         last_go: None,

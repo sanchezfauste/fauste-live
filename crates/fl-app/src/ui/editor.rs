@@ -445,6 +445,7 @@ impl Screen {
         if in_panel {
             return;
         }
+        self.time_editor(ui, cue);
         let label = widgets::field_label(ui, &self.tr.t("field-then"));
         let after_ms = match cue.then {
             Then::Nothing | Then::AtGo => 0,
@@ -483,6 +484,38 @@ impl Screen {
         }
         if new != cue.then {
             self.change_cue(cue.id, |cue| cue.then = new);
+        }
+    }
+
+    /// The time of the day at which it is fired (R101).
+    fn time_editor(&mut self, ui: &mut Ui, cue: &Cue) {
+        let mut on = cue.at.is_some();
+        let mut new = cue.at;
+        if ui.checkbox(&mut on, self.tr.t("field-at")).changed() {
+            new = on.then_some(21 * 3600);
+        }
+        if let Some(at) = &mut new {
+            let (mut hours, mut minutes, mut secs) = (*at / 3600, *at / 60 % 60, *at % 60);
+            ui.horizontal(|ui| {
+                let parts = [
+                    ("at-hours", &mut hours, 23),
+                    ("at-minutes", &mut minutes, 59),
+                    ("at-seconds", &mut secs, 59),
+                ];
+                for (key, value, most) in parts {
+                    let field = DragValue::new(value)
+                        .range(0..=most)
+                        .speed(0.1)
+                        .custom_formatter(|value, _| format!("{value:02}"))
+                        .update_while_editing(false);
+                    named(&ui.add(field), &self.tr.t(key));
+                }
+            });
+            *at = hours * 3600 + minutes * 60 + secs;
+            widgets::note(ui, &self.tr.t("at-note"));
+        }
+        if new != cue.at {
+            self.change_cue(cue.id, |cue| cue.at = new);
         }
     }
 

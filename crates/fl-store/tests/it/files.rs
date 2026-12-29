@@ -285,6 +285,7 @@ fn the_patch_and_the_session_come_back() {
         show: Some("/a/show".into()),
         standby: Some(CueId(4)),
         mode: Mode::Show,
+        ..Session::default()
     };
     save_session(&paths, &session).unwrap();
     assert_eq!(load_session(&paths), session);

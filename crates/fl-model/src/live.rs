@@ -1,11 +1,12 @@
 //! The show while it runs: GO, the standby cue, the voices and undo.
 
-use std::collections::{HashMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
 use crate::chain::{Chains, End, Entry, Link, Round, Step, millis};
+use crate::clock::{KeptTimes, NextTime, Settled, Times, Wall};
 use crate::{
     Again, AudioCue, Config, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
     StopCue, StopTarget, Then, Waiting,
@@ -62,6 +63,11 @@ pub enum Command {
     /// All that sounds and all that waits (R89).
     PauseAll,
     ResumeAll,
+    /// The times of the day of a show that was opened in Show (R103).
+    AcceptTimes,
+    /// The next time of this cue is left out (R104).
+    CancelTime(CueId),
+    RestoreTime(CueId),
     Panic,
     Edit(Edit),
     Undo,
@@ -169,6 +175,12 @@ pub enum Notice {
     LastOutput,
     /// The show is not changed in Show (R51).
     Locked,
+    /// The time of the day fired it (R101).
+    AtItsTime(CueId),
+    /// Its time passed and it was not fired (R105).
+    Missed(CueId),
+    /// A GO right after the time fired the standby cue (R102).
+    JustFired(CueId),
 }
 
 /// Whether a cue can sound at once.
@@ -243,6 +255,13 @@ pub struct Live {
     /// The voice of what is entering, for the start that is being done.
     reserved: Option<VoiceId>,
     last_go: Option<Duration>,
+    times: Times,
+    /// Its time fired the standby cue, and until when GO is ignored (R102).
+    guard: Option<(CueId, Duration)>,
+    /// The chain that its time began last, for each cue.
+    by_time: BTreeMap<CueId, u64>,
+    /// Its time fires this one now.
+    timed: Option<CueId>,
     /// When a **Fade stop all** in progress ends (R11).
     stop_all_until: Option<Duration>,
     undo: VecDeque<Show>,
@@ -272,6 +291,10 @@ impl Live {
             entering: None,
             reserved: None,
             last_go: None,
+            times: Times::default(),
+            guard: None,
+            by_time: BTreeMap::new(),
+            timed: None,
             stop_all_until: None,
             undo: VecDeque::new(),
             turning: None,
@@ -292,7 +315,141 @@ impl Live {
     /// In the mode that this computer was in (R32).
     pub fn in_mode(mut self, mode: Mode) -> Self {
         self.mode = mode;
+        if mode == Mode::Show {
+            self.times.wait();
+        }
         self
+    }
+
+    /// After a failure, with the times that the operator had accepted (R103).
+    pub fn with_times(mut self, kept: KeptTimes) -> Self {
+        self.times.restore(kept);
+        self
+    }
+
+    /// What [`Self::with_times`] needs.
+    pub fn kept_times(&self) -> KeptTimes {
+        self.times.kept()
+    }
+
+    /// The times that come: those that were cancelled, and the first that was
+    /// not (R104).
+    pub fn times(&self) -> Vec<NextTime> {
+        self.times.coming(&self.show)
+    }
+
+    /// Whether the times of the day wait for the operator (R103).
+    pub fn times_wait(&self) -> bool {
+        self.times.waits() && self.has_times()
+    }
+
+    fn has_times(&self) -> bool {
+        self.show.cues.iter().any(|cue| cue.time().is_some())
+    }
+
+    /// Whether [`Self::clock`] has to be told the time.
+    pub fn follows_clock(&self) -> bool {
+        self.mode == Mode::Show && self.has_times()
+    }
+
+    /// When the next time of the day comes, if the clock does not jump.
+    pub fn next_time(&self) -> Option<Duration> {
+        self.times.next()
+    }
+
+    /// Fires what the clock says that it is time for (R101). To be called
+    /// often.
+    pub fn clock(&mut self, wall: Wall, now: Duration, config: &Config) -> Vec<Action> {
+        if self.mode != Mode::Show {
+            return Vec::new();
+        }
+        let most = millis(config.clock.late_ms);
+        let mut actions = Vec::new();
+        for (id, until) in self.times.take_late() {
+            actions.extend(self.at_its_time(id, until, now, config));
+        }
+        for (id, ago) in self.times.follow(wall, now, &self.show) {
+            actions.extend(match most.checked_sub(ago) {
+                Some(left) => self.at_its_time(id, now + left, now, config),
+                None => self.miss(id),
+            });
+        }
+        actions.extend(self.tick(now, config));
+        actions
+    }
+
+    fn settle(&mut self, id: CueId, how: Settled) {
+        if let Some(at) = self.show.cue(id).and_then(Cue::time) {
+            self.times.settle(id, at, how);
+        }
+    }
+
+    /// The operator fired it, alone or in a chain (R106).
+    fn fired(&mut self, id: CueId, link: Link) {
+        let by_time = self.by_time.get(&id) == Some(&link.chain);
+        if !by_time && self.show.cue(id).is_some_and(|cue| cue.at.is_some()) {
+            self.times.fired(id);
+        }
+    }
+
+    fn miss(&mut self, id: CueId) -> Vec<Action> {
+        self.settle(id, Settled::Missed);
+        vec![Action::Notice(Notice::Missed(id))]
+    }
+
+    /// `until`: how long its file is waited for.
+    fn at_its_time(
+        &mut self,
+        id: CueId,
+        until: Duration,
+        now: Duration,
+        config: &Config,
+    ) -> Vec<Action> {
+        // A GO already asked for it (R106).
+        let asked = self.entering.is_some_and(|entering| entering.cue == id);
+        if asked || self.waiting == Some(id) {
+            self.settle(id, Settled::Fired);
+            return Vec::new();
+        }
+        match self.media(id) {
+            _ if self.all_paused() => return self.miss(id),
+            Media::Broken => return self.miss(id),
+            Media::Loading if now >= until => return self.miss(id),
+            Media::Loading => {
+                self.times.wait_for(id, until);
+                return Vec::new();
+            }
+            Media::Ready => {}
+        }
+        self.settle(id, Settled::Fired);
+        let mut actions = vec![Action::Notice(Notice::AtItsTime(id))];
+        if self.standby == Some(id) {
+            // As a GO, which the operator may be about to do (R102).
+            self.guard = Some((id, now + millis(config.clock.guard_ms)));
+            self.timed = Some(id);
+            actions.extend(self.go_to(id, now, config));
+            self.timed = None;
+            return actions;
+        }
+        let (fired, next) = self.show.chain(id);
+        if self.standby.is_some_and(|standby| fired.contains(&standby)) {
+            actions.extend(self.cancel_entry());
+            self.waiting = None;
+            self.standby = next;
+        }
+        let wait_ms = self.show.cue(id).map_or(0, |cue| cue.wait_ms);
+        let link = self.chains.link(true);
+        self.by_time.insert(id, link.chain);
+        let waiting = Waiting::new(id, now + millis(wait_ms));
+        self.chains.add(link, Step::Wait(waiting));
+        actions
+    }
+
+    /// Whether something is paused and nothing sounds.
+    fn all_paused(&self) -> bool {
+        let mut on = self.voices.iter().filter(|voice| voice.stops_at.is_none());
+        let paused = self.chains.any(|entry| entry.paused.is_some());
+        (paused || on.clone().any(|voice| voice.paused)) && on.all(|voice| voice.paused)
     }
 
     pub fn mode(&self) -> Mode {
@@ -565,6 +722,12 @@ impl Live {
             Command::Press(id) => self.press(id, now, config),
             Command::Seek { cue, secs } => self.seek(cue, secs),
             Command::SetMode(mode) => {
+                if mode != self.mode {
+                    match mode {
+                        Mode::Show => self.times.accept(),
+                        Mode::Rehearsal => self.times.end(),
+                    }
+                }
                 self.mode = mode;
                 if mode == Mode::Show {
                     self.asked = None;
@@ -584,6 +747,14 @@ impl Live {
                 self.chains.resume(now);
                 self.resume_voices(|_| true, config)
             }
+            Command::AcceptTimes => {
+                if self.mode == Mode::Show {
+                    self.times.accept();
+                }
+                Vec::new()
+            }
+            Command::CancelTime(id) => self.cancel_time(id, true),
+            Command::RestoreTime(id) => self.cancel_time(id, false),
             Command::Panic => self.panic(),
             Command::Edit(_) | Command::Undo | Command::Redo if self.mode == Mode::Show => {
                 vec![Action::Notice(Notice::Locked)]
@@ -846,9 +1017,19 @@ impl Live {
         }
     }
 
+    fn cancel_time(&mut self, id: CueId, cancelled: bool) -> Vec<Action> {
+        if let Some(at) = self.show.cue(id).and_then(Cue::time) {
+            self.times.cancel(id, at, cancelled);
+        }
+        Vec::new()
+    }
+
     fn go(&mut self, now: Duration, config: &Config) -> Vec<Action> {
         let interval = Duration::from_millis(config.go.min_interval_ms.into());
         let notice = |notice| vec![Action::Notice(notice)];
+        if let Some((cue, _)) = self.guard.filter(|(_, until)| now < *until) {
+            return notice(Notice::JustFired(cue));
+        }
         if self
             .last_go
             .is_some_and(|last| now.saturating_sub(last) < interval)
@@ -1027,6 +1208,9 @@ impl Live {
         config: &Config,
     ) -> Result<Vec<Action>, Vec<Action>> {
         let link = self.chains.link(true);
+        if self.timed == Some(id) {
+            self.by_time.insert(id, link.chain);
+        }
         let wait_ms = self.show.cue(id).map_or(0, |cue| cue.wait_ms);
         let actions = if wait_ms > 0 {
             let waiting = Waiting::new(id, now + millis(wait_ms));
@@ -1040,6 +1224,7 @@ impl Live {
             done?
         };
         self.entering = None;
+        self.fired(id, link);
         // From the moment it sounds, also for a cue that had to load: the
         // operator may be insisting right then.
         self.last_go = Some(now);
@@ -1098,6 +1283,7 @@ impl Live {
             }
         };
         self.after(id, link, end, at);
+        self.fired(id, link);
         Ok(actions)
     }
 
@@ -1423,6 +1609,7 @@ impl Live {
     fn fade_stop_all(&mut self, now: Duration, config: &Config) -> Vec<Action> {
         self.waiting = None;
         self.asked = None;
+        self.times.take_late();
         self.chains.clear();
         if self.voices.is_empty() {
             return Vec::new();
@@ -1448,6 +1635,7 @@ impl Live {
 
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
         self.asked = self.asked.filter(|asked| *asked != id);
+        self.times.forget(id);
         self.last_press = Some((id, now));
         let show = &self.show;
         self.chains
@@ -1464,6 +1652,8 @@ impl Live {
     fn panic(&mut self) -> Vec<Action> {
         self.waiting = None;
         self.asked = None;
+        self.times.take_late();
+        self.guard = None;
         self.stop_all_until = None;
         self.entering = None;
         self.chains.clear();

@@ -71,6 +71,9 @@ pub struct Cue {
     /// It keeps its place, and nothing fires it (R94).
     #[serde(default, skip_serializing_if = "is_false")]
     pub off: bool,
+    /// It is fired then, in seconds since midnight (R101).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<u32>,
     pub kind: CueKind,
 }
 
@@ -104,6 +107,12 @@ impl Cue {
     /// Whether the standby can be on it (R94, R107).
     pub fn rests(&self) -> bool {
         !self.off && !matches!(self.kind, CueKind::GoTo(_))
+    }
+
+    /// The time of the day at which it is fired, if it has one that a clock
+    /// can say (R101).
+    pub fn time(&self) -> Option<u32> {
+        self.at.filter(|at| *at < 86_400 && self.rests())
     }
 
     /// Whether the other is this one with nothing but its levels changed.
@@ -501,10 +510,15 @@ impl Show {
 
     /// The cue for the standby after firing `id`: the first one that firing
     /// it does not fire (R42).
-    pub fn after_chain(&self, mut id: CueId) -> Option<CueId> {
+    pub fn after_chain(&self, id: CueId) -> Option<CueId> {
+        self.chain(id).1
+    }
+
+    /// All that firing a cue fires, and what [`Self::after_chain`] says.
+    pub(crate) fn chain(&self, mut id: CueId) -> (Vec<CueId>, Option<CueId>) {
         let mut fired = vec![id];
         fired.extend(self.members(id).into_iter().map(|(cue, _)| cue));
-        while self.cue(id)?.then.goes_on() {
+        while self.cue(id).is_some_and(|cue| cue.then.goes_on()) {
             let Some(next) = self.following(id) else {
                 break;
             };
@@ -512,7 +526,9 @@ impl Show {
             fired.push(id);
             fired.extend(self.members(id).into_iter().map(|(cue, _)| cue));
         }
-        self.rest_from(self.position(id)?.checked_add(1)?, fired)
+        let from = self.position(id).and_then(|at| at.checked_add(1));
+        let next = from.and_then(|from| self.rest_from(from, fired.clone()));
+        (fired, next)
     }
 
     /// Where the standby goes when it would go to `id`: there, or on past
@@ -747,6 +763,7 @@ impl Show {
             wait_ms,
             then,
             off: false,
+            at: None,
             kind,
         }
     }

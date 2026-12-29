@@ -19,7 +19,7 @@ type Number = (
     &'static str,
 );
 
-const SHOW: [Number; 5] = [
+const SHOW: [Number; 7] = [
     (
         "set-go-interval",
         |c| &mut c.go.min_interval_ms,
@@ -37,6 +37,18 @@ const SHOW: [Number; 5] = [
         "set-early-fade",
         |c| &mut c.go.early_fade_ms,
         0..=60_000,
+        " ms",
+    ),
+    (
+        "set-clock-guard",
+        |c| &mut c.clock.guard_ms,
+        0..=10_000,
+        " ms",
+    ),
+    (
+        "set-clock-late",
+        |c| &mut c.clock.late_ms,
+        500..=60_000,
         " ms",
     ),
     ("set-undo", |c| &mut c.edit.undo_levels, 1..=10_000, ""),

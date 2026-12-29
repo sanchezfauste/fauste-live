@@ -178,6 +178,8 @@ fn duplicate(show: &mut Show, id: CueId) {
         return;
     };
     copy.id = CueId(show.free_id());
+    // Nothing is fired twice by mistake (R111).
+    copy.at = None;
     if let Some(index) = show.panel.iter().position(|b| b.cue.id == id) {
         if let Some(button) = show.panel.get(index).cloned() {
             let button = Button {

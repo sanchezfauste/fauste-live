@@ -8,6 +8,7 @@
 
 mod at_go;
 mod chains;
+mod clock;
 mod director;
 mod duck;
 mod engine;

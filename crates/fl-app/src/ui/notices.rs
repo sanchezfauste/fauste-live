@@ -37,6 +37,8 @@ enum Action {
     StopMeasuring,
     /// Everything that is paused goes on.
     Resume,
+    /// The times of the day of this show are active (R103).
+    AcceptTimes,
 }
 
 /// What the button that closes a notice does.
@@ -137,6 +139,15 @@ impl Screen {
                 self.tr.ta("paused", &[("cues", &names.join(", "))]),
                 self.tr.t("paused-more"),
                 vec![Action::Resume],
+                None,
+            );
+        }
+        if self.view.state.times_wait {
+            add(
+                Gravity::Warning,
+                self.tr.t("times-wait"),
+                self.tr.t("times-wait-more"),
+                vec![Action::AcceptTimes],
                 None,
             );
         }
@@ -266,6 +277,13 @@ impl Screen {
                 Notice::Locked => answer(self.tr.t("locked")),
                 Notice::LastOutput => answer(self.tr.t("last-output")),
                 Notice::Broken(id) => answer(self.tr.ta("left-out", &[("cue", &cue(id))])),
+                Notice::AtItsTime(id) => answer(self.tr.ta("at-its-time", &[("cue", &cue(id))])),
+                Notice::JustFired(id) => answer(self.tr.ta("just-fired", &[("cue", &cue(id))])),
+                Notice::Missed(id) => Some((
+                    Gravity::Warning,
+                    self.tr.ta("time-missed", &[("cue", &cue(id))]),
+                    self.tr.t("time-missed-more"),
+                )),
                 Notice::TooSoon | Notice::Loading(_) => None,
             },
             LinkNotice::Engine(EngineNotice::DeviceBack { device }) => {
@@ -543,6 +561,12 @@ impl Screen {
                 if ui.button(self.tr.t("resume-all")).clicked() {
                     let resume = ToEngine::command(Command::ResumeAll, std::time::Instant::now());
                     *asked = Some(Asked::request(Request::Engine(resume)));
+                }
+            }
+            Action::AcceptTimes => {
+                if ui.button(self.tr.t("times-accept")).clicked() {
+                    let accept = ToEngine::command(Command::AcceptTimes, std::time::Instant::now());
+                    *asked = Some(Asked::request(Request::Engine(accept)));
                 }
             }
             Action::Retry => {

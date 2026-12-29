@@ -6,6 +6,7 @@ mod at_go;
 mod chains;
 mod channels;
 mod check;
+mod clock;
 mod duck;
 mod editing;
 mod go;
