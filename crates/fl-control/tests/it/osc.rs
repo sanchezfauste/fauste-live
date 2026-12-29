@@ -18,6 +18,8 @@ fn r63_every_address() {
         ("/fauste/go", ControlAction::Go),
         ("/fauste/stop", ControlAction::FadeStopAll),
         ("/fauste/panic", ControlAction::Panic),
+        ("/fauste/pause", ControlAction::Pause),
+        ("/fauste/resume", ControlAction::Resume),
         ("/fauste/next", ControlAction::Next),
         ("/fauste/previous", ControlAction::Previous),
         ("/fauste/panel/12", ControlAction::Panel(12)),

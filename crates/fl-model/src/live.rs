@@ -54,6 +54,12 @@ pub enum Command {
     SetMode(Mode),
     /// The loop of a cue that sounds ends with the pass in progress (R38).
     LeaveLoop(CueId),
+    /// It waits where it is (R88).
+    PauseCue(CueId),
+    ResumeCue(CueId),
+    /// All that sounds and all that waits (R89).
+    PauseAll,
+    ResumeAll,
     Panic,
     Edit(Edit),
     Undo,
@@ -112,6 +118,15 @@ pub enum Action {
     /// The pass in progress is the last one.
     LeaveLoop {
         voice: VoiceId,
+    },
+    /// It waits where it is, with its fades.
+    Pause {
+        voice: VoiceId,
+        fade_ms: u32,
+    },
+    Resume {
+        voice: VoiceId,
+        fade_ms: u32,
     },
     /// This voice will start when `after` ends by itself, with no gap where
     /// the engine can (R86). [`Action::Start`] with the same voice follows.
@@ -173,6 +188,8 @@ pub struct Voice {
     pub(crate) chain: u64,
     /// The next GO ends its pass, and does not fire at once (R83).
     pub(crate) holds: bool,
+    /// It waits where it is, in silence (R88).
+    pub paused: bool,
 }
 
 /// The cue that will enter when another one ends (R84).
@@ -358,7 +375,7 @@ impl Live {
     }
 
     fn deepest_without(&self, gone: Option<VoiceId>) -> Option<Duck> {
-        let sounds = |v: &&Voice| v.stops_at.is_none() && Some(v.id) != gone;
+        let sounds = |v: &&Voice| v.stops_at.is_none() && !v.paused && Some(v.id) != gone;
         let sounding = self.voices.iter().filter(sounds);
         sounding
             .filter_map(|voice| self.duck_of(voice.cue))
@@ -436,6 +453,16 @@ impl Live {
             }
             // Nothing enters after it (R87).
             Command::LeaveLoop(id) => self.leave_loop(id),
+            Command::PauseCue(id) => self.pause(|voice| voice.cue == id, config),
+            Command::ResumeCue(id) => self.resume_voices(|voice| voice.cue == id, config),
+            Command::PauseAll => {
+                self.chains.pause(None, now);
+                self.pause(|_| true, config)
+            }
+            Command::ResumeAll => {
+                self.chains.resume(now);
+                self.resume_voices(|_| true, config)
+            }
             Command::Panic => self.panic(),
             Command::Edit(_) | Command::Undo | Command::Redo if self.mode == Mode::Show => {
                 vec![Action::Notice(Notice::Locked)]
@@ -455,13 +482,19 @@ impl Live {
     fn event(&mut self, event: Event, now: Duration, config: &Config) -> Vec<Action> {
         let (id, media) = match event {
             Event::VoiceEnded(voice) => {
+                let paused = self.is_paused(voice);
                 self.voices.retain(|v| v.id != voice);
                 if let Some(entry) = self.chains.take_voice(voice)
                     && let Step::Until { follow, .. } = entry.step
                 {
                     self.chains.ended(entry.link, follow, now);
+                    // It ended while it was being paused.
+                    if paused {
+                        self.chains.pause(Some(entry.link.chain), now);
+                    }
                 }
                 return match self.entering.filter(|e| e.after == voice) {
+                    Some(_) if paused => self.cancel_entry(),
                     Some(entering) => self.enter(entering, now, config),
                     None => Vec::new(),
                 };
@@ -507,11 +540,7 @@ impl Live {
         match entry.step {
             Step::Next { after, at } => {
                 if let Some(next) = self.show.following(after).and_then(|id| self.show.cue(id)) {
-                    let waiting = Waiting {
-                        cue: next.id,
-                        at: at + millis(next.wait_ms),
-                        loading: false,
-                    };
+                    let waiting = Waiting::new(next.id, at + millis(next.wait_ms));
                     self.chains.add(link, Step::Wait(waiting));
                 }
                 Vec::new()
@@ -601,7 +630,8 @@ impl Live {
     /// one that has nothing more to fire (R83).
     fn holds(&self, next: Option<CueId>) -> Option<VoiceId> {
         let holds = |voice: &&Voice| {
-            voice.holds && voice.stops_at.is_none() && self.show.after_chain(voice.cue) == next
+            let is_on = voice.stops_at.is_none() && !voice.paused;
+            voice.holds && is_on && self.show.after_chain(voice.cue) == next
         };
         self.voices.iter().rfind(holds).map(|voice| voice.id)
     }
@@ -790,13 +820,63 @@ impl Live {
         self.last_press = Some((id, now));
         // It is done at once by `tick`, unless it has to wait or load.
         let link = self.chains.link(false);
-        let waiting = Waiting {
-            cue: id,
-            at: now + millis(wait_ms),
-            loading: false,
-        };
+        let waiting = Waiting::new(id, now + millis(wait_ms));
         self.chains.add(link, Step::Wait(waiting));
         Vec::new()
+    }
+
+    /// One that is being stopped goes on to its end.
+    fn pause(&mut self, reached: impl Fn(&Voice) -> bool, config: &Config) -> Vec<Action> {
+        let goes_on = |v: &&mut Voice| v.stops_at.is_none() && !v.paused && reached(v);
+        let pause = |voice: &mut Voice| {
+            voice.paused = true;
+            Action::Pause {
+                voice: voice.id,
+                fade_ms: config.pause.fade_ms,
+            }
+        };
+        let mut actions: Vec<Action> = self.voices.iter_mut().filter(goes_on).map(pause).collect();
+        // It may end while it goes silent, and nothing may sound then.
+        if self
+            .entering
+            .is_some_and(|entering| self.is_paused(entering.after))
+        {
+            let voice = self
+                .entering
+                .as_mut()
+                .and_then(|entering| entering.voice.take());
+            actions.extend(voice.map(|voice| Action::Unjoin { voice }));
+        }
+        actions
+    }
+
+    fn resume_voices(&mut self, reached: impl Fn(&Voice) -> bool, config: &Config) -> Vec<Action> {
+        let waits = |v: &&mut Voice| v.stops_at.is_none() && v.paused && reached(v);
+        let resume = |voice: &mut Voice| {
+            voice.paused = false;
+            Action::Resume {
+                voice: voice.id,
+                fade_ms: config.pause.fade_ms,
+            }
+        };
+        let mut actions: Vec<Action> = self.voices.iter_mut().filter(waits).map(resume).collect();
+        let entering = self
+            .entering
+            .filter(|e| e.voice.is_none() && !self.is_paused(e.after));
+        if let Some(mut entering) = entering
+            && let Some(join) = self.join(entering.after, entering.cue, config)
+        {
+            if let Action::Join { voice, .. } = &join {
+                entering.voice = Some(*voice);
+            }
+            self.entering = Some(entering);
+            actions.push(join);
+        }
+        actions
+    }
+
+    fn is_paused(&self, voice: VoiceId) -> bool {
+        self.voices.iter().any(|v| v.id == voice && v.paused)
     }
 
     fn seek(&self, id: CueId, secs: f64) -> Vec<Action> {
@@ -823,11 +903,7 @@ impl Live {
         let link = self.chains.link(true);
         let wait_ms = self.show.cue(id).map_or(0, |cue| cue.wait_ms);
         let actions = if wait_ms > 0 {
-            let waiting = Waiting {
-                cue: id,
-                at: now + millis(wait_ms),
-                loading: false,
-            };
+            let waiting = Waiting::new(id, now + millis(wait_ms));
             self.chains.add(link, Step::Wait(waiting));
             Vec::new()
         } else {
@@ -912,11 +988,7 @@ impl Live {
             ..link
         };
         for (cue, wait) in members {
-            let waiting = Waiting {
-                cue,
-                at: at + wait,
-                loading: false,
-            };
+            let waiting = Waiting::new(cue, at + wait);
             self.chains.add(link, Step::Wait(waiting));
         }
     }
@@ -968,6 +1040,7 @@ impl Live {
             stops_at: None,
             chain: link.chain,
             holds: false,
+            paused: false,
         });
         actions.push(Action::Start {
             voice,
@@ -992,6 +1065,8 @@ impl Live {
         let target = |voice: &&mut Voice| voice.cue == fade.target && voice.stops_at.is_none();
         for voice in self.voices.iter_mut().filter(target) {
             voice.level = fade.level;
+            // In silence there is nothing to hear on its way (R90).
+            let duration_ms = if voice.paused { 0 } else { fade.duration_ms };
             let voice = voice.id;
             if fade.stop_target {
                 self.chains.discard(|entry| entry.is_of(voice));
@@ -999,7 +1074,7 @@ impl Live {
             actions.push(Action::Fade {
                 voice,
                 to: fade.level,
-                duration_ms: fade.duration_ms,
+                duration_ms,
                 curve: fade.curve,
                 stop: fade.stop_target,
             });
@@ -1047,9 +1122,11 @@ impl Live {
         fade_ms: u32,
         now: Duration,
     ) -> Vec<Action> {
-        let end = now + Duration::from_millis(fade_ms.into());
         let mut actions = Vec::new();
         for voice in self.voices.iter_mut().filter(|voice| reached(voice)) {
+            // One that is paused ends in silence (R90).
+            let fade_ms = if voice.paused { 0 } else { fade_ms };
+            let end = now + millis(fade_ms);
             if voice.stops_at.is_none_or(|current| end < current) {
                 voice.stops_at = Some(end);
                 let voice = &*voice;

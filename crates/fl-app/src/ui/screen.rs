@@ -188,6 +188,8 @@ pub struct Screen {
     /// Whether the notice of what would fail was closed, since the last
     /// change to Show.
     pub(super) check_closed: bool,
+    /// That the key of the pause is of a button was read.
+    pub(super) pause_key_closed: bool,
     /// Fingers, not a mouse: the rows are taller and a drag scrolls (U19).
     pub touch: bool,
     /// The application keeps the shows itself (N5): there is no other place
@@ -254,6 +256,7 @@ impl Screen {
             copying: None,
             reading: None,
             check_closed: false,
+            pause_key_closed: false,
             touch: false,
             keeps_shows: false,
             shows: super::shows::Shelf::default(),
@@ -312,6 +315,7 @@ impl Screen {
         }
         if self.view.is_locked() && !was_locked {
             self.check_closed = false;
+            self.pause_key_closed = false;
         }
         if self.standby != self.view.state.standby {
             self.standby = self.view.state.standby;

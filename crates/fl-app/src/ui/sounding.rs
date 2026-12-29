@@ -42,6 +42,7 @@ struct Playing {
     /// It is about to end (U21), and whether this half second is lit.
     ending: Option<bool>,
     stopping: bool,
+    paused: bool,
 }
 
 /// A row of something that is not a voice of the show.
@@ -174,6 +175,7 @@ impl Screen {
                 },
                 ending: self.ending(voice),
                 stopping: voice.stopping,
+                paused: voice.paused && !voice.stopping,
             })
         };
         voices.filter_map(describe).collect()
@@ -182,7 +184,7 @@ impl Screen {
     /// Whether a voice is about to end (U21), and if this half second is lit.
     pub(super) fn ending(&self, voice: &fl_engine::director::VoiceState) -> Option<bool> {
         let before = f64::from(self.view.config.interface.end_warning_secs);
-        if voice.looping == Looping::Yes {
+        if voice.looping == Looping::Yes || voice.paused {
             return None;
         }
         let (_, end) = self.view.span(voice.cue).filter(|(from, to)| to > from)?;
@@ -197,6 +199,11 @@ impl Screen {
         let (row, response) = ui.allocate_exact_size(size, Sense::hover());
         let button = Rect::from_min_max(pos2(row.right() - 86.0, row.top() + 3.0), row.max)
             .with_max_y(row.bottom() - 3.0);
+        let stop = button;
+        let side = if self.touch { 44.0 } else { 34.0 };
+        // What is by its left leaves room for the pause.
+        let button = stop.translate(vec2(-side - 6.0, 0.0));
+        let pause = button.with_max_x(button.left() + side);
         let time = Rect::from_min_max(
             pos2(
                 button.left() - if is_narrow { 74.0 } else { 100.0 },
@@ -261,7 +268,7 @@ impl Screen {
             self.leave_button(ui, row, bar, voice)
         };
         let painter = ui.painter().clone();
-        let (colour, colours) = match voice.stopping {
+        let (colour, colours) = match voice.stopping || voice.paused {
             true => (theme::AMBER, &STOPS),
             false => (theme::ON_AIR_TEXT, &SOUNDS),
         };
@@ -289,6 +296,7 @@ impl Screen {
                 theme::TEXT
             }
             Some(false) => theme::ON_AIR_TEXT,
+            None if voice.paused => theme::AMBER_TEXT,
             None => theme::TEXT,
         };
         widgets::line(painter, time, right, &voice.time, font, colour);
@@ -296,9 +304,16 @@ impl Screen {
         if voice.ending.is_some() {
             spoken = format!("{spoken}, {}", self.tr.t("voice-ending"));
         }
+        if voice.paused {
+            spoken = format!("{spoken}, {}", self.tr.t("row-paused"));
+        }
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
         });
+
+        if !voice.stopping {
+            self.pause_voice(ui, pause, voice);
+        }
 
         // The second press cuts it (R31).
         let (text, says) = if voice.stopping {
@@ -306,12 +321,30 @@ impl Screen {
         } else {
             (self.tr.t("voice-stop"), "voice-stop-cue")
         };
-        let response = ui.put(button, egui::Button::new(text));
+        let response = ui.put(stop, egui::Button::new(text));
         let cue = self.view.show.cue(voice.cue).map(full_name);
         let says = self.tr.ta(says, &[("cue", &cue.unwrap_or_default())]);
         super::controls::named(&response, &says);
         if self.used(ui, &response) {
             self.command(Command::StopCue(voice.cue));
+        }
+    }
+
+    /// It waits where it is, or goes on (U27).
+    fn pause_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
+        let (sign, says, command) = match voice.paused {
+            true => (
+                icon::PLAY,
+                "voice-resume-cue",
+                Command::ResumeCue(voice.cue),
+            ),
+            false => (icon::PAUSE, "voice-pause-cue", Command::PauseCue(voice.cue)),
+        };
+        let response = ui.put(place, egui::Button::new(sign));
+        let who = format!("{} {}", voice.number, voice.name);
+        super::controls::named(&response, &self.tr.ta(says, &[("cue", who.trim())]));
+        if self.used(ui, &response) {
+            self.command(command);
         }
     }
 
@@ -325,7 +358,12 @@ impl Screen {
             (self.tr.t("timer-loading"), String::new())
         } else {
             let left = widgets::remaining(timer.left_secs, 0.0);
-            (self.tr.t("timer-waits"), left)
+            let what = if timer.paused {
+                "row-paused"
+            } else {
+                "timer-waits"
+            };
+            (self.tr.t(what), left)
         };
         let row = Aside {
             icon: icon::TIMER,

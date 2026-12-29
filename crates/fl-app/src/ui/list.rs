@@ -32,6 +32,8 @@ struct Line {
     colour: Option<Color32>,
     standby: bool,
     sounding: bool,
+    /// It sounds, but it waits where it is (R88).
+    paused: bool,
     broken: bool,
     /// A play asked for it, and it is loading.
     asked: bool,
@@ -308,6 +310,7 @@ impl Screen {
             colour: cue.colour.map(theme::colour),
             standby: self.view.state.standby == Some(cue.id),
             sounding: self.view.voice(cue.id).is_some(),
+            paused: self.view.voice(cue.id).is_some_and(|voice| voice.paused),
             broken: self.view.broken(cue.id).is_some(),
             asked: self.view.state.asked == Some(cue.id),
             off: cue.off,
@@ -369,6 +372,7 @@ impl Screen {
             (line.sounding, "row-sounding"),
             (line.broken, "row-broken"),
             (line.off, "row-off"),
+            (line.paused, "row-paused"),
         ] {
             if is {
                 parts.push(self.tr.t(key));
@@ -427,6 +431,7 @@ impl Screen {
             None if line.off => icon::PROHIBIT,
             None if line.broken => icon::WARNING,
             None if line.standby => icon::ARROW_FAT_RIGHT,
+            None if line.paused => icon::PAUSE,
             None if line.sounding => icon::SPEAKER_HIGH,
             None => "",
         };
@@ -936,6 +941,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         colour: None,
         standby: hides.standby,
         sounding: hides.sounding,
+        paused: false,
         broken: false,
         asked: false,
         off: false,

@@ -15,10 +15,18 @@ pub enum Action {
     Stop,
     Next,
     Previous,
+    /// It pauses all, or all goes on (U27).
+    Pause,
 }
 
 impl Action {
-    pub const ALL: [Self; 4] = [Self::Go, Self::Stop, Self::Next, Self::Previous];
+    pub const ALL: [Self; 5] = [
+        Self::Go,
+        Self::Stop,
+        Self::Pause,
+        Self::Next,
+        Self::Previous,
+    ];
 
     pub fn name(self, keys: &KeysConfig) -> &str {
         match self {
@@ -26,6 +34,7 @@ impl Action {
             Self::Stop => &keys.stop,
             Self::Next => &keys.next,
             Self::Previous => &keys.previous,
+            Self::Pause => &keys.pause,
         }
     }
 
@@ -35,6 +44,7 @@ impl Action {
             Self::Stop => &mut keys.stop,
             Self::Next => &mut keys.next,
             Self::Previous => &mut keys.previous,
+            Self::Pause => &mut keys.pause,
         }
     }
 
@@ -92,7 +102,10 @@ impl Screen {
             return;
         }
         let menu = egui::Popup::is_any_open(ctx);
-        let keys = self.view.config.interface.keys.clone();
+        let mut keys = self.view.config.interface.keys.clone();
+        if self.pause_key_is_taken() {
+            keys.pause.clear();
+        }
         let now = Instant::now();
         let mut commands = Vec::new();
         ctx.input_mut(|i| {
@@ -117,6 +130,8 @@ impl Screen {
                     // Held down it must not become a panic.
                     Some(Action::Stop) if *repeat => return false,
                     Some(Action::Stop) => Command::FadeStopAll,
+                    Some(Action::Pause) if *repeat => return false,
+                    Some(Action::Pause) => self.pause_or_resume(),
                     Some(Action::Next) => Command::StandbyNext,
                     Some(Action::Previous) => Command::StandbyPrevious,
                     None => {
@@ -138,6 +153,23 @@ impl Screen {
             self.ask(Request::Engine(ToEngine::command(command, now)));
         }
         self.shortcuts(ctx);
+    }
+
+    /// A button of the panel had the key before there was a pause. It keeps
+    /// it (U27).
+    pub(super) fn pause_key_is_taken(&self) -> bool {
+        let key = Key::from_name(&self.view.config.interface.keys.pause);
+        let mut panel = self.view.show.panel.iter();
+        key.is_some() && panel.any(|button| Key::from_name(&button.key) == key)
+    }
+
+    /// What the control of the pause does now.
+    pub(super) fn pause_or_resume(&self) -> Command {
+        if self.view.can_pause() || self.view.paused().is_empty() {
+            Command::PauseAll
+        } else {
+            Command::ResumeAll
+        }
     }
 
     fn captured(&mut self, what: Capturing, key: Key) {

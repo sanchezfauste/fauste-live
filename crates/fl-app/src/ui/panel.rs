@@ -233,6 +233,7 @@ impl Screen {
             key => self.key_name(key),
         };
         let sign = match (is_broken, timer.is_some()) {
+            _ if voice.as_ref().is_some_and(|voice| voice.paused) => icon::PAUSE,
             _ if is_off => icon::PROHIBIT,
             (true, _) => icon::WARNING,
             (_, true) => icon::TIMER,
@@ -248,6 +249,10 @@ impl Screen {
             (ending.is_some(), "voice-ending"),
             (is_broken, "row-broken"),
             (is_off, "row-off"),
+            (
+                voice.as_ref().is_some_and(|voice| voice.paused),
+                "row-paused",
+            ),
         ] {
             if is {
                 spoken.push(self.tr.t(word));

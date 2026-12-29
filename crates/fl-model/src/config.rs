@@ -10,6 +10,7 @@ use crate::{ControlConfig, RemoteConfig, Route};
 pub struct Config {
     pub go: GoConfig,
     pub stop: StopConfig,
+    pub pause: PauseConfig,
     pub engine: EngineConfig,
     pub edit: EditConfig,
     pub output: OutputConfig,
@@ -130,6 +131,8 @@ pub struct KeysConfig {
     pub stop: String,
     pub next: String,
     pub previous: String,
+    /// Pauses everything, and makes it go on (U27).
+    pub pause: String,
 }
 
 impl Default for KeysConfig {
@@ -139,6 +142,7 @@ impl Default for KeysConfig {
             stop: "Escape".to_owned(),
             next: "Down".to_owned(),
             previous: "Up".to_owned(),
+            pause: "P".to_owned(),
         }
     }
 }
@@ -246,6 +250,13 @@ pub struct StopConfig {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
+pub struct PauseConfig {
+    /// How long a cue takes to pause, and to go on (R88).
+    pub fade_ms: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct EngineConfig {
     /// How many voices may sound at once (R9).
     pub max_voices: u32,
@@ -278,6 +289,12 @@ impl Default for StopConfig {
     }
 }
 
+impl Default for PauseConfig {
+    fn default() -> Self {
+        Self { fade_ms: 200 }
+    }
+}
+
 impl Default for EngineConfig {
     fn default() -> Self {
         Self {
@@ -299,9 +316,10 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 37] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 38] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
             ("go.early_fade_ms", &mut self.go.early_fade_ms, 0..=60_000),
+            ("pause.fade_ms", &mut self.pause.fade_ms, 0..=10_000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),

@@ -226,6 +226,7 @@ impl Director {
                 duck: Fade::hold(1.0, now),
                 place,
                 leave: None,
+                paused: None,
                 seek: None,
             });
         }

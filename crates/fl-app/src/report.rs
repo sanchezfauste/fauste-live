@@ -162,6 +162,10 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
             Command::Panic => (tr.t("panic"), None),
             Command::StopCue(cue) => (tr.t("report-stop-cue"), Some(*cue)),
             Command::Press(cue) => (tr.t("report-press"), Some(*cue)),
+            Command::PauseCue(cue) => (tr.t("report-pause-cue"), Some(*cue)),
+            Command::ResumeCue(cue) => (tr.t("report-resume-cue"), Some(*cue)),
+            Command::PauseAll => (tr.t("pause-all"), None),
+            Command::ResumeAll => (tr.t("resume-all"), None),
             Command::LeaveLoop(cue) => (tr.t("report-leave"), Some(*cue)),
             // Not possible in Show.
             Command::Play(_)

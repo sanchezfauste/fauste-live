@@ -201,6 +201,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: self.position,
                     stopping: voice.stops_at.is_some(),
+                    paused: voice.paused,
                     looping: self.looping,
                     peaks: [0.5, 0.25],
                 })
@@ -211,7 +212,8 @@ impl Stage {
                 .iter()
                 .map(|timer| TimerState {
                     cue: timer.cue,
-                    left_secs: timer.at.saturating_sub(self.now).as_secs_f64(),
+                    left_secs: timer.left(self.now).as_secs_f64(),
+                    paused: timer.paused.is_some(),
                     loading: timer.loading,
                 })
                 .collect(),
@@ -1999,8 +2001,8 @@ impl Stage {
         self.h.get_by_role_and_label(Role::Button, name).rect()
     }
 
-    fn controls(&self) -> [egui::Rect; 3] {
-        ["GO", "Fade and stop all", "STOP NOW"].map(|name| self.rect_of(name))
+    fn controls(&self) -> [egui::Rect; 4] {
+        ["GO", "Pause all", "Fade and stop all", "STOP NOW"].map(|name| self.rect_of(name))
     }
 
     /// Whatever a finger can use is inside the screen.
@@ -3245,4 +3247,75 @@ fn r92_what_a_cue_stops_is_chosen_and_its_row_says_so() {
     assert_eq!((clears.fade_ms, clears.panel), (2000, true));
     let row = s.row("1.2").accesskit_node().label().unwrap();
     assert!(row.contains("stops the others"), "{row}");
+}
+
+#[test]
+fn u27_p_pauses_everything_and_then_it_goes_on() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::P);
+    assert!(s.sees("Paused: 1.1"));
+    assert!(
+        s.row("1.1")
+            .accesskit_node()
+            .label()
+            .unwrap()
+            .contains("paused")
+    );
+    s.key(Key::P);
+    assert!(!s.sees("Paused: 1.1"));
+    let expected = [GO, Command::PauseAll, Command::ResumeAll];
+    assert_eq!(s.commands(), expected);
+}
+
+#[test]
+fn u27_the_controls_of_the_pause() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.click("Pause 1.1 Overture");
+    s.click("Resume 1.1 Overture");
+    s.click("Pause all");
+    s.commands();
+    // The control and the notice.
+    let resumes: Vec<_> = s.h.get_all_by_label("Resume").collect();
+    assert_eq!(resumes.len(), 2);
+    for resume in resumes {
+        resume.click();
+    }
+    s.settle();
+    assert_eq!(s.commands()[0], Command::ResumeAll);
+    assert!(!s.live.voices()[0].paused);
+}
+
+#[test]
+fn u27_with_something_sounding_the_control_pauses_the_rest() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.key(Key::P);
+    s.now += Duration::from_secs(5);
+    s.key(Key::Space);
+    s.commands();
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::PauseAll]);
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::ResumeAll]);
+}
+
+#[test]
+fn u27_a_button_that_had_the_key_keeps_it() {
+    let mut show = show(0);
+    let audio = AudioCue::new("/bell.wav".into(), &show);
+    let bell = NewCue::new("Bell", CueKind::Audio(audio));
+    let bell = show.insert_button(0, bell, String::new());
+    show.panel[0].key = "P".into();
+    let mut s = Stage::with(show);
+    s.key(Key::P);
+    assert_eq!(s.commands(), [Command::Press(bell)]);
+    assert!(s.sees("P is of a button of the panel, so Pause all has no key"));
+    s.click("Settings");
+    s.click("Pause all, or resume: P");
+    s.key(Key::K);
+    s.commands();
+    s.key(Key::K);
+    assert_eq!(s.commands(), [Command::PauseAll]);
 }

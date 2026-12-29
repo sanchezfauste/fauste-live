@@ -99,6 +99,7 @@ impl Director {
             duck: Fade::hold(duck, now),
             place: joined.place,
             leave: None,
+            paused: None,
             seek: None,
         });
         let [_, lowered] = gains;

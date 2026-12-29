@@ -74,6 +74,10 @@ fn step() -> impl Strategy<Value = Step> {
         1 => Just(Step::Do(Command::SetMode(Mode::Show))),
         1 => Just(Step::Do(Command::SetMode(Mode::Rehearsal))),
         1 => Just(Step::Do(Command::Panic)),
+        1 => Just(Step::Do(Command::PauseAll)),
+        1 => Just(Step::Do(Command::ResumeAll)),
+        1 => cue().prop_map(|id| Step::Do(Command::PauseCue(id))),
+        1 => cue().prop_map(|id| Step::Do(Command::ResumeCue(id))),
         3 => edit.prop_map(|edit| Step::Do(Command::Edit(edit))),
         1 => Just(Step::Do(Command::Undo)),
         1 => Just(Step::Do(Command::Redo)),
@@ -145,6 +149,8 @@ proptest! {
                         _ => None,
                     };
                     let expected = ready.filter(|_| ready == waiting || ready == asked);
+                    let may_be_paused = |v: &fl_model::Voice| ended.is_some_and(|e| e.after == v.id) && v.paused;
+                    let ended = ended.filter(|_| !s.live.voices().iter().any(may_be_paused));
                     let expected = expected.or(ended.map(|entering| entering.cue));
                     played = ready.is_some() && expected.is_some() && ready != waiting;
                     (s.event(event), expected)

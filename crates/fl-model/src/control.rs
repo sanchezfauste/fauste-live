@@ -19,6 +19,10 @@ pub enum ControlAction {
     Go,
     FadeStopAll,
     Panic,
+    /// Pauses everything (R89).
+    Pause,
+    /// Everything that is paused goes on.
+    Resume,
     Next,
     Previous,
     /// The button of the panel in this place, from 1.

@@ -16,6 +16,7 @@ mod listen;
 mod load;
 mod lost;
 mod mixer;
+mod pause;
 mod reader;
 mod support;
 mod tone;

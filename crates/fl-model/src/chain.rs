@@ -15,6 +15,25 @@ pub struct Waiting {
     pub at: Duration,
     /// Its time came, and its file is not ready (R44).
     pub loading: bool,
+    /// When it was paused (R89).
+    #[serde(default)]
+    pub paused: Option<Duration>,
+}
+
+impl Waiting {
+    pub(crate) fn new(cue: CueId, at: Duration) -> Self {
+        Self {
+            cue,
+            at,
+            loading: false,
+            paused: None,
+        }
+    }
+
+    /// What is left of its wait. It does not move while it is paused.
+    pub fn left(&self, now: Duration) -> Duration {
+        self.at.saturating_sub(self.paused.unwrap_or(now))
+    }
 }
 
 /// Where a cue was fired from.
@@ -56,6 +75,8 @@ pub(crate) struct Entry {
     pub id: u64,
     pub link: Link,
     pub step: Step,
+    /// Since when it is paused (R89).
+    pub paused: Option<Duration>,
 }
 
 #[derive(Debug, Default)]
@@ -81,8 +102,39 @@ impl Chains {
 
     pub fn add(&mut self, link: Link, step: Step) -> u64 {
         let id = self.new_id();
-        self.entries.push(Entry { id, link, step });
+        self.entries.push(Entry {
+            id,
+            link,
+            step,
+            paused: None,
+        });
         id
+    }
+
+    /// Pauses what waits, or only what is of one GO.
+    pub fn pause(&mut self, chain: Option<u64>, now: Duration) {
+        let of_it = |entry: &&mut Entry| chain.is_none_or(|chain| entry.link.chain == chain);
+        for entry in self.entries.iter_mut().filter(of_it) {
+            entry.paused.get_or_insert(now);
+        }
+    }
+
+    /// Everything goes on, as late as it was paused.
+    pub fn resume(&mut self, now: Duration) {
+        for entry in &mut self.entries {
+            let Some(since) = entry.paused.take() else {
+                continue;
+            };
+            let late = now.saturating_sub(since);
+            match &mut entry.step {
+                Step::Wait(Waiting { at, .. })
+                | Step::Next { at, .. }
+                | Step::Until {
+                    end: End::At(at), ..
+                } => *at += late,
+                Step::Until { .. } => {}
+            }
+        }
     }
 
     pub fn clear(&mut self) {
@@ -93,6 +145,7 @@ impl Chains {
     /// is taken when `loads` says that it no longer does.
     pub fn take_due(&mut self, now: Duration, loads: impl Fn(CueId) -> bool) -> Option<Entry> {
         let due = |entry: &Entry| match entry.step {
+            _ if entry.paused.is_some() => None,
             Step::Wait(w) if w.loading => (!loads(w.cue)).then_some(w.at),
             Step::Wait(Waiting { at, .. })
             | Step::Next { at, .. }
@@ -173,7 +226,8 @@ impl Chains {
 
     /// When the first thing that waits for a moment is due.
     pub fn next_due(&self) -> Option<Duration> {
-        let moments = self.entries.iter().filter_map(|entry| match entry.step {
+        let going = self.entries.iter().filter(|entry| entry.paused.is_none());
+        let moments = going.filter_map(|entry| match entry.step {
             Step::Wait(waiting) => (!waiting.loading).then_some(waiting.at),
             Step::Next { at, .. } => Some(at),
             Step::Until {
@@ -210,13 +264,17 @@ impl Chains {
 impl Entry {
     /// The cue that it will fire, if it only waits for a moment.
     pub fn fires(&self, show: &Show) -> Option<Waiting> {
+        let waiting = self.will_fire(show)?;
+        Some(Waiting {
+            paused: self.paused,
+            ..waiting
+        })
+    }
+
+    fn will_fire(&self, show: &Show) -> Option<Waiting> {
         let next = |after: CueId, at: Duration| {
             let next = show.following(after).and_then(|id| show.cue(id))?;
-            Some(Waiting {
-                cue: next.id,
-                at: at + millis(next.wait_ms),
-                loading: false,
-            })
+            Some(Waiting::new(next.id, at + millis(next.wait_ms)))
         };
         match self.step {
             Step::Wait(waiting) => Some(waiting),

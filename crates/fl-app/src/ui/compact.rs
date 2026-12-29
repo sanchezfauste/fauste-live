@@ -16,6 +16,8 @@ const TALL: f32 = 560.0;
 
 const GAP: f32 = 8.0;
 const BAR: f32 = 48.0;
+/// The width of **Pause all**.
+const PAUSE: f32 = 48.0;
 const STANDBY: f32 = 78.0;
 const NOTICES: f32 = 52.0;
 
@@ -124,12 +126,14 @@ impl Screen {
     fn compact_controls(&mut self, ui: &mut Ui) {
         let all = ui.max_rect();
         let stops = (all.width() * 0.36).min(260.0);
-        let go = all.with_max_x(all.right() - stops - GAP);
+        let pause = all.with_max_x(all.right() - stops - GAP);
+        let pause = pause.with_min_x(pause.right() - PAUSE);
+        let go = all.with_max_x(pause.left() - GAP);
         let right = all.with_min_x(all.right() - stops);
         let half = (right.height() - GAP) / 2.0;
         let stop = right.with_max_y(right.top() + half);
         let panic = right.with_min_y(right.bottom() - half);
-        self.show_controls(ui, go, stop, panic);
+        self.show_controls(ui, go, [pause, stop, panic]);
     }
 
     fn compact_bar(&mut self, ui: &mut Ui) {

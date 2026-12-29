@@ -94,6 +94,9 @@ pub struct Voice {
     /// From 1 to 0 while it stops, and from 0 to 1 while it rises.
     stop: Ramp,
     stopping: bool,
+    /// From 1 to 0 while it is paused, and back.
+    hold: Ramp,
+    held: bool,
     /// Another voice has its identity.
     released: bool,
     pan: Pan,
@@ -122,6 +125,8 @@ impl Voice {
             duck: Ramp::hold(1.0),
             stop: Ramp::hold(1.0),
             stopping: false,
+            hold: Ramp::hold(1.0),
+            held: false,
             released: false,
             pan,
             pan_to: None,
@@ -156,6 +161,13 @@ impl Voice {
         if let Some(times) = self.clip.looped.as_mut().and_then(|l| l.times.as_mut()) {
             *times = times.saturating_sub(passes);
         }
+        self
+    }
+
+    /// Paused from the start.
+    pub fn paused(mut self: Box<Self>) -> Box<Self> {
+        self.hold = Ramp::hold(0.0);
+        self.held = true;
         self
     }
 
@@ -327,6 +339,15 @@ pub enum Mix {
         frames: u32,
     },
     Stop {
+        voice: VoiceId,
+        frames: u32,
+    },
+    /// It waits where it is, and its fades with it.
+    Pause {
+        voice: VoiceId,
+        frames: u32,
+    },
+    Resume {
         voice: VoiceId,
         frames: u32,
     },
@@ -503,6 +524,20 @@ impl Mixer {
                         voice.begin_stop(frames);
                     }
                 }
+                Mix::Pause { voice, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.held = true;
+                        voice.hold.retarget(0.0, frames, Curve::Linear);
+                    }
+                }
+                Mix::Resume { voice, frames } => {
+                    let frames = frames.max(self.declick);
+                    if let Some(voice) = self.voice(voice) {
+                        voice.held = false;
+                        voice.hold.retarget(1.0, frames, Curve::Linear);
+                    }
+                }
                 Mix::Pan { voice, pan } => {
                     let frames = self.declick;
                     let old = match self.voice(voice) {
@@ -608,6 +643,16 @@ fn mix(
     if voice.finished {
         return;
     }
+    if voice.held {
+        // Not one frame more than those that are heard.
+        let left = voice.hold.remaining() as usize;
+        if left == 0 {
+            voice.finished = voice.stopping;
+            return;
+        }
+        let long = block.len().min(left.saturating_mul(channels));
+        block = block.get_mut(..long).unwrap_or_default();
+    }
     let mut start = 0;
     if voice.delay > 0 {
         let wait = usize::try_from(voice.delay)
@@ -650,7 +695,8 @@ fn mix(
             voice.then_stop = false;
             voice.begin_stop(declick);
         }
-        let gain = voice.level.next_gain() * voice.duck.next_gain() * voice.stop.next_gain();
+        let gain = voice.level.next_gain() * voice.duck.next_gain();
+        let gain = gain * voice.stop.next_gain() * voice.hold.next_gain();
         let (left, right) = (left * gain, right * gain);
         let [peak_left, peak_right] = peaks;
         peaks = [peak_left.max(left.abs()), peak_right.max(right.abs())];

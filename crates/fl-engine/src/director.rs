@@ -92,6 +92,9 @@ pub struct VoiceState {
     pub cue: CueId,
     pub position_secs: f64,
     pub stopping: bool,
+    /// It waits where it is (R88).
+    #[serde(default)]
+    pub paused: bool,
     pub looping: Looping,
     /// The highest sample of each side since the last state, with its fades.
     pub peaks: [f32; 2],
@@ -135,6 +138,9 @@ pub struct GoTiming {
 pub struct TimerState {
     pub cue: CueId,
     pub left_secs: f64,
+    /// It does not count (R89).
+    #[serde(default)]
+    pub paused: bool,
     /// Its time came, and it waits for its file (R44).
     pub loading: bool,
 }
@@ -249,6 +255,8 @@ pub(crate) struct Sounding {
     pub place: Place,
     /// It was asked to leave its loop with the pass that ends after this time.
     pub leave: Option<f64>,
+    /// Its fades wait since then.
+    pub paused: Option<Instant>,
     pub seek: Option<Seek>,
 }
 
@@ -314,6 +322,11 @@ impl Sounding {
             Some(self.leave? + (to - from) / 2.0)
         };
         self.parts.iter().find_map(left).or_else(planned)
+    }
+
+    /// The moment of its fades, which wait while it is paused.
+    pub fn moment(&self, now: Instant) -> Instant {
+        self.paused.map_or(now, |since| since.min(now))
     }
 
     /// Where it is in the file.
@@ -671,6 +684,7 @@ impl Director {
                 cue: sounding.cue,
                 position_secs: sounding.position_secs(),
                 stopping: voice.is_none_or(|v| v.stops_at.is_some()),
+                paused: voice.is_some_and(|v| v.paused),
                 looping: sounding.looping(),
                 peaks: sounding.take_peaks(),
             }
@@ -678,7 +692,8 @@ impl Director {
         let time = self.time(now);
         let timers = self.live.timers().into_iter().map(|waiting| TimerState {
             cue: waiting.cue,
-            left_secs: waiting.at.saturating_sub(time).as_secs_f64(),
+            left_secs: waiting.left(time).as_secs_f64(),
+            paused: waiting.paused.is_some(),
             loading: waiting.loading,
         });
         let show = self.live.show();
@@ -758,6 +773,8 @@ impl Director {
                         frames: frames(fade_ms, rate),
                     });
                 }
+                Action::Pause { voice, fade_ms } => self.pause(voice, fade_ms, now),
+                Action::Resume { voice, fade_ms } => self.go_on(voice, fade_ms, now),
                 Action::SetLevels { voice, level, .. } => {
                     let ms = self.config.engine.declick_ms;
                     self.fade(voice, level.gain(), ms, Shape::Linear, false, now);
@@ -817,6 +834,31 @@ impl Director {
         }
     }
 
+    fn pause(&mut self, voice: VoiceId, fade_ms: u32, now: Instant) {
+        let fade_ms = fade_ms.max(self.config.engine.declick_ms);
+        if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
+            sounding.paused = Some(now + Duration::from_millis(fade_ms.into()));
+        }
+        self.send(voice, |rate| Mix::Pause {
+            voice,
+            frames: frames(fade_ms, rate),
+        });
+    }
+
+    fn go_on(&mut self, voice: VoiceId, fade_ms: u32, now: Instant) {
+        if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice)
+            && let Some(since) = sounding.paused.take()
+        {
+            let late = now.saturating_duration_since(since);
+            sounding.fade.start += late;
+            sounding.duck.start += late;
+        }
+        self.send(voice, |rate| Mix::Resume {
+            voice,
+            frames: frames(fade_ms, rate),
+        });
+    }
+
     /// `gains`: its level, and what another cue lowers it.
     fn start(&mut self, voice: VoiceId, cue: CueId, gains: [f32; 2], sends: &[Send], now: Instant) {
         if self.start_joined(voice, gains, now) {
@@ -831,6 +873,7 @@ impl Director {
             duck: Fade::hold(duck, now),
             place: Place::default(),
             leave: None,
+            paused: None,
             seek: None,
         };
         let mut prepared = self.prepared.remove(&cue).unwrap_or_default();
@@ -863,6 +906,7 @@ impl Director {
 
     fn fade(&mut self, voice: VoiceId, to: f32, ms: u32, curve: Shape, stop: bool, now: Instant) {
         if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
+            let now = sounding.moment(now);
             sounding.fade = Fade {
                 from: sounding.fade.at(now).0,
                 to,
@@ -884,6 +928,7 @@ impl Director {
     pub(crate) fn duck(&mut self, voice: VoiceId, to: f32, ms: u32, now: Instant) {
         let ms = ms.max(self.config.engine.declick_ms);
         if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
+            let now = sounding.moment(now);
             sounding.duck = Fade {
                 from: sounding.duck.at(now).0,
                 to,
@@ -965,6 +1010,8 @@ impl Director {
             return;
         };
         let (cue, fade, duck) = (sounding.cue, sounding.fade, sounding.duck);
+        let paused = sounding.paused.is_some();
+        let now = sounding.moment(now);
         let Some(seek) = sounding.seek.take() else {
             return;
         };
@@ -1013,6 +1060,9 @@ impl Director {
             }
             part = part.ducked(lowered, duck.to, frames(duck_left, bus.rate));
             part = part.rising(frames(self.config.engine.declick_ms, bus.rate));
+            if paused {
+                part = part.paused();
+            }
             bus.send(Mix::Start(part));
             let part = Part::new(device, bus.rate, shared);
             if let Some(sounding) = self.sounding.get_mut(index) {
@@ -1238,7 +1288,13 @@ impl Director {
             let Some(sounding) = self.sounding.iter().find(|s| s.voice == voice) else {
                 continue;
             };
-            let elapsed = sounding.elapsed() + MOVE_AHEAD;
+            // One that is paused is where it will be.
+            let ahead = if sounding.paused.is_some() {
+                0.0
+            } else {
+                MOVE_AHEAD
+            };
+            let elapsed = sounding.elapsed() + ahead;
             let left = sounding.left();
             job.from_secs = Some(sounding.place.at(elapsed, left));
             if left.is_some_and(|left| elapsed >= left) {
@@ -1534,13 +1590,13 @@ impl Director {
         let Some(index) = self.sounding.iter().position(|s| s.voice == voice) else {
             return;
         };
-        let Some((cue, fade, duck, position, place, leave)) = self
-            .sounding
-            .get(index)
-            .map(|s| (s.cue, s.fade, s.duck, s.elapsed(), s.place, s.leave))
-        else {
+        let Some(sounding) = self.sounding.get(index) else {
             return;
         };
+        let (cue, fade, duck) = (sounding.cue, sounding.fade, sounding.duck);
+        let (position, place, leave) = (sounding.elapsed(), sounding.place, sounding.leave);
+        let paused = sounding.paused.is_some();
+        let now = sounding.moment(now);
         let pan = self.pan(&self.sends_of(cue), &device);
         let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
             return;
@@ -1553,6 +1609,9 @@ impl Director {
         let (lowered, duck_left) = duck.at(now);
         part = part.ducked(lowered, duck.to, frames(duck_left, bus.rate));
         part = part.after_passes(place.passes(from_secs));
+        if paused {
+            part = part.paused();
+        }
         let ahead = ((from_secs - position) * f64::from(bus.rate)).round();
         part = if ahead >= 0.0 {
             part.delayed(ahead as u64)

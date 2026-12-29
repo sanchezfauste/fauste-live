@@ -35,6 +35,8 @@ enum Action {
     /// What would fail in the show.
     Check,
     StopMeasuring,
+    /// Everything that is paused goes on.
+    Resume,
 }
 
 /// What the button that closes a notice does.
@@ -42,6 +44,7 @@ enum Action {
 enum Close {
     News(u64),
     Check,
+    PauseKey,
 }
 
 enum Asked {
@@ -123,6 +126,28 @@ impl Screen {
                 format!("{} {why}", self.tr.t("standby-is-broken-more")),
                 actions,
                 None,
+            );
+        }
+        let paused = self.view.paused();
+        if !paused.is_empty() {
+            let names = paused.iter().filter_map(|cue| self.view.short_name(*cue));
+            let names: Vec<String> = names.collect();
+            add(
+                Gravity::Warning,
+                self.tr.ta("paused", &[("cues", &names.join(", "))]),
+                self.tr.t("paused-more"),
+                vec![Action::Resume],
+                None,
+            );
+        }
+        if self.pause_key_is_taken() && !self.pause_key_closed {
+            let key = self.key_name(&self.view.config.interface.keys.pause);
+            add(
+                Gravity::Later,
+                self.tr.ta("pause-key-taken", &[("key", &key)]),
+                self.tr.t("pause-key-taken-more"),
+                Vec::new(),
+                Some(Close::PauseKey),
             );
         }
         if let Some((path, error, copy)) = &self.view.save_failed {
@@ -428,6 +453,7 @@ impl Screen {
             match id {
                 Close::News(id) => self.view.news.retain(|news| news.id != id),
                 Close::Check => self.check_closed = true,
+                Close::PauseKey => self.pause_key_closed = true,
             }
         }
         match asked {
@@ -511,6 +537,12 @@ impl Screen {
             Action::StopMeasuring => {
                 if ui.button(self.tr.t("match-stop")).clicked() {
                     *asked = Some(Asked::request(Request::StopMeasuring));
+                }
+            }
+            Action::Resume => {
+                if ui.button(self.tr.t("resume-all")).clicked() {
+                    let resume = ToEngine::command(Command::ResumeAll, std::time::Instant::now());
+                    *asked = Some(Asked::request(Request::Engine(resume)));
                 }
             }
             Action::Retry => {

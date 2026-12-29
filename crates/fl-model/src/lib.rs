@@ -23,7 +23,7 @@ pub use channels::Channels;
 pub use check::{Problem, Seen, check};
 pub use config::{
     AnalysisConfig, Config, EditConfig, EngineConfig, GoConfig, InterfaceConfig, KeysConfig,
-    ListenConfig, OutputConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
+    ListenConfig, OutputConfig, PauseConfig, PreloadConfig, ReportConfig, StopConfig, StoreConfig,
 };
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;

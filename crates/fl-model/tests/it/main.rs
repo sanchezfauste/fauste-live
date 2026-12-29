@@ -15,6 +15,7 @@ mod off;
 mod panel;
 mod part;
 mod patch;
+mod pause;
 mod preparing;
 mod rehearsal;
 mod scenes;

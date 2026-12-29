@@ -13,7 +13,7 @@ use fl_store::Paths;
 use crate::launch::{self, Missing};
 use crate::logging;
 
-const HELP: &str = "go, next, previous, stop, panic, add <file>, scene <name>, undo, redo, status, \
+const HELP: &str = "go, next, previous, stop, pause, resume, panic, add <file>, scene <name>, undo, redo, status, \
 devices, new <name>, open <file>, save <file>, interval <ms>, play <cue id>, press <cue id>, \
 seek <cue id> <seconds>, mode rehearsal, mode show, close, close! (also stops the sound), leave";
 
@@ -191,6 +191,8 @@ impl Console {
             "next" => Command::StandbyNext,
             "previous" => Command::StandbyPrevious,
             "stop" => Command::FadeStopAll,
+            "pause" => Command::PauseAll,
+            "resume" => Command::ResumeAll,
             "panic" => Command::Panic,
             "mode" if rest == "show" => Command::SetMode(Mode::Show),
             "mode" if rest == "rehearsal" => Command::SetMode(Mode::Rehearsal),
