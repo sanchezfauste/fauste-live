@@ -1,7 +1,7 @@
 //! Files that are opened away from the thread that draws.
 
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, TryRecvError, bounded};
 use fl_model::Fit;
@@ -146,6 +146,21 @@ impl Video {
         opened
             .inspect_err(|error| tracing::warn!(error, "a video is not opened again"))
             .ok()
+    }
+
+    /// Whether the image of where it is has not come yet.
+    pub fn is_late(&self) -> bool {
+        self.given.is_none() && !self.is_over()
+    }
+
+    /// How long until its next image.
+    pub fn stays(&self, secs: f64) -> Duration {
+        let next = self.ahead.as_ref().map(|frame| {
+            let due = self.frames.time_of(frame.place) - 0.5 / self.about.rate;
+            Duration::from_secs_f64((due - secs).clamp(0.001, 0.1))
+        });
+        // It is on its way, or there are no more.
+        next.unwrap_or(Duration::from_millis(if self.is_over() { 100 } else { 5 }))
     }
 
     /// Whether it has nothing else to give.

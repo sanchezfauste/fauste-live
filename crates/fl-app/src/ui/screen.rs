@@ -8,8 +8,8 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    AudioCue, Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice,
-    OutputId, Patch, Picture, Row, SceneId, ScreenRef, StillCue, VoiceId,
+    Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice, OutputId,
+    Patch, Row, SceneId, ScreenRef, VoiceId,
 };
 
 use crate::shapes::{Measure, Wanted};
@@ -17,6 +17,7 @@ use crate::shapes::{Measure, Wanted};
 use super::compact::Size;
 use super::i18n::I18n;
 use super::keys::Action;
+use super::media::kind_of;
 use super::panel::Middle;
 use super::theme;
 use super::view::{Link, View, name_of};
@@ -555,16 +556,7 @@ impl Screen {
         self.adding = !files.is_empty();
         for (index, file) in (self.place()..).zip(files) {
             let name = file.file_stem().map(|stem| stem.to_string_lossy());
-            let kind = if fl_video::is_picture(&file) {
-                CueKind::Still(StillCue {
-                    file: Some(file.clone()),
-                    ..StillCue::default()
-                })
-            } else {
-                let mut audio = AudioCue::new(file.clone(), &show);
-                audio.picture = fl_video::is_video(&file).then(Picture::default);
-                CueKind::Audio(audio)
-            };
+            let kind = kind_of(file.clone(), &show);
             let mut cue = NewCue::new(&name.unwrap_or_default(), kind);
             if place == Place::Panel {
                 let index = usize::MAX;

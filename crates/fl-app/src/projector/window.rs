@@ -2,13 +2,13 @@
 //! pointer, and never asks for the keyboard (R123).
 
 use std::io::{self, Write};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Sender, unbounded};
 use egui::{Event, Key};
 use fl_link::{ProjectionStatus, frame};
-use fl_model::{ControlAction, Place, ScreenRef};
+use fl_model::{ControlAction, KeysConfig, Place, ScreenRef};
 use fl_store::Paths;
 use fl_video::Size;
 use winit::dpi::{PhysicalPosition, PhysicalSize};
@@ -23,11 +23,13 @@ use crate::ui::screen::Monitor;
 
 /// How often it says that it is alive, and looks at its screen.
 const LOOK: Duration = Duration::from_secs(1);
-/// How often it draws while something moves. The screen makes it wait more.
-const DRAW: Duration = Duration::from_millis(4);
 /// What was on the screen stays this long after the engine falls, until the
 /// new projection covers it (R125).
 const ALONE: Duration = Duration::from_secs(10);
+/// How long the first picture is waited for before the window opens.
+const FIRST: Duration = Duration::from_secs(4);
+/// The window has this long to close by itself.
+const CLOSE: Duration = Duration::from_millis(400);
 /// The size of what is read for a window.
 const REHEARSAL: Size = Size {
     width: 1280,
@@ -53,36 +55,58 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         Err(error) => return Err(format!("nobody says what to project: {error}")),
     };
     let place = first.place.clone();
-    let inbox = Arc::new(Mutex::new(Inbox {
-        order: Some(first),
-        ..Inbox::default()
-    }));
+    let inbox = Arc::new(Mutex::new(Inbox::default()));
+    let waker = Arc::new(OnceLock::<egui::Context>::new());
+    let (orders, wakes) = (inbox.clone(), waker.clone());
+    std::thread::Builder::new()
+        .name("fl-orders".to_owned())
+        .spawn(move || listen(input, &orders, &wakes))
+        .map_err(|error| error.to_string())?;
     let told = speak()?;
+    // Another projection may still be there with the same picture: this one
+    // only covers it once it has something to show.
+    let mut layers = Layers::default();
+    let keys = first.keys.clone();
+    let start = Instant::now();
+    let mut next = Some(Order {
+        fade_ms: 0,
+        ..first
+    });
+    while layers.is_opening() || next.is_some() {
+        if let Some(order) = next.take() {
+            layers.obey(
+                order.clone(),
+                size_of(&place, &order),
+                Instant::now(),
+                &|| {},
+            );
+        }
+        if start.elapsed() > FIRST {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        let mut inbox = inbox.lock().unwrap_or_else(PoisonError::into_inner);
+        next = inbox.order.take();
+    }
     let options = eframe::NativeOptions {
         viewport: viewport(&place),
         event_loop_builder: crate::ui::window::event_loop(),
         persist_window: false,
         ..Default::default()
     };
-    let shared = inbox.clone();
     let result = eframe::run_native(
         "fauste-live-projection",
         options,
         Box::new(move |cc| {
-            let ctx = cc.egui_ctx.clone();
-            let inbox = shared.clone();
-            std::thread::Builder::new()
-                .name("fl-orders".to_owned())
-                .spawn(move || listen(input, &inbox, &ctx))?;
+            let _ = waker.set(cc.egui_ctx.clone());
             Ok(Box::new(Projector {
                 place,
-                inbox: shared,
+                inbox,
                 told,
-                layers: Layers::default(),
-                keys: None,
+                layers,
+                keys,
                 looked: None,
                 status: ProjectionStatus::default(),
-                seen: false,
             }))
         }),
     );
@@ -135,30 +159,40 @@ fn speak() -> Result<Sender<Told>, String> {
     Ok(told)
 }
 
-fn listen(mut input: impl io::Read, inbox: &Mutex<Inbox>, ctx: &egui::Context) {
-    loop {
+fn listen(mut input: impl io::Read, inbox: &Mutex<Inbox>, ctx: &OnceLock<egui::Context>) {
+    let wake = || {
+        if let Some(ctx) = ctx.get() {
+            ctx.request_repaint();
+        }
+    };
+    let left = loop {
         let message = frame::read::<ToProjector>(&mut input);
         let mut inbox = inbox.lock().unwrap_or_else(PoisonError::into_inner);
-        let is_over = match message {
+        let over = match message {
             Ok(ToProjector::Order(order)) => {
                 inbox.order = Some(*order);
-                false
+                None
             }
             Ok(ToProjector::Close) => {
                 inbox.close = true;
-                true
+                Some(Duration::ZERO)
             }
             Err(error) => {
                 tracing::warn!(%error, "the engine is no longer there");
                 inbox.alone = Some(Instant::now());
-                true
+                Some(ALONE)
             }
         };
-        ctx.request_repaint();
-        if is_over {
-            return;
+        wake();
+        if let Some(left) = over {
+            break left;
         }
-    }
+    };
+    // Nothing of it is left behind, even if the window does not answer.
+    std::thread::sleep(left);
+    wake();
+    std::thread::sleep(CLOSE);
+    std::process::exit(0);
 }
 
 struct Projector {
@@ -166,12 +200,10 @@ struct Projector {
     inbox: Arc<Mutex<Inbox>>,
     told: Sender<Told>,
     layers: Layers,
-    keys: Option<fl_model::KeysConfig>,
+    keys: KeysConfig,
     /// When it looked at its screen.
     looked: Option<Instant>,
     status: ProjectionStatus,
-    /// It was put in its place, so it can be seen.
-    seen: bool,
 }
 
 fn reference(monitor: &MonitorHandle) -> ScreenRef {
@@ -219,14 +251,18 @@ impl Projector {
                     if let Some(monitor) = monitors.get(at) {
                         put(window, monitor);
                     }
-                    window.set_visible(true);
+                    // The library shows it for the first time, when it has
+                    // something to show.
+                    if self.status.lost {
+                        window.set_visible(true);
+                    }
                 }
                 None => {
                     lost = true;
                     window.set_visible(false);
                 }
             },
-            Place::Window | Place::None => window.set_visible(true),
+            Place::Window | Place::None => {}
         }
         if lost != self.status.lost {
             tracing::warn!(lost, ?screens, "the screen of the projection");
@@ -236,24 +272,12 @@ impl Projector {
             lost,
             ..ProjectionStatus::default()
         };
-        self.seen = !lost;
         let _ = self.told.send(Told::Alive(self.status.clone()));
-    }
-
-    fn size(&self, order: &Order) -> Size {
-        let size = match &self.place {
-            Place::Screen(screen) => Size {
-                width: screen.width.clamp(16, 16_384),
-                height: screen.height.clamp(16, 16_384),
-            },
-            Place::Window | Place::None => REHEARSAL,
-        };
-        size.within(order.max_height)
     }
 
     /// The keys of the show work here too (R123).
     fn keys(&self, ctx: &egui::Context) {
-        let Some(keys) = &self.keys else { return };
+        let keys = &self.keys;
         let events = ctx.input(|i| i.events.clone());
         for event in events {
             let Event::Key {
@@ -290,6 +314,18 @@ impl Projector {
     }
 }
 
+/// What the images are brought to.
+fn size_of(place: &Place, order: &Order) -> Size {
+    let size = match place {
+        Place::Screen(screen) => Size {
+            width: screen.width.clamp(16, 16_384),
+            height: screen.height.clamp(16, 16_384),
+        },
+        Place::Window | Place::None => REHEARSAL,
+    };
+    size.within(order.max_height)
+}
+
 /// Covers a screen.
 fn put(window: &Window, monitor: &MonitorHandle) {
     let (at, size) = (monitor.position(), monitor.size());
@@ -313,14 +349,21 @@ fn put(window: &Window, monitor: &MonitorHandle) {
 }
 
 impl eframe::App for Projector {
-    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+    /// It goes on while the window is hidden.
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         let now = Instant::now();
-        let ctx = ui.ctx().clone();
         if self.close() {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             return;
         }
-        let due = |at: Instant| now.saturating_duration_since(at) >= LOOK;
+        // The library shows the window by itself after its first image.
+        let is_new = ctx.cumulative_pass_nr() < 5;
+        let wait = if self.status.lost && is_new {
+            Duration::ZERO
+        } else {
+            LOOK
+        };
+        let due = |at: Instant| now.saturating_duration_since(at) >= wait;
         if self.looked.is_none_or(due) {
             self.looked = Some(now);
             if let Some(window) = frame.winit_window().cloned() {
@@ -332,12 +375,19 @@ impl eframe::App for Projector {
             inbox.order.take()
         };
         if let Some(order) = order {
-            self.keys = Some(order.keys.clone());
-            let size = self.size(&order);
+            self.keys = order.keys.clone();
+            let size = size_of(&self.place, &order);
             let waker = ctx.clone();
             let wake = move || waker.request_repaint();
             self.layers.obey(order, size, now, &wake);
         }
+        let wait = self.layers.stays(now).unwrap_or(LOOK);
+        ctx.request_repaint_after(if is_new { Duration::ZERO } else { wait });
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        let now = Instant::now();
+        let ctx = ui.ctx().clone();
         self.keys(&ctx);
         if matches!(self.place, Place::Screen(_)) {
             ctx.set_cursor_icon(egui::CursorIcon::None);
@@ -346,11 +396,10 @@ impl eframe::App for Projector {
         for (file, why) in self.layers.failed.drain(..) {
             let _ = self.told.send(Told::Failed { file, why });
         }
-        ctx.request_repaint_after(if self.layers.is_moving(now) {
-            DRAW
-        } else {
-            LOOK
-        });
+        // Something may have just begun to move.
+        if let Some(wait) = self.layers.stays(now) {
+            ctx.request_repaint_after(wait);
+        }
     }
 
     fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {

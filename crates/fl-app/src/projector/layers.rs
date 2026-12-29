@@ -9,6 +9,8 @@ use super::follow::Follow;
 use super::load::{Images, Loaded, Loading};
 use super::{Order, Thing, What};
 
+/// How often it draws while something moves. The screen makes it wait more.
+const DRAW: Duration = Duration::from_millis(4);
 /// Files that are open before their moment.
 const READY: usize = 3;
 
@@ -44,6 +46,8 @@ pub struct Layers {
     pub failed: Vec<(std::path::PathBuf, String)>,
     /// To tell the textures apart.
     count: u64,
+    /// When the last order came.
+    told: Option<Instant>,
 }
 
 fn image(size: Size, pixels: &[u8]) -> ColorImage {
@@ -60,6 +64,7 @@ impl Layers {
         now: Instant,
         wake: &(impl Fn() + Clone + Send + 'static),
     ) {
+        self.told = Some(now);
         let last = self.order.as_ref();
         let is_other = match (last.map(|last| (last.serial, &last.shown)), &order.shown) {
             (None, None) => false,
@@ -129,7 +134,8 @@ impl Layers {
 
     fn enter(&mut self, thing: Option<Thing>, images: Option<Images>, fade_ms: u32, now: Instant) {
         let follow = match thing.as_ref().map(|thing| thing.what) {
-            Some(What::Video(playing)) => Some(Follow::new(playing, now)),
+            // It has gone on while its file was opened.
+            Some(What::Video(playing)) => Some(Follow::new(playing, self.told.unwrap_or(now))),
             _ => None,
         };
         // Black over black is nothing.
@@ -187,17 +193,32 @@ impl Layers {
         }
     }
 
-    /// Whether something moves, so that it is drawn again soon.
-    pub fn is_moving(&self, now: Instant) -> bool {
-        let moves = |layer: &Layer| {
-            let is_paused = layer.follow.as_ref().is_some_and(Follow::is_paused);
-            let is_over = match &layer.images {
-                Some(Images::Video(video)) => video.is_over() && layer.follow.is_none(),
-                _ => true,
-            };
-            layer.part(now) < 1.0 || !(is_paused || is_over)
+    /// Whether what must be seen is not ready. One that fails never will.
+    pub fn is_opening(&mut self) -> bool {
+        let coming = self.coming.as_mut();
+        coming.is_some_and(|coming| matches!(coming.look(), Ok(false)))
+    }
+
+    /// How long the screen stays as it is. `None`: until something is asked.
+    pub fn stays(&self, now: Instant) -> Option<Duration> {
+        let of_layer = |layer: &Layer| {
+            if layer.part(now) < 1.0 {
+                return Some(DRAW);
+            }
+            match (&layer.images, &layer.follow) {
+                (Some(Images::Video(video)), Some(follow)) if follow.is_paused() => {
+                    video.is_late().then_some(DRAW)
+                }
+                (Some(Images::Video(video)), Some(follow)) => Some(video.stays(follow.at(now))),
+                (Some(Images::Video(video)), None) => (!video.is_over()).then_some(DRAW),
+                _ => None,
+            }
         };
-        self.coming.is_some() || self.layers.iter().any(moves)
+        let coming = self.coming.as_ref().map(|_| DRAW);
+        coming
+            .into_iter()
+            .chain(self.layers.iter().filter_map(of_layer))
+            .min()
     }
 
     pub fn draw(&mut self, ui: &mut Ui, now: Instant) {

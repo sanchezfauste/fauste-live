@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use fl_model::{AudioCue, CueKind, Picture, Show, StillCue};
+
 pub const EXTENSIONS: &[&str] = &[
     "aac", "adts", "aif", "aifc", "aiff", "ape", "caf", "dff", "dsf", "flac", "m4a", "m4b", "mka",
     "mp1", "mp2", "mp3", "oga", "ogg", "opus", "wav", "wave", "weba", "wv",
@@ -43,4 +45,19 @@ fn files(paths: &[PathBuf], is_one: fn(&Path) -> bool) -> Vec<PathBuf> {
         }
     }
     found
+}
+
+/// The cue that a file makes.
+pub fn kind_of(file: PathBuf, show: &Show) -> CueKind {
+    if fl_video::is_picture(&file) {
+        return CueKind::Still(StillCue {
+            file: Some(file),
+            ..StillCue::default()
+        });
+    }
+    let picture = fl_video::is_video(&file).then(Picture::default);
+    CueKind::Audio(AudioCue {
+        picture,
+        ..AudioCue::new(file, show)
+    })
 }
