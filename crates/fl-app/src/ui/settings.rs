@@ -150,6 +150,7 @@ impl Screen {
         // A phone is not controlled from outside.
         if !self.touch {
             self.control(ui);
+            self.destinations(ui);
         }
         if !self.touch && self.view.controls.is_none() {
             self.projection(ui);

@@ -31,6 +31,7 @@ fn is_for_devices(message: &ToInterface) -> bool {
         | ToInterface::State(_)
         | ToInterface::Files(_)
         | ToInterface::Projection(_)
+        | ToInterface::MidiOutputs(_)
         | ToInterface::Notice(_)
         | ToInterface::Config(_) => true,
         _ => false,

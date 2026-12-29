@@ -3,7 +3,7 @@
 use std::time::Instant;
 
 use fl_engine::director::{EngineNotice, Happened, Record};
-use fl_model::{Command, Config, CueId, Mode, Notice, Show};
+use fl_model::{Command, Config, CueId, Fault, Mode, Notice, Show, Unsent};
 use fl_store::{Reporter, SaveEvent};
 
 use crate::ui::i18n::I18n;
@@ -136,6 +136,15 @@ impl Report {
                 (tr.t("report-back"), None)
             }
             EngineNotice::NoRealtime { .. } => (tr.t("no-realtime"), None),
+            EngineNotice::NotSent { cue, to, why } => {
+                let why = match why {
+                    Unsent::Late => tr.t("not-sent-late"),
+                    Unsent::Failed(error) => error.clone(),
+                    Unsent::Fault(fault) => tr.t(fault_key(*fault)),
+                };
+                more = format!("{to}: {why}");
+                (tr.t("report-not-sent"), Some(*cue))
+            }
             // Of the operator, not of the show (R58).
             EngineNotice::Listen(_) => return,
             EngineNotice::FileFailed { cue, error } => {
@@ -169,11 +178,30 @@ impl Report {
         self.row(Instant::now(), what, None, show, String::new());
     }
 
+    /// The output of a destination was unplugged, or is there again (R135).
+    pub fn destination(&self, name: &str, lost: bool, show: &Show) {
+        let key = match lost {
+            true => "destination-lost",
+            false => "destination-back",
+        };
+        let what = self.tr.ta(key, &[("name", name)]);
+        self.row(Instant::now(), what, None, show, String::new());
+    }
+
     pub fn save(&self, event: &SaveEvent, show: &Show) {
         if let SaveEvent::Failed { error, .. } = event {
             let what = self.tr.t("saved-failed");
             self.row(Instant::now(), what, None, show, error.clone());
         }
+    }
+}
+
+pub(crate) fn fault_key(fault: Fault) -> &'static str {
+    match fault {
+        Fault::Malformed => "fault-malformed",
+        Fault::Unknown => "fault-unknown",
+        Fault::Unreachable => "fault-unreachable",
+        Fault::Itself => "fault-itself",
     }
 }
 
@@ -214,5 +242,6 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
         Happened::Ends(cue) => (tr.t("report-ends"), Some(*cue)),
         Happened::Shows(cue) => (tr.t("report-shows"), Some(*cue)),
         Happened::Dark => (tr.t("report-dark"), None),
+        Happened::Sends(cue) => (tr.t("report-sends"), Some(*cue)),
     })
 }

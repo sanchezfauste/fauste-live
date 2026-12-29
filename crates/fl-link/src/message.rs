@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, State};
-use fl_model::{Command, Config, CueId, DeviceRef, OutputId, Patch, Show, Trigger};
+use fl_model::{Command, Config, CueId, DeviceRef, MessageCue, OutputId, Patch, Show, Trigger};
 use fl_store::{OpenError, SaveEvent};
 use serde::{Deserialize, Serialize};
 
@@ -66,6 +66,11 @@ pub enum ToEngine {
     SetConfig(Box<Config>),
     /// The next press of a controller is only told (R62), or no longer.
     Learn(bool),
+    /// Sends a message without the list, in Rehearsal (U34).
+    SendNow {
+        cue: CueId,
+        message: MessageCue,
+    },
     /// Another code for the devices that control this one (R66).
     RenewCode,
     /// Asks for the devices of the computer.
@@ -107,6 +112,8 @@ pub enum ToInterface {
     Learnt(Trigger),
     /// What is heard from outside (R61).
     Control(Status),
+    /// The MIDI outputs that are connected (R135).
+    MidiOutputs(Vec<String>),
     /// How another device can control this one.
     Remote(RemoteStatus),
     /// What is projected, and where (R122).
@@ -157,6 +164,12 @@ pub enum LinkNotice {
     SoundTaken,
     /// A controller was unplugged, or is there again (R65).
     Input {
+        name: String,
+        lost: bool,
+    },
+    /// The MIDI output of a destination was unplugged, or is there again
+    /// (R135).
+    Destination {
         name: String,
         lost: bool,
     },

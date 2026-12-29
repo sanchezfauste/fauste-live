@@ -11,15 +11,17 @@ use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, Sender, bounded, select, unbounded};
 use fc_backends::AudioBackend;
-use fl_control::{Control, Event as Heard, Order, Status, SystemInputs};
+use fl_control::{
+    Control, Event as Heard, Order, Outlet, Status, SystemInputs, SystemOutputs, Told as Sent,
+};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::engine::{Engine, Message, View};
 use fl_engine::reader::Readers;
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{
-    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Patch, Place, Show,
-    Wall,
+    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Outgoing, Patch,
+    Place, Show, Wall,
 };
 use fl_store::{
     OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
@@ -44,6 +46,8 @@ const END: Duration = Duration::from_secs(1);
 const STALE: Duration = Duration::from_secs(1);
 /// Notices kept for an interface that is not there.
 const NOTICES: usize = 64;
+/// Messages of the show that may wait to be sent.
+const MESSAGES: usize = 256;
 
 /// Runs the engine until it is told to close. It ends at once when another
 /// one runs.
@@ -102,6 +106,9 @@ pub fn run_with(
         None => Some(Awake::spawn().map_err(text)?),
     };
     let control = Control::spawn(&config.control, Box::new(SystemInputs)).map_err(text)?;
+    let messages = bounded(MESSAGES);
+    let outputs = Arc::new(SystemOutputs);
+    let outlet = Outlet::spawn(&config.control, outputs, messages.1.clone()).map_err(text)?;
     let remotes = Remotes::new(paths.data.clone(), &config.remote);
     let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
@@ -124,6 +131,9 @@ pub fn run_with(
         outside: outside.clone(),
         control,
         heard: Status::default(),
+        messages,
+        outlet,
+        midi_outputs: Vec::new(),
         remotes,
         report,
         #[cfg(not(target_os = "android"))]
@@ -210,6 +220,11 @@ struct Host {
     control: Control,
     /// What is heard from outside.
     heard: Status,
+    /// The messages of the show on their way to `outlet`, and what stays if
+    /// it falls.
+    messages: (Sender<Outgoing>, Receiver<Outgoing>),
+    outlet: Outlet,
+    midi_outputs: Vec<String>,
     /// The devices that control this one.
     remotes: Remotes,
     report: Report,
@@ -277,6 +292,7 @@ impl Host {
             let wait = if self.is_busy() { FRAME } else { IDLE };
             let saved = self.saver.events().clone();
             let orders = self.control.events().clone();
+            let told = self.outlet.told().clone();
             let devices = self.remotes.events();
             let projected = self.projections();
             select! {
@@ -313,6 +329,10 @@ impl Host {
                 recv(orders) -> event => match event {
                     Ok(event) => self.controlled(event),
                     Err(_) => self.restart_control(),
+                },
+                recv(told) -> event => match event {
+                    Ok(event) => self.told(event),
+                    Err(_) => self.restart_outlet(),
                 },
                 recv(devices) -> event => {
                     if let Ok(event) = event {
@@ -447,6 +467,38 @@ impl Host {
         }
     }
 
+    fn restart_outlet(&mut self) {
+        tracing::error!("the messages fell and are started again");
+        let (outputs, queue) = (Arc::new(SystemOutputs), self.messages.1.clone());
+        match Outlet::spawn(&self.config.control, outputs, queue) {
+            Ok(outlet) => self.outlet = outlet,
+            Err(_) => std::thread::sleep(FRAME),
+        }
+    }
+
+    /// Something about the messages to other devices (R131, R135).
+    fn told(&mut self, told: Sent) {
+        match told {
+            Sent::NotSent { cue, to, why } => {
+                let notice = EngineNotice::NotSent { cue, to, why };
+                if let Some(open) = &self.open {
+                    self.report.notice(&notice, &open.seen.show);
+                }
+                self.notice(LinkNotice::Engine(notice));
+            }
+            Sent::Destination { name, lost } => {
+                if let Some(open) = &self.open {
+                    self.report.destination(&name, lost, &open.seen.show);
+                }
+                self.notice(LinkNotice::Destination { name, lost });
+            }
+            Sent::Outputs(names) => {
+                self.midi_outputs.clone_from(&names);
+                self.tell(ToInterface::MidiOutputs(names));
+            }
+        }
+    }
+
     /// Something from a controller or from another program (R61).
     fn controlled(&mut self, event: Heard) {
         match event {
@@ -510,7 +562,8 @@ impl Host {
     /// All that a device needs to know when it enters.
     fn whole(&self) -> Vec<ToInterface> {
         let config = Box::new(self.config.clone());
-        let mut all = vec![ToInterface::Config(config)];
+        let outputs = ToInterface::MidiOutputs(self.midi_outputs.clone());
+        let mut all = vec![ToInterface::Config(config), outputs];
         #[cfg(not(target_os = "android"))]
         if let Some(stage) = &self.stage {
             all.push(ToInterface::Projection(stage.said().clone()));
@@ -556,10 +609,11 @@ impl Host {
     /// It takes effect even if it cannot be saved.
     fn set_config(&mut self, mut config: Config) {
         config.clamp();
-        self.engine(Message::SetConfig(config.clone()));
+        self.engine(Message::SetConfig(Box::new(config.clone())));
         if config != self.config {
             tracing::info!(?config, "the configuration changes");
             self.control.set_config(&config.control);
+            self.outlet.set_config(&config.control);
             self.remotes.set_config(&config.remote);
             #[cfg(not(target_os = "android"))]
             if let Some(stage) = self
@@ -600,6 +654,7 @@ impl Host {
                 self.tell(ToInterface::Config(Box::new(self.config.clone())));
                 self.interface.connected();
                 self.tell(ToInterface::Control(self.heard.clone()));
+                self.tell(ToInterface::MidiOutputs(self.midi_outputs.clone()));
                 self.tell(ToInterface::Remote(self.remotes.status().clone()));
                 #[cfg(not(target_os = "android"))]
                 if let Some(stage) = &self.stage {
@@ -635,6 +690,13 @@ impl Host {
                 self.engine(Message::Listen { cue, from_secs });
             }
             ToEngine::Learn(on) => self.control.learn(on),
+            // In Show only the list sends (U34).
+            ToEngine::SendNow { cue, message } => {
+                if self.mode == Mode::Rehearsal {
+                    let at = Instant::now();
+                    let _ = self.messages.0.try_send(Outgoing { cue, message, at });
+                }
+            }
             ToEngine::RenewCode => self.remotes.renew(),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::Tone(output) => self.engine(Message::Tone(output)),
@@ -820,6 +882,7 @@ impl Host {
                 default_device,
                 readers,
                 clock: Box::new(wall),
+                messages: Some(self.messages.0.clone()),
                 threads: true,
             };
             Engine::spawn(Director::new(setup, Instant::now()))
