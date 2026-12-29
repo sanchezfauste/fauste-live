@@ -16,7 +16,7 @@ praten.
 
 ## Wat het doet {#what-it-does}
 
-Het apparaat toont dezelfde lijst, dezelfde GO en wat er op de computer klinkt. Het kan starten, stoppen, de stand-by verplaatsen en het paneel gebruiken. Het kan de show niet bewerken, en de
+Het apparaat toont dezelfde lijst, dezelfde GO en wat er op de computer klinkt. Het kan starten, stoppen, pauzeren, de stand-by verplaatsen, het paneel gebruiken en een tijdstip annuleren. Het kan de show niet bewerken, en de
 modus of de instellingen niet wijzigen.
 
 Zelf speelt het niets. **Hier afspelen** brengt het terug naar zijn eigen show.

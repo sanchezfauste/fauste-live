@@ -27,6 +27,11 @@ Con la variable de entorno `FAUSTE_LIVE_HOME`, todo está en la carpeta que esta
 La carpeta `analysis`, con las formas de onda, se puede borrar en cualquier momento: se
 vuelven a hacer. Nunca ocupa más de 512 MB al arrancar la aplicación.
 
+## Imágenes y vídeos {#pictures-and-videos}
+
+Consulta [qué se puede proyectar](projection.md#adding-them). **Guardar con sus archivos…**
+también los copia.
+
 ## Archivos de audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD y otros. Un

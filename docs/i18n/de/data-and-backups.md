@@ -22,6 +22,10 @@ Mit der Umgebungsvariable `FAUSTE_LIVE_HOME` liegt alles in dem Ordner, den sie 
 
 Der Ordner `analysis` mit den Wellenformen kann jederzeit gelöscht werden: Sie werden neu erstellt. Beim Start der Anwendung belegt er nie mehr als 512 MB.
 
+## Bilder und Videos {#pictures-and-videos}
+
+Siehe, [was projiziert werden kann](projection.md#adding-them). **Mit ihren Medien speichern…** kopiert auch sie.
+
 ## Audiodateien {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD und andere. Eine Datei mit mehr als zwei Kanälen wird auf Stereo reduziert, oder Sie

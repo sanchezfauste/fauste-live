@@ -7,6 +7,7 @@ O interruptor da barra muda o modo com um clique, e não interrompe nada.
 | | Ensaio | Espetáculo |
 |---|---|---|
 | GO, as paragens, o painel | sim | sim |
+| Cues a uma hora do dia | não | sim |
 | Reproduzir qualquer cue a partir da sua linha | sim | não |
 | Mover-se dentro do que soa | sim | não |
 | Editar, anular, abrir outro espetáculo | sim | não |
@@ -28,7 +29,8 @@ som. As que faltam mostram uma barra simples.
 ## A verificação {#the-check}
 
 **Verificar**, na barra, lista o que falharia: um ficheiro em falta, um cue que atua sobre
-outro que foi eliminado, uma saída sem dispositivo. Cada linha leva ao seu lugar. Ao passar a
+outro que foi eliminado, uma saída sem dispositivo, uma imagem sem
+ecrã. Cada linha leva ao seu lugar. Ao passar a
 Espetáculo, um aviso diz se algo falharia, mas nunca o impede.
 
 **Ler todos os ficheiros até ao fim** também encontra ficheiros danificados. Demora alguns minutos: faça-o antes de o
@@ -47,8 +49,10 @@ Leve-a em duas unidades diferentes.
 1. O computador está ligado à corrente, e as notificações e atualizações estão desligadas.
 2. As saídas soam onde devem: [teste cada uma](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Verificar** diz que está tudo pronto.
-4. O primeiro cue está em espera de GO.
-5. O modo é **Espetáculo**.
+4. O projetor mostra a sua primeira imagem, se [houver projetor](projection.md).
+5. O relógio do computador está certo, se algum cue tiver uma hora do dia.
+6. O primeiro cue está em espera de GO.
+7. O modo é **Espetáculo**, e em baixo vê-se a próxima hora, se houver.
 
 ## O relatório {#the-report}
 

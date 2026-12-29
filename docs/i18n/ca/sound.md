@@ -20,6 +20,11 @@ Per sortir-ne, prem **Surt del bucle** al cue, a sota, a la part del que sona, o
 cue de **Sortida del bucle** perquè el llanci GO. La passada en curs acaba i el so continua amb
 el que ve després del bucle. Així la música espera un actor i, tot i això, acaba tal com
 es va compondre.
+Per fer entrar el cue següent amb el mateix GO, fes servir
+[la repetició fins al GO](cues.md#music-that-waits).
+
+Un cue que repeteix tota la seva part no té fos al final de cada passada, perquè enllaci amb el seu
+inici.
 
 ## Retallar silencis {#trim-silences}
 

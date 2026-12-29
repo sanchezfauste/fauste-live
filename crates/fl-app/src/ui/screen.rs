@@ -804,8 +804,11 @@ impl Screen {
             .show_separator_line(false)
             .frame(plain(12, 0))
             .show(ui, |ui| self.notices(ui));
+        // What is projected has a row of its own, from the start: nothing
+        // moves in the show.
+        let is_projected = self.view.show.all_cues().any(|cue| cue.is_seen());
         Panel::bottom("sounding")
-            .exact_size(168.0)
+            .exact_size(if is_projected { 200.0 } else { 168.0 })
             .show_separator_line(false)
             .frame(plain(12, 10))
             .show(ui, |ui| self.sounding(ui));

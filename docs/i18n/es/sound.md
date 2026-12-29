@@ -21,6 +21,11 @@ Para salir, pulsa **Salir del bucle** en el cue, abajo, donde se ve lo que suena
 prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que suena y
 el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
 aun así acaba como se compuso.
+Para que entre el siguiente cue con el mismo GO, usa
+[la repetición hasta el GO](cues.md#music-that-waits).
+
+Un cue que repite toda su parte no tiene fundido al final de cada vuelta, para que enlace con su
+inicio.
 
 ## Recortar silencios {#trim-silences}
 

@@ -34,7 +34,7 @@ until you choose one. It covers all of that screen, with no pointer and no notic
 | **Black screen** | Leaves the screen in black |
 
 A video is a sound with a picture: its [part, fades and loops](sound.md), its level, pausing,
-**At GO** and **Lowering the others** work the same, and the picture follows. Without
+**At GO** and **Lower the others while it sounds** work the same, and the picture follows. Without
 **Project its picture**, only its sound is left.
 
 Each one has in its details:
@@ -79,6 +79,6 @@ press GO.
 - Use videos no larger than the projector: 1080 lines are enough for nearly all. **Most
   height of a video** in the settings lowers the larger ones, but they still have to be read.
 - In the settings of the system, turn off the notifications and the screen saver.
-- If you press a key and the keyboard is in the projection, the keys of the show work there.
+- The keys of the show work in the projection too, if the keyboard ends up there.
 
 On a phone or a tablet nothing is projected: a video only sounds.

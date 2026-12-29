@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 
 use fl_model::{
     AudioCue, Colour, Config, CueId, CueKind, Curve, DeviceRef, Edit, FadeCue, GroupCue, Layout,
-    Level, Live, NewCue, NewScene, OutputId, Patch, Route, Show, StopCue, StopTarget, Then,
+    Level, Live, NewCue, NewScene, OutputId, Patch, Place, Route, Show, StillCue, StopCue,
+    StopTarget, Then,
 };
 use fl_store::{Paths, Session, ShowDoc, save_config, save_patch, save_session, save_show};
 
@@ -82,12 +83,32 @@ fn thunder(at: f64, _: f64) -> f64 {
     (at * 6.0).min(1.0) * (-at * 0.7).exp() + again
 }
 
+/// Trunks in the mist.
+fn forest(folder: &Path, name: &str) -> PathBuf {
+    let path = folder.join(format!("{name}.png"));
+    let picture = image::RgbImage::from_fn(960, 540, |x, y| {
+        let trunk = (f64::from(x) * 0.05).sin() + (f64::from(x) * 0.013).cos();
+        let light = if trunk > 0.9 {
+            20.0
+        } else {
+            150.0 - f64::from(y) * 0.2
+        };
+        image::Rgb([
+            (light * 0.5) as u8,
+            (light * 0.8) as u8,
+            (light * 0.7) as u8,
+        ])
+    });
+    picture.save(&path).unwrap();
+    path
+}
+
 struct Words {
     show: &'static str,
     outputs: [&'static str; 2],
     scenes: [&'static str; 3],
     notes: &'static str,
-    names: [&'static str; 12],
+    names: [&'static str; 13],
     pages: [&'static str; 2],
 }
 
@@ -109,6 +130,7 @@ const ENGLISH: Words = Words {
         "Waltz",
         "Telephone",
         "Doorbell",
+        "Forest",
     ],
     pages: ["House", "Weather"],
 };
@@ -131,6 +153,7 @@ const SPANISH: Words = Words {
         "Vals",
         "Teléfono",
         "Timbre",
+        "Bosque",
     ],
     pages: ["Casa", "Tiempo"],
 };
@@ -194,15 +217,23 @@ fn main() {
     let cue = make(&show, 1);
     push(&mut show, "1.2", cue);
     scene(&mut show, 1);
+    let still = StillCue {
+        file: Some(forest(&home, words.names[12])),
+        fade_ms: 3000,
+        ..StillCue::default()
+    };
+    let mut cue = NewCue::new(words.names[12], CueKind::Still(still));
+    cue.then = Then::Continue { after_ms: 0 };
+    let first = push(&mut show, "2.1", cue);
     let mut cue = make(&show, 3);
     cue.then = Then::Continue { after_ms: 20_000 };
-    let overture = push(&mut show, "2.1", cue);
+    push(&mut show, "2.2", cue);
     let mut cue = make(&show, 4);
     cue.wait_ms = 1500;
-    let rain = push(&mut show, "2.2", cue);
+    let rain = push(&mut show, "2.3", cue);
     let mut cue = make(&show, 5);
     words.notes.clone_into(&mut cue.notes);
-    push(&mut show, "2.3", cue);
+    push(&mut show, "2.4", cue);
     let fade = FadeCue {
         target: rain,
         level: Level::new(-18.0),
@@ -212,19 +243,19 @@ fn main() {
     };
     let mut cue = NewCue::new(words.names[6], CueKind::Fade(fade));
     cue.colour = Some(Colour::Blue);
-    push(&mut show, "2.4", cue);
+    push(&mut show, "2.5", cue);
     let cue = make(&show, 7);
-    let thunder = push(&mut show, "2.5", cue);
+    let thunder = push(&mut show, "2.6", cue);
     let group = CueKind::Group(GroupCue {
         cues: vec![rain, thunder],
         order: None,
     });
-    push(&mut show, "2.6", NewCue::new(words.names[2], group));
+    push(&mut show, "2.7", NewCue::new(words.names[2], group));
     let stop = CueKind::Stop(StopCue {
         target: StopTarget::All,
         fade_ms: 2000,
     });
-    push(&mut show, "2.7", NewCue::new(words.names[8], stop));
+    push(&mut show, "2.8", NewCue::new(words.names[8], stop));
     scene(&mut show, 2);
     let cue = make(&show, 9);
     push(&mut show, "3.1", cue);
@@ -233,6 +264,7 @@ fn main() {
     let config = {
         let mut config = Config::default();
         language.clone_into(&mut config.interface.language);
+        config.projection.place = Place::Window;
         config
     };
     let mut edit = |edit: Edit| {
@@ -283,7 +315,7 @@ fn main() {
     save_config(&paths.config_file(), &config).unwrap();
     let session = Session {
         show: Some(file),
-        standby: Some(overture),
+        standby: Some(first),
         ..Session::default()
     };
     save_session(&paths, &session).unwrap();

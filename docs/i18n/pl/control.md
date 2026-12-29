@@ -21,6 +21,8 @@ Zaznacz **Słuchaj OSC z innych programów** i wysyłaj na pokazany port UDP:
 | `/fauste/go` | GO |
 | `/fauste/stop` | Wycisz i zatrzymaj wszystko |
 | `/fauste/panic` | ZATRZYMAJ TERAZ |
+| `/fauste/black` | Zostawia czarny [ekran](projection.md). Dźwięk trwa |
+| `/fauste/pause`, `/fauste/resume` | Wstrzymuje wszystko i wznawia |
 | `/fauste/next`, `/fauste/previous` | Przechodzą o jeden cue dalej lub wstecz |
 | `/fauste/standby` z numerem, na przykład `2.1` | Ustawia ten cue jako następny |
 | `/fauste/panel/1` | Pierwszy przycisk panelu, i tak dalej |

@@ -24,6 +24,8 @@ Cochez **Écouter l'OSC d'autres programmes** et envoyez vers le port UDP affich
 | `/fauste/go` | GO |
 | `/fauste/stop` | Fondu et arrêt général |
 | `/fauste/panic` | ARRÊT IMMÉDIAT |
+| `/fauste/black` | Laisse l'[écran](projection.md) noir. Le son continue |
+| `/fauste/pause`, `/fauste/resume` | Tout mettre en pause, et reprendre |
 | `/fauste/next`, `/fauste/previous` | Passent au cue suivant ou précédent |
 | `/fauste/standby` avec un numéro, comme `2.1` | Prépare ce cue |
 | `/fauste/panel/1` | Le premier bouton du panneau, et ainsi de suite |

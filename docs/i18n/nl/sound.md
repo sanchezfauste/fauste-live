@@ -17,6 +17,9 @@ Als de cue al klinkt, zijn de wijzigingen te horen als hij de volgende keer word
 Druk om hem te verlaten op **Loop verlaten** bij de cue onderaan, in wat er klinkt, of bereid een cue **Uit de loop** voor die GO start.
 De lopende doorgang eindigt en het geluid gaat verder met wat op de loop volgt. Zo wacht muziek op een acteur en eindigt ze toch zoals ze
 is gecomponeerd.
+Gebruik [het herhalen tot GO](cues.md#music-that-waits) om met dezelfde GO de volgende cue te laten beginnen.
+
+Een cue die zijn hele deel herhaalt heeft geen fade-out aan het einde van elke doorgang, zodat hij op zijn begin aansluit.
 
 ## Stiltes bijsnijden {#trim-silences}
 

@@ -7,6 +7,11 @@ suyos.
   traducidos con IA.
 - **Ignorar un segundo GO antes de:** la protección contra una doble pulsación.
 - **Fundido de las paradas:** cuánto tarda **Fundir y parar todo**.
+- **Fundido de la pausa**, y el fundido de lo que se repite cuando un segundo GO hace entrar el
+  siguiente cue.
+- **Horas del día:** cuánto tiempo se ignora GO después de que el reloj lance el cue preparado, y
+  cuánto puede retrasarse uno que no estaba listo. Consulta
+  [A una hora del día](cues.md#at-a-time-of-the-day).
 - **Cues que se tienen listos**, y la **memoria** para ellos: con más, es más seguro si los
   discos son lentos, y se usa más memoria.
 - **Frecuencia de muestreo** y **Búfer:** un búfer más pequeño responde antes y exige más
@@ -15,5 +20,7 @@ suyos.
   un medidor su pico, y el tono que [prueba una salida](outputs.md).
 - **Recortar e igualar:** qué cuenta como silencio, cuánto se deja, y lo fuerte que suenan los
   cues igualados. Consulta [Recortar silencios](sound.md#trim-silences).
+- **Proyección:** la pantalla donde se ven las imágenes y los vídeos, y las líneas que puede
+  tener un vídeo como máximo. Consulta [Imágenes y vídeos](projection.md).
 - **Control desde fuera:** MIDI y OSC. Consulta [Pedales, pads y otros programas](control.md).
 - **Control desde otro dispositivo:** consulta [Desde otro dispositivo](remote.md).

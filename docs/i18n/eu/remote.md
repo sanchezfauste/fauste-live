@@ -14,7 +14,7 @@ Inork ez badu erantzuten, egiaztatu biak sare berean daudela eta ordenagailuaren
 
 ## Zer egiten duen {#what-it-does}
 
-Gailuak zerrenda bera, GO bera eta ordenagailuan jotzen ari dena erakusten ditu. Jaurti, gelditu, prest dagoen cuea aldatu eta panela erabil dezake. Ezin du ikuskizuna editatu, ezta modua edo ezarpenak aldatu ere.
+Gailuak zerrenda bera, GO bera eta ordenagailuan jotzen ari dena erakusten ditu. Jaurti, gelditu, pausatu, prest dagoen cuea aldatu, panela erabili eta eguneko ordu bat bertan behera utz dezake. Ezin du ikuskizuna editatu, ezta modua edo ezarpenak aldatu ere.
 
 Berak ez du ezer jotzen. **Jo hemen** aukerak bere ikuskizunera itzultzen du.
 

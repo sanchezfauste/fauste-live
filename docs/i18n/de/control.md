@@ -23,6 +23,8 @@ Wird ein Controller abgezogen, sagt es ein Hinweis. Wieder anstecken, und er fun
 | `/fauste/go` | GO |
 | `/fauste/stop` | Ausblenden und alles stoppen |
 | `/fauste/panic` | JETZT STOPPEN |
+| `/fauste/black` | Macht die [Leinwand](projection.md) schwarz. Der Ton geht weiter |
+| `/fauste/pause`, `/fauste/resume` | Alles anhalten und fortsetzen |
 | `/fauste/next`, `/fauste/previous` | Bewegen den Standby |
 | `/fauste/standby` mit einer Nummer, etwa `2.1` | Setzt diesen Cue auf Standby |
 | `/fauste/panel/1` | Die erste Schaltfläche des Panels, und so weiter |

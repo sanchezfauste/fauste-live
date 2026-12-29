@@ -19,6 +19,10 @@ Si le cue sonne déjà, les modifications s'entendent la prochaine fois qu'il es
 Pour la quitter, appuyez sur **Quitter la boucle** sur le cue, en bas, dans ce qui sonne, ou préparez un cue
 de **Sortie de boucle** que GO lancera. Le passage en cours se termine et le son continue avec ce qui suit la
 boucle. C'est ainsi que la musique attend un acteur et finit quand même comme elle a été composée.
+Pour faire entrer le cue suivant avec le même GO, utilisez
+[la répétition jusqu'à GO](cues.md#music-that-waits).
+
+Un cue qui répète toute sa partie n'a pas de fondu à la fin de chaque passage, pour s'enchaîner avec son début.
 
 ## Rogner les silences {#trim-silences}
 

@@ -20,6 +20,8 @@ Markatu **Entzun beste programen OSC** eta bidali erakusten duen UDP atakara:
 | `/fauste/go` | GO |
 | `/fauste/stop` | Itzali eta gelditu dena |
 | `/fauste/panic` | GELDITU ORAIN |
+| `/fauste/black` | [Pantaila](projection.md) beltzean uzten du. Soinuak aurrera jarraitzen du |
+| `/fauste/pause`, `/fauste/resume` | Pausatu dena, eta jarraitu |
 | `/fauste/next`, `/fauste/previous` | Hurrengo edo aurreko cuea jartzen dute prest |
 | `/fauste/standby` zenbaki batekin, `2.1` adibidez | Cue hori jartzen du prest |
 | `/fauste/panel/1` | Panelaren lehen botoia, eta horrela hurrenez hurren |

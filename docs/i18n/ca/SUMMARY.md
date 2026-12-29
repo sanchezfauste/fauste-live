@@ -5,6 +5,7 @@
 - [Primers passos](getting-started.md)
 - [Els cues i GO](cues.md)
 - [La part d'un so](sound.md)
+- [Imatges i vídeos](projection.md)
 - [El panell](panel.md)
 - [Les sortides](outputs.md)
 - [Pedals, pads i altres programes](control.md)

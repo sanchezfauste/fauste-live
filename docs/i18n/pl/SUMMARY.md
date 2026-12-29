@@ -5,6 +5,7 @@
 - [Pierwsze kroki](getting-started.md)
 - [Cue i GO](cues.md)
 - [Fragment dźwięku](sound.md)
+- [Obrazy i wideo](projection.md)
 - [Panel](panel.md)
 - [Wyjścia](outputs.md)
 - [Pedały, pady i inne programy](control.md)

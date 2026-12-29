@@ -1,6 +1,8 @@
 # Dépannage
 
 Rien ne joue tout seul après une panne. Ce n'est jamais ainsi que l'on reprend : c'est avec GO.
+La seule exception est un cue avec une [heure donnée](cues.md#at-a-time-of-the-day), si vous étiez passé en Spectacle
+auparavant.
 
 | Ce que vous voyez | Ce qui se passe | Que faire |
 |---|---|---|
@@ -9,6 +11,11 @@ Rien ne joue tout seul après une panne. Ce n'est jamais ainsi que l'on reprend 
 | **La fenêtre ne répond pas** | Le son continue | Ouvrez à nouveau Fauste Live : la nouvelle fenêtre prend sa place |
 | **Le moteur audio s'est arrêté** | Ce qui sonnait s'arrête. Un autre démarre, avec le spectacle tel quel et le même cue prêt | Appuyez sur GO, ou en répétition amenez le cue à sa place |
 | **Un cue ne peut pas sonner** | GO ne fait rien dessus | Passez au suivant avec la flèche bas pour le sauter, ou cherchez son fichier depuis l'avis |
+| **GO ne fait rien, et ce qui sonne est en pause** | GO lance le cue prêt. Il ne fait pas reprendre ce qui est en pause | Appuyez sur **Reprendre** |
+| **Un cue n'a pas été lancé à son heure** | Il n'était pas prêt à sonner, tout était en pause, ou l'horloge a sauté par-dessus | Appuyez sur GO dessus s'il est encore utile |
+| **L'écran de la projection n'est pas là** | Le son continue. L'image ne va jamais sur un autre écran | Regardez le câble. L'image revient toute seule |
+| **La projection échoue encore et encore** | Elle n'est plus relancée. Le son continue | Choisissez à nouveau son écran dans **Paramètres**, et vérifiez le pilote de la carte graphique |
+| **… n'apparaît pas à l'écran** | Ce qui y était reste | Voyez si le fichier s'ouvre dans un autre programme. Pour les vidéos, cherchez [FFmpeg](projection.md#before-you-start) dans **Paramètres** |
 | **Le spectacle ne s'enregistre pas** | Le spectacle continue, et une copie est gardée dans un autre dossier | Faites de la place ou branchez le disque. Il réessaie tout seul |
 
 ## Pas de son {#no-sound}

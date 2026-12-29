@@ -1,6 +1,7 @@
 # Arazoak konpontzea
 
 Huts egite baten ondoren ezerk ez du bere kabuz jotzen. Hori ez da inoiz itzultzeko bidea: GO da.
+Salbuespen bakarra [eguneko ordu bat](cues.md#at-a-time-of-the-day) duen cue bat da, lehenago Emanaldira pasatu bazinen.
 
 | Zer ikusten duzun | Zer gertatzen den | Zer egin |
 |---|---|---|
@@ -9,6 +10,11 @@ Huts egite baten ondoren ezerk ez du bere kabuz jotzen. Hori ez da inoiz itzultz
 | **Leihoak ez du erantzuten** | Soinuak aurrera jarraitzen du | Ireki berriro Fauste Live: leiho berriak haren lekua hartzen du |
 | **Soinu-motorra amaitu da** | Jotzen ari zena gelditzen da. Beste bat abiarazten da, ikuskizuna zegoen bezala eta cue bera prest | Sakatu GO, edo entseguan eraman cuea bere lekura |
 | **Cue batek ezin du jo** | GOk ez du ezer egiten harekin | Jarri prest hurrengoa behera geziarekin saltatzeko, edo bilatu haren fitxategia abisutik |
+| **GOk ez du ezer egiten, eta jotzen ari dena pausatuta dago** | GOk prest dagoen cuea jaurtitzen du. Ez du jarrarazten pausatuta dagoena | Sakatu **Jarraitu** |
+| **Cue bat ez da bere orduan jaurti** | Ez zegoen prest, dena pausatuta zegoen, edo erlojuak gainetik salto egin zuen | Sakatu GO haren gainean oraindik behar bada |
+| **Proiekzioaren pantaila ez dago** | Soinuak aurrera jarraitzen du. Irudia ez da inoiz beste pantaila batera joaten | Begiratu kablea. Irudia bere kabuz itzultzen da |
+| **Proiekzioak behin eta berriz huts egiten du** | Ez da berriro abiarazten. Soinuak aurrera jarraitzen du | Aukeratu berriro haren pantaila **Ezarpenak** atalean, eta begiratu txartel grafikoaren kontrolatzailea |
+| **… ez da pantailan ikusten** | Zegoena geratzen da | Begiratu fitxategia beste programa batean irekitzen den. Bideoetarako, bilatu [FFmpeg](projection.md#before-you-start) **Ezarpenak** atalean |
 | **Ikuskizuna ez da gordetzen ari** | Ikuskizunak aurrera jarraitzen du, eta kopia bat beste karpeta batean gordetzen da | Egin lekua edo konektatu unitatea. Bere kabuz saiatzen da berriro |
 
 ## Soinurik ez {#no-sound}

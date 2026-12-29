@@ -16,6 +16,9 @@ Jeśli cue już brzmi, zmiany słychać przy następnym uruchomieniu.
 
 Aby z niej wyjść, naciśnij **Opuść pętlę** przy cue na dole, w tym, co brzmi, albo przygotuj cue **Wyjście z pętli**, który uruchomi GO. Bieżące
 powtórzenie dobiega końca, a dźwięk idzie dalej tym, co jest po pętli. Tak muzyka czeka na aktora i mimo to kończy się tak, jak ją skomponowano.
+Aby tym samym GO wprowadzić następny cue, użyj [powtarzania aż do GO](cues.md#music-that-waits).
+
+Cue, który powtarza cały swój fragment, nie wycisza się na końcu każdego powtórzenia, żeby łączyć się ze swoim początkiem.
 
 ## Przycinanie ciszy {#trim-silences}
 

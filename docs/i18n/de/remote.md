@@ -18,8 +18,8 @@ lassen Geräte nicht miteinander sprechen.
 
 ## Was es tut {#what-it-does}
 
-Das Gerät zeigt dieselbe Liste, dasselbe GO und das, was auf dem Computer erklingt. Es kann starten, stoppen, den Standby bewegen und das Panel
-nutzen. Es kann weder die Show bearbeiten noch den Modus oder die Einstellungen ändern.
+Das Gerät zeigt dieselbe Liste, dasselbe GO und das, was auf dem Computer erklingt. Es kann starten, stoppen, anhalten, den Standby bewegen, das Panel nutzen
+und eine Uhrzeit abbrechen. Es kann weder die Show bearbeiten noch den Modus oder die Einstellungen ändern.
 
 Selbst spielt es nichts. **Hier abspielen** bringt es zu seiner eigenen Show zurück.
 

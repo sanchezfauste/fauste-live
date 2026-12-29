@@ -23,7 +23,8 @@ dispositius parlin entre ells.
 ## Què fa {#what-it-does}
 
 El dispositiu mostra la mateixa llista, el mateix GO i el que sona a l'ordinador. Pot
-llançar, aturar, canviar el cue preparat i fer servir el panell. No pot editar l'espectacle
+llançar, aturar, pausar, canviar el cue preparat, fer servir el panell i cancel·lar una hora del
+dia. No pot editar l'espectacle
 ni canviar el mode o la configuració.
 
 Ell mateix no reprodueix res. **Reprodueix aquí** el torna al seu propi espectacle.

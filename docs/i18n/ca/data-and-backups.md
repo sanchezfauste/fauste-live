@@ -26,6 +26,11 @@ Amb la variable d'entorn `FAUSTE_LIVE_HOME`, tot és a la carpeta que diu.
 La carpeta `analysis`, amb les formes d'ona, es pot suprimir en qualsevol moment: es tornen
 a fer. Mai no ocupa més de 512 MB quan s'inicia l'aplicació.
 
+## Imatges i vídeos {#pictures-and-videos}
+
+Mira [què es pot projectar](projection.md#adding-them). **Desa amb els seus fitxers…** també els
+copia.
+
 ## Fitxers d'àudio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD i altres. Un

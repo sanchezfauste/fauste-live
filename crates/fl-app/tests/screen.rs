@@ -3502,6 +3502,18 @@ fn u32_what_is_projected_is_seen_below_with_its_way_to_black() {
 }
 
 #[test]
+fn u32_what_sounds_keeps_its_rows_beside_what_is_projected() {
+    let top = |s: &mut Stage| {
+        s.settle();
+        let title = s.h.get_by_label("NOTHING IS SOUNDING");
+        title.rect().top()
+    };
+    let without = top(&mut Stage::new());
+    // From the start, so that nothing moves in the show.
+    assert_eq!(top(&mut with_seen()), without - 32.0);
+}
+
+#[test]
 fn u33_the_details_say_how_it_is_seen() {
     let mut s = with_seen();
     s.click_row("Storm");

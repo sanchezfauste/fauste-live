@@ -20,11 +20,13 @@ Appuyez sur **Ajouter** :
 | Cue | Ce qu'il fait |
 |---|---|
 | **Fichiers audio…** | Joue un fichier. Plusieurs peuvent sonner à la fois |
+| **Images et vidéos…**, **Écran noir** | Ce que montre le [projecteur](projection.md) |
 | **Fondu** | Monte ou baisse un autre cue jusqu'à un niveau, en un temps. Il peut l'arrêter à la fin |
 | **Arrêt** | Arrête un cue, ou tout |
 | **Sortie de boucle** | Laisse un cue quitter sa [boucle](sound.md#loops) à la fin du passage |
 | **Attente** | Dure un temps et ne fait rien |
-| **Groupe** | Lance plusieurs cues à la fois |
+| **Groupe** | Lance plusieurs cues, à la fois ou l'un après l'autre |
+| **Aller à** | Déplace le cue prêt vers un autre endroit de la liste |
 
 Sélectionnez un cue pour voir ses détails : numéro, nom, notes, couleur, niveau, et combien il en va à
 chaque [sortie](outputs.md). Les notes du cue prêt se voient à côté de GO : écrivez-y quand appuyer.
@@ -35,7 +37,8 @@ Dans **Avant et après**, chaque cue a :
 
 - **Attente avant :** le temps entre GO et son début.
 - **Ensuite :** rien ; **Continuer**, qui lance le cue suivant en comptant depuis le début de
-  celui-ci ; ou **Enchaîner**, en comptant depuis sa fin.
+  celui-ci ; **Enchaîner**, en comptant depuis sa fin ; ou, dans un cue audio, **Au GO**, qui
+  [le répète jusqu'à GO](#music-that-waits).
 
 Un signe relie les lignes d'une chaîne. GO prépare le premier cue que personne d'autre ne lancera. Ce
 qui est à venir se voit en bas, dans **EN ATTENTE**, avec le temps restant et un bouton pour l'annuler.
@@ -46,6 +49,58 @@ Un cue d'une chaîne qui ne peut pas sonner est laissé de côté, avec un avis,
 Un **groupe** lance ses cues à la fois, chacun avec sa propre attente. GO ne les relance pas en
 descendant la liste.
 
+Cochez **L'un après l'autre** dans les détails du groupe et chaque cue entre quand le précédent se termine :
+la musique d'avant l'ouverture des portes. Il peut avoir un **fondu enchaîné** entre deux sons, et se répéter
+un nombre de fois ou jusqu'à ce que vous l'arrêtiez. La flèche à côté de chaque cue change l'ordre. Dans ce qui
+sonne, le groupe a sa propre ligne, avec un bouton pour passer à son cue suivant et un autre pour l'arrêter.
+
+## Une musique qui attend {#music-that-waits}
+
+Avec **Au GO** dans **Ensuite**, le cue tourne dans sa [boucle](sound.md#loops), ou dans toute sa partie s'il n'en
+a pas, jusqu'à ce que vous appuyiez sur GO. Alors :
+
+1. Le passage en cours se termine, avec ce qui suit la boucle.
+2. Le cue prêt entre, dès l'échantillon suivant si c'est un son sans attente.
+
+Pendant ce temps, GO dit qu'il fera entrer le cue suivant tout de suite, et le cue prêt montre le temps restant. Si
+la scène ne peut pas attendre, appuyez encore sur GO : le suivant entre aussitôt et la musique disparaît en fondu.
+Dans les deux cas, il n'est lancé qu'une fois. Changer le cue prêt annule son entrée, mais pas la fin de la boucle.
+
+## Une musique à la place d'une autre {#one-music-in-place-of-another}
+
+**Arrêter les autres quand il commence**, dans les détails d'un cue audio, fait disparaître en fondu le reste de la
+liste quand il entre. Le panneau n'est pas touché, sauf si vous le cochez.
+
+## Mettre en pause {#pausing}
+
+**Tout mettre en pause**, ou la touche P, laisse tout où il en est, y compris ce qui attend de commencer. Le même
+bouton fait reprendre. Chaque cue qui sonne a sa propre pause sur sa ligne. Tant que quelque chose est en pause, un
+avis le dit, et GO lance toujours le cue suivant. Rien ne reprend tout seul.
+
+## Pas ce soir {#not-tonight}
+
+Appuyez sur **Désactiver** dans les détails d'un cue : il reste à sa place, estompé, mais GO passe par-dessus. S'il
+était dans une chaîne, les temps des autres ne changent pas. **Vérifier** nomme les cues désactivés, pour qu'aucun ne
+soit oublié.
+
+## Sauts {#jumps}
+
+Quand le cue prêt allait être un cue **Aller à**, c'est sa cible qui le devient. Il n'a pas besoin de GO. C'est ainsi
+qu'une partie de la liste recommence. La flèche bas passe par-dessus sans le suivre, pour continuer le spectacle.
+
+## À une heure donnée {#at-a-time-of-the-day}
+
+L'horloge de l'ordinateur peut lancer un cue : cochez **Le lancer à une heure donnée** dans ses détails. Cela arrive
+une fois par jour et seulement en **Spectacle**.
+
+- Le prochain est toujours visible en bas, avec le temps restant et un bouton pour l'annuler ce jour-là.
+- Si c'est le cue prêt, le suivant devient prêt. Un GO dans les deux secondes qui suivent est ignoré, car vous étiez
+  sur le point d'appuyer.
+- Un cue que GO a déjà lancé ce jour-là n'est pas relancé.
+- **Il n'est jamais lancé en retard.** Si son fichier n'était pas prêt, si tout était en pause ou si l'ordinateur était
+  en veille, un avis le dit, et c'est vous qui décidez.
+- Si vous ouvrez un spectacle qui est déjà en Spectacle, un avis demande avant d'activer les heures.
+
 ## Scènes {#scenes}
 
 Une **scène** est un titre qui contient les cues placés dessous, et d'autres scènes : acte 1, scène 1.2.
@@ -53,6 +108,14 @@ Le triangle la replie. GO ne voit pas les scènes : il va de cue en cue.
 
 Un nouveau cue prend le numéro suivant de sa scène. Les numéros existants ne changent jamais tout seuls,
 car ils peuvent être dans votre conduite. **Renuméroter** les change quand vous le demandez.
+
+## Moins d'étapes {#fewer-steps}
+
+- **Dupliquer**, ou Ctrl+D, place une copie après le cue sélectionné. La copie n'a pas d'heure.
+- **Copier ses réglages** garde ceux d'un cue. Dans les détails d'un autre cue, ou d'une scène pour tous les siens,
+  choisissez lesquels coller, comme le niveau ou les fondus.
+- **Rechercher**, ou Ctrl+F, cherche dans les numéros, noms, notes et fichiers, de la liste et du panneau. Cela ne change
+  jamais le cue prêt.
 
 ## Annuler {#undo}
 

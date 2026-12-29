@@ -7,6 +7,7 @@ O interruptor da barra cambia o modo cun clic, e non interrompe nada.
 | | Ensaio | Función |
 |---|---|---|
 | GO, as paradas, o panel | si | si |
+| Cues a unha hora do día | non | si |
 | Reproducir calquera cue desde a súa fila | si | non |
 | Moverse dentro do que soa | si | non |
 | Editar, desfacer, abrir outro espectáculo | si | non |
@@ -28,7 +29,8 @@ son. As que faltan mostran unha barra simple.
 ## A comprobación {#the-check}
 
 **Comprobar**, na barra, lista o que fallaría: un ficheiro que falta, un cue que actúa sobre
-outro que se eliminou, unha saída sen dispositivo. Cada liña leva ao seu lugar. Ao pasar a
+outro que se eliminou, unha saída sen dispositivo, unha imaxe sen
+pantalla. Cada liña leva ao seu lugar. Ao pasar a
 Función, un aviso di se algo fallaría, pero nunca te detén.
 
 **Ler todos os ficheiros ata o final** tamén atopa ficheiros danados. Tarda uns minutos: faino antes de que entre o
@@ -47,8 +49,10 @@ Lévao en dúas unidades distintas.
 1. O ordenador está enchufado, e as notificacións e actualizacións están apagadas.
 2. As saídas soan onde deben: [proba cada unha](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprobar** di que todo está listo.
-4. O primeiro cue está preparado.
-5. O modo é **Función**.
+4. O proxector mostra a súa primeira imaxe, se [hai proxector](projection.md).
+5. O reloxo do ordenador está en hora, se algún cue ten unha hora do día.
+6. O primeiro cue está preparado.
+7. O modo é **Función**, e abaixo vese a próxima hora, se a hai.
 
 ## O informe {#the-report}
 

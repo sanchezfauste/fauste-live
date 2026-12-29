@@ -16,6 +16,9 @@ Cuea dagoeneko jotzen ari bada, aldaketak hurrengoan jaurtitzean entzuten dira.
 
 Irteteko, sakatu **Irten begiztatik** cuean, behean, jotzen ari denean, edo prestatu **Begiztatik irtetea** cue bat GOk jaurti dezan. Uneko itzulia amaitu eta soinuak begiztaren ondorengoarekin jarraitzen du. Horrela
 itxaroten dio musikak aktore bati, eta hala ere konposatu zen bezala amaitzen da.
+Hurrengo cuea GO berarekin sartzeko, erabili [GO arteko errepikapena](cues.md#music-that-waits).
+
+Bere zati osoa errepikatzen duen cue batek ez du itzaltzerik itzuli bakoitzaren amaieran, bere hasierarekin lot dadin.
 
 ## Isiluneak moztea {#trim-silences}
 

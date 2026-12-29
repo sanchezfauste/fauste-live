@@ -20,11 +20,13 @@ Premi **Aggiungi**:
 | Cue | Che cosa fa |
 |---|---|
 | **File audio…** | Riproduce un file. Possono suonarne diversi insieme |
+| **Immagini e video…**, **Schermo nero** | Ciò che mostra il [proiettore](projection.md) |
 | **Dissolvenza** | Alza o abbassa un altro cue fino a un livello, in un tempo. Può fermarlo alla fine |
 | **Arresto** | Ferma un cue, o tutto |
 | **Uscita dal loop** | Fa uscire un cue dal suo [loop](sound.md#loops) alla fine del passaggio |
 | **Attesa** | Dura un certo tempo e non fa nulla |
-| **Gruppo** | Lancia diversi cue insieme |
+| **Gruppo** | Lancia diversi cue, insieme o uno dopo l'altro |
+| **Vai a** | Porta lo standby a un altro punto della lista |
 
 Seleziona un cue per vedere i suoi dettagli: numero, nome, note, colore, livello, e quanto ne va a
 ogni [uscita](outputs.md). Le note del cue in standby si vedono accanto a GO: scrivici quando
@@ -36,7 +38,8 @@ In **Prima e dopo**, ogni cue ha:
 
 - **Attesa prima:** il tempo da GO fino a quando parte.
 - **Dopo:** niente; **Continua**, che lancia il cue successivo contando dall'inizio di
-  questo; o **Segui**, contando dalla sua fine.
+  questo; **Segui**, contando dalla sua fine; o, in un cue audio, **Al GO**, che
+  [lo ripete fino al GO](#music-that-waits).
 
 Un segno unisce le righe di una catena. GO mette in standby il primo cue che nessun altro
 lancerà. Ciò che deve arrivare si vede sotto, in **IN ATTESA**, con il tempo che manca e un
@@ -47,6 +50,59 @@ Un cue di una catena che non può suonare viene escluso, con un avviso, e la cat
 Un **gruppo** lancia i suoi cue insieme, ognuno con la sua attesa. GO non li rilancia quando
 scende lungo la lista.
 
+Segna **Uno dopo l'altro** nei dettagli del gruppo e ogni cue entra quando finisce il precedente: la
+musica prima di aprire le porte. Può avere una **dissolvenza incrociata** tra due suoni, e ripetersi un
+numero di volte o finché non lo fermi. La freccia accanto a ogni cue cambia l'ordine. In ciò che suona,
+il gruppo ha una riga propria, con un pulsante per passare al suo cue successivo e un altro per fermarlo.
+
+## Musica che aspetta {#music-that-waits}
+
+Con **Al GO** in **Dopo**, il cue gira nel suo [loop](sound.md#loops), o in tutta la sua parte se non ne
+ha, finché non premi GO. Allora:
+
+1. Finisce il passaggio in corso, con ciò che segue il loop.
+2. Entra il cue in standby, al campione successivo se è un suono senza attesa.
+
+Intanto GO dice che farà entrare subito il prossimo cue, e lo standby mostra quanto manca. Se la scena non
+può aspettare, premi ancora GO: il successivo entra subito e la musica sfuma. In entrambi i casi viene
+lanciato una volta sola. Spostare lo standby annulla la sua entrata, ma non la fine del loop.
+
+## Una musica al posto di un'altra {#one-music-in-place-of-another}
+
+**Ferma gli altri quando inizia**, nei dettagli di un cue audio, sfuma il resto della lista quando entra.
+Il pannello non viene toccato, a meno che tu lo segni.
+
+## Mettere in pausa {#pausing}
+
+**Pausa tutto**, o il tasto P, lascia tutto dov'è, anche ciò che aspetta di iniziare. Lo stesso pulsante
+fa riprendere. Ogni cue che suona ha la sua pausa nella sua riga. Finché qualcosa è in pausa un avviso lo
+dice, e GO lancia comunque il cue successivo. Nulla riprende da solo.
+
+## Stasera no {#not-tonight}
+
+Premi **Disattiva** nei dettagli di un cue e resta al suo posto, attenuato, ma GO lo salta. Se era in una
+catena, i tempi degli altri non cambiano. **Verifica** nomina i cue disattivati, così nessuno viene
+dimenticato.
+
+## Salti {#jumps}
+
+Quando lo standby arriverebbe a un cue **Vai a**, va alla sua destinazione. Non serve un GO. È così che una
+parte della lista ricomincia. La freccia giù lo oltrepassa senza seguirlo, per andare avanti con lo
+spettacolo.
+
+## A un'ora del giorno {#at-a-time-of-the-day}
+
+L'orologio del computer può lanciare un cue: segna **Lancialo a un'ora del giorno** nei suoi dettagli.
+Succede una volta al giorno e solo in **Spettacolo**.
+
+- Il prossimo si vede sempre in basso, con il tempo che manca e un pulsante per annullarlo quel giorno.
+- Se è il cue in standby, lo standby va avanti. Un GO nei due secondi successivi viene ignorato, perché
+  stavi per premerlo.
+- Uno che GO ha già lanciato quel giorno non viene rilanciato.
+- **Non viene mai lanciato in ritardo.** Se il suo file non era pronto, tutto era in pausa o il computer
+  dormiva, un avviso lo dice, e decidi tu.
+- Se apri uno spettacolo che è già in Spettacolo, un avviso chiede prima di attivare gli orari.
+
 ## Scene {#scenes}
 
 Una **scena** è un titolo che contiene i cue che ha sotto, e altre scene: atto 1, scena 1.2. Il
@@ -54,6 +110,14 @@ triangolo la comprime. GO non vede le scene: va di cue in cue.
 
 Un cue nuovo prende il numero successivo della sua scena. I numeri che esistono non cambiano mai da
 soli, perché possono essere nel tuo copione. **Rinumera** li cambia quando lo chiedi.
+
+## Meno passaggi {#fewer-steps}
+
+- **Duplica**, o Ctrl+D, mette una copia dopo il cue selezionato. La copia non ha un'ora del giorno.
+- **Copia le sue impostazioni** conserva quelle di un cue. Nei dettagli di un altro cue, o di una scena per
+  tutti i suoi, scegli quali incollare, come il livello o le dissolvenze.
+- **Cerca**, o Ctrl+F, guarda nei numeri, nomi, note e file, della lista e del pannello. Non sposta mai lo
+  standby.
 
 ## Annullare {#undo}
 

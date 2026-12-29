@@ -5,6 +5,7 @@
 - [Primeiros pasos](getting-started.md)
 - [Os cues e GO](cues.md)
 - [A parte dun son](sound.md)
+- [Imaxes e vídeos](projection.md)
 - [O panel](panel.md)
 - [As saídas](outputs.md)
 - [Pedais, pads e outros programas](control.md)

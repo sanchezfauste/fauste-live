@@ -7,6 +7,7 @@ L'interruttore nella barra cambia la modalità con un clic, e non interrompe nul
 | | Prova | Spettacolo |
 |---|---|---|
 | GO, gli arresti, il pannello | sì | sì |
+| Cue a un'ora del giorno | no | sì |
 | Riprodurre qualsiasi cue dalla sua riga | sì | no |
 | Muoversi dentro ciò che suona | sì | no |
 | Modificare, annullare, aprire un altro spettacolo | sì | no |
@@ -28,7 +29,8 @@ suono. Quelle che mancano mostrano una barra semplice.
 ## La verifica {#the-check}
 
 **Verifica**, nella barra, elenca ciò che fallirebbe: un file mancante, un cue che agisce su un
-altro che è stato eliminato, un'uscita senza dispositivo. Ogni riga porta al suo posto. Quando passi a
+altro che è stato eliminato, un'uscita senza dispositivo, un'immagine senza
+schermo. Ogni riga porta al suo posto. Quando passi a
 Spettacolo, un avviso dice se qualcosa fallirebbe, ma non ti ferma mai.
 
 **Leggi ogni file fino alla fine** trova anche i file danneggiati. Richiede alcuni minuti: fallo prima che entri il
@@ -47,8 +49,10 @@ Portala su due unità diverse.
 1. Il computer è collegato alla corrente, e le notifiche e gli aggiornamenti sono spenti.
 2. Le uscite suonano dove devono: [prova ognuna](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Verifica** dice che è tutto pronto.
-4. Il primo cue è in standby.
-5. La modalità è **Spettacolo**.
+4. Il proiettore mostra la sua prima immagine, se [c'è un proiettore](projection.md).
+5. L'orologio del computer è giusto, se un cue ha un'ora del giorno.
+6. Il primo cue è in standby.
+7. La modalità è **Spettacolo**, e in basso si vede il prossimo orario, se c'è.
 
 ## Il rapporto {#the-report}
 

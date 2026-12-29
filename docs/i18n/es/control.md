@@ -25,6 +25,8 @@ Marca **Escuchar OSC de otros programas** y envía al puerto UDP que se muestra:
 | `/fauste/go` | GO |
 | `/fauste/stop` | Fundir y parar todo |
 | `/fauste/panic` | PARAR YA |
+| `/fauste/black` | Deja la [pantalla](projection.md) en negro. El sonido sigue |
+| `/fauste/pause`, `/fauste/resume` | Pausar todo, y reanudar |
 | `/fauste/next`, `/fauste/previous` | Mueven el cue en espera |
 | `/fauste/standby` con un número, como `2.1` | Pone ese cue en espera |
 | `/fauste/panel/1` | El primer botón del panel, y así los demás |

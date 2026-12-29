@@ -7,6 +7,7 @@ Barrako etengailuak klik batekin aldatzen du modua, eta ez du ezer eteten.
 | | Entsegua | Emanaldia |
 |---|---|---|
 | GO, gelditzeak, panela | bai | bai |
+| Eguneko ordu bateko cueak | ez | bai |
 | Edozein cue bere errenkadatik jotzea | bai | ez |
 | Jotzen ari denaren barruan mugitzea | bai | ez |
 | Editatzea, desegitea, beste ikuskizun bat irekitzea | bai | ez |
@@ -22,7 +23,7 @@ Emanaldi moduan zerbait jotzen ari den bitartean ez da uhin-formarik kalkulatzen
 
 ## Egiaztapena {#the-check}
 
-**Egiaztatu** botoiak, barran, huts egingo lukeena zerrendatzen du: falta den fitxategi bat, ezabatu den beste bati eragiten dion cue bat, gailurik gabeko irteera bat. Lerro bakoitzak bere lekura eramaten du. Emanaldira aldatzean, abisu batek esaten du zerbaitek huts egingo lukeen, baina ez zaitu inoiz
+**Egiaztatu** botoiak, barran, huts egingo lukeena zerrendatzen du: falta den fitxategi bat, ezabatu den beste bati eragiten dion cue bat, gailurik gabeko irteera bat, pantailarik gabeko irudi bat. Lerro bakoitzak bere lekura eramaten du. Emanaldira aldatzean, abisu batek esaten du zerbaitek huts egingo lukeen, baina ez zaitu inoiz
 gelditzen.
 
 **Irakurri fitxategi guztiak amaieraraino** aukerak hondatutako fitxategiak ere aurkitzen ditu. Minutu batzuk behar ditu: egin publikoa sartu aurretik.
@@ -38,8 +39,10 @@ Eraman bi unitate desberdinetan.
 1. Ordenagailua argindarrera konektatuta dago, eta haren jakinarazpenak eta eguneratzeak itzalita.
 2. Irteerek behar duten lekuan jotzen dute: [probatu bakoitza](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Egiaztatu** aukerak dena prest dagoela esaten du.
-4. Lehen cuea prest dago.
-5. Modua **Emanaldia** da.
+4. Proiektoreak bere lehen irudia erakusten du, [proiektorerik badago](projection.md).
+5. Ordenagailuaren erlojua orduan dago, cue batek eguneko ordu bat badu.
+6. Lehen cuea prest dago.
+7. Modua **Emanaldia** da, eta behean hurrengo ordua ikusten da, baldin badago.
 
 ## Txostena {#the-report}
 

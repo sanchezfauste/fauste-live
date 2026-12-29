@@ -18,6 +18,11 @@ de **pasadas** ou **ata que se saia del**.
 Para saír, preme **Saír do bucle** no cue, abaixo, no que soa, ou prepara un cue de
 **Saída do bucle** para que o dispare GO. A pasada en curso remata e o son segue co que vai
 despois do bucle. Así a música agarda por un actor e aínda así remata como se compuxo.
+Para que entre o cue seguinte co mesmo GO, usa
+[a repetición ata o GO](cues.md#music-that-waits).
+
+Un cue que repite toda a súa parte non ten fundido ao final de cada pasada, para que enlace co seu
+inicio.
 
 ## Recortar silencios {#trim-silences}
 

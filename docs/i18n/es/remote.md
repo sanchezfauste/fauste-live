@@ -23,7 +23,7 @@ dispositivos se hablen entre ellos.
 ## Qué hace {#what-it-does}
 
 El dispositivo muestra la misma lista, el mismo GO y lo que suena en el ordenador. Puede
-lanzar, parar, mover el cue en espera y usar el panel. No puede editar el espectáculo ni
+lanzar, parar, pausar, cambiar el cue preparado, usar el panel y cancelar una hora del día. No puede editar el espectáculo ni
 cambiar el modo o los ajustes.
 
 Él no reproduce nada. **Reproducir aquí** lo devuelve a su propio espectáculo.
