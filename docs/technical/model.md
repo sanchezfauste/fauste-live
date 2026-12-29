@@ -45,6 +45,36 @@ chain.
 - `timers()` is what the operator sees; `coming()`, all that may be needed.
 - `Show::following` and `Show::after_chain` pass over what a group fires.
 
+## Repeat until GO
+
+A voice of a cue with `Then::AtGo` has `holds` when the GO that comes is for it (R83). That GO
+answers with `LeaveLoop` and, for an audio cue without a wait, `Join`: a voice that waits for
+the end of the other one. `Live::entering` says who enters, and `VoiceEnded` fires it, or
+another GO does before. Whatever stops the first voice or moves the standby answers with
+`Unjoin`.
+
+## Groups in order
+
+`Chains` has a `Round` for each group in order that is going. When nothing that it fired is
+left, a `Turn` fires its next cue, begins again or ends it. A round that took no time ends the
+group (R99). The model does not know how long a file is: `crosses` says what a voice crosses
+with, and the engine sends `Event::Crosses` when it is that near its end (R98).
+
+A group in order holds no other, so a show file cannot make one that never lets go. `fires`
+gives what a group fires by itself, and `members`, all that is under it.
+
+## Pause
+
+`Voice::paused` keeps a voice out of the ducking and of the next GO. The entries of `Chains`
+say since when they wait: going on makes them as late as that (R89).
+
+## Times of the day
+
+`clock::Times` is told what the clock says (`Live::clock`), so a test can move it at will. It
+fires what is between two looks, up to `clock.late_ms` late, and notes what became of each cue
+in each day. `kept_times` goes to the session, and `with_times` takes it back after a failure
+(R103).
+
 ## The locked show and the check
 
 In Show, `Live` refuses edits, undo and redo with `Notice::Locked` (R51). The

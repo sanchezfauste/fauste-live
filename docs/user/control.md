@@ -23,6 +23,7 @@ Mark **Listen to OSC from other programs** and send to the UDP port that it show
 | `/fauste/go` | GO |
 | `/fauste/stop` | Fade and stop all |
 | `/fauste/panic` | STOP NOW |
+| `/fauste/pause`, `/fauste/resume` | Pause all, and go on |
 | `/fauste/next`, `/fauste/previous` | Move the standby |
 | `/fauste/standby` with a number, such as `2.1` | Puts that cue on standby |
 | `/fauste/panel/1` | The first button of the panel, and so on |

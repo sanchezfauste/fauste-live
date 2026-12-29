@@ -1,7 +1,7 @@
 # Fauste Live — Design Spec
 
 - **Date:** 2026-12-24
-- **Status:** Built, phases 0 to 7; what is left to try on real shows is in the roadmap of the README
+- **Status:** Built, phases 0 to 8; what is left to try on real shows is in the roadmap of the README
 - **Scope of this document:** the product vision and the architecture for every phase, and the full detail of **Phase 1**. Later phases get their own spec → plan → implementation cycle; only their boundaries are fixed here.
 - **Related:** the [Fauste Core design](https://github.com/sanchezfauste/fauste-core/blob/master/docs/superpowers/specs/2026-12-24-fauste-core-design.md), which is Phase 0.
 
@@ -176,7 +176,7 @@ Each rule has at least one test with its number.
 
 ### 4.4 Safety
 
-- **R14** Nothing plays by itself after a start, a crash or the opening of a show.
+- **R14** Nothing plays by itself after a start, a crash or the opening of a show, except a cue at its time of the day, which the operator accepted (R103).
 - **R15** A sounding cue cannot be deleted, and its file cannot be changed, not even by undo. Its levels change at once, smoothly.
 - **R16** Undo and redo cover editing only, never GO, stops, fades or the standby. `edit.undo_levels` is 200. Turning the levels of one cue is one step while the changes are closer than `edit.merge_ms` (1000).
 
@@ -435,9 +435,18 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 5. Android | The show plays on the phone or tablet, through its output, as Fauste Player does |
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
 | 7. The sound at sight | Waveforms wherever a cue is shown, trimming silences and matching levels on request, end warning, meters with scale and memory, level and tone of each output, files that change on the disk, pages of the panel, the languages of the family |
+| 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113 and U26 to U30: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
 | Later | Video, timecode, lighting, plugins, a synchronised backup computer |
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 8
+
+1. Cues that are off, jumps, duplicate, copy settings and find (R94 to R96, R107 to R113, U29, U30).
+2. Repeat until GO, and stop the others (R82 to R87, R92, R93, U26).
+3. Pause (R88 to R91, U27).
+4. Groups in order (R97 to R100).
+5. Times of the day (R101 to R106, U28).
 
 ### Plans of Phase 7
 

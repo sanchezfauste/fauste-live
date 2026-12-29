@@ -24,7 +24,8 @@ Press **Add**:
 | **Stop** | Stops one cue, or everything |
 | **Loop exit** | Lets a cue leave its [loop](sound.md#loops) at the end of the pass |
 | **Wait** | Lasts a time and does nothing |
-| **Group** | Fires several cues at once |
+| **Group** | Fires several cues, at once or one after another |
+| **Go to** | Takes the standby to another cue of the list |
 
 Select a cue to see its details: number, name, notes, colour, level, and how much
 of it goes to each [output](outputs.md). The notes of the cue on standby are seen
@@ -36,7 +37,8 @@ In **Before and after**, each cue has:
 
 - **Wait before it:** the time from GO until it starts.
 - **After it:** nothing; **Continue**, which fires the next cue counting from the
-  start of this one; or **Follow**, counting from its end.
+  start of this one; **Follow**, counting from its end; or, in an audio cue,
+  **At GO**, which [repeats it until GO](#music-that-waits).
 
 A sign joins the rows of a chain. GO puts on standby the first cue that nobody will
 fire. What is to come is seen below, in **WAITING**, with the time that is left
@@ -48,6 +50,63 @@ on.
 A **group** fires its cues at once, each with its own wait. GO does not fire them
 again on its way down the list.
 
+Mark **One after another** in the details of the group and each cue enters when the
+one before ends: the music before the doors open. It can have a **crossfade** between
+two sounds, and repeat a number of times or until you stop it. The arrow beside each cue
+changes the order. In what sounds, the group has a row of its own, with a button to go
+to its next cue and another to stop it.
+
+## Music that waits
+
+With **At GO** in **After it**, the cue goes round its [loop](sound.md#loops), or all of its
+part if it has none, until you press GO. Then:
+
+1. The pass in progress ends, with what comes after the loop.
+2. The cue on standby enters, on the very next sample if it is a sound without a wait.
+
+Meanwhile GO says that it will bring the next cue in now, and the standby shows how long
+is left. If the stage cannot wait, press GO again: the next one enters at once and the
+music fades out. Either way it is fired only once. Moving the standby cancels its entry,
+but not the end of the loop.
+
+## One music in place of another
+
+**Stop the others when it starts**, in the details of an audio cue, fades out the rest of
+the list as it enters. The panel is not touched unless you mark it.
+
+## Pausing
+
+**Pause all**, or the key P, leaves everything where it is, also what waits to start. The
+same button makes it go on. Each cue that sounds has its own pause in its row. While
+something is paused a notice says so, and GO still fires the next cue. Nothing goes on by
+itself.
+
+## Not tonight
+
+Press **Turn off** in the details of a cue and it stays in its place, dimmed, but GO passes
+over it. If it was in a chain, the times of the others do not change. **Check** names the
+cues that are off, so that none is forgotten.
+
+## Jumps
+
+When the standby would reach a **Go to** cue, it goes to its target. It needs no GO. It is
+how a part of the list begins again. The arrow down passes over it without
+following it, to go on with the show.
+
+## At a time of the day
+
+A cue can be fired by the clock of the computer: mark **Fire it at a time of the day** in
+its details. It happens once a day and only in **Show**.
+
+- What comes next is always below, with the time that is left and a button to cancel it
+  for that day.
+- If it is the cue on standby, the standby moves on. A GO in the two seconds after is
+  ignored, because you were about to press it.
+- One that GO already fired that day is not fired again.
+- **It is never fired late.** If its file was not ready, everything was paused or the
+  computer slept, a notice says so, and you decide.
+- If you open a show that is already in Show, a notice asks before the times are active.
+
 ## Scenes
 
 A **scene** is a title that holds the cues under it, and other scenes: act 1,
@@ -56,6 +115,15 @@ scene 1.2. The triangle folds it. GO does not see scenes: it goes from cue to cu
 A new cue takes the next number of its scene. The numbers that exist never change
 by themselves, because they may be in your script. **Renumber** changes them when
 you ask.
+
+## Fewer steps
+
+- **Duplicate**, or Ctrl+D, puts a copy after the cue that is selected. The copy has no
+  time of the day.
+- **Copy its settings** keeps those of a cue. In the details of another cue, or of a scene for
+  all of its cues, choose which ones to paste, such as its level or its fades.
+- **Find**, or Ctrl+F, looks in the numbers, names, notes and files, of the list and of the
+  panel. It never moves the standby.
 
 ## Undo
 

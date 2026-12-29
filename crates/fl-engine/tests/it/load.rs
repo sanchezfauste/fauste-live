@@ -1,9 +1,11 @@
 //! Many voices, and many hours (spec §10).
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use fl_model::{
-    Command, CueKind, Curve, Edit, FadeCue, Layout, Level, NewCue, StopCue, StopTarget,
+    Clears, Command, CueKind, Curve, Edit, FadeCue, GroupCue, InOrder, Layout, Level, Mode, NewCue,
+    StopCue, StopTarget, Then,
 };
 
 use crate::support::{BLOCK, RATE, Rig, Running, channel, sample};
@@ -59,7 +61,7 @@ impl Dice {
 fn operate(run: &mut Running, dice: &mut Dice) {
     let cues: Vec<_> = run.director.live().show().cues.iter().collect();
     let cue = cues[dice.roll(cues.len() as u64) as usize].as_ref().clone();
-    match dice.roll(40) {
+    match dice.roll(45) {
         0..20 => run.go(),
         20..25 => run.apply(Command::Standby(cue.id)),
         25..27 => run.apply(Command::StandbyNext),
@@ -73,6 +75,16 @@ fn operate(run: &mut Running, dice: &mut Dice) {
         }
         34 => run.apply(Command::Undo),
         35 => run.device("main").unplug(),
+        36..38 => run.apply(Command::PauseAll),
+        38..41 => run.apply(Command::ResumeAll),
+        41 => {
+            let going = run.state().going;
+            if let Some(group) = going.first() {
+                run.apply(Command::NextIn(group.group));
+            }
+        }
+        42 => run.apply(Command::SetMode(Mode::Show)),
+        43 => run.apply(Command::SetMode(Mode::Rehearsal)),
         _ => run.device("main").replug(),
     }
 }
@@ -87,10 +99,12 @@ fn memory() -> Option<u64> {
 /// Returns the memory after the first tenth and at the end.
 fn hours_of_a_show(simulated: Duration, seed: u64) -> (Option<u64>, Option<u64>) {
     let mut rig = Rig::new();
+    let mut sounds = Vec::new();
     for n in 0..30 {
         // From effects of half a second to music of a minute.
         let secs = [1, 6, 120][n % 3];
         let last = rig.cue(RATE as usize * secs / 2);
+        sounds.push(last);
         if n % 5 == 4 {
             let fade = FadeCue {
                 target: last,
@@ -106,6 +120,29 @@ fn hours_of_a_show(simulated: Duration, seed: u64) -> (Option<u64>, Option<u64>)
                 fade_ms: 500,
             };
             rig.show.push(NewCue::new("", CueKind::Stop(stop)));
+            // The last sounds one after another, until somebody stops them.
+            let order = InOrder {
+                crossfade_ms: 500,
+                times: u32::from(n % 2 == 0),
+            };
+            let group = GroupCue {
+                cues: sounds.split_off(0),
+                order: Some(order),
+            };
+            rig.show.push(NewCue::new("", CueKind::Group(group)));
+        }
+    }
+    // It repeats until GO, stops the others, or has a time of the day.
+    for (n, cue) in rig.show.cues.iter_mut().enumerate() {
+        let cue = Arc::make_mut(cue);
+        let CueKind::Audio(audio) = &mut cue.kind else {
+            continue;
+        };
+        match n % 9 {
+            1 => cue.then = Then::AtGo,
+            4 => audio.clears = Some(Clears::default()),
+            7 => cue.at = Some(n as u32 * 600),
+            _ => {}
         }
     }
     let first = rig.show.cues[0].id;
@@ -119,6 +156,7 @@ fn hours_of_a_show(simulated: Duration, seed: u64) -> (Option<u64>, Option<u64>)
             operate(&mut run, &mut dice);
             next = block + 1 + dice.roll(400);
         }
+        run.wall.lock().unwrap().ms = block as u32 * 10;
         heard |= run.left(1).iter().any(|sample| *sample != 0.0);
         run.notices.clear();
         if block == blocks / 10 {
@@ -129,6 +167,7 @@ fn hours_of_a_show(simulated: Duration, seed: u64) -> (Option<u64>, Option<u64>)
     // It ends as it began: silent, whole, and ready for the next GO.
     run.device("main").replug();
     run.left(300);
+    run.apply(Command::SetMode(Mode::Rehearsal));
     run.apply(Command::Panic);
     run.left(5);
     assert!(run.director.live().voices().is_empty());
