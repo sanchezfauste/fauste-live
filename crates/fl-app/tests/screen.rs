@@ -2004,6 +2004,12 @@ impl Stage {
     /// Whatever a finger can use is inside the screen.
     #[track_caller]
     fn fits(&self, what: &str) {
+        assert_eq!(self.outside(what), Vec::<String>::new());
+    }
+
+    /// What a finger can use and is not inside the screen.
+    fn outside(&self, what: &str) -> Vec<String> {
+        let mut found = Vec::new();
         let screen = self.h.ctx.content_rect();
         for node in self.h.root().children_recursive() {
             let access = node.accesskit_node();
@@ -2023,8 +2029,11 @@ impl Stage {
             }
             let rect = node.rect();
             let inside = rect.left() >= screen.left() - 1.0 && rect.right() <= screen.right() + 1.0;
-            assert!(inside, "{what}: {:?} at {rect}", access.label());
+            if !inside {
+                found.push(format!("{what}: {:?} at {rect}", access.label()));
+            }
         }
+        found
     }
 
     #[track_caller]
@@ -3000,4 +3009,45 @@ fn r78_a_file_that_changed_is_analysed_again() {
     let after = wanted(&s);
     assert_ne!(before[0], after[0]);
     assert_eq!(before[1..], after[1..]);
+}
+
+/// Some languages need twice the letters of English.
+#[test]
+fn u25_every_language_fits_a_phone() {
+    use fl_app::ui::i18n::LOCALES;
+    // Each language on its own thread: one after another take half a minute.
+    std::thread::scope(|threads| {
+        let all = LOCALES.iter().map(|locale| locale.tag);
+        let all: Vec<_> = all
+            .map(|tag| threads.spawn(move || on_a_phone(tag)))
+            .collect();
+        let outside = all.into_iter().flat_map(|one| one.join().unwrap());
+        assert_eq!(outside.collect::<Vec<_>>(), Vec::<String>::new());
+    });
+}
+
+/// What is outside the screen of a phone in this language.
+fn on_a_phone(tag: &'static str) -> Vec<String> {
+    let texts = fl_app::ui::i18n::I18n::new(tag);
+    let mut outside = Vec::new();
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.config.interface.language = tag.into();
+        s.send(ToInterface::Config(Box::new(s.config.clone())));
+        s.settle();
+        outside.extend(s.outside(&format!("{tag}: list")));
+        let controls = ["key-go", "fade-stop", "panic"].map(|key| s.rect_of(&texts.t(key)));
+        for (i, control) in controls.iter().enumerate() {
+            assert!(s.h.ctx.content_rect().contains_rect(*control));
+            for other in &controls[i + 1..] {
+                assert!(!control.intersects(*other), "{tag} on {size}");
+            }
+        }
+        for page in ["bar-outputs", "bar-settings", "bar-check", "menu-about"] {
+            s.choose_in(&texts.t("bar-menu"), &texts.t(page));
+            outside.extend(s.outside(&format!("{tag}: {page}")));
+            s.click(&texts.t("page-back"));
+        }
+    }
+    outside
 }

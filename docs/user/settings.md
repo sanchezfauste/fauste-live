@@ -2,7 +2,8 @@
 
 Every change applies at once unless it says otherwise. Each computer keeps its own.
 
-- **Language:** that of the system, English or Spanish.
+- **Language:** that of the system, or one of eleven. English is the original, and the
+  others are translated with AI.
 - **Ignore a second GO within:** the protection against a double press.
 - **Fade of the stops:** how long **Fade and stop all** takes.
 - **Cues that are kept ready**, and the **memory** for them: more is safer with slow

@@ -1,7 +1,7 @@
 # Fauste Live — Design Spec
 
 - **Date:** 2026-12-24
-- **Status:** Draft for review
+- **Status:** Built, phases 0 to 7; what is left to try on real shows is in the roadmap of the README
 - **Scope of this document:** the product vision and the architecture for every phase, and the full detail of **Phase 1**. Later phases get their own spec → plan → implementation cycle; only their boundaries are fixed here.
 - **Related:** the [Fauste Core design](https://github.com/sanchezfauste/fauste-core/blob/master/docs/superpowers/specs/2026-12-24-fauste-core-design.md), which is Phase 0.
 
@@ -39,7 +39,7 @@ It is a sibling of Fauste Player: same method, same documentation, same visual i
 
 ### 1.1 Language rule
 
-The same as Fauste Player: all code, comments, documents and commits in English. Interface texts are Fluent messages; `en-US` is the source, `es-ES` is written with every change, and the other languages of the family are translated in bulk with AI before each release and marked as such.
+The same as Fauste Player: all code, comments, documents and commits in English. Interface texts are Fluent messages; `en-US` is the source, and the ten other languages of the family are translated with AI in the same change and marked as such: a test asks for the same messages in all of them.
 
 ### 1.2 Product names
 
@@ -370,6 +370,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U22** The meter of each output has a scale, holds its last peak for `interface.peak_hold_ms` (2000), and says the highest one since it was last cleared. One that goes over full scale leaves a sign that stays until the operator clears it. This is how the sum of several cues is seen.
 - **U23** Audio files that are dropped go to where they are dropped: the panel, on the page that is seen, or the list. When the system does not say where, they go to the list if it is seen.
 - **U24** The border between the list and the panel can be moved, and stays there. Neither gets narrower than it can be used.
+- **U25** Every page can be used on a phone in every language: a long text takes more lines, and its control stays on the screen.
 
 ## 8. Latency of GO
 

@@ -1,0 +1,535 @@
+# Fauste Live, Deutsch. Translated from en-US with AI.
+
+show-unnamed = Show ohne Namen
+scene-unnamed = Neue Szene
+
+## The bar
+menu-show = Show: { $name }
+menu-new = Neue Show
+menu-open = Öffnen…
+menu-save-as = Speichern unter…
+menu-undo = Rückgängig
+menu-redo = Wiederholen
+menu-renumber = Ganze Show neu nummerieren
+menu-fold = Alle Szenen einklappen
+menu-unfold = Alle Szenen ausklappen
+menu-about = Über Fauste Live
+menu-close = Schließen
+bar-menu = Menü
+row-edit = Bearbeiten
+row-leave = Auswahl aufheben
+bar-add = Hinzufügen
+bar-outputs = Ausgänge
+bar-panel = Panel
+bar-settings = Einstellungen
+saved-at = Gespeichert { $time }
+saved-failed = Nicht gespeichert
+page-back = Zurück zur Liste
+mode-rehearsal = Probe
+mode-show = Vorstellung
+mode-rehearsal-name = Probenmodus
+mode-show-name = Vorstellungsmodus
+mode-rehearsal-hint = Jeder Cue lässt sich aus seiner Zeile abspielen und mit einem Klick auf seinen Verlauf versetzen
+mode-show-hint = Nur GO und das Panel starten einen Klang
+
+## The controls
+standby = STANDBY
+standby-broken = STANDBY, KANN NICHT ERKLINGEN
+standby-empty = Erste Audiodatei hinzufügen
+standby-end = Ende der Liste
+go-too-soon = Ignoriert: zu früh
+go-loading = Wird geladen…
+fade-stop = Ausblenden und alles stoppen
+panic = JETZT STOPPEN
+panic-key = { $key } zweimal
+key-space = Leertaste
+key-escape = Escape
+
+## The list
+column-number = Nr.
+column-cue = CUE
+column-kind = ART
+column-time = ZEIT
+column-target = AUSGANG
+list-empty-touch = Audiodateien mit der Taste + hinzufügen
+list-empty = Audiodateien mit der Taste hinzufügen oder hier ablegen
+kind-audio = Audio
+kind-fade = Blende
+kind-stop = Stopp
+kind-leave = Loop-Ausstieg
+kind-wait = Warten
+kind-group = Gruppe
+kind-scene = Szene
+time-cut = Schnitt
+target-all = alles
+target-missing = Cue fehlt
+target-no-output = kein Ausgang
+row-standby = auf Standby
+row-sounding = erklingt
+row-broken = kann nicht erklingen
+row-waits = wartet { $time }
+row-play = { $cue } abspielen
+row-stop = { $cue } in der Liste stoppen
+row-loading = { $cue } wird geladen, nicht abspielen
+scene-cues = { $n ->
+    [one] { $n } Cue
+   *[other] { $n } Cues
+}
+
+## Adding
+add-audio = Audiodateien…
+add-fade = Blende
+add-stop = Stopp
+add-leave = Loop-Ausstieg
+add-wait = Warten
+add-group = Gruppe
+wait-named = Warten
+group-named = Gruppe
+leave-named = { $cue }: Loop verlassen
+add-scene = Szene
+add-scene-inside = Szene in dieser Szene
+fade-named = { $cue } ausblenden
+stop-named = Stille
+
+## The details
+editor-cue = Cue
+editor-scene = Szene
+editor-close = Details schließen
+field-number = Nummer
+field-name = Name
+field-notes = Notizen
+field-colour = Farbe
+field-file = Datei
+field-level = Pegel
+field-sends = Ausgänge
+send-level = Pegel in { $output }
+field-channels = Kanäle der Datei wählen
+channels-ignored = Einige dieser Kanäle sind nicht in der Datei. Bleibt keiner übrig, wird sie ganz und in Stereo abgespielt.
+field-duck = Die anderen absenken, solange er erklingt
+duck-level = Wie viel
+duck-down = Zeit zum Absenken
+duck-up = Zeit zum Zurückkehren
+field-target = Wirkt auf
+field-to-level = Absenken oder anheben auf
+field-duration = Dauer
+field-curve = Kurve
+field-stop-target = Am Ende stoppen
+field-fade = Blendzeit (0 schneidet ab)
+file-change = Datei wechseln…
+part-open = Ausschnitt, Blenden und Loop…
+leave-note = Der laufende Durchgang endet, und der Cue geht mit dem weiter, was auf den Loop folgt.
+field-chain = Davor und danach
+field-wait = Davor warten
+field-then = Danach
+field-after = Zeit bis zum nächsten
+then-nothing = Nichts: er wartet auf GO
+then-continue = Weiter: der nächste, ab seinem Start gezählt
+then-follow = Folgen: der nächste, ab seinem Ende gezählt
+field-group = Cues der Gruppe
+group-add = Cue zur Gruppe hinzufügen
+group-remove = { $cue } aus der Gruppe entfernen
+group-note = GO startet alle gleichzeitig, jeden mit seiner eigenen Wartezeit. Auf dem Weg durch die Liste startet GO sie nicht noch einmal.
+file-broken = Kann nicht erklingen:
+curve-linear = Linear
+curve-equal-power = Gleiche Leistung
+colour-none = Keine Farbe
+colour-red = Rot
+colour-orange = Orange
+colour-yellow = Gelb
+colour-green = Grün
+colour-blue = Blau
+colour-violet = Violett
+colour-grey = Grau
+cue-to-standby = Auf Standby setzen
+cue-remove = Löschen
+move-up = Nach oben
+move-down = Nach unten
+scene-in = In die vorige Szene legen
+scene-out = Herausnehmen
+scene-renumber = Inhalt neu nummerieren
+scene-remove = Nur den Titel löschen
+scene-remove-all = Mit allen Cues löschen
+
+## The part of a file
+part-title = Ausschnitt von { $cue }
+part-wave = Wellenform
+part-reading = Wellenform wird gelesen…
+part-start = Start
+part-end = Ende
+part-fade-in = Einblenden
+part-fade-out = Ausblenden
+part-to-end = Bis zum Ende der Datei
+loop-on = Loop
+loop-start = Loop-Start
+loop-end = Loop-Ende
+loop-forever = Bis zum Verlassen
+loop-times = Durchgänge
+part-fit = Ganz anzeigen
+part-play = Abspielen
+part-invalid = Einige dieser Werte sind nicht spielbar und werden ignoriert: Der Start muss vor dem Ende liegen, der Loop zwischen beiden und nicht kürzer als 0,05 s sein.
+part-help = Die Marken ziehen oder die Zeiten eingeben. Das Mausrad vergrößert. Was schon erklingt, ändert sich erst beim nächsten Start. In der Probe bringt ein Klick den laufenden Cue dorthin.
+
+## The panel
+panel-title = Panel
+panel-toggle = Panel zeigen oder verbergen
+panel-close = Panel schließen
+panel-add = Zum Panel hinzufügen
+panel-empty = Cues, die jederzeit mit einer Schaltfläche oder Taste gestartet werden. GO erreicht sie nie. Den ersten mit + hinzufügen.
+panel-fire = { $cue } starten
+panel-edit = Details von { $cue }
+panel-details = Details…
+panel-earlier = Nach vorn
+panel-later = Nach hinten
+field-button = Schaltfläche
+field-key = Taste
+key-none = Keine
+key-remove = Taste entfernen
+field-again = Beim Drücken, während er erklingt
+again-restart = Er beginnt von vorn
+again-stop = Er stoppt mit einer Blende
+again-over = Ein weiterer erklingt darüber
+
+## What sounds
+sounding-none = ES ERKLINGT NICHTS
+sounding-unknown = UNBEKANNT, WAS DORT ERKLINGT
+sounding = ES ERKLINGEN: { $n }
+voice-stop = Stopp
+voice-cut = Abschneiden
+voice-stop-cue = { $cue } stoppen
+voice-cut-cue = { $cue } abschneiden
+voice-leave = Loop verlassen
+voice-leave-cue = Loop von { $cue } verlassen
+voice-last = Letzter Durchgang
+voice-position = Position von { $cue }
+waiting = WARTEN: { $n }
+timer-waits = Startet von selbst in
+timer-loading = Wird geladen, startet, sobald er bereit ist
+timer-cancel = Abbrechen
+timer-cancel-cue = { $cue } abbrechen
+output-lost = kein Ton
+
+## Notices
+no-notices = Keine Hinweise
+notices-all = { $n ->
+    [one] Ansehen
+   *[other] { $n } ansehen
+}
+notices-more = { $n ->
+    [one] { $n } weiterer Hinweis
+   *[other] { $n } weitere Hinweise
+}
+notice-close = Hinweis schließen
+outputs-on = { $outputs } auf „{ $device }“
+output-unassigned = { $output } (nicht zugewiesen)
+link-starting = Startet…
+link-lost = Die Tonmaschine wurde beendet, eine neue startet
+link-lost-more = Was erklang, ist verstummt. Die Show öffnet sich wieder an ihrer Stelle, und nichts spielt von selbst.
+link-back = Die Tonmaschine wurde beendet, eine neue ist gestartet
+link-failed = Die Tonmaschine startet nicht
+device-lost = „{ $device }“ ist nicht da
+device-lost-more = Ohne Ton: { $outputs }. Die Show geht weiter, und der Ton kehrt mit dem Gerät zurück.
+device-back = „{ $device }“ ist wieder da
+standby-is-broken = Cue { $cue } kann nicht erklingen
+standby-is-broken-more = GO tut nichts, solange er auf Standby ist.
+cues-broken = { $n ->
+    [one] { $n } Cue der Liste kann nicht erklingen
+   *[other] { $n } Cues der Liste können nicht erklingen
+}
+cue-loading = Cue { $cue } wird geladen
+cue-loading-more = Er erklingt, sobald er bereit ist.
+save-failed = Die Show wird nicht in { $path } gespeichert
+save-failed-copy = Eine Kopie liegt in { $copy }
+end-of-list = Die Liste ist zu Ende: kein Cue ist auf Standby
+nothing-sounding = Cue { $cue } tat nichts: sein Ziel erklingt nicht
+left-out = Cue { $cue } kann nicht abgespielt werden und wurde ausgelassen
+too-many-voices = Cue { $cue } startete nicht: es erklingen zu viele
+cue-sounding = Cue { $cue } erklingt und kann so nicht geändert werden
+last-output = Eine Show braucht mindestens einen Ausgang
+no-realtime = Das System gibt dem Ton keinen Vorrang
+no-realtime-more = Er kann aussetzen, wenn der Computer sehr beschäftigt ist.
+not-opened = { $path } wurde nicht geöffnet
+not-opened-newer = Sie wurde mit einer neueren Version von Fauste Live erstellt.
+from-backup = Die Show war beschädigt, eine frühere Version wurde geöffnet
+from-backup-more = Die letzten Änderungen prüfen.
+repaired = Einige Werte der Show waren falsch und wurden berichtigt
+still-sounding = Den Ton stoppen, um eine andere Show zu öffnen
+action-skip = Zum nächsten  { $key }
+action-find-file = Datei suchen…
+action-retry = Erneut versuchen
+action-send-elsewhere = An einen anderen Ausgang senden
+devices-none = Es gibt kein anderes Gerät
+
+## Outputs
+outputs-title = Show und Ausgänge
+field-show-name = Name der Show
+show-no-place = Liegt im Ordner der Anwendung. „Speichern unter…“ gibt ihr einen Ort.
+outputs-text = Jeder Ausgang der Show verlässt den Computer über die gewählten Kanäle. Die Wahl bleibt auf diesem Computer: An einem anderen Ort müssen nur die Ausgänge der Show zugewiesen werden.
+output-add = Ausgang hinzufügen
+output-named = Ausgang { $n }
+output-remove = Löschen
+output-delay = Das Gerät verzögert jedes GO um etwa { $ms } ms
+output-delay-much = Eine Soundkarte mit Kabel, über ihren direkten oder exklusiven Eintrag, falls vorhanden, reagiert schneller.
+field-output-name = Name des Ausgangs
+field-layout = Kanäle
+layout-mono = Mono
+layout-stereo = Stereo
+field-device = Gerät
+device-system = Ausgang des Systems
+device-default = Nicht zugewiesen: Gerät des Systems
+devices-refresh = Geräte erneut suchen
+devices-drift = Es gibt Ausgänge auf mehreren Geräten. Jedes hat seine eigene Uhr: zwei lange Klänge können auseinanderlaufen. Was zusammenbleiben muss, sollte ein einziges Gerät nutzen.
+channel = Kanal
+channel-left = Links
+channel-right = Rechts
+
+## Settings
+settings-title = Einstellungen
+set-language = Sprache
+language-system = Die des Systems
+settings-keys = TASTEN
+settings-keys-more = Eine Taste der Liste drücken, um sie zu ändern.
+key-go = GO
+key-stop = Ausblenden und alles stoppen (zweimal: jetzt stoppen)
+key-next = Nächster Cue auf Standby
+key-previous = Voriger Cue auf Standby
+key-press = Taste drücken…
+settings-show = SHOW
+set-go-interval = Zweites GO ignorieren innerhalb von
+set-stop-fade = Blende der Stopps
+set-undo = Schritte zum Rückgängigmachen
+settings-files = DATEIEN
+set-preload = Bereitgehaltene Cues
+set-panel = Bereitgehaltene Cues des Panels
+set-memory = Speicher dafür
+set-backups = Aufbewahrte frühere Versionen der Show
+settings-sound = TON
+settings-sound-more = Wirkt beim nächsten Start der Anwendung.
+set-rate = Abtastrate
+set-buffer = Puffer, in Samples
+
+## About
+about-version = Version { $version }
+about-licence = Freie Software unter der GNU General Public License, Version 3 oder später.
+about-warranty = Ohne jede Gewährleistung; die Nutzung erfolgt auf eigene Gefahr.
+about-ai = Das Programm, seine Dokumentation und seine Übersetzungen entstehen mit wesentlicher Hilfe von KI-Werkzeugen.
+about-family = DIE FAUSTE-FAMILIE
+about-notices = RECHTLICHE HINWEISE
+about-libraries = Bibliotheken anderer Autoren
+
+## Closing
+closing-title = Es erklingt noch etwas
+closing-text = Beim Schließen verstummt der Ton.
+closing-cancel = Abbrechen
+closing-stop = Stoppen und schließen
+
+## The check
+bar-check = Prüfen
+check-title = Prüfung vor der Vorstellung
+check-good = Alles ist bereit
+check-look = { $n ->
+    [one] Nichts würde versagen, { $n } Sache ist anzusehen
+   *[other] Nichts würde versagen, { $n } Sachen sind anzusehen
+}
+check-fails = { $n ->
+    [one] { $n } Sache würde in dieser Show versagen
+   *[other] { $n } Sachen würden in dieser Show versagen
+}
+check-fails-more = Die Show geht ohne sie weiter
+check-to-look = ANZUSEHEN
+check-read = Jede Datei bis zum Ende lesen
+check-read-help = Findet Schäden, die der Anfang einer Datei nicht zeigt. Es kann einige Minuten dauern
+check-read-done = { $n ->
+    [one] { $n } Datei wurde gelesen
+   *[other] { $n } Dateien wurden gelesen
+}
+check-reading = Wird gelesen: { $done } von { $total }
+check-stop = Lesen beenden
+check-lost = das Gerät ist nicht da
+check-unassigned = nicht zugewiesen, geht an das Standardgerät
+check-broken = die Datei fehlt oder ist nicht lesbar
+check-damaged = die Datei ist beschädigt
+check-short = die Datei ist abgeschnitten: sie endet bei { $secs } und sollte bis { $says } reichen
+check-no-target = wirkt auf einen Cue, der nicht da ist
+check-empty-group = die Gruppe hat nichts zu starten
+check-no-output = hat keinen Ausgang
+check-channels = einige Kanäle sind nicht in der Datei und werden ignoriert
+check-part = einige Zeitpunkte des Ausschnitts passen nicht in die Datei und werden ignoriert
+check-outside = die Datei liegt nicht im Ordner der Show
+action-check = Ansehen
+locked = Die Show ist gesperrt. Zum Bearbeiten zur Probe wechseln
+
+## The show with its media
+menu-save-portable = Mit ihren Medien speichern…
+portable-title = Mit ihren Medien speichern
+portable-progress = Kopie
+portable-going = Die Show und ihre Medien werden in einen neuen Ordner kopiert. Die geöffnete Show ändert sich nicht, die Arbeit kann weitergehen
+portable-stop = Kopie stoppen
+portable-done = Die Show liegt in { $folder }
+portable-done-more = Dieser Ordner funktioniert auf jedem Computer. Geöffnet ist weiterhin die vorige Show
+portable-missing = { $n ->
+    [one] { $n } Datei konnte nicht kopiert werden:
+   *[other] { $n } Dateien konnten nicht kopiert werden:
+}
+portable-stopped = Die Kopie wurde gestoppt, nichts davon bleibt übrig
+portable-failed = Die Kopie konnte nicht erstellt werden
+
+## The report of the show
+menu-reports = Berichte der Vorstellungen
+report-time = Zeit
+report-what = Was
+report-number = Nr.
+report-cue = Cue
+report-more = Detail
+report-show-starts = Vorstellungsmodus beginnt
+report-show-ends = Vorstellungsmodus endet
+report-standby = Auf Standby gesetzt
+report-next = Nächster auf Standby
+report-previous = Voriger auf Standby
+report-stop-cue = Stopp eines Cues
+report-press = Schaltfläche des Panels
+report-leave = Loop verlassen
+report-starts = Startet
+report-fades = Blendet
+report-stops = Stoppt
+report-ends = Endet
+report-broken = Kann nicht erklingen
+report-loading = Lädt noch: startet, sobald er bereit ist
+report-no-target = Tat nichts: sein Ziel erklingt nicht
+report-too-many = Startete nicht: es erklingen zu viele
+report-lost = Gerät verloren
+report-back = Gerät wieder da
+report-file = Seine Datei versagte
+refused = Die Auswahl kann nicht verwendet werden
+shows-title = Shows
+shows-bring = Eine Show holen…
+shows-bring-more = Den Ordner wählen, den „Mit ihren Medien speichern“ auf einem anderen Computer erstellt hat. Er wird ganz hierher kopiert.
+shows-open = Öffnen
+shows-open-show = { $show } öffnen
+shows-open-now = jetzt geöffnet
+shows-delete = Löschen
+shows-delete-show = { $show } löschen
+shows-delete-sure = Die Show und ihre Audiodateien werden für immer gelöscht.
+sound-taken = Eine andere Anwendung hat den Ton des Geräts übernommen
+sound-taken-more = Die Show geht weiter, aber beide können zu hören sein
+may-sleep = Der Computer kann von selbst in den Ruhezustand gehen
+may-sleep-more = Das System erlaubt der Anwendung nicht, das zu verhindern. Den Ruhezustand in den Systemeinstellungen ausschalten.
+
+listen-stop = Stopp
+listen-more = Im Kopfhörer anhören
+listen-stop-long = Anhören im Kopfhörer beenden
+listen-on = im Kopfhörer
+listen-title = Eigener Kopfhörer
+listen-text = Um einen Cue zu hören, ohne dass das Publikum ihn hört. Ein Gerät oder Kanäle eines Geräts wählen, die kein Ausgang der Show nutzt. Sie gelten für jede Show auf diesem Computer.
+listen-no-device = Keiner
+listen-none = Den Kopfhörer unter Ausgänge wählen, um einen Cue anzuhören
+listen-shared = Die Show nutzt die Kanäle des Kopfhörers: unter Ausgänge andere wählen
+listen-lost = Der Kopfhörer ist nicht angeschlossen
+
+settings-control = Steuerung von außen
+control-midi = Auf MIDI-Controller hören: Pedale, Pads, Keyboards
+control-inputs = Hört auf { $names }
+control-no-input = Kein MIDI-Eingang ist angeschlossen
+control-nothing = Nichts
+control-press = Am Controller drücken…
+control-forget = Steuerung von { $name } vergessen
+control-panel = Panel { $place } { $name }
+trigger-note = Note { $number }, Kanal { $channel }
+trigger-controller = Controller { $number }, Kanal { $channel }
+trigger-program = Programm { $number }, Kanal { $channel }
+control-osc = Auf OSC anderer Programme hören
+control-osc-more = /fauste/go, /fauste/stop, /fauste/panic, /fauste/next, /fauste/previous, /fauste/panel/1 und /fauste/standby mit der Nummer eines Cues.
+control-port = UDP-Port
+control-network = Auch von anderen Geräten im Netzwerk
+control-network-more = Jeder in diesem Netzwerk kann die Show auslösen. Ein Netzwerk nutzen, das nur Sie kontrollieren.
+input-lost = Der Controller { $name } ist getrennt
+input-lost-more = Seine Tasten tun nichts. Tastatur und Maus funktionieren weiter.
+input-back = Der Controller { $name } ist wieder verbunden
+osc-refused = OSC kann nicht empfangen werden:
+
+menu-remote = Einen anderen Computer steuern…
+settings-remote = Steuerung von einem anderen Gerät
+remote-on = Ein Telefon oder anderer Computer darf diese Show steuern
+remote-on-more = Auf dem anderen Gerät im Menü: „Einen anderen Computer steuern“. Beide müssen im selben Netzwerk sein.
+remote-address = Adresse
+remote-others = Auch unter { $addresses }
+remote-code = Code
+remote-renew = Neuer Code
+remote-port = TCP-Port
+remote-no-network = Dieser Computer ist in keinem Netzwerk
+remote-nobody = Kein Gerät ist verbunden
+remote-devices = Verbunden: { $names }
+remote-refused = Andere Geräte haben keinen Zugang:
+remote-title = Einen anderen Computer steuern
+remote-how = Auf dem anderen Computer die Einstellungen öffnen und „Steuerung von einem anderen Gerät“ einschalten. Hier eingeben, was dort steht.
+remote-connect = Verbinden
+remote-sounds = Hier erklingt etwas. Zuerst stoppen.
+remote-waits = Wird gesucht…
+remote-bad-address = Das ist keine Adresse.
+remote-no-answer = Dort antwortet niemand. Die Adresse, das gemeinsame Netzwerk und die Firewall des Computers prüfen.
+remote-bad-code = Der Code stimmt nicht.
+remote-full = Er hat schon so viele Geräte, wie er annimmt.
+remote-version = Er hat Version { $version }. Beide brauchen dieselbe.
+remote-controls = Steuert { $name }
+remote-play-here = Hier abspielen
+remote-lost = Keine Verbindung mit dem anderen Computer
+remote-lost-more = Seine Show geht weiter. Was jetzt gedrückt wird, geschieht nicht, auch nicht später.
+device-entered = { $name } steuert diese Show
+device-left = { $name } steuert diese Show nicht mehr
+too-late = Der Befehl kam zu spät und wurde nicht ausgeführt
+too-late-more = Das Netzwerk ist langsam. Vor dem nächsten Drücken auf die Liste schauen.
+
+## Trim silences and match levels
+menu-trim = Stille bei allen kürzen
+menu-match = Pegel aller angleichen
+scene-sound = Ihre Klänge
+trim-cue = Stille kürzen
+trim-cue-more = Start und Ende rücken dorthin, wo die Datei erklingt
+trim-done = { $n ->
+    [0] Es gab keine Stille zu kürzen
+    [one] Ein Cue wurde gekürzt. „Rückgängig“ nimmt es zurück
+   *[other] { $n } Cues wurden gekürzt. „Rückgängig“ nimmt es zurück
+}
+match-cue = Pegel angleichen
+match-cue-more = Der Pegel wird so gesetzt, dass er so laut ist wie die anderen
+match-going = Lautheit wird gemessen: { $done } von { $total }
+match-stop = Stopp
+match-done = { $n ->
+    [0] Die Pegel stimmten schon
+    [one] Der Pegel eines Cues hat sich geändert. „Rückgängig“ nimmt es zurück
+   *[other] Die Pegel von { $n } Cues haben sich geändert. „Rückgängig“ nimmt es zurück
+}
+propose-left = { $n ->
+    [one] Einer konnte nicht gemessen werden
+   *[other] { $n } konnten nicht gemessen werden
+}
+set-loudness = Angeglichener Pegel, unter Vollaussteuerung (LUFS)
+set-peak = Abstand der Spitzen zur Vollaussteuerung
+set-silence = Als Stille gilt, was so weit unter Vollaussteuerung liegt
+set-margin = Stille, die auf jeder Seite bleibt
+settings-analysis = Kürzen und angleichen
+
+## The end of a cue, the meters and the tone
+voice-ending = endet gleich
+meter-highest = Höchste Spitze von { $output }: { $level } dB. Zum Löschen drücken
+meter-over = { $output } war über Vollaussteuerung: { $level } dB. Zum Löschen drücken
+output-level = Pegel auf diesem Computer
+tone-try = Testen
+tone-try-output = { $output } mit einem Ton testen
+tone-stop = Ton stoppen
+tone-stop-output = Ton von { $output } stoppen
+tone-more = In diesem Ausgang erklingt ein Ton, erst links, dann rechts. Nur in der Probe
+settings-levels = Endewarnung, Pegelanzeigen und Testton
+set-end-warning = Warnen vor dem Ende eines Cues (0: nie)
+set-peak-hold = Pegelanzeige hält die Spitze für
+set-tone-level = Testton eines Ausgangs, unter Vollaussteuerung
+set-tone-length = Wie lange er auf jeder Seite erklingt
+
+## The pages of the panel
+page-named = Seite { $n }
+page-new = Neue Seite
+page-of = Seite des Panels: { $page }
+page-sounding = Seite des Panels: { $page }, erklingt
+page-rename = Seite umbenennen
+page-name = Name der Seite
+field-page = Seite
+panel-border = Breite des Panels

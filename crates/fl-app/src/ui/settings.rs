@@ -282,7 +282,7 @@ impl Screen {
         for (text, place, range, unit) in numbers {
             let mut config = self.view.config.clone();
             let value = place(&mut config);
-            row(ui, &self.tr.t(text), |ui, label| {
+            row_with(ui, &self.tr.t(text), 120.0, |ui, label| {
                 let number = DragValue::new(value)
                     .range(range.clone())
                     .suffix(*unit)
@@ -297,9 +297,19 @@ impl Screen {
 
 /// A text, and its control at the right.
 pub(super) fn row(ui: &mut Ui, text: &str, control: impl FnOnce(&mut Ui, egui::Id)) {
+    let room = ui.available_width() * 0.45;
+    row_with(ui, text, room, control);
+}
+
+/// `room`: what the control keeps for itself. A longer text takes more lines.
+fn row_with(ui: &mut Ui, text: &str, room: f32, control: impl FnOnce(&mut Ui, egui::Id)) {
     ui.horizontal(|ui| {
-        let label = ui.label(text).id;
+        let wide = (ui.available_width() - room).max(0.0);
+        let label = ui.scope(|ui| {
+            ui.set_max_width(wide);
+            ui.add(egui::Label::new(text).wrap()).id
+        });
         let layout = egui::Layout::right_to_left(egui::Align::Center);
-        ui.with_layout(layout, |ui| control(ui, label));
+        ui.with_layout(layout, |ui| control(ui, label.inner));
     });
 }

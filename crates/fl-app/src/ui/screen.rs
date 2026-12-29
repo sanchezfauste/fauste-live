@@ -882,12 +882,15 @@ impl Screen {
     /// The title of a page and the way back to the list.
     pub(super) fn page_title(&mut self, ui: &mut egui::Ui, title: &str) {
         ui.horizontal(|ui| {
-            widgets::heading(ui, title);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(self.tr.t("page-back")).clicked() {
                     self.page = Page::List;
                     self.capturing = None;
                 }
+                // A long title takes more lines, and the button stays.
+                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
+                    widgets::heading(ui, title);
+                });
             });
         });
         ui.add_space(8.0);
