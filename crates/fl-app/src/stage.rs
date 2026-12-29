@@ -3,6 +3,7 @@
 //! hangs (R125). The engine never waits for it.
 
 use std::collections::VecDeque;
+use std::path::PathBuf;
 use std::process::{Child, Stdio};
 use std::time::{Duration, Instant};
 
@@ -255,8 +256,19 @@ fn order(state: &State, show: &Show, files: &[FileInfo], config: &Config) -> Ord
             }
             _ => return None,
         };
+        let text = match &cue.kind {
+            CueKind::Still(still) => still.words().cloned(),
+            _ => None,
+        };
+        // Black has neither.
+        let file = match cue.source() {
+            Some(file) => file.clone(),
+            None if text.is_some() => PathBuf::new(),
+            None => return None,
+        };
         Some(Thing {
-            file: cue.source()?.clone(),
+            file,
+            text,
             fit,
             stamp: stamp(id),
             what,

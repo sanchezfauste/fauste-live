@@ -351,7 +351,7 @@ impl Stage {
 
     fn field(&self, name: &'static str) -> egui_kittest::Node<'_> {
         let role = match name {
-            "Notes" => Role::MultilineTextInput,
+            "Notes" | "What it says" => Role::MultilineTextInput,
             _ => Role::TextInput,
         };
         self.h.get_by_role_and_label(role, name)
@@ -3700,6 +3700,41 @@ fn u32_what_sounds_keeps_its_rows_beside_what_is_projected() {
     let without = top(&mut Stage::new());
     // From the start, so that nothing moves in the show.
     assert_eq!(top(&mut with_seen()), without - 32.0);
+}
+
+#[test]
+fn u39_a_text_is_added_and_written() {
+    let mut s = Stage::with(show(0));
+    let before = s.live.show().cues.len();
+    s.click("Add");
+    s.reach("Text on the screen");
+    let cues = &s.live.show().cues;
+    assert_eq!(cues.len(), before + 1);
+    let id = s.live.show().cues[before].id;
+    let words = |s: &Stage| match &s.live.show().cue(id).unwrap().kind {
+        CueKind::Still(still) => still.words().unwrap().clone(),
+        _ => panic!("not a text"),
+    };
+    assert_eq!(words(&s), fl_model::ScreenText::default());
+    s.field("What it says").scroll_to_me();
+    s.settle();
+    s.field("What it says").click();
+    s.settle();
+    s.field("What it says").type_text("Ten years later");
+    s.settle();
+    s.choose("Where on the screen", "At the bottom");
+    // What was being typed is not lost by another change of the same cue.
+    s.h.state_mut().finish();
+    s.settle();
+    assert_eq!(words(&s).text, "Ten years later");
+    assert_eq!(words(&s).place, fl_model::TextPlace::Bottom);
+    assert_eq!(words(&s).text, "Ten years later");
+    assert!(s.has(
+        Role::SpinButton,
+        "Height of the letters, in % of the screen"
+    ));
+    let row = s.row("2.1").accesskit_node().label().unwrap();
+    assert!(row.contains("text"), "{row}");
 }
 
 #[test]

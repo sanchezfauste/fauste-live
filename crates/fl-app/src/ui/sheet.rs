@@ -1,6 +1,6 @@
 //! The cue list as a page that prints, or as a table (R137, R138).
 
-use fl_model::{Cue, CueKind, Row, StopCue, Then};
+use fl_model::{Cue, CueKind, Row, StillCue, StopCue, Then};
 
 use super::screen::{Request, Screen};
 use super::widgets;
@@ -28,7 +28,7 @@ th{text-transform:uppercase}\
 .title td{background:#ddd;font-weight:bold;break-after:avoid}\
 \
 .off{color:#666}\
-.notes{white-space:pre-line}";
+.notes,td:nth-child(7){white-space:pre-line}";
 
 impl Screen {
     /// Asks where to save it.
@@ -98,8 +98,17 @@ impl Screen {
             self.own_length(cue),
             self.target_text(cue).0,
             around.join(", "),
-            file.map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default(),
+            // What a text says is all that there is to know of it.
+            match &cue.kind {
+                CueKind::Still(StillCue {
+                    file: None,
+                    text: Some(words),
+                    ..
+                }) => format!("“{}”", words.text),
+                _ => file
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .unwrap_or_default(),
+            },
             cue.notes.clone(),
         ]
     }

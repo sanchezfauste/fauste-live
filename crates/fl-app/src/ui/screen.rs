@@ -9,7 +9,7 @@ use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
     Command, Config, ControlAction, Cue, CueId, CueKind, Edit, Message, MidiMessage, NewCue,
-    NewScene, Notice, OutputId, Patch, Row, SceneId, ScreenRef, VoiceId,
+    NewScene, Notice, OutputId, Patch, Row, SceneId, ScreenRef, StillCue, VoiceId,
 };
 
 use crate::shapes::{Measure, Wanted};
@@ -136,6 +136,7 @@ pub(super) enum Field {
     CueNumber(CueId),
     CueName(CueId),
     CueNotes(CueId),
+    ScreenText(CueId),
     SceneNumber(SceneId),
     SceneName(SceneId),
     OutputName(OutputId),
@@ -713,6 +714,14 @@ impl Screen {
             Field::CueNumber(id) => self.change_cue(id, |cue| replace(&mut cue.number, was, text)),
             Field::CueName(id) => self.change_cue(id, |cue| replace(&mut cue.name, was, text)),
             Field::CueNotes(id) => self.change_cue(id, |cue| replace(&mut cue.notes, was, text)),
+            Field::ScreenText(id) => self.change_cue(id, |cue| {
+                if let CueKind::Still(StillCue {
+                    text: Some(words), ..
+                }) = &mut cue.kind
+                {
+                    replace(&mut words.text, was, text);
+                }
+            }),
             Field::MessageAddress(id) => self.change_cue(id, |cue| {
                 if let CueKind::Message(cue) = &mut cue.kind
                     && let Message::Osc { address, .. } = &mut cue.message

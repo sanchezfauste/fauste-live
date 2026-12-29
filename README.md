@@ -83,6 +83,7 @@ The user guide is in English, with AI translations into ten more languages.
   on any computer.
 - **Sounds that move:** a fade takes a sound from one output to another, and each output has
   its balance.
+- **Words on the screen:** titles and other texts on the projector, with the same GO.
 - **The list on paper:** every cue with its notes, as a page to print or a table.
 - **A report of each show:** every GO, start, stop and notice with its time, as a
   table. Meanwhile, the computer does not go to sleep by itself.

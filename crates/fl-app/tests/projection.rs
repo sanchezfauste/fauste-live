@@ -203,6 +203,7 @@ fn order(serial: u64, shown: Option<Thing>) -> Order {
 fn thing(file: &Path, what: What) -> Thing {
     Thing {
         file: file.into(),
+        text: None,
         fit: Fit::Whole,
         stamp: None,
         what,
@@ -277,6 +278,65 @@ fn r114_pictures_and_black_are_on_the_screen() {
     projection.send(&slow);
     screen.waits_for(160, 90, [128, 128, 128]);
     screen.waits_for(160, 90, BLACK);
+}
+
+impl Screen {
+    /// The rows and the columns where there is something white.
+    fn seen(&self) -> Option<[usize; 4]> {
+        let white = |x: usize, y: usize| is_like(self.at(x, y), WHITE);
+        let places = (0..HEIGHT).flat_map(|y| (0..WIDTH).map(move |x| (x, y)));
+        places
+            .filter(|(x, y)| white(*x, *y))
+            .fold(None, |all: Option<[usize; 4]>, (x, y)| {
+                let [left, right, top, bottom] = all.unwrap_or([x, x, y, y]);
+                Some([left.min(x), right.max(x), top.min(y), bottom.max(y)])
+            })
+    }
+}
+
+#[test]
+fn r146_a_text_is_on_the_screen_and_always_whole() {
+    let Some(screen) = Screen::start() else {
+        return;
+    };
+    let text = |text: &str, size, place| Thing {
+        text: Some(fl_model::ScreenText {
+            text: text.into(),
+            size,
+            place,
+        }),
+        ..thing(Path::new(""), What::Picture)
+    };
+    let mut projection = Projection::on(&screen);
+    let one = text("Here", 20, fl_model::TextPlace::Middle);
+    projection.send(&order(1, Some(one)));
+    let [left, right, top, bottom] = wait("the text", || {
+        // An image may be read while it is drawn.
+        screen.seen().filter(|[.., top, bottom]| bottom - top > 20)
+    });
+    // In the middle, and of its size.
+    assert!((left + right).abs_diff(WIDTH) < 12, "{left} {right}");
+    assert!((top + bottom).abs_diff(HEIGHT) < 24, "{top} {bottom}");
+    assert!(bottom - top < 40, "{top} {bottom}");
+    // Many words of a size that does not fit are smaller, and none is cut.
+    let long = "They have been waiting for the snow since the first night. ".repeat(4);
+    projection.send(&order(
+        2,
+        Some(text(&long, 50, fl_model::TextPlace::Bottom)),
+    ));
+    let [left, right, top, bottom] = wait("the long one", || {
+        screen.seen().filter(|[left, right, ..]| right - left > 200)
+    });
+    assert!(left >= 14 && right <= WIDTH - 14, "{left} {right}");
+    assert!(top >= 7 && bottom <= HEIGHT - 7, "{top} {bottom}");
+    // Letters that no font has, or none, end nothing.
+    projection.send(&order(
+        3,
+        Some(text("\u{10ffff}\n\n", 50, fl_model::TextPlace::Top)),
+    ));
+    projection.send(&order(4, Some(text("  ", 50, fl_model::TextPlace::Top))));
+    projection.send(&order(5, None));
+    wait("black", || screen.seen().is_none().then_some(()));
 }
 
 #[test]

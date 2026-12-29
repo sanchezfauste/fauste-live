@@ -1364,7 +1364,7 @@ impl Live {
             // Whether it arrives is of no matter to the show (R131).
             CueKind::Message(_) => (vec![Action::Message { cue: id }], End::At(at)),
             CueKind::Still(still) => {
-                if still.file.is_some() {
+                if !still.is_black() {
                     let shown = Shown {
                         cue: id,
                         voice: None,
@@ -1963,7 +1963,7 @@ impl Live {
 
 /// Whether it puts a picture that stays by itself.
 fn is_still(cue: &Cue) -> bool {
-    matches!(&cue.kind, CueKind::Still(still) if still.file.is_some())
+    matches!(&cue.kind, CueKind::Still(still) if !still.is_black())
 }
 
 /// Changes one of the outputs of a voice, or adds it.

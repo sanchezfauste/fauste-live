@@ -38,16 +38,70 @@ pub struct Picture {
     pub at_end: AtEnd,
 }
 
-/// Puts a picture on the screen, or black (R115).
+/// Where a text is on the screen.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TextPlace {
+    Top,
+    #[default]
+    Middle,
+    Bottom,
+}
+
+/// Words on the screen (R145).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreenText {
+    pub text: String,
+    /// The height of its letters, in hundredths of that of the screen (R146).
+    pub size: u32,
+    pub place: TextPlace,
+}
+
+impl ScreenText {
+    /// The sizes that can be read and that leave room for a line.
+    pub const SIZES: std::ops::RangeInclusive<u32> = 2..=50;
+
+    /// Its size as a part of the height of the screen.
+    pub fn part(&self) -> f32 {
+        self.size.clamp(*Self::SIZES.start(), *Self::SIZES.end()) as f32 / 100.0
+    }
+}
+
+impl Default for ScreenText {
+    fn default() -> Self {
+        Self {
+            text: String::new(),
+            size: 10,
+            place: TextPlace::default(),
+        }
+    }
+}
+
+/// Puts a picture or a text on the screen, or black (R115, R145).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StillCue {
-    /// `None`: black.
+    /// `None`: a text or black.
     #[serde(with = "crate::file_name::option", default)]
     pub file: Option<PathBuf>,
     #[serde(default)]
     pub fit: Fit,
     #[serde(default)]
     pub fade_ms: u32,
+    /// Only without a file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<ScreenText>,
+}
+
+impl StillCue {
+    /// The text that it puts.
+    pub fn words(&self) -> Option<&ScreenText> {
+        self.text.as_ref().filter(|_| self.file.is_none())
+    }
+
+    pub fn is_black(&self) -> bool {
+        self.file.is_none() && self.text.is_none()
+    }
 }
 
 /// What is on the screen.

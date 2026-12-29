@@ -31,6 +31,7 @@ until you choose one. It covers all of that screen, with no pointer and no notic
 |---|---|
 | **Picture** | Stays on the screen until something else takes its place. PNG, JPEG, WebP, TIFF, BMP, or the first image of a GIF |
 | **Video** | Its picture on the screen, and its sound through the [outputs](outputs.md). MP4, MKV, MOV, WebM and many others |
+| **Text on the screen** | Words on black: a title, a date, what a song says |
 | **Black screen** | Leaves the screen in black |
 
 A video is a sound with a picture: its [part, fades and loops](sound.md), its level, pausing,
@@ -43,6 +44,19 @@ Each one has in its details:
   edges.
 - **Fade of the picture:** how long it takes to come in over what was there. With 0 it cuts.
 - **At its end stays**, in a video: black, or its last image.
+
+### Texts
+
+**Add**, **Text on the screen**. Write **What it says**, on as many lines as you want, and
+choose the height of its letters and where it goes: at the top, in the middle or at the
+bottom.
+
+- A text takes the place of what was on the screen, on black: it does not go over a picture or
+  a video.
+- If it does not fit, it is made smaller, never cut.
+- For titles that follow one another, use a cue for each one and GO. With a **fade** they cross.
+- It is written with the letters of the application: Latin, Greek and Cyrillic. Try others
+  before the show.
 
 One thing is seen at a time. A new one does not come in until it is ready, and what was
 there stays meanwhile.

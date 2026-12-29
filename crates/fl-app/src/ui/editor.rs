@@ -5,7 +5,7 @@ use egui_phosphor::regular as icon;
 use fl_model::{
     AtEnd, AudioCue, Balance, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind,
     Curve, Duck, Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, Layout, LeaveCue, Level, OutputId,
-    Picture, Scene, Send, StillCue, StopCue, StopTarget, Then, WaitCue,
+    Picture, Scene, ScreenText, Send, StillCue, StopCue, StopTarget, TextPlace, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -280,7 +280,7 @@ impl Screen {
         }
     }
 
-    /// A picture, or black (U33).
+    /// A picture, a text or black (U33, U39).
     fn still_editor(&mut self, ui: &mut Ui, id: CueId, still: &StillCue) {
         let mut new = still.clone();
         if let Some(file) = &still.file {
@@ -290,9 +290,28 @@ impl Screen {
             }
             self.fit(ui, &mut new.fit);
         }
+        if let Some(words) = still.words() {
+            let label = self.tr.t("field-text");
+            self.text_field(ui, Field::ScreenText(id), &label, &words.text, 3);
+        }
+        if let Some(words) = new.text.as_mut().filter(|_| still.file.is_none()) {
+            let label = widgets::field_label(ui, &self.tr.t("text-size"));
+            let size = DragValue::new(&mut words.size).range(ScreenText::SIZES);
+            ui.add(size.suffix(" %").speed(0.1).update_while_editing(false))
+                .labelled_by(label);
+            let places = [
+                (TextPlace::Top, "place-top"),
+                (TextPlace::Middle, "place-middle"),
+                (TextPlace::Bottom, "place-bottom"),
+            ];
+            self.one_of(ui, "text-place", &mut words.place, &places);
+        }
         let label = self.tr.t("field-seen-fade");
         if let Some(fade_ms) = seconds(ui, &label, still.fade_ms) {
             new.fade_ms = fade_ms;
+        }
+        if still.words().is_some() {
+            widgets::note(ui, &self.tr.t("text-note"));
         }
         if new != *still {
             self.change_cue(id, |cue| cue.kind = CueKind::Still(new));
@@ -317,7 +336,7 @@ impl Screen {
                 picture.fade_ms = fade_ms;
             }
             let ends = [(AtEnd::Black, "end-black"), (AtEnd::Stay, "end-stay")];
-            self.one_of(ui, "field-at-end", &mut picture.at_end, ends);
+            self.one_of(ui, "field-at-end", &mut picture.at_end, &ends);
         }
         if new != audio.picture {
             self.change_audio(id, |audio| audio.picture = new);
@@ -326,7 +345,7 @@ impl Screen {
 
     fn fit(&self, ui: &mut Ui, fit: &mut Fit) {
         let ways = [(Fit::Whole, "fit-whole"), (Fit::Fill, "fit-fill")];
-        self.one_of(ui, "field-fit", fit, ways);
+        self.one_of(ui, "field-fit", fit, &ways);
     }
 
     fn one_of<T: Copy + PartialEq>(
@@ -334,7 +353,7 @@ impl Screen {
         ui: &mut Ui,
         key: &str,
         value: &mut T,
-        all: [(T, &str); 2],
+        all: &[(T, &str)],
     ) {
         let label = widgets::field_label(ui, &self.tr.t(key));
         let now = all.iter().find(|(one, _)| one == value);
@@ -344,7 +363,7 @@ impl Screen {
             .truncate();
         let choice = choice.show_ui(ui, |ui| {
             for (one, key) in all {
-                ui.selectable_value(value, one, self.tr.t(key));
+                ui.selectable_value(value, *one, self.tr.t(key));
             }
         });
         let _ = choice.response.labelled_by(label);

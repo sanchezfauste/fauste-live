@@ -5,7 +5,7 @@ use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{
     Command, Cue, CueId, CueKind, Edit, FadeCue, GoToCue, GroupCue, LeaveCue, Level, Row, Scene,
-    StillCue, StopCue, StopTarget, Then, WaitCue,
+    ScreenText, StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::screen::{Place, Request, Screen, Selected};
@@ -108,7 +108,8 @@ impl Screen {
         match kind {
             CueKind::Audio(audio) if audio.picture.is_some() => self.tr.t("kind-video"),
             CueKind::Audio(_) => self.tr.t("kind-audio"),
-            CueKind::Still(StillCue { file: None, .. }) => self.tr.t("kind-black"),
+            CueKind::Still(still) if still.is_black() => self.tr.t("kind-black"),
+            CueKind::Still(still) if still.words().is_some() => self.tr.t("kind-text"),
             CueKind::Still(_) => self.tr.t("kind-picture"),
             CueKind::Fade(_) => self.tr.t("kind-fade"),
             CueKind::Stop(_) => self.tr.t("kind-stop"),
@@ -880,6 +881,14 @@ impl Screen {
         if !self.touch && ui.button(self.tr.t("add-black")).clicked() {
             let name = self.tr.t("black-named");
             self.add_cue(&name, CueKind::Still(StillCue::default()), place);
+        }
+        if !self.touch && ui.button(self.tr.t("add-text")).clicked() {
+            let name = self.tr.t("text-named");
+            let still = StillCue {
+                text: Some(ScreenText::default()),
+                ..StillCue::default()
+            };
+            self.add_cue(&name, CueKind::Still(still), place);
         }
         self.add_message(ui, place);
         if ui.button(self.tr.t("add-group")).clicked() {
