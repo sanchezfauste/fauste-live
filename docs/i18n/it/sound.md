@@ -10,16 +10,36 @@ tempi. La rotella ingrandisce la forma d'onda, e **Vedila intera** la riporta co
 
 Se il cue sta già suonando, le modifiche si sentono la prossima volta che viene lanciato.
 
+## Il livello dentro un suono {#the-level-inside-a-sound}
+
+Con dei punti sulla forma d'onda, il livello segue la scena senza altri cue: la musica scende
+mentre parlano e risale dopo.
+
+- Fai **doppio clic** sulla forma d'onda, o premi **Aggiungi un punto**, e trascinalo. In alto
+  sono 0 dB e in basso è silenzio.
+- Sotto, ogni punto ha il suo momento e il suo livello in cifre, e la croce lo toglie.
+- Tra due punti il livello va in linea retta. Prima del primo e dopo l'ultimo resta come loro:
+  un solo punto abbassa tutto il suono.
+
+Scende soltanto dal livello del cue, quindi ciò che hai [uniformato](#match-levels) resta
+sicuro. I punti sono del file: in un loop, ogni passaggio li ha di nuovo.
+
 ## Loop {#loops}
 
-**Loop** ripete ciò che sta tra il suo inizio e la sua fine, senza interruzioni, un numero di
-**passaggi** o **finché non se ne esce**.
+**Aggiungi un loop** ripete ciò che sta tra il suo inizio e la sua fine, senza interruzioni, un
+numero di passaggi o **finché non se ne esce**.
+
+Un cue può avere più loop, uno dopo l'altro: la strofa finché l'attore non entra, e poi il
+ritornello finché non si siede. Il primo loop occupa tutta la parte, quindi accorcialo prima di
+aggiungerne un altro. Si sentono in ordine e nessuno si sovrappone a un altro. Un cue ne suona
+fino a 16.
 
 Per uscirne, premi **Esci dal loop** sul cue, in basso, in ciò che suona, o prepara un cue di
-**Uscita dal loop** che GO lancerà. Il passaggio in corso finisce e il suono prosegue con ciò che segue
-il loop. È così che la musica aspetta un attore e finisce comunque com'è stata composta.
-Per far entrare il cue successivo con lo stesso GO, usa
-[la ripetizione fino al GO](cues.md#music-that-waits).
+**Uscita dal loop** che GO lancerà. Il passaggio in corso finisce e il suono prosegue con ciò
+che segue il loop, fino al successivo se ce n'è un altro. Ogni ordine esce da un loop: quello
+che suona, o il successivo. È così che la musica aspetta un attore e finisce comunque com'è
+stata composta. Per far entrare il cue successivo con lo stesso GO, usa [la ripetizione fino al
+GO](cues.md#music-that-waits).
 
 Un cue che ripete tutta la sua parte non ha dissolvenza alla fine di ogni passaggio, così si unisce al suo
 inizio.

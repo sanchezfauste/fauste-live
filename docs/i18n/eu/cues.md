@@ -19,8 +19,8 @@ Sakatu **Gehitu**:
 | Cuea | Zer egiten duen |
 |---|---|
 | **Audio-fitxategiak…** | Fitxategi bat jotzen du. Batzuk batera jo dezakete |
-| **Irudiak eta bideoak…**, **Pantaila beltzean** | [Proiektoreak](projection.md) erakusten duena |
-| **Itzaltzea** | Beste cue bat maila bateraino igotzen edo jaisten du, denbora batean. Amaieran geldi dezake |
+| **Irudiak eta bideoak…**, **Testua pantailan**, **Pantaila beltzean** | [Proiektoreak](projection.md) erakusten duena |
+| **Itzaltzea** | Beste cue bat maila bateraino eramaten du, edo [irteera batetik bestera](outputs.md#moving-a-sound), denbora batean. Amaieran geldi dezake |
 | **Gelditzea** | Cue bat gelditzen du, edo dena |
 | **Begiztatik irtetea** | Cue bati bere [begiztatik](sound.md#loops) irteten uzten dio itzuliaren amaieran |
 | **Itxarotea** | Denbora bat irauten du eta ez du ezer egiten |
@@ -52,9 +52,11 @@ botoi batekin eta gelditzeko beste batekin.
 
 ## Zain dagoen musika {#music-that-waits}
 
-**Ondoren** atalean **GOrekin** hautatuta, cueak bere [begiztan](sound.md#loops) jiraka egiten du, edo bere zati osoan begiztarik ez badu, GO sakatu arte. Orduan:
+**Ondoren** atalean **GOrekin** hautatuta, cueak bere azken [begiztan](sound.md#loops) jiraka
+egiten du, edo bere zati osoan begiztarik ez badu, GO sakatu arte. Orduan:
 
-1. Uneko itzulia amaitzen da, begiztaren ondorengoarekin.
+1. Uneko itzulia amaitzen da, begiztaren ondorengoarekin. Begizta gehiago badaude, bakoitza
+   behin entzuten da.
 2. Prest dagoen cuea sartzen da, hurrengo laginean bertan, itxaronaldirik gabeko soinua bada.
 
 Bitartean, GOk esaten du hurrengo cuea orain sartuko duela, eta prest dagoen cueak zenbat falta den erakusten du. Eszenak ezin badu itxaron, sakatu GO berriro: hurrengoa berehala sartzen da eta

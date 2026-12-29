@@ -28,6 +28,7 @@ powiadomień.
 |---|---|
 | **Obraz** | Zostaje na ekranie, dopóki coś innego nie zajmie jego miejsca. PNG, JPEG, WebP, TIFF, BMP albo pierwszy obraz pliku GIF |
 | **Wideo** | Jego obraz na ekranie, a dźwięk przez [wyjścia](outputs.md). MP4, MKV, MOV, WebM i wiele innych |
+| **Tekst na ekranie** | Słowa na czarnym tle: tytuł, data, to, co mówi piosenka |
 | **Czarny ekran** | Zostawia czarny ekran |
 
 Wideo to dźwięk z obrazem: jego [fragment, przejścia i pętle](sound.md), poziom, pauza, **Przy GO** i **Ścisz pozostałe, gdy brzmi** działają tak samo, a obraz
@@ -38,6 +39,19 @@ Każdy ma w szczegółach:
 - **Na ekranie:** cały, z czernią wokół, albo zakrywający ekran i tracący brzegi.
 - **Przenikanie obrazu:** jak długo wchodzi na to, co było. Przy 0 to cięcie.
 - **Na końcu zostaje**, w wideo: czerń albo jego ostatni obraz.
+
+### Teksty {#texts}
+
+**Dodaj**, **Tekst na ekranie**. Wpisz **Treść**, w tylu wierszach, ile chcesz, i wybierz
+wysokość liter oraz miejsce: u góry, na środku albo na dole.
+
+- Tekst zajmuje na czarnym tle miejsce tego, co było na ekranie: nie nakłada się na obraz ani
+  wideo.
+- Jeśli się nie mieści, jest zmniejszany, nigdy ucinany.
+- Dla tytułów, które następują po sobie, użyj osobnego cue dla każdego i GO. Z **przejściem**
+  przenikają się.
+- Jest pisany literami aplikacji: łacińskimi, greckimi i cyrylicą. Inne wypróbuj przed
+  spektaklem.
 
 Naraz widać tylko jedną rzecz. Nowa nie wchodzi, dopóki nie jest gotowa, a do tego czasu zostaje to, co było.
 

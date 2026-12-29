@@ -11,17 +11,36 @@ allunyar.
 
 Si el cue ja sona, els canvis se senten la propera vegada que es llança.
 
+## El nivell dins d'un so {#the-level-inside-a-sound}
+
+Amb punts sobre la forma d'ona, el nivell segueix l'escena sense més cues: la música baixa
+mentre parlen i puja després.
+
+- Fes **doble clic** a la forma d'ona, o prem **Afegeix un punt**, i arrossega'l. A dalt són 0
+  dB i a baix és silenci.
+- A sota, cada punt té el seu moment i el seu nivell en xifres, i la creu el treu.
+- Entre dos punts el nivell va en línia recta. Abans del primer i després de l'últim es queda
+  com ells: un sol punt abaixa tot el so.
+
+Només baixa des del nivell del cue, així que el que vas [igualar](#match-levels) continua sent
+segur. Els punts són del fitxer: en un bucle, cada passada els torna a tenir.
+
 ## Bucles {#loops}
 
-**Bucle** repeteix el que hi ha entre el seu inici i el seu final, sense cap tall, un
-nombre de **passades** o **fins que se'n surti**.
+**Afegir un bucle** repeteix el que hi ha entre el seu inici i el seu final, sense cap tall, un
+nombre de passades o **fins que se'n surti**.
 
-Per sortir-ne, prem **Surt del bucle** al cue, a sota, a la part del que sona, o prepara un
-cue de **Sortida del bucle** perquè el llanci GO. La passada en curs acaba i el so continua amb
-el que ve després del bucle. Així la música espera un actor i, tot i això, acaba tal com
-es va compondre.
-Per fer entrar el cue següent amb el mateix GO, fes servir
-[la repetició fins al GO](cues.md#music-that-waits).
+Un cue pot tenir uns quants bucles, l'un darrere l'altre: l'estrofa fins que entra l'actor, i
+després la tornada fins que seu. El primer bucle ocupa tota la part, així que escurça'l abans
+d'afegir-ne un altre. S'escolten en ordre i cap no passa per sobre d'un altre. Un cue en toca
+fins a 16.
+
+Per sortir-ne, prem **Surt del bucle** al cue, a sota, a la part del que sona, o prepara un cue
+de **Sortida del bucle** perquè el llanci GO. La passada en curs acaba i el so continua amb el
+que ve després del bucle, fins al següent si n'hi ha un altre. Cada ordre surt d'un bucle: el
+que sona, o el següent. Així la música espera un actor i, tot i això, acaba tal com es va
+compondre. Per fer entrar el cue següent amb el mateix GO, fes servir [la repetició fins al
+GO](cues.md#music-that-waits).
 
 Un cue que repeteix tota la seva part no té fos al final de cada passada, perquè enllaci amb el seu
 inici.

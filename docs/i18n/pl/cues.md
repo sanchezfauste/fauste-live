@@ -19,8 +19,8 @@ Naciśnij **Dodaj**:
 | Cue | Co robi |
 |---|---|
 | **Pliki audio…** | Odtwarza plik. Kilka może brzmieć naraz |
-| **Obrazy i wideo…**, **Czarny ekran** | To, co pokazuje [projektor](projection.md) |
-| **Przejście** | Podgłaśnia lub ścisza inny cue do poziomu, w danym czasie. Może go na końcu zatrzymać |
+| **Obrazy i wideo…**, **Tekst na ekranie**, **Czarny ekran** | To, co pokazuje [projektor](projection.md) |
+| **Przejście** | Podgłaśnia lub ścisza inny cue do poziomu albo przenosi go [z jednego wyjścia na inne](outputs.md#moving-a-sound), w danym czasie. Może go na końcu zatrzymać |
 | **Stop** | Zatrzymuje jeden cue albo wszystko |
 | **Wyjście z pętli** | Pozwala cue opuścić [pętlę](sound.md#loops) na końcu powtórzenia |
 | **Czekanie** | Trwa jakiś czas i nic nie robi |
@@ -52,9 +52,11 @@ brzmi, grupa ma własny wiersz, z przyciskiem przejścia do jej następnego cue 
 
 ## Muzyka, która czeka {#music-that-waits}
 
-Z **Przy GO** w **Po nim** cue krąży w swojej [pętli](sound.md#loops), albo w całym swoim fragmencie, jeśli jej nie ma, dopóki nie naciśniesz GO. Wtedy:
+Z **Przy GO** w **Po nim** cue krąży w swojej ostatniej [pętli](sound.md#loops), albo w całym
+swoim fragmencie, jeśli jej nie ma, dopóki nie naciśniesz GO. Wtedy:
 
-1. Kończy się bieżące powtórzenie, razem z tym, co jest po pętli.
+1. Kończy się bieżące powtórzenie, razem z tym, co jest po pętli. Jeśli zostały inne pętle,
+   każdą słychać raz.
 2. Wchodzi następny cue, dokładnie od kolejnej próbki, jeśli to dźwięk bez czekania.
 
 Tymczasem GO mówi, że wprowadzi następny cue teraz, a przy następnym cue widać, ile zostało. Jeśli scena nie może czekać, naciśnij GO jeszcze raz: następny

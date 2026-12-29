@@ -44,6 +44,18 @@ nela, atribua as suas [saídas](outputs.md) e prima **Verificar**.
 
 Leve-a em duas unidades diferentes.
 
+## A lista em papel {#the-list-on-paper}
+
+**Guardar a lista de cues…**, no menu do espetáculo, escreve tudo: números, nomes, durações, o
+que vem depois de cada cue, notas e o painel.
+
+- **Página para imprimir** abre-se no navegador, onde a imprime ou a guarda como PDF. Dê-a a
+  quem faz a direção de cena e tenha uma ao seu lado: com ela, o espetáculo pode continuar à
+  mão.
+- **Tabela (CSV)** abre-se em qualquer folha de cálculo.
+
+Está no modo de ensaio. Guarde-a de novo quando o espetáculo mudar.
+
 ## Antes de abrir as portas {#before-the-doors-open}
 
 1. O computador está ligado à corrente, e as notificações e atualizações estão desligadas.

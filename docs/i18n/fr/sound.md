@@ -11,16 +11,37 @@ saisissez les temps. La molette rapproche la forme d'onde, et **La voir en entie
 
 Si le cue sonne déjà, les modifications s'entendent la prochaine fois qu'il est lancé.
 
+## Le niveau dans un son {#the-level-inside-a-sound}
+
+Avec des points sur la forme d'onde, le niveau suit la scène sans autres cues : la musique
+baisse pendant qu'ils parlent et remonte après.
+
+- **Double-cliquez** sur la forme d'onde, ou appuyez sur **Ajouter un point**, et faites-le
+  glisser. En haut, c'est 0 dB, et en bas, le silence.
+- En dessous, chaque point a son moment et son niveau en chiffres, et la croix le supprime.
+- Entre deux points, le niveau va en ligne droite. Avant le premier et après le dernier, il
+  reste comme eux : un seul point baisse tout le son.
+
+Il ne fait que descendre depuis le niveau du cue, donc ce que vous avez
+[égalisé](#match-levels) reste sûr. Les points appartiennent au fichier : dans une boucle,
+chaque passage les a de nouveau.
+
 ## Boucles {#loops}
 
-**Boucle** répète ce qui est entre son début et sa fin, sans coupure, un nombre de **passages** ou
-**jusqu'à ce qu'on la quitte**.
+**Ajouter une boucle** répète ce qui est entre son début et sa fin, sans coupure, un nombre de
+passages ou **jusqu'à ce qu'on la quitte**.
 
-Pour la quitter, appuyez sur **Quitter la boucle** sur le cue, en bas, dans ce qui sonne, ou préparez un cue
-de **Sortie de boucle** que GO lancera. Le passage en cours se termine et le son continue avec ce qui suit la
-boucle. C'est ainsi que la musique attend un acteur et finit quand même comme elle a été composée.
-Pour faire entrer le cue suivant avec le même GO, utilisez
-[la répétition jusqu'à GO](cues.md#music-that-waits).
+Un cue peut avoir plusieurs boucles, l'une après l'autre : le couplet jusqu'à ce que l'acteur
+entre, puis le refrain jusqu'à ce qu'il s'assoie. La première boucle occupe toute la partie :
+raccourcissez-la avant d'en ajouter une autre. Elles s'entendent dans l'ordre et aucune n'en
+chevauche une autre. Un cue en joue jusqu'à 16.
+
+Pour la quitter, appuyez sur **Quitter la boucle** sur le cue, en bas, dans ce qui sonne, ou
+préparez un cue de **Sortie de boucle** que GO lancera. Le passage en cours se termine et le
+son continue avec ce qui suit la boucle, jusqu'à la suivante s'il y en a une autre. Chaque
+ordre quitte une boucle : celle qui sonne, ou la suivante. C'est ainsi que la musique attend un
+acteur et finit quand même comme elle a été composée. Pour faire entrer le cue suivant avec le
+même GO, utilisez [la répétition jusqu'à GO](cues.md#music-that-waits).
 
 Un cue qui répète toute sa partie n'a pas de fondu à la fin de chaque passage, pour s'enchaîner avec son début.
 

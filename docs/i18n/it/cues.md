@@ -20,8 +20,8 @@ Premi **Aggiungi**:
 | Cue | Che cosa fa |
 |---|---|
 | **File audio…** | Riproduce un file. Possono suonarne diversi insieme |
-| **Immagini e video…**, **Schermo nero** | Ciò che mostra il [proiettore](projection.md) |
-| **Dissolvenza** | Alza o abbassa un altro cue fino a un livello, in un tempo. Può fermarlo alla fine |
+| **Immagini e video…**, **Testo sullo schermo**, **Schermo nero** | Ciò che mostra il [proiettore](projection.md) |
+| **Dissolvenza** | Porta un altro cue a un livello, o [da un'uscita a un'altra](outputs.md#moving-a-sound), in un tempo. Può fermarlo alla fine |
 | **Arresto** | Ferma un cue, o tutto |
 | **Uscita dal loop** | Fa uscire un cue dal suo [loop](sound.md#loops) alla fine del passaggio |
 | **Attesa** | Dura un certo tempo e non fa nulla |
@@ -58,10 +58,11 @@ il gruppo ha una riga propria, con un pulsante per passare al suo cue successivo
 
 ## Musica che aspetta {#music-that-waits}
 
-Con **Al GO** in **Dopo**, il cue gira nel suo [loop](sound.md#loops), o in tutta la sua parte se non ne
-ha, finché non premi GO. Allora:
+Con **Al GO** in **Dopo**, il cue gira nel suo ultimo [loop](sound.md#loops), o in tutta la sua
+parte se non ne ha, finché non premi GO. Allora:
 
-1. Finisce il passaggio in corso, con ciò che segue il loop.
+1. Finisce il passaggio in corso, con ciò che segue il loop. Se restano altri loop, ognuno si
+   sente una volta.
 2. Entra il cue in standby, al campione successivo se è un suono senza attesa.
 
 Intanto GO dice che farà entrare subito il prossimo cue, e lo standby mostra quanto manca. Se la scena non

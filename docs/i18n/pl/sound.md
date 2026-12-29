@@ -10,13 +10,35 @@ W szczegółach cue audio **Fragment, przejścia i pętla…** otwiera jego prze
 
 Jeśli cue już brzmi, zmiany słychać przy następnym uruchomieniu.
 
+## Poziom wewnątrz dźwięku {#the-level-inside-a-sound}
+
+Dzięki punktom na przebiegu fali poziom podąża za sceną bez dodatkowych cue: muzyka cichnie,
+gdy mówią, i potem wraca.
+
+- **Kliknij dwukrotnie** przebieg fali albo naciśnij **Dodaj punkt** i przeciągnij go. Góra to
+  0 dB, a dół to cisza.
+- Poniżej każdy punkt ma swój moment i swój poziom w liczbach, a krzyżyk go usuwa.
+- Między dwoma punktami poziom biegnie po linii prostej. Przed pierwszym i za ostatnim zostaje
+  taki jak one: jeden punkt ścisza cały dźwięk.
+
+Tylko obniża poziom cue, więc to, co [wyrównano](#match-levels), pozostaje bezpieczne. Punkty
+należą do pliku: w pętli każde powtórzenie ma je znowu.
+
 ## Pętle {#loops}
 
-**Pętla** powtarza to, co leży między jej początkiem a końcem, bez przerwy, podaną liczbę **powtórzeń** albo **aż do wyjścia z niej**.
+**Dodaj pętlę** powtarza to, co leży między początkiem a końcem pętli, bez przerwy, podaną
+liczbę powtórzeń albo **aż do wyjścia z niej**.
 
-Aby z niej wyjść, naciśnij **Opuść pętlę** przy cue na dole, w tym, co brzmi, albo przygotuj cue **Wyjście z pętli**, który uruchomi GO. Bieżące
-powtórzenie dobiega końca, a dźwięk idzie dalej tym, co jest po pętli. Tak muzyka czeka na aktora i mimo to kończy się tak, jak ją skomponowano.
-Aby tym samym GO wprowadzić następny cue, użyj [powtarzania aż do GO](cues.md#music-that-waits).
+Cue może mieć kilka pętli, jedną po drugiej: zwrotkę, aż wejdzie aktor, a potem refren, aż
+usiądzie. Pierwsza pętla zajmuje cały fragment, więc skróć ją, zanim dodasz następną. Słychać
+je po kolei i żadna nie nachodzi na inną. Cue gra ich do 16.
+
+Aby z niej wyjść, naciśnij **Opuść pętlę** przy cue na dole, w tym, co brzmi, albo przygotuj
+cue **Wyjście z pętli**, który uruchomi GO. Bieżące powtórzenie dobiega końca, a dźwięk idzie
+dalej tym, co jest po pętli, aż do następnej, jeśli jest jeszcze jakaś. Każde polecenie
+opuszcza jedną pętlę: tę, która brzmi, albo następną. Tak muzyka czeka na aktora i mimo to
+kończy się tak, jak ją skomponowano. Aby tym samym GO wprowadzić następny cue, użyj
+[powtarzania aż do GO](cues.md#music-that-waits).
 
 Cue, który powtarza cały swój fragment, nie wycisza się na końcu każdego powtórzenia, żeby łączyć się ze swoim początkiem.
 

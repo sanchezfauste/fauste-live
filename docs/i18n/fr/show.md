@@ -42,6 +42,18 @@ ses fichiers. Emportez le dossier entier. Sur l'autre ordinateur, ouvrez le spec
 
 Emportez-le sur deux supports différents.
 
+## La liste sur papier {#the-list-on-paper}
+
+**Enregistrer la liste des cues…**, dans le menu du spectacle, écrit tout : numéros, noms,
+durées, ce qui vient après chaque cue, notes et panneau.
+
+- **Page à imprimer** s'ouvre dans le navigateur, où vous l'imprimez ou l'enregistrez en PDF.
+  Donnez-la à la régie et gardez-en une à côté de vous : avec elle, le spectacle peut continuer
+  à la main.
+- **Tableau (CSV)** s'ouvre dans n'importe quel tableur.
+
+Elle est disponible en répétition. Enregistrez-la de nouveau quand le spectacle change.
+
 ## Avant l'ouverture des portes {#before-the-doors-open}
 
 1. L'ordinateur est branché, et ses notifications et mises à jour sont désactivées.

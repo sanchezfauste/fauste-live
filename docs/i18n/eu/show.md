@@ -34,6 +34,17 @@ gelditzen.
 
 Eraman bi unitate desberdinetan.
 
+## Paperezko zerrenda {#the-list-on-paper}
+
+**Gorde cueen zerrenda…** aukerak, ikuskizunaren menuan, dena idazten du: zenbakiak, izenak,
+iraupenak, cue bakoitzaren ondoren datorrena, oharrak eta panela.
+
+- **Inprimatzeko orria** nabigatzailean irekitzen da, eta han inprimatu edo PDF gisa gordetzen
+  duzu. Eman erregidoreari, eta izan bat zure ondoan: harekin, ikuskizunak eskuz jarrai dezake.
+- **Taula (CSV)** edozein kalkulu-orritan irekitzen da.
+
+Entsegu moduan dago. Gorde berriro ikuskizuna aldatzen denean.
+
 ## Ateak ireki aurretik {#before-the-doors-open}
 
 1. Ordenagailua argindarrera konektatuta dago, eta haren jakinarazpenak eta eguneratzeak itzalita.

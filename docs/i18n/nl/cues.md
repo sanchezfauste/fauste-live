@@ -19,8 +19,8 @@ Druk op **Toevoegen**:
 | Cue | Wat hij doet |
 |---|---|
 | **Audiobestanden…** | Speelt een bestand af. Er kunnen er meerdere tegelijk klinken |
-| **Beelden en video's…**, **Zwart scherm** | Wat de [projector](projection.md) laat zien |
-| **Fade** | Brengt een andere cue omhoog of omlaag naar een niveau, in een tijd. Hij kan hem aan het einde stoppen |
+| **Beelden en video's…**, **Tekst op het scherm**, **Zwart scherm** | Wat de [projector](projection.md) laat zien |
+| **Fade** | Brengt een andere cue omhoog of omlaag naar een niveau, of [van de ene uitgang naar de andere](outputs.md#moving-a-sound), in een tijd. Hij kan hem aan het einde stoppen |
 | **Stop** | Stopt één cue, of alles |
 | **Uit de loop** | Laat een cue zijn [loop](sound.md#loops) verlaten aan het einde van de doorgang |
 | **Wachten** | Duurt een tijd en doet niets |
@@ -52,10 +52,11 @@ wijzigt de volgorde. In wat er klinkt heeft de groep een eigen rij, met een knop
 
 ## Muziek die wacht {#music-that-waits}
 
-Met **Bij GO** in **Erna** draait de cue rond in zijn [loop](sound.md#loops), of in zijn hele deel als hij er geen heeft, tot je op GO drukt.
-Dan:
+Met **Bij GO** in **Erna** draait de cue rond in zijn laatste [loop](sound.md#loops), of in
+zijn hele deel als hij er geen heeft, tot je op GO drukt. Dan:
 
-1. De lopende doorgang eindigt, met wat op de loop volgt.
+1. De lopende doorgang eindigt, met wat op de loop volgt. Als er nog meer loops zijn, klinkt
+   elk ervan één keer.
 2. De cue die stand-by staat begint, op de eerstvolgende sample als het een geluid zonder wachttijd is.
 
 Ondertussen zegt GO dat het de volgende cue nu laat beginnen, en de stand-by toont hoelang het nog duurt. Als het toneel niet kan wachten, druk

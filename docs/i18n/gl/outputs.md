@@ -14,6 +14,29 @@ en canles distintas, fai dúas saídas e asígnaas ás canles 1–2 e 3–4 da t
 Unha saída sen asignar soa no dispositivo do sistema, así que un espectáculo ábrese en
 calquera sitio e non se perde nada.
 
+## Un cue en varias saídas {#a-cue-in-several-outputs}
+
+Nos detalles dun cue de audio, elixe as súas saídas. Cada unha ten:
+
+- o seu **nivel**, cando o espectáculo ten máis dunha;
+- o seu **balance**, se ten dous lados: cara a un lado, o outro baixa. Con dous clics volve ao
+  centro.
+
+## Mover un son {#moving-a-sound}
+
+Un cue de **Fundido** tamén pode cambiar as **saídas** dun cue que soa, cada unha co seu nivel
+e o seu balance: un coche que cruza o escenario, ou unha música que vai da sala a unha radio do
+decorado.
+
+1. Engade un **Fundido** para o son e elixe a súa duración.
+2. En **Saídas que cambian**, elixe as que se moven. Para levar o son dun sitio a outro, pon a
+   primeira a -∞ e a segunda a 0 dB.
+3. Desmarca **Cambiar o nivel do cue** se só cambian as saídas, e **Paralo ao final** se segue
+   soando.
+
+O que non elixes queda como está. Con **Potencia constante** o son é igual de forte polo camiño
+ca nos dous extremos.
+
 ## O nivel dunha saída, e probala {#the-level-of-an-output-and-trying-it}
 
 Cada saída ten un **nivel neste ordenador**, por riba do de cada cue. Baixa todo o

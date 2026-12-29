@@ -54,5 +54,6 @@ mira [Desde otro dispositivo](remote.md).
 
 ## Lo que solo está en el ordenador {#what-is-only-on-the-computer}
 
-Arrastrar filas y archivos, el botón que abre la carpeta de los informes, las [imágenes y
-vídeos](projection.md), y los [mensajes a otros equipos](messages.md).
+Arrastrar filas y archivos, el botón que abre la carpeta de los informes, la [lista en
+papel](show.md#the-list-on-paper), las [imágenes y vídeos](projection.md), y los [mensajes a
+otros equipos](messages.md).

@@ -16,6 +16,29 @@ música i els efectes en canals diferents, fes dues sortides i assigna-les als c
 Una sortida sense assignar sona al dispositiu del sistema, així que un espectacle s'obre a
 tot arreu i no es perd res.
 
+## Un cue en unes quantes sortides {#a-cue-in-several-outputs}
+
+Als detalls d'un cue d'àudio, tria les seves sortides. Cadascuna té:
+
+- el seu **nivell**, quan l'espectacle en té més d'una;
+- el seu **balanç**, si té dos costats: cap a un costat, l'altre baixa. Amb dos clics torna al
+  centre.
+
+## Moure un so {#moving-a-sound}
+
+Un cue de **Fos** també pot canviar les **sortides** d'un cue que sona, cadascuna amb el seu
+nivell i el seu balanç: un cotxe que travessa l'escenari, o una música que va de la sala a una
+ràdio de l'escenografia.
+
+1. Afegeix un **Fos** per al so i tria'n la durada.
+2. A **Sortides que canvien**, tria les que es mouen. Per portar el so d'un lloc a un altre,
+   posa la primera a -∞ i la segona a 0 dB.
+3. Desmarca **Canvia el nivell del cue** si només canvien les sortides, i **Atura'l al final**
+   si continua sonant.
+
+El que no tries es queda com està. Amb **Potència constant** el so és igual de fort pel camí
+que als dos extrems.
+
 ## El nivell d'una sortida, i provar-la {#the-level-of-an-output-and-trying-it}
 
 Cada sortida té un **nivell en aquest ordinador**, per sobre del de cada cue. Abaixa tot

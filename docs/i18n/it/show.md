@@ -44,6 +44,18 @@ contiene, assegna le sue [uscite](outputs.md) e premi **Verifica**.
 
 Portala su due unità diverse.
 
+## La lista su carta {#the-list-on-paper}
+
+**Salva la lista dei cue…**, nel menu dello spettacolo, scrive tutto: numeri, nomi, durate, ciò
+che viene dopo ogni cue, note e il pannello.
+
+- **Pagina da stampare** si apre nel browser, dove la stampi o la salvi come PDF. Dalla a chi
+  fa la direzione di scena e tienine una accanto: con quella, lo spettacolo può andare avanti a
+  mano.
+- **Tabella (CSV)** si apre in qualsiasi foglio di calcolo.
+
+È nella modalità di prova. Salvala di nuovo quando lo spettacolo cambia.
+
 ## Prima di aprire le porte {#before-the-doors-open}
 
 1. Il computer è collegato alla corrente, e le notifiche e gli aggiornamenti sono spenti.

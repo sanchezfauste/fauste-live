@@ -14,6 +14,29 @@ due uscite e assegnale ai canali 1–2 e 3–4 della scheda.
 Un'uscita non assegnata suona sul dispositivo del sistema, così uno spettacolo si apre ovunque e non
 si perde nulla.
 
+## Un cue in più uscite {#a-cue-in-several-outputs}
+
+Nei dettagli di un cue audio, scegli le sue uscite. Ognuna ha:
+
+- il suo **livello**, quando lo spettacolo ne ha più di una;
+- il suo **bilanciamento**, se ha due lati: verso un lato, l'altro si abbassa. Con due clic
+  torna al centro.
+
+## Spostare un suono {#moving-a-sound}
+
+Un cue di **Dissolvenza** può anche cambiare le **uscite** di un cue che suona, ognuna con il
+suo livello e il suo bilanciamento: un'auto che attraversa il palco, o una musica che va dalla
+sala a una radio in scena.
+
+1. Aggiungi una **Dissolvenza** per il suono e scegli la sua durata.
+2. In **Uscite che cambiano**, scegli quelle che si muovono. Per portare il suono da un posto a
+   un altro, metti la prima a -∞ e la seconda a 0 dB.
+3. Togli la spunta da **Cambia il livello del cue** se cambiano solo le uscite, e da **Fermalo
+   alla fine** se continua a suonare.
+
+Ciò che non scegli resta com'è. Con **Potenza costante** il suono è forte lungo il percorso
+quanto ai due estremi.
+
 ## Il livello di un'uscita, e provarla {#the-level-of-an-output-and-trying-it}
 
 Ogni uscita ha un **livello su questo computer**, sopra quello di ogni cue. Abbassa tutto lo

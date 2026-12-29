@@ -28,6 +28,7 @@ aanwijzer en zonder meldingen.
 |---|---|
 | **Beeld** | Blijft op het scherm tot iets anders zijn plaats inneemt. PNG, JPEG, WebP, TIFF, BMP, of het eerste beeld van een GIF |
 | **Video** | Zijn beeld op het scherm, en zijn geluid via de [uitgangen](outputs.md). MP4, MKV, MOV, WebM en vele andere |
+| **Tekst op het scherm** | Woorden op zwart: een titel, een datum, wat een lied zegt |
 | **Zwart scherm** | Maakt het scherm zwart |
 
 Een video is een geluid met een beeld: zijn [deel, fades en loops](sound.md), zijn niveau, het pauzeren, **Bij GO** en **De andere verlagen terwijl hij klinkt**
@@ -38,6 +39,19 @@ Elk heeft in zijn details:
 - **Op het scherm:** helemaal, met zwart eromheen, of het hele scherm bedekkend, met verlies van zijn randen.
 - **Fade van het beeld:** hoelang het erover doet om over het vorige heen te komen. Met 0 is het een harde overgang.
 - **Aan het einde blijft**, bij een video: zwart, of zijn laatste beeld.
+
+### Teksten {#texts}
+
+**Toevoegen**, **Tekst op het scherm**. Schrijf **Wat er staat**, op zoveel regels als je wilt,
+en kies de hoogte van de letters en waar hij komt: bovenaan, in het midden of onderaan.
+
+- Een tekst komt op zwart in de plaats van wat op het scherm stond: hij gaat niet over een
+  beeld of een video heen.
+- Past hij niet, dan wordt hij kleiner gemaakt, nooit afgesneden.
+- Gebruik voor titels die elkaar opvolgen een cue per titel en GO. Met een **fade** vloeien ze
+  in elkaar over.
+- Hij wordt geschreven met de letters van de toepassing: Latijn, Grieks en Cyrillisch. Probeer
+  andere vóór de show.
 
 Er is één ding tegelijk te zien. Het nieuwe komt pas als het klaar is, en tot dan blijft staan wat er was.
 

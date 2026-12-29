@@ -51,5 +51,6 @@ O móbil tamén pode controlar o espectáculo dun ordenador, sen reproducir nada
 
 ## O que só está no ordenador {#what-is-only-on-the-computer}
 
-Arrastrar filas e ficheiros, o botón que abre o cartafol dos informes, as [imaxes e
-vídeos](projection.md), e as [mensaxes a outros equipos](messages.md).
+Arrastrar filas e ficheiros, o botón que abre o cartafol dos informes, a [lista en
+papel](show.md#the-list-on-paper), as [imaxes e vídeos](projection.md), e as [mensaxes a outros
+equipos](messages.md).

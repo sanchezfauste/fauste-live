@@ -14,6 +14,29 @@ canaux différents, faites deux sorties et affectez-les aux canaux 1–2 et 3–
 Une sortie non affectée sonne sur le périphérique du système : un spectacle s'ouvre donc partout et rien ne se
 perd.
 
+## Un cue dans plusieurs sorties {#a-cue-in-several-outputs}
+
+Dans les détails d'un cue audio, choisissez ses sorties. Chacune a :
+
+- son **niveau**, quand le spectacle en a plus d'une ;
+- sa **balance**, si elle a deux côtés : vers un côté, l'autre baisse. Deux clics la ramènent
+  au centre.
+
+## Déplacer un son {#moving-a-sound}
+
+Un cue de **Fondu** peut aussi changer les **sorties** d'un cue qui sonne, chacune avec son
+niveau et sa balance : une voiture qui traverse la scène, ou une musique qui passe de la salle
+à une radio du décor.
+
+1. Ajoutez un **Fondu** pour le son et choisissez sa durée.
+2. Dans **Sorties qui changent**, choisissez celles qui bougent. Pour amener le son d'un
+   endroit à un autre, mettez la première à -∞ et la seconde à 0 dB.
+3. Décochez **Changer le niveau du cue** si seules les sorties changent, et **L'arrêter à la
+   fin** s'il continue.
+
+Ce que vous ne choisissez pas reste comme il est. Avec **Puissance constante**, le son est
+aussi fort en chemin qu'aux deux extrémités.
+
 ## Le niveau d'une sortie, et l'essayer {#the-level-of-an-output-and-trying-it}
 
 Chaque sortie a un **niveau sur cet ordinateur**, au-dessus de celui de chaque cue. Baissez tout le spectacle,

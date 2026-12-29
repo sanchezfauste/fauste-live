@@ -11,6 +11,29 @@ mengtafel met muziek en effecten op verschillende kanalen maak je twee uitgangen
 
 Een uitgang die niet is toegewezen klinkt op het apparaat van het systeem, dus een show opent overal en er gaat niets verloren.
 
+## Een cue in meer uitgangen {#a-cue-in-several-outputs}
+
+Kies in de details van een audiocue zijn uitgangen. Elk heeft:
+
+- zijn **niveau**, als de show er meer dan één heeft;
+- zijn **balans**, als hij twee kanten heeft: naar de ene kant wordt de andere zachter. Twee
+  klikken brengen hem terug naar het midden.
+
+## Een geluid verplaatsen {#moving-a-sound}
+
+Een cue **Fade** kan ook de **uitgangen** veranderen van een cue die klinkt, elk met zijn
+niveau en zijn balans: een auto die over het toneel rijdt, of muziek die van de zaal naar een
+radio in het decor gaat.
+
+1. Voeg een **Fade** toe voor het geluid en kies zijn duur.
+2. Kies bij **Uitgangen die veranderen** de uitgangen die bewegen. Zet, om het geluid van de
+   ene plek naar de andere te brengen, de eerste op -∞ en de tweede op 0 dB.
+3. Vink **Niveau van de cue wijzigen** uit als alleen de uitgangen veranderen, en **Aan het
+   einde stoppen** als het doorgaat.
+
+Wat je niet kiest blijft zoals het is. Met **Gelijk vermogen** is het geluid onderweg even
+sterk als aan beide uiteinden.
+
 ## Het niveau van een uitgang, en hem testen {#the-level-of-an-output-and-trying-it}
 
 Elke uitgang heeft een **niveau op deze computer**, boven op dat van elke cue. Verlaag de hele show, of alleen de effecten, zonder een cue aan te raken: het

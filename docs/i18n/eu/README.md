@@ -1,6 +1,6 @@
 # Fauste Live — Erabiltzailearen gida
 
-<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.1.0-26-g1676dbc, 1676dbc commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
+<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.2.0-17-ga48468c, a48468c commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
 
 Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren proiektorearen irudiak eta bideoak. Cue-zerrenda bat prestatzen duzu, eta **GO** sakatzen duzu hurrengoak jo dezan.
 

@@ -29,6 +29,7 @@ cobre-o todo, sem ponteiro e sem avisos.
 |---|---|
 | **Imagem** | Fica no ecrã até outra coisa tomar o seu lugar. PNG, JPEG, WebP, TIFF, BMP, ou a primeira imagem de um GIF |
 | **Vídeo** | A sua imagem no ecrã, e o seu som pelas [saídas](outputs.md). MP4, MKV, MOV, WebM e muitos outros |
+| **Texto no ecrã** | Palavras sobre preto: um título, uma data, o que diz uma canção |
 | **Ecrã a preto** | Deixa o ecrã a preto |
 
 Um vídeo é um som com imagem: a sua [parte, os fades e os loops](sound.md), o nível, a pausa, **No GO** e
@@ -40,6 +41,19 @@ Cada um tem nos seus detalhes:
 - **No ecrã:** inteira, com preto à volta, ou a cobrir o ecrã e a perder as margens.
 - **Fade da imagem:** quanto demora a entrar sobre o que lá estava. Com 0, corta.
 - **No fim fica**, num vídeo: preto, ou a sua última imagem.
+
+### Textos {#texts}
+
+**Adicionar**, **Texto no ecrã**. Escreva **O que diz**, em tantas linhas quantas quiser, e
+escolha a altura das letras e onde fica: em cima, no centro ou em baixo.
+
+- Um texto toma o lugar do que estava no ecrã, sobre preto: não fica por cima de uma imagem nem
+  de um vídeo.
+- Se não couber, fica mais pequeno; nunca é cortado.
+- Para títulos que se seguem uns aos outros, use um cue para cada um e GO. Com um **fade**
+  cruzam-se.
+- Escreve-se com as letras da aplicação: latinas, gregas e cirílicas. Experimente outras antes
+  do espetáculo.
 
 Vê-se uma só coisa de cada vez. A nova não entra até estar pronta, e entretanto fica o que lá estava.
 

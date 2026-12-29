@@ -12,17 +12,35 @@ onda. Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de ond
 
 Si el cue ya suena, los cambios se oyen la próxima vez que se lance.
 
+## El nivel dentro de un sonido {#the-level-inside-a-sound}
+
+Con puntos sobre la forma de onda, el nivel sigue la escena sin más cues: la música baja
+mientras hablan y sube después.
+
+- Haz **doble clic** en la forma de onda, o pulsa **Añadir un punto**, y arrástralo. Arriba son
+  0 dB y abajo es silencio.
+- Debajo, cada punto tiene su momento y su nivel en cifras, y la cruz lo quita.
+- Entre dos puntos el nivel va en línea recta. Antes del primero y después del último se queda
+  como ellos: un solo punto baja todo el sonido.
+
+Solo baja desde el nivel del cue, así que lo que [igualaste](#match-levels) sigue siendo
+seguro. Los puntos son del archivo: en un bucle, cada vuelta los tiene otra vez.
+
 ## Bucles {#loops}
 
-**Bucle** repite lo que hay entre su inicio y su fin, sin cortes, un número de
-**vueltas** o **hasta que se salga**.
+**Añadir un bucle** repite lo que hay entre su inicio y su fin, sin cortes, un número de
+vueltas o **hasta que se salga**.
 
-Para salir, pulsa **Salir del bucle** en el cue, abajo, donde se ve lo que suena; o
-prepara un cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que suena y
-el sonido sigue con lo que hay después del bucle. Así la música espera a un actor y
-aun así acaba como se compuso.
-Para que entre el siguiente cue con el mismo GO, usa
-[la repetición hasta el GO](cues.md#music-that-waits).
+Un cue puede tener varios bucles, uno detrás de otro: la estrofa hasta que entra el actor, y
+luego el estribillo hasta que se sienta. El primer bucle ocupa toda la parte, así que acórtalo
+antes de añadir otro. Se oyen en orden y ninguno pasa por encima de otro. Un cue toca hasta 16.
+
+Para salir, pulsa **Salir del bucle** en el cue, abajo, donde se ve lo que suena; o prepara un
+cue **Salir del bucle** para lanzarlo con GO. Termina la vuelta que suena y el sonido sigue con
+lo que hay después del bucle, hasta el siguiente si hay otro. Cada orden sale de un bucle: el
+que suena, o el siguiente. Así la música espera a un actor y aun así acaba como se compuso.
+Para que entre el siguiente cue con el mismo GO, usa [la repetición hasta el
+GO](cues.md#music-that-waits).
 
 Un cue que repite toda su parte no tiene fundido al final de cada vuelta, para que enlace con su
 inicio.

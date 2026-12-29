@@ -28,6 +28,7 @@ ganz, ohne Mauszeiger und ohne Hinweise.
 |---|---|
 | **Bild** | Bleibt auf der Leinwand, bis etwas anderes seinen Platz einnimmt. PNG, JPEG, WebP, TIFF, BMP oder das erste Bild eines GIF |
 | **Video** | Sein Bild auf der Leinwand und sein Ton über die [Ausgänge](outputs.md). MP4, MKV, MOV, WebM und viele andere |
+| **Text auf der Leinwand** | Worte auf Schwarz: ein Titel, ein Datum, was ein Lied sagt |
 | **Schwarze Leinwand** | Macht die Leinwand schwarz |
 
 Ein Video ist ein Klang mit einem Bild: Sein [Ausschnitt, seine Blenden und Loops](sound.md), sein Pegel, das Anhalten, **Bei GO** und **Die anderen
@@ -38,6 +39,19 @@ Jeder hat in seinen Details:
 - **Auf der Leinwand:** ganz, mit Schwarz darum, oder so, dass es die Leinwand bedeckt und seine Ränder verliert.
 - **Blende des Bildes:** wie lange es braucht, um über das zu kommen, was da war. Mit 0 ist es ein Schnitt.
 - **Am Ende bleibt**, bei einem Video: Schwarz oder sein letztes Bild.
+
+### Texte {#texts}
+
+**Hinzufügen**, **Text auf der Leinwand**. **Was dort steht** eingeben, in beliebig vielen
+Zeilen, und die Höhe der Buchstaben und den Platz wählen: oben, in der Mitte oder unten.
+
+- Ein Text tritt auf Schwarz an die Stelle dessen, was auf der Leinwand war: Er liegt nicht
+  über einem Bild oder Video.
+- Passt er nicht, wird er kleiner, nie abgeschnitten.
+- Für aufeinanderfolgende Titel je einen Cue und GO verwenden. Mit einer **Blende** gehen sie
+  ineinander über.
+- Er wird mit den Buchstaben der Anwendung geschrieben: lateinisch, griechisch und kyrillisch.
+  Andere vor der Vorstellung ausprobieren.
 
 Zu sehen ist immer nur eines. Das neue kommt erst, wenn es bereit ist, und bis dahin bleibt, was da war.
 
