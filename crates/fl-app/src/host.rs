@@ -511,7 +511,10 @@ impl Host {
                     }
                     Some(command) => {
                         tracing::info!(?order, "from outside");
-                        self.engine(Message::Command { command, asked: at });
+                        self.engine(Message::Command {
+                            command: Box::new(command),
+                            asked: at,
+                        });
                     }
                     None => tracing::info!(?order, "nothing in the show answers to it"),
                 }
@@ -554,7 +557,10 @@ impl Host {
                 }
                 tracing::info!(?command, id, "from a device");
                 let command = *command;
-                self.engine(Message::Command { command, asked });
+                self.engine(Message::Command {
+                    command: Box::new(command),
+                    asked,
+                });
             }
         }
     }
@@ -683,7 +689,7 @@ impl Host {
     fn message(&mut self, message: ToEngine) -> bool {
         match message {
             ToEngine::Command { command, age_us } => self.engine(Message::Command {
-                command,
+                command: Box::new(command),
                 asked: asked(age_us),
             }),
             ToEngine::Listen { cue, from_secs } => {
@@ -1043,7 +1049,7 @@ impl Host {
         }
         self.report.end();
         self.engine(Message::Command {
-            command: Command::Panic,
+            command: Box::new(Command::Panic),
             asked: Instant::now(),
         });
         let until = Instant::now() + END;
