@@ -898,8 +898,10 @@ impl Host {
     fn follow(&mut self) {
         self.keep_awake();
         let Some(open) = &mut self.open else { return };
-        let records = open.engine.records();
+        // The engine says what happened before what it has to warn of, so what
+        // a notice is about is always there.
         let notices = open.engine.notices();
+        let records = open.engine.records();
         let new = open.engine.view();
         let before = std::mem::replace(&mut open.seen, new);
         let new = &open.seen;

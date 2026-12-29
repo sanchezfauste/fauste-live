@@ -169,11 +169,12 @@ fn run(
             next = inbox.try_recv().ok();
         }
         director.tick(Instant::now());
-        for notice in director.take_notices() {
-            let _ = notices.send(notice);
-        }
+        // The report has what happened before the notice about it.
         for record in director.take_records() {
             let _ = records.send(record);
+        }
+        for notice in director.take_notices() {
+            let _ = notices.send(notice);
         }
         publish(&director, view);
         wait = if director.is_busy() { BUSY } else { IDLE };
