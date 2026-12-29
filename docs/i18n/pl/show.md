@@ -7,6 +7,7 @@ Przełącznik na pasku zmienia tryb jednym kliknięciem i niczego nie przerywa.
 | | Próba | Spektakl |
 |---|---|---|
 | GO, zatrzymania, panel | tak | tak |
+| Cue o danej godzinie | nie | tak |
 | Odtwarzanie dowolnego cue z jego wiersza | tak | nie |
 | Przesuwanie się w tym, co brzmi | tak | nie |
 | Edycja, cofanie, otwieranie innego spektaklu | tak | nie |
@@ -23,7 +24,7 @@ Gdy w trybie Spektakl coś brzmi, żaden przebieg nie jest obliczany: komputer j
 
 ## Sprawdzenie {#the-check}
 
-**Sprawdź**, na pasku, wymienia to, co by zawiodło: brakujący plik, cue działający na inny, który usunięto, wyjście bez urządzenia. Każdy wiersz prowadzi do swojego miejsca. Przy przejściu do
+**Sprawdź**, na pasku, wymienia to, co by zawiodło: brakujący plik, cue działający na inny, który usunięto, wyjście bez urządzenia, obraz bez ekranu. Każdy wiersz prowadzi do swojego miejsca. Przy przejściu do
 Spektaklu powiadomienie mówi, czy coś by zawiodło, ale nigdy cię nie zatrzymuje.
 
 **Przeczytaj każdy plik do końca** znajduje też uszkodzone pliki. Trwa to kilka minut: zrób to, zanim wejdzie publiczność.
@@ -40,8 +41,10 @@ Zabierz go na dwóch różnych nośnikach.
 1. Komputer jest podłączony do prądu, a jego powiadomienia i aktualizacje są wyłączone.
 2. Wyjścia brzmią tam, gdzie powinny: [wypróbuj każde](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Sprawdź** mówi, że wszystko jest gotowe.
-4. Pierwszy cue jest ustawiony jako następny.
-5. Tryb to **Spektakl**.
+4. Projektor pokazuje swój pierwszy obraz, jeśli [jest projektor](projection.md).
+5. Zegar komputera wskazuje właściwy czas, jeśli jakiś cue ma godzinę.
+6. Pierwszy cue jest ustawiony jako następny.
+7. Tryb to **Spektakl**, a na dole widać najbliższą godzinę, jeśli jakaś jest.
 
 ## Raport {#the-report}
 

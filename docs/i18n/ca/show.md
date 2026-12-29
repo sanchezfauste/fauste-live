@@ -7,6 +7,7 @@ L'interruptor de la barra canvia el mode amb un clic, i no interromp res.
 | | Assaig | Funció |
 |---|---|---|
 | GO, les aturades, el panell | sí | sí |
+| Cues a una hora del dia | no | sí |
 | Reproduir qualsevol cue des de la seva fila | sí | no |
 | Moure's dins del que sona | sí | no |
 | Editar, desfer, obrir un altre espectacle | sí | no |
@@ -28,7 +29,8 @@ al so. Les que falten mostren una barra simple.
 ## La comprovació {#the-check}
 
 **Comprova**, a la barra, llista el que fallaria: un fitxer que falta, un cue que actua
-sobre un altre que s'ha suprimit, una sortida sense dispositiu. Cada línia porta al seu
+sobre un altre que s'ha suprimit, una sortida sense dispositiu, una imatge sense
+pantalla. Cada línia porta al seu
 lloc. En passar a Funció, un avís diu si alguna cosa fallaria, però no t'atura mai.
 
 **Llegeix tots els fitxers fins al final** també troba fitxers malmesos. Triga uns minuts: fes-ho abans que entri el
@@ -47,8 +49,10 @@ Porta-la en dues unitats diferents.
 1. L'ordinador està endollat, i les notificacions i actualitzacions estan apagades.
 2. Les sortides sonen on toca: [prova-les una per una](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprova** diu que tot està a punt.
-4. El primer cue està preparat.
-5. El mode és **Funció**.
+4. El projector mostra la primera imatge, si [n'hi ha](projection.md).
+5. El rellotge de l'ordinador va a l'hora, si algun cue té una hora del dia.
+6. El primer cue està preparat.
+7. El mode és **Funció**, i a sota es veu la pròxima hora, si n'hi ha.
 
 ## L'informe {#the-report}
 

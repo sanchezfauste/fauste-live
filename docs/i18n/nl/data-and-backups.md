@@ -22,6 +22,10 @@ Met de omgevingsvariabele `FAUSTE_LIVE_HOME` staat alles in de map die zij noemt
 
 De map `analysis`, met de golfvormen, kan op elk moment worden verwijderd: ze worden opnieuw gemaakt. Bij het starten van de toepassing neemt hij nooit meer dan 512 MB in.
 
+## Beelden en video's {#pictures-and-videos}
+
+Zie [wat er geprojecteerd kan worden](projection.md#adding-them). **Opslaan met zijn media…** kopieert ze ook.
+
 ## Audiobestanden {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD en andere. Een bestand met meer dan twee kanalen wordt teruggebracht tot stereo, of je

@@ -24,6 +24,8 @@ Marca **Escolta OSC d'altres programes** i envia al port UDP que mostra:
 | `/fauste/go` | GO |
 | `/fauste/stop` | Fos i atura-ho tot |
 | `/fauste/panic` | ATURA ARA |
+| `/fauste/black` | Deixa la [pantalla](projection.md) en negre. El so continua |
+| `/fauste/pause`, `/fauste/resume` | Pausa-ho tot, i reprèn |
 | `/fauste/next`, `/fauste/previous` | Prepara el cue següent o l'anterior |
 | `/fauste/standby` amb un número, com `2.1` | Prepara aquell cue |
 | `/fauste/panel/1` | El primer botó del panell, i així successivament |

@@ -4,10 +4,14 @@
 |---|---|
 | Spazio | GO |
 | Esc | Sfuma e ferma tutto; due volte, ferma ora |
+| P | Pausa tutto, o riprendi |
 | ↑ ↓ | Spostano lo standby |
+| Ctrl+F | Cerca un cue |
+| Ctrl+D | Duplica ciò che è selezionato |
 | Ctrl+Z, Ctrl+Maiusc+Z | Annulla, ripeti |
 | Ctrl+O, Ctrl+N | Apri uno spettacolo, nuovo spettacolo |
 | Canc | Elimina ciò che è selezionato |
 
 Su macOS, ⌘ prende il posto di Ctrl. Mentre scrivi in un campo, i tasti scrivono lì: Esc esce prima
-dal campo. I primi quattro si possono cambiare in **Impostazioni**.
+dal campo. GO, gli arresti, la pausa e le frecce si possono cambiare in **Impostazioni**. Se un pulsante del
+pannello aveva già la P, la conserva, e un avviso chiede un altro tasto per la pausa.

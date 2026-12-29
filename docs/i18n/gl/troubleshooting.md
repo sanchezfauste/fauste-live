@@ -1,6 +1,8 @@
 # Resolución de problemas
 
 Nada soa só despois dun fallo. Esa nunca é a maneira de volver: éo GO.
+A única excepción é un cue cunha [hora do día](cues.md#at-a-time-of-the-day), se antes pasaras a
+Función.
 
 | Que ves | Que pasa | Que facer |
 |---|---|---|
@@ -9,6 +11,11 @@ Nada soa só despois dun fallo. Esa nunca é a maneira de volver: éo GO.
 | **A xanela non responde** | O son segue | Abre de novo Fauste Live: a xanela nova ocupa o seu lugar |
 | **O motor de son rematou** | O que soaba para. Iníciase outro, co espectáculo como estaba e o mesmo cue preparado | Preme GO, ou no ensaio leva o cue ao seu lugar |
 | **Un cue non pode soar** | GO non fai nada nel | Prepara o seguinte coa frecha abaixo para saltalo, ou busca o seu ficheiro desde o aviso |
+| **GO non fai nada, e o que soa está en pausa** | GO dispara o cue preparado. Non retoma o que está en pausa | Preme **Retomar** |
+| **Un cue non se disparou á súa hora** | Non estaba listo, todo estaba en pausa ou o reloxo saltou por riba | Preme GO sobre el se aínda fai falta |
+| **Non está a pantalla da proxección** | O son segue. A imaxe nunca pasa a outra pantalla | Mira o cable. A imaxe volve soa |
+| **A proxección falla unha e outra vez** | Xa non se volve iniciar. O son segue | Escolle de novo a súa pantalla en **Configuración**, e revisa o controlador da tarxeta gráfica |
+| **… non se ve na pantalla** | Queda o que había | Mira se o ficheiro se abre noutro programa. Para os vídeos, busca [FFmpeg](projection.md#before-you-start) en **Configuración** |
 | **O espectáculo non se está gardando** | O espectáculo segue, e gárdase unha copia noutro cartafol | Fai sitio ou conecta a unidade. Téntao de novo só |
 
 ## Sen son {#no-sound}

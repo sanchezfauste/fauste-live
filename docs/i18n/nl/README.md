@@ -1,8 +1,8 @@
 # Fauste Live — Gebruikershandleiding
 
-<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (7859023, commit 7859023) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
+<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.1.0-15-g0c9bb05, commit 0c9bb05) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
 
-Fauste Live start de geluidscues van een live show. Je bereidt een lijst met cues voor en drukt op **GO** om de volgende
+Fauste Live start de geluidscues van een live show, en de beelden en video's van de projector. Je bereidt een lijst met cues voor en drukt op **GO** om de volgende
 af te spelen.
 
 > **Gemaakt met hulp van AI, geleverd zoals het is.** Fauste Live, deze handleiding en de vertalingen worden ontwikkeld met
@@ -19,6 +19,7 @@ Van boven naar beneden heeft het venster de **balk** met de menu's en de modus, 
 | [Eerste stappen](getting-started.md) | Installeren, een eerste show |
 | [Cues en GO](cues.md) | De lijst, scènes, fades, stops, groepen, cues die cues starten |
 | [Het deel van een geluid](sound.md) | Begin, einde, fades en loops op de golfvorm |
+| [Beelden en video's](projection.md) | Een projector die dezelfde GO volgt |
 | [Het paneel](panel.md) | Effecten die op elk moment worden gestart |
 | [De uitgangen](outputs.md) | Welk geluid door welk kanaal gaat |
 | [Pedalen, pads en andere programma's](control.md) | Bediening met MIDI en OSC |

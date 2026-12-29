@@ -25,6 +25,10 @@ Avec la variable d'environnement `FAUSTE_LIVE_HOME`, tout est dans le dossier qu
 Le dossier `analysis`, avec les formes d'onde, peut être supprimé à tout moment : elles sont refaites. Il ne prend jamais
 plus de 512 Mo au démarrage de l'application.
 
+## Images et vidéos {#pictures-and-videos}
+
+Voir [ce qui peut être projeté](projection.md#adding-them). **Enregistrer avec ses médias…** les copie aussi.
+
 ## Fichiers audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD et d'autres. Un fichier de plus de deux canaux

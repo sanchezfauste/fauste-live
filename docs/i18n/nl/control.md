@@ -21,6 +21,8 @@ Vink **Naar OSC van andere programma's luisteren** aan en stuur naar de UDP-poor
 | `/fauste/go` | GO |
 | `/fauste/stop` | Uitfaden en alles stoppen |
 | `/fauste/panic` | NU STOPPEN |
+| `/fauste/black` | Maakt het [scherm](projection.md) zwart. Het geluid gaat door |
+| `/fauste/pause`, `/fauste/resume` | Alles pauzeren, en hervatten |
 | `/fauste/next`, `/fauste/previous` | Verplaatsen de stand-by |
 | `/fauste/standby` met een nummer, zoals `2.1` | Zet die cue stand-by |
 | `/fauste/panel/1` | De eerste knop van het paneel, enzovoort |

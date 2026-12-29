@@ -19,11 +19,13 @@ Sakatu **Gehitu**:
 | Cuea | Zer egiten duen |
 |---|---|
 | **Audio-fitxategiak…** | Fitxategi bat jotzen du. Batzuk batera jo dezakete |
+| **Irudiak eta bideoak…**, **Pantaila beltzean** | [Proiektoreak](projection.md) erakusten duena |
 | **Itzaltzea** | Beste cue bat maila bateraino igotzen edo jaisten du, denbora batean. Amaieran geldi dezake |
 | **Gelditzea** | Cue bat gelditzen du, edo dena |
 | **Begiztatik irtetea** | Cue bati bere [begiztatik](sound.md#loops) irteten uzten dio itzuliaren amaieran |
 | **Itxarotea** | Denbora bat irauten du eta ez du ezer egiten |
-| **Taldea** | Hainbat cue batera jaurtitzen ditu |
+| **Taldea** | Hainbat cue jaurtitzen ditu, batera edo bata bestearen atzetik |
+| **Joan hona** | Zerrendako beste cue bat jartzen du prest |
 
 Hautatu cue bat bere xehetasunak ikusteko: zenbakia, izena, oharrak, kolorea, maila, eta zenbat doan [irteera](outputs.md) bakoitzera. Prest dagoen cuearen oharrak GOren ondoan ikusten
 dira: idatzi hor noiz sakatu.
@@ -33,7 +35,8 @@ dira: idatzi hor noiz sakatu.
 **Aurretik eta ondoren** atalean, cue bakoitzak hau du:
 
 - **Aurretik itxaron:** GOtik hasi arteko denbora.
-- **Ondoren:** ezer ez; **Jarraitu**, hurrengo cuea jaurtitzen duena honen hasieratik zenbatuta; edo **Segitu**, haren amaieratik zenbatuta.
+- **Ondoren:** ezer ez; **Jarraitu**, hurrengo cuea jaurtitzen duena honen hasieratik zenbatuta; **Segitu**, haren amaieratik zenbatuta; edo, audio-cue
+  batean, **GOrekin**, [GO arte errepikatzen duena](#music-that-waits).
 
 Zeinu batek kate baten errenkadak lotzen ditu. GOk beste inork jaurtiko ez duen lehen cuea jartzen du prest. Etortzekoa dena behean ikusten da, **ZAIN** atalean, falta den denborarekin eta
 bertan behera uzteko botoi batekin. Cue bat gelditzen baduzu, haren ondorengoa ez da jaurtitzen.
@@ -42,12 +45,61 @@ Kate bateko cue batek ezin badu jo, kanpoan uzten da, abisu batekin, eta kateak 
 
 **Talde** batek bere cueak batera jaurtitzen ditu, bakoitza bere itxaronaldiarekin. GOk ez ditu berriro jaurtitzen zerrendan behera doanean.
 
+Markatu **Bata bestearen atzetik** taldearen xehetasunetan, eta cue bakoitza aurrekoa amaitzean sartzen da: ateak ireki aurreko musika. Bi soinuren artean **itzaltze gurutzatua** izan
+dezake, eta hainbat aldiz errepika daiteke, edo zuk gelditu arte. Cue bakoitzaren ondoko geziak ordena aldatzen du. Jotzen ari denean, taldeak bere errenkada du, hurrengo cuera pasatzeko
+botoi batekin eta gelditzeko beste batekin.
+
+## Zain dagoen musika {#music-that-waits}
+
+**Ondoren** atalean **GOrekin** hautatuta, cueak bere [begiztan](sound.md#loops) jiraka egiten du, edo bere zati osoan begiztarik ez badu, GO sakatu arte. Orduan:
+
+1. Uneko itzulia amaitzen da, begiztaren ondorengoarekin.
+2. Prest dagoen cuea sartzen da, hurrengo laginean bertan, itxaronaldirik gabeko soinua bada.
+
+Bitartean, GOk esaten du hurrengo cuea orain sartuko duela, eta prest dagoen cueak zenbat falta den erakusten du. Eszenak ezin badu itxaron, sakatu GO berriro: hurrengoa berehala sartzen da eta
+musika itzali egiten da. Bi kasuetan behin bakarrik jaurtitzen da. Prest dagoen cuea aldatzeak haren sarrera bertan behera uzten du, baina ez begiztaren amaiera.
+
+## Musika bat beste baten ordez {#one-music-in-place-of-another}
+
+**Gelditu besteak hasten denean** aukerak, audio-cue baten xehetasunetan, zerrendako gainerakoa itzaltzen du hura sartzean. Panela ez da ukitzen, zuk markatzen ez baduzu.
+
+## Pausatzea {#pausing}
+
+**Pausatu dena** aukerak, edo P teklak, dena dagoen lekuan uzten du, baita hasteko zain dagoena ere. Botoi berak jarrarazten du. Jotzen ari den cue bakoitzak bere pausa du errenkadan. Zerbait
+pausatuta dagoen bitartean abisu batek esaten du, eta GOk hurrengo cuea jaurtitzen jarraitzen du. Ezerk ez du bere kabuz jarraitzen.
+
+## Gaur ez {#not-tonight}
+
+Sakatu **Desaktibatu** cue baten xehetasunetan, eta bere lekuan geratzen da, ilunduta, baina GOk gainetik pasatzen du. Kate batean bazegoen, besteen denborak ez dira aldatzen. **Egiaztatu** aukerak
+desaktibatutako cueak izendatzen ditu, bat ere ahaztu ez dadin.
+
+## Jauziak {#jumps}
+
+Prest egon behar zuena **Joan hona** cue bat zenean, haren helburua jartzen da prest. Ez du GOrik behar. Horrela hasten da berriro zerrendaren zati bat. Behera geziak gainetik pasatzen du hari jarraitu
+gabe, ikuskizunarekin aurrera egiteko.
+
+## Eguneko ordu batean {#at-a-time-of-the-day}
+
+Ordenagailuaren erlojuak cue bat jaurti dezake: markatu **Jaurti eguneko ordu batean** haren xehetasunetan. Egunean behin gertatzen da, eta **Emanaldia** moduan bakarrik.
+
+- Hurrengoa beti ikusten da behean, falta den denborarekin eta egun horretarako bertan behera uzteko botoi batekin.
+- Prest dagoen cuea bada, hurrengoa jartzen da prest. Ondorengo bi segundoetako GO bati ez zaio jaramonik egiten, sakatzear zeundelako.
+- GOk egun horretan jada jaurti duena ez da berriro jaurtitzen.
+- **Ez da inoiz berandu jaurtitzen.** Haren fitxategia prest ez bazegoen, dena pausatuta bazegoen edo ordenagailua lotan bazegoen, abisu batek esaten du, eta zuk erabakitzen duzu.
+- Jada Emanaldian dagoen ikuskizun bat irekitzen baduzu, abisu batek galdetzen du orduak aktibatu aurretik.
+
 ## Eszenak {#scenes}
 
 **Eszena** bat azpian dituen cueak eta beste eszena batzuk biltzen dituen titulua da: 1. ekitaldia, 1.2 eszena. Triangeluak tolesten du. GOk ez ditu eszenak ikusten: cuez cue doa.
 
 Cue berri batek bere eszenako hurrengo zenbakia hartzen du. Dauden zenbakiak ez dira inoiz bere kabuz aldatzen, zure gidoian egon daitezkeelako. **Berriz zenbakitu** aukerak eskatzen
 duzunean aldatzen ditu.
+
+## Urrats gutxiago {#fewer-steps}
+
+- **Bikoiztu** aukerak, edo Ktrl+D teklek, kopia bat jartzen dute hautatutako cuearen ondoren. Kopiak ez du eguneko ordurik.
+- **Kopiatu haren ezarpenak** aukerak cue batenak gordetzen ditu. Beste cue baten xehetasunetan, edo eszena batenetan haren cue guztientzat, aukeratu zein itsatsi, hala nola maila edo itzaltzeak.
+- **Bilatu** aukerak, edo Ktrl+F teklek, zenbakietan, izenetan, oharretan eta fitxategietan begiratzen dute, zerrendakoetan eta panelekoetan. Ez dute inoiz prest dagoen cuea aldatzen.
 
 ## Desegitea {#undo}
 

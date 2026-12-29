@@ -21,6 +21,10 @@ Ze zmienną środowiskową `FAUSTE_LIVE_HOME` wszystko jest w folderze, który o
 
 Folder `analysis`, z przebiegami, można usunąć w każdej chwili: zostaną zrobione od nowa. Przy starcie aplikacji nigdy nie zajmuje więcej niż 512 MB.
 
+## Obrazy i wideo {#pictures-and-videos}
+
+Zobacz, [co można wyświetlać](projection.md#adding-them). **Zapisz z jego mediami…** kopiuje także je.
+
 ## Pliki audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD i inne. Plik z więcej niż dwoma kanałami jest sprowadzany do stereo albo

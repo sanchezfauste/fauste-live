@@ -7,8 +7,8 @@ title = "Fauste Live — Gebruikershandleiding"
 label = "Taal"
 # The commit whose docs/user this translation was made from, and its
 # `git describe --tags --always`.
-source-commit = "7859023727e51b9d82243111e9889ca1b6a56fcf"
-source-version = "7859023"
+source-commit = "0c9bb0557833bb9c04d891738fa9b85e171bed72"
+source-version = "v0.1.0-15-g0c9bb05"
 # The notice on every page; {version} and {commit} are replaced with the
 # fields above, and english-link links to the same page in English.
 notice = "Deze pagina is met AI vertaald uit de Engelse handleiding ({version}, commit {commit}) en kan fouten bevatten. Bij verschillen geldt de Engelse versie."

@@ -19,8 +19,8 @@ entrer Fauste Live. Certains réseaux pour invités ne laissent pas les appareil
 
 ## Ce qu'il fait {#what-it-does}
 
-L'appareil montre la même liste, le même GO et ce qui sonne sur l'ordinateur. Il peut lancer, arrêter, changer le
-cue prêt et utiliser le panneau. Il ne peut pas modifier le spectacle, ni changer le mode ou les paramètres.
+L'appareil montre la même liste, le même GO et ce qui sonne sur l'ordinateur. Il peut lancer, arrêter, mettre en
+pause, changer le cue prêt, utiliser le panneau et annuler une heure. Il ne peut pas modifier le spectacle, ni changer le mode ou les paramètres.
 
 Il ne joue rien lui-même. **Jouer ici** le ramène à son propre spectacle.
 

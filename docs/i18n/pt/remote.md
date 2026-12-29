@@ -22,7 +22,7 @@ si.
 ## O que faz {#what-it-does}
 
 O dispositivo mostra a mesma lista, o mesmo GO e o que soa no computador. Pode disparar, parar,
-mudar o próximo cue e usar o painel. Não pode editar o espetáculo, nem mudar o modo ou as
+pausar, mudar o próximo cue, usar o painel e cancelar uma hora do dia. Não pode editar o espetáculo, nem mudar o modo ou as
 definições.
 
 Ele próprio não reproduz nada. **Reproduzir aqui** devolve-o ao seu próprio espetáculo.

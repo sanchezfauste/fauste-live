@@ -25,6 +25,11 @@ Com a variável de ambiente `FAUSTE_LIVE_HOME`, está tudo na pasta que ela indi
 A pasta `analysis`, com as formas de onda, pode ser eliminada a qualquer momento: são feitas de
 novo. Nunca ocupa mais de 512 MB quando a aplicação inicia.
 
+## Imagens e vídeos {#pictures-and-videos}
+
+Veja [o que se pode projetar](projection.md#adding-them). **Guardar com os seus ficheiros…** também os
+copia.
+
 ## Ficheiros de áudio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD e outros. Um ficheiro

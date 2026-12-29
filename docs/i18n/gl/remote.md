@@ -22,7 +22,7 @@ falen entre eles.
 ## Que fai {#what-it-does}
 
 O dispositivo mostra a mesma lista, o mesmo GO e o que soa no ordenador. Pode disparar, parar,
-cambiar o cue preparado e usar o panel. Non pode editar o espectáculo nin cambiar o modo ou a
+pausar, cambiar o cue preparado, usar o panel e cancelar unha hora do día. Non pode editar o espectáculo nin cambiar o modo ou a
 configuración.
 
 El mesmo non reproduce nada. **Reproducir aquí** devólveo ao seu propio espectáculo.

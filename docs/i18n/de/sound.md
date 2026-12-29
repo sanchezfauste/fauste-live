@@ -18,6 +18,10 @@ er verlassen wird**.
 Um ihn zu verlassen, unten bei dem, was erklingt, **Loop verlassen** am Cue drücken, oder einen Cue **Loop-Ausstieg** vorbereiten,
 den GO startet. Der laufende Durchgang endet, und der Klang geht mit dem weiter, was auf den Loop folgt. So wartet Musik auf
 einen Schauspieler und endet trotzdem so, wie sie komponiert wurde.
+Um mit demselben GO den nächsten Cue einsetzen zu lassen, dient
+[die Wiederholung bis GO](cues.md#music-that-waits).
+
+Ein Cue, der seinen ganzen Ausschnitt wiederholt, hat am Ende der Durchgänge keine Ausblendung, damit er an seinen Start anschließt.
 
 ## Stille kürzen {#trim-silences}
 

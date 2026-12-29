@@ -18,6 +18,11 @@ Se il cue sta già suonando, le modifiche si sentono la prossima volta che viene
 Per uscirne, premi **Esci dal loop** sul cue, in basso, in ciò che suona, o prepara un cue di
 **Uscita dal loop** che GO lancerà. Il passaggio in corso finisce e il suono prosegue con ciò che segue
 il loop. È così che la musica aspetta un attore e finisce comunque com'è stata composta.
+Per far entrare il cue successivo con lo stesso GO, usa
+[la ripetizione fino al GO](cues.md#music-that-waits).
+
+Un cue che ripete tutta la sua parte non ha dissolvenza alla fine di ogni passaggio, così si unisce al suo
+inizio.
 
 ## Tagliare i silenzi {#trim-silences}
 

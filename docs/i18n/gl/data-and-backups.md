@@ -26,6 +26,11 @@ Coa variable de contorno `FAUSTE_LIVE_HOME`, todo está no cartafol que ela di.
 O cartafol `analysis`, coas formas de onda, pódese eliminar en calquera momento: fanse de
 novo. Nunca ocupa máis de 512 MB cando se inicia a aplicación.
 
+## Imaxes e vídeos {#pictures-and-videos}
+
+Mira [que se pode proxectar](projection.md#adding-them). **Gardar cos seus ficheiros…** tamén os
+copia.
+
 ## Ficheiros de audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD e outros. Un

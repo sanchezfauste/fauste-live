@@ -7,6 +7,7 @@ Le commutateur de la barre change le mode d'un clic, et n'interrompt rien.
 | | Répétition | Spectacle |
 |---|---|---|
 | GO, les arrêts, le panneau | oui | oui |
+| Cues à une heure donnée | non | oui |
 | Jouer n'importe quel cue depuis sa ligne | oui | non |
 | Se déplacer dans ce qui sonne | oui | non |
 | Modifier, annuler, ouvrir un autre spectacle | oui | non |
@@ -27,7 +28,7 @@ son. Celles qui manquent montrent une barre simple.
 ## La vérification {#the-check}
 
 **Vérifier**, dans la barre, liste ce qui échouerait : un fichier absent, un cue qui agit sur un autre qui a été
-supprimé, une sortie sans périphérique. Chaque ligne mène à son endroit. Quand vous passez en Spectacle, un avis dit
+supprimé, une sortie sans périphérique, une image sans écran. Chaque ligne mène à son endroit. Quand vous passez en Spectacle, un avis dit
 si quelque chose échouerait, mais il ne vous arrête jamais.
 
 **Lire chaque fichier jusqu'à la fin** trouve aussi les fichiers endommagés. Cela prend quelques minutes : faites-le avant l'entrée du
@@ -46,8 +47,10 @@ Emportez-le sur deux supports différents.
 1. L'ordinateur est branché, et ses notifications et mises à jour sont désactivées.
 2. Les sorties sonnent où elles doivent : [essayez chacune](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Vérifier** dit que tout est prêt.
-4. Le premier cue est prêt.
-5. Le mode est **Spectacle**.
+4. Le projecteur montre sa première image, s'il [y en a un](projection.md).
+5. L'horloge de l'ordinateur est à l'heure, si un cue a une heure donnée.
+6. Le premier cue est prêt.
+7. Le mode est **Spectacle**, et la prochaine heure se voit en bas, s'il y en a une.
 
 ## Le rapport {#the-report}
 

@@ -1,6 +1,7 @@
 # Fehlerbehebung
 
 Nach einem Fehler spielt nichts von selbst. Der Weg zurück ist nie das, sondern GO.
+Die einzige Ausnahme ist ein Cue mit einer [Uhrzeit](cues.md#at-a-time-of-the-day), wenn Sie vorher zur Vorstellung gewechselt hatten.
 
 | Was Sie sehen | Was geschieht | Was zu tun ist |
 |---|---|---|
@@ -9,6 +10,11 @@ Nach einem Fehler spielt nichts von selbst. Der Weg zurück ist nie das, sondern
 | **Das Fenster antwortet nicht** | Der Ton geht weiter | Fauste Live erneut öffnen: Das neue Fenster nimmt seinen Platz ein |
 | **Die Tonmaschine wurde beendet** | Was erklang, verstummt. Eine neue startet, mit der Show, wie sie war, und demselben Cue auf Standby | GO drücken, oder in der Probe den Cue an seine Stelle bringen |
 | **Ein Cue kann nicht erklingen** | GO tut bei ihm nichts | Den Standby nach unten bewegen, um ihn zu überspringen, oder seine Datei über den Hinweis suchen |
+| **GO tut nichts, und was erklingt, ist angehalten** | GO startet den Cue auf Standby. Es setzt nicht fort, was angehalten ist | **Fortsetzen** drücken |
+| **Ein Cue wurde nicht zu seiner Uhrzeit gestartet** | Er war nicht bereit, alles war angehalten, oder die Uhr sprang darüber | GO auf ihm drücken, wenn er noch gebraucht wird |
+| **Die Leinwand der Projektion ist nicht da** | Der Ton geht weiter. Das Bild geht nie auf einen anderen Bildschirm | Das Kabel ansehen. Das Bild kommt von selbst zurück |
+| **Die Projektion fällt immer wieder aus** | Sie wird nicht mehr gestartet. Der Ton geht weiter | In den **Einstellungen** ihren Bildschirm erneut wählen und den Treiber der Grafikkarte prüfen |
+| **… ist auf der Leinwand nicht zu sehen** | Was dort war, bleibt | Nachsehen, ob sich die Datei in einem anderen Programm öffnet. Für Videos in den **Einstellungen** nach [FFmpeg](projection.md#before-you-start) sehen |
 | **Die Show wird nicht gespeichert** | Die Show geht weiter, und eine Kopie liegt in einem anderen Ordner | Platz schaffen oder das Laufwerk anschließen. Es versucht es von selbst erneut |
 
 ## Kein Ton {#no-sound}

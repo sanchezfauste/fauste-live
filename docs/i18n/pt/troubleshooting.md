@@ -1,6 +1,8 @@
 # Resolução de problemas
 
 Nada soa sozinho depois de uma falha. Nunca é essa a forma de voltar: é o GO.
+A única exceção é um cue com uma [hora do dia](cues.md#at-a-time-of-the-day), se antes tinha passado a
+Espetáculo.
 
 | O que vê | O que acontece | O que fazer |
 |---|---|---|
@@ -9,6 +11,11 @@ Nada soa sozinho depois de uma falha. Nunca é essa a forma de voltar: é o GO.
 | **A janela não responde** | O som continua | Abra de novo o Fauste Live: a janela nova toma o seu lugar |
 | **O motor de som terminou** | O que soava para. Inicia outro, com o espetáculo como estava e o mesmo próximo cue | Prima GO, ou no ensaio leve o cue ao seu lugar |
 | **Um cue não pode soar** | O GO não faz nada nele | Avance com a seta para baixo para o saltar, ou procure o seu ficheiro a partir do aviso |
+| **O GO não faz nada, e o que soa está em pausa** | O GO dispara o próximo cue. Não retoma o que está em pausa | Prima **Retomar** |
+| **Um cue não foi disparado à sua hora** | Não estava pronto, tudo estava em pausa ou o relógio saltou por cima | Prima GO nele, se ainda fizer falta |
+| **O ecrã da projeção não está ligado** | O som continua. A imagem nunca passa para outro ecrã | Veja o cabo. A imagem volta sozinha |
+| **A projeção falha repetidamente** | Já não é iniciada. O som continua | Escolha outra vez o ecrã em **Definições**, e veja o controlador da placa gráfica |
+| **… não se vê no ecrã** | Fica o que lá estava | Veja se o ficheiro abre noutro programa. Para os vídeos, procure o [FFmpeg](projection.md#before-you-start) em **Definições** |
 | **O espetáculo não está a ser guardado** | O espetáculo continua, e fica uma cópia noutra pasta | Liberte espaço ou ligue a unidade. Tenta de novo sozinho |
 
 ## Sem som {#no-sound}

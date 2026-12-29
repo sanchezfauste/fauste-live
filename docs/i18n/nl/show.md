@@ -7,6 +7,7 @@ De schakelaar in de balk wisselt de modus met één klik, en onderbreekt niets.
 | | Repetitie | Voorstelling |
 |---|---|---|
 | GO, de stops, het paneel | ja | ja |
+| Cues op een tijdstip | nee | ja |
 | Elke cue vanuit zijn rij afspelen | ja | nee |
 | Bewegen in wat er klinkt | ja | nee |
 | Bewerken, ongedaan maken, een andere show openen | ja | nee |
@@ -23,7 +24,7 @@ Terwijl er in Voorstelling iets klinkt, wordt geen golfvorm berekend: de compute
 
 ## De controle {#the-check}
 
-**Controle**, in de balk, somt op wat er mis zou gaan: een bestand dat ontbreekt, een cue die werkt op een andere die is verwijderd, een uitgang zonder apparaat. Elke regel leidt naar zijn
+**Controle**, in de balk, somt op wat er mis zou gaan: een bestand dat ontbreekt, een cue die werkt op een andere die is verwijderd, een uitgang zonder apparaat, een beeld zonder scherm. Elke regel leidt naar zijn
 plek. Als je naar Voorstelling gaat, zegt een melding of er iets mis zou gaan, maar het houdt je nooit tegen.
 
 **Elk bestand tot het einde lezen** vindt ook beschadigde bestanden. Het duurt enkele minuten: doe het voordat het publiek binnenkomt.
@@ -40,8 +41,10 @@ Neem hem mee op twee verschillende schijven.
 1. De computer zit aan de stroom, en zijn meldingen en updates staan uit.
 2. De uitgangen klinken waar ze horen: [test ze een voor een](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Controle** zegt dat alles klaar is.
-4. De eerste cue staat stand-by.
-5. De modus is **Voorstelling**.
+4. De projector toont zijn eerste beeld, als [die er is](projection.md).
+5. De klok van de computer loopt gelijk, als een cue een tijdstip heeft.
+6. De eerste cue staat stand-by.
+7. De modus is **Voorstelling**, en onderaan staat het volgende tijdstip, als dat er is.
 
 ## Het verslag {#the-report}
 

@@ -1,8 +1,9 @@
 # Fauste Live — Guia d'usuari
 
-<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (7859023, commit 7859023) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
+<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.1.0-15-g0c9bb05, commit 0c9bb05) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
 
-Fauste Live llança els cues de so d'un espectacle en directe. Prepares una llista de
+Fauste Live llança els cues de so d'un espectacle en directe, i les imatges i vídeos del seu
+projector. Prepares una llista de
 cues i prems **GO** perquè soni el següent.
 
 > **Fet amb ajuda d'IA i ofert tal com és.** Fauste Live, aquesta guia i les seves
@@ -22,6 +23,7 @@ es mouen mai i res no els tapa.
 | [Primers passos](getting-started.md) | Instal·lar-lo, un primer espectacle |
 | [Els cues i GO](cues.md) | La llista, escenes, fosos, aturades, grups, cues que llancen cues |
 | [La part d'un so](sound.md) | Inici, final, fosos i bucles sobre la forma d'ona |
+| [Imatges i vídeos](projection.md) | Un projector que segueix el mateix GO |
 | [El panell](panel.md) | Efectes que es llancen en qualsevol moment |
 | [Les sortides](outputs.md) | Quin so surt per quin canal |
 | [Pedals, pads i altres programes](control.md) | Control per MIDI i OSC |

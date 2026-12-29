@@ -23,6 +23,8 @@ Spunta **Ascolta l'OSC di altri programmi** e invia alla porta UDP che mostra:
 | `/fauste/go` | GO |
 | `/fauste/stop` | Sfuma e ferma tutto |
 | `/fauste/panic` | FERMA ORA |
+| `/fauste/black` | Lascia lo [schermo](projection.md) nero. Il suono continua |
+| `/fauste/pause`, `/fauste/resume` | Pausa tutto, e riprendi |
 | `/fauste/next`, `/fauste/previous` | Spostano lo standby |
 | `/fauste/standby` con un numero, come `2.1` | Mette quel cue in standby |
 | `/fauste/panel/1` | Il primo pulsante del pannello, e così via |

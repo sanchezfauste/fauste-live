@@ -21,6 +21,10 @@ Ikuskizun berri bat aplikazioaren karpetan gordetzen da **Gorde honela…** auke
 
 `analysis` karpeta, uhin-formak dituena, edozein unetan ezaba daiteke: berriro egiten dira. Aplikazioa abiaraztean ez du inoiz 512 MB baino gehiago hartzen.
 
+## Irudiak eta bideoak {#pictures-and-videos}
+
+Ikus [zer proiekta daitekeen](projection.md#adding-them). **Gorde bere fitxategiekin…** aukerak haiek ere kopiatzen ditu.
+
 ## Audio-fitxategiak {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD eta beste batzuk. Bi kanal baino gehiago dituen fitxategi bat estereora murrizten da, edo

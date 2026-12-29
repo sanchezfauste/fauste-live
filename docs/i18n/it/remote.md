@@ -21,7 +21,7 @@ lasci entrare Fauste Live. Alcune reti per ospiti non lasciano parlare i disposi
 ## Che cosa fa {#what-it-does}
 
 Il dispositivo mostra la stessa lista, lo stesso GO e ciò che suona sul computer. Può lanciare,
-fermare, spostare lo standby e usare il pannello. Non può modificare lo spettacolo, né cambiare la
+fermare, mettere in pausa, spostare lo standby, usare il pannello e annullare un'ora del giorno. Non può modificare lo spettacolo, né cambiare la
 modalità o le impostazioni.
 
 Di suo non riproduce nulla. **Riproduci qui** lo riporta al suo spettacolo.

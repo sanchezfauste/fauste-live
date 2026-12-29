@@ -1,6 +1,9 @@
 # Solución de problemas
 
 Nada suena solo después de un fallo. Lo que hace seguir la función es siempre GO.
+La única
+excepción es un cue con una [hora del día](cues.md#at-a-time-of-the-day), si antes habías pasado
+a Función.
 
 | Lo que ves | Qué pasa | Qué hacer |
 |---|---|---|
@@ -9,6 +12,11 @@ Nada suena solo después de un fallo. Lo que hace seguir la función es siempre 
 | **La ventana no responde** | El sonido sigue | Abre Fauste Live otra vez: la ventana nueva ocupa su lugar |
 | **El motor de sonido ha terminado** | Lo que sonaba se para. Arranca otro, con el espectáculo como estaba y el mismo cue preparado | Pulsa GO, o en Ensayo lleva el cue a su sitio |
 | **Un cue no puede sonar** | GO no hace nada con él | Prepara el siguiente para saltarlo, o busca su archivo desde el aviso |
+| **GO no hace nada, y lo que suena está en pausa** | GO lanza el cue preparado. No reanuda lo que está en pausa | Pulsa **Reanudar** |
+| **Un cue no se lanzó a su hora** | No estaba listo, todo estaba en pausa o el reloj saltó por encima | Pulsa GO sobre él si todavía hace falta |
+| **No está la pantalla de la proyección** | El sonido sigue. La imagen nunca pasa a otra pantalla | Mira el cable. La imagen vuelve sola |
+| **La proyección falla una y otra vez** | Ya no se vuelve a arrancar. El sonido sigue | Elige otra vez su pantalla en **Ajustes**, y revisa el controlador de la tarjeta gráfica |
+| **… no se ve en la pantalla** | Se queda lo que había | Mira si el archivo se abre en otro programa. Para los vídeos, busca [FFmpeg](projection.md#before-you-start) en **Ajustes** |
 | **El espectáculo no se está guardando** | La función sigue, y se guarda una copia en otra carpeta | Haz sitio o conecta el disco. Se vuelve a intentar solo |
 
 ## No hay sonido {#no-sound}

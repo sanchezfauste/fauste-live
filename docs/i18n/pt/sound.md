@@ -18,6 +18,10 @@ Se o cue já está a soar, as alterações ouvem-se da próxima vez que for disp
 Para sair, prima **Sair do loop** no cue, em baixo, no que soa, ou prepare um cue de
 **Saída do loop** para o GO disparar. A passagem em curso acaba e o som continua com o que vem
 depois do loop. É assim que a música espera por um ator e mesmo assim acaba como foi composta.
+Para fazer entrar o próximo cue com o mesmo GO, use
+[a repetição até ao GO](cues.md#music-that-waits).
+
+Um cue que repete toda a sua parte não tem fade no fim de cada passagem, para se ligar ao seu início.
 
 ## Aparar silêncios {#trim-silences}
 

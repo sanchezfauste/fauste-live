@@ -7,6 +7,7 @@ Der Schalter in der Leiste wechselt den Modus mit einem Klick und unterbricht ni
 | | Probe | Vorstellung |
 |---|---|---|
 | GO, die Stopps, das Panel | ja | ja |
+| Cues zu einer Uhrzeit | nein | ja |
 | Jeden Cue aus seiner Zeile abspielen | ja | nein |
 | Sich in dem bewegen, was erklingt | ja | nein |
 | Bearbeiten, rückgängig machen, eine andere Show öffnen | ja | nein |
@@ -25,7 +26,7 @@ Balken.
 
 ## Die Prüfung {#the-check}
 
-**Prüfen** in der Leiste listet auf, was versagen würde: eine fehlende Datei, ein Cue, der auf einen gelöschten wirkt, ein Ausgang ohne Gerät. Jede
+**Prüfen** in der Leiste listet auf, was versagen würde: eine fehlende Datei, ein Cue, der auf einen gelöschten wirkt, ein Ausgang ohne Gerät, ein Bild ohne Leinwand. Jede
 Zeile führt an ihre Stelle. Beim Wechsel zur Vorstellung sagt ein Hinweis, ob etwas versagen würde, aber er hält Sie nie auf.
 
 **Jede Datei bis zum Ende lesen** findet auch beschädigte Dateien. Es dauert einige Minuten: Tun Sie es, bevor das Publikum kommt.
@@ -42,8 +43,10 @@ Nehmen Sie ihn auf zwei verschiedenen Datenträgern mit.
 1. Der Computer hängt am Strom, und seine Benachrichtigungen und Aktualisierungen sind aus.
 2. Die Ausgänge erklingen, wo sie sollen: [jeden testen](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Prüfen** sagt, dass alles bereit ist.
-4. Der erste Cue ist auf Standby.
-5. Der Modus ist **Vorstellung**.
+4. Der Projektor zeigt sein erstes Bild, wenn es [einen gibt](projection.md).
+5. Die Uhr des Computers geht richtig, wenn ein Cue eine Uhrzeit hat.
+6. Der erste Cue ist auf Standby.
+7. Der Modus ist **Vorstellung**, und unten steht die nächste Uhrzeit, wenn es eine gibt.
 
 ## Der Bericht {#the-report}
 

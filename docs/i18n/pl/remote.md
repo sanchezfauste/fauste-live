@@ -15,7 +15,7 @@ Jeśli nikt nie odpowiada, sprawdź, czy oba są w tej samej sieci i czy zapora 
 
 ## Co robi {#what-it-does}
 
-Urządzenie pokazuje tę samą listę, to samo GO i to, co brzmi na komputerze. Może uruchamiać, zatrzymywać, zmieniać następny cue i używać panelu. Nie może edytować spektaklu ani zmieniać
+Urządzenie pokazuje tę samą listę, to samo GO i to, co brzmi na komputerze. Może uruchamiać, zatrzymywać, wstrzymywać, zmieniać następny cue, używać panelu i anulować godzinę. Nie może edytować spektaklu ani zmieniać
 trybu czy ustawień.
 
 Samo nic nie odtwarza. **Odtwarzaj tutaj** wraca do jego własnego spektaklu.

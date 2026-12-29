@@ -1,8 +1,9 @@
 # Fauste Live — Guia do utilizador
 
-<div class="ai-notice" role="note">Este guia foi traduzido com IA a partir do guia em inglês (7859023, commit 7859023) e pode conter erros. Em caso de qualquer diferença, prevalece a versão em inglês. <a href="../index.html" hreflang="en">Ler o original em inglês</a></div>
+<div class="ai-notice" role="note">Este guia foi traduzido com IA a partir do guia em inglês (v0.1.0-15-g0c9bb05, commit 0c9bb05) e pode conter erros. Em caso de qualquer diferença, prevalece a versão em inglês. <a href="../index.html" hreflang="en">Ler o original em inglês</a></div>
 
-O Fauste Live dispara os cues de som de um espetáculo ao vivo. Prepara-se uma lista de cues e
+O Fauste Live dispara os cues de som de um espetáculo ao vivo, e as imagens e vídeos do seu
+projetor. Prepara-se uma lista de cues e
 prime-se **GO** para soar o seguinte.
 
 > **Feito com ajuda de IA e fornecido tal como está.** O Fauste Live, este guia e as suas
@@ -22,6 +23,7 @@ e nada os tapa.
 | [Primeiros passos](getting-started.md) | Instalar, um primeiro espetáculo |
 | [Os cues e o GO](cues.md) | A lista, cenas, fades, paragens, grupos, cues que disparam cues |
 | [A parte de um som](sound.md) | Início, fim, fades e loops sobre a forma de onda |
+| [Imagens e vídeos](projection.md) | Um projetor que segue o mesmo GO |
 | [O painel](panel.md) | Efeitos que se disparam a qualquer momento |
 | [As saídas](outputs.md) | Que som sai por que canal |
 | [Pedais, pads e outros programas](control.md) | Controlo por MIDI e OSC |

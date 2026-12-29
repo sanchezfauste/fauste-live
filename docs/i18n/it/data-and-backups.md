@@ -26,6 +26,10 @@ Con la variabile d'ambiente `FAUSTE_LIVE_HOME`, tutto è nella cartella che indi
 La cartella `analysis`, con le forme d'onda, si può eliminare in qualsiasi momento: vengono rifatte. Non
 occupa mai più di 512 MB quando l'applicazione si avvia.
 
+## Immagini e video {#pictures-and-videos}
+
+Vedi [che cosa si può proiettare](projection.md#adding-them). **Salva con i suoi file…** copia anche quelli.
+
 ## File audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD e altri. Un file con più di

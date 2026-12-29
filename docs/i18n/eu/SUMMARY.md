@@ -5,6 +5,7 @@
 - [Lehen urratsak](getting-started.md)
 - [Cueak eta GO](cues.md)
 - [Soinu baten zatia](sound.md)
+- [Irudiak eta bideoak](projection.md)
 - [Panela](panel.md)
 - [Irteerak](outputs.md)
 - [Pedalak, padak eta beste programak](control.md)
