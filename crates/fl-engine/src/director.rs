@@ -8,8 +8,8 @@ use std::time::{Duration, Instant};
 use fc_backends::AudioBackend;
 use fc_dsp::ramp::{Curve as Shape, Ramp};
 use fl_model::{
-    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Live, Media, Mode,
-    Notice, Output, OutputId, Patch, Send, Show, VoiceId,
+    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Live, Media,
+    Mode, Notice, Output, OutputId, Patch, Send, Show, VoiceId,
 };
 use serde::{Deserialize, Serialize};
 
@@ -166,6 +166,9 @@ pub struct State {
     /// What enters when a cue that repeats ends (R84).
     #[serde(default)]
     pub entering: Option<Entering>,
+    /// The groups in order that are going (R100).
+    #[serde(default)]
+    pub going: Vec<Going>,
     /// The next GO ends the pass of this one, and fires nothing yet (R83).
     #[serde(default)]
     pub holding: Option<CueId>,
@@ -550,6 +553,7 @@ impl Director {
         for (key, clip) in self.readers.finished() {
             self.file_finished(key, clip, now);
         }
+        self.follow_crosses(now);
         self.follow_voices(now);
         self.follow_listening();
         self.follow_tone();
@@ -711,6 +715,7 @@ impl Director {
             voices: self.sounding.iter().map(voice_state).collect(),
             timers: timers.collect(),
             entering: self.live.entering(),
+            going: self.live.going(),
             holding: self.live.holding(),
             outputs: show.outputs.iter().map(output_state).collect(),
             last_go: self.go_timing,
@@ -1384,15 +1389,7 @@ impl Director {
         let mut wanted: Vec<CueId> = Vec::new();
         // The files that a cue needs: its own, or those of its group.
         let add = |id: CueId, wanted: &mut Vec<CueId>| {
-            let is_group = show
-                .cue(id)
-                .is_some_and(|cue| matches!(cue.kind, CueKind::Group(_)));
-            let cues = if is_group {
-                show.members(id).into_iter().map(|(cue, _)| cue).collect()
-            } else {
-                vec![id]
-            };
-            for id in cues {
+            for id in self.live.needs(id) {
                 let has_file = show
                     .cue(id)
                     .is_some_and(|cue| !cue.off && cue.file().is_some());
@@ -1632,6 +1629,25 @@ impl Director {
         }
         if let Some(sounding) = self.sounding.get_mut(index) {
             sounding.parts.push(part);
+        }
+    }
+
+    /// Tells when a cue of a group in order is as near its end as it takes to
+    /// cross with the next one (R98).
+    fn follow_crosses(&mut self, now: Instant) {
+        let near = |sounding: &Sounding| {
+            let (next, most) = self.live.crosses(sounding.voice)?;
+            let (_, _, clip) = self.prepared.get(&next)?.clips.first()?;
+            let own = sounding.place.length(sounding.left())?;
+            let shorter = clip.place.length(None)?.min(own);
+            let left = own - sounding.elapsed();
+            let is_near = left <= (f64::from(most) / 1000.0).min(shorter / 2.0);
+            // With no time left it has ended.
+            (is_near && left > 0.0).then_some((sounding.voice, (left * 1000.0) as u32))
+        };
+        let near: Vec<(VoiceId, u32)> = self.sounding.iter().filter_map(near).collect();
+        for (voice, fade_ms) in near {
+            self.event(Event::Crosses { voice, fade_ms }, now);
         }
     }
 

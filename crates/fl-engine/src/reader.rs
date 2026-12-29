@@ -134,6 +134,8 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
     clip.place = Place {
         from: in_secs(first),
         looped: Some((in_secs(start), in_secs(end))),
+        times,
+        end: after.place.end,
     };
     clip.looped = Some(Looped {
         next_end: end.saturating_sub(first),
@@ -164,9 +166,13 @@ fn prepare_plain(
     part: &Part,
     from: f64,
 ) -> Result<(Clip, Vec<Feed>), String> {
-    let place = Place { from, looped: None };
     let length = source.length_secs;
     let end = part.to_ms.map(secs);
+    let mut place = Place {
+        from,
+        end: end.or(length),
+        ..Place::default()
+    };
     // Not every decoder can go to the very end.
     if end.or(length).is_some_and(|end| from >= end) {
         let mut clip = Clip::whole(Vec::new());
@@ -183,6 +189,10 @@ fn prepare_plain(
     let mut cut = Cut::new(source, from, job.rate, part, length)?;
     cut.end = end.map(|end| frames(end, job.rate));
     let (mut clip, feeds) = into_clip(job, cut, head)?;
+    if clip.tail.is_none() {
+        let read = clip.head.len() as f64 / 2.0 / f64::from(job.rate);
+        place.end = Some(from + read);
+    }
     clip.place = place;
     Ok((clip, feeds))
 }

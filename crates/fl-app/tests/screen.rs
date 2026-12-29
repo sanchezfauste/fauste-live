@@ -20,8 +20,8 @@ use fl_link::remote::{Code, RemoteError};
 use fl_link::{Device, FileInfo, LinkNotice, RemoteStatus, ShowView, ToEngine, ToInterface};
 use fl_model::{
     Action, Again, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind, DeviceRef,
-    Duck, Edit, Event, GoToCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId, Patch,
-    Problem, Row, SceneId, Show, Then, Trigger, VoiceId,
+    Duck, Edit, Event, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene, Notice, OutputId,
+    Patch, Problem, Row, SceneId, Show, Then, Trigger, VoiceId,
 };
 use fl_store::Portable;
 
@@ -186,6 +186,7 @@ impl Stage {
             asked: self.live.asked(),
             listening: self.listening,
             entering: self.live.entering(),
+            going: self.live.going(),
             holding: self.live.holding(),
             tone: self.tone,
             media: show
@@ -3318,4 +3319,51 @@ fn u27_a_button_that_had_the_key_keeps_it() {
     s.commands();
     s.key(Key::K);
     assert_eq!(s.commands(), [Command::PauseAll]);
+}
+
+/// The two thunders in order, in a group at the start of the list.
+fn with_playlist() -> (Stage, CueId) {
+    let mut show = show(2);
+    let cues: Vec<CueId> = show.cues.iter().skip(2).map(|cue| cue.id).collect();
+    let group = GroupCue { cues, order: None };
+    let mut group = NewCue::new("Storm music", CueKind::Group(group));
+    group.number = "0".into();
+    let id = show.insert(0, group);
+    (Stage::with(show), id)
+}
+
+#[test]
+fn r97_a_group_is_put_in_order_from_its_details() {
+    let (mut s, id) = with_playlist();
+    s.click_row("0");
+    s.click("One after another");
+    s.reach("Repeat until it is stopped");
+    s.reach("Move 2.2 Thunder2 up in the group");
+    s.commands();
+    let Some(CueKind::Group(group)) = s.live.show().cue(id).map(|cue| cue.kind.clone()) else {
+        panic!("a group");
+    };
+    assert_eq!(group.order.map(|order| order.times), Some(0));
+    assert!(group.cues[0] > group.cues[1]);
+}
+
+#[test]
+fn r100_a_group_in_order_has_its_row_in_the_strip() {
+    let (mut s, id) = with_playlist();
+    s.click_row("0");
+    s.click("One after another");
+    s.key(Key::Space);
+    s.commands();
+    s.click("Next cue of 0 Storm music");
+    assert_eq!(s.commands(), [Command::NextIn(id)]);
+    let row = s.h.get_all_by_role(Role::ProgressIndicator);
+    let said: Vec<_> = row.filter_map(|row| row.accesskit_node().label()).collect();
+    assert!(
+        said.iter()
+            .any(|text| text.contains("Storm music, 2.2 Thunder2 2/2")),
+        "{said:?}"
+    );
+    s.click("Stop 0 Storm music");
+    assert_eq!(s.commands(), [Command::StopCue(id)]);
+    assert!(s.live.going().is_empty());
 }

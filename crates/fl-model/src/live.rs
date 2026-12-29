@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::chain::{Chains, End, Entry, Link, Step, millis};
+use crate::chain::{Chains, End, Entry, Link, Round, Step, millis};
 use crate::{
     Again, AudioCue, Config, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue, Level, Send, Show,
     StopCue, StopTarget, Then, Waiting,
@@ -57,6 +57,8 @@ pub enum Command {
     /// It waits where it is (R88).
     PauseCue(CueId),
     ResumeCue(CueId),
+    /// This group in order goes to its next cue (R100).
+    NextIn(CueId),
     /// All that sounds and all that waits (R89).
     PauseAll,
     ResumeAll,
@@ -73,6 +75,11 @@ pub enum Event {
     MediaLoading(CueId),
     MediaBroken(CueId),
     VoiceEnded(VoiceId),
+    /// What [`Live::crosses`] said is this near its end (R98).
+    Crosses {
+        voice: VoiceId,
+        fade_ms: u32,
+    },
 }
 
 /// What the engine must do. A cut (`fade_ms: 0`) has a de-click.
@@ -190,6 +197,17 @@ pub struct Voice {
     pub(crate) holds: bool,
     /// It waits where it is, in silence (R88).
     pub paused: bool,
+}
+
+/// A group in order that is going (R100).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Going {
+    pub group: CueId,
+    /// What it fired last.
+    pub cue: Option<CueId>,
+    /// Which one it is, from 1.
+    pub place: usize,
+    pub count: usize,
 }
 
 /// The cue that will enter when another one ends (R84).
@@ -319,17 +337,119 @@ impl Live {
 
     /// The cues that what was fired will fire, to have them ready.
     pub fn coming(&self) -> Vec<CueId> {
-        self.chains.coming(&self.show)
+        // What the groups in order fire next is the nearest.
+        let mut coming = Vec::new();
+        for round in self.chains.rounds() {
+            coming.extend(self.next_items(round, 2));
+        }
+        coming.extend(self.chains.coming(&self.show));
+        coming
+    }
+
+    /// The groups in order that are going.
+    pub fn going(&self) -> Vec<Going> {
+        let rounds = self.chains.rounds().iter();
+        let going = rounds.map(|round| Going {
+            group: round.cue,
+            cue: round.now,
+            place: round.next,
+            count: round.items.len(),
+        });
+        going.collect()
+    }
+
+    /// The next cues of a group in order that can be fired.
+    fn next_items(&self, round: &Round, count: usize) -> Vec<CueId> {
+        let again = self
+            .goes_again(round)
+            .then(|| self.show.fires(round.cue, false));
+        let left = round.items.iter().skip(round.next);
+        let all = left.chain(again.iter().flatten()).map(|(id, _)| *id);
+        let works = |id: &CueId| {
+            let is_on = self.show.cue(*id).is_some_and(Cue::rests);
+            is_on && self.media_in(*id, true) != Media::Broken
+        };
+        all.filter(works).take(count).collect()
+    }
+
+    /// Whether a group in order begins again after its last cue.
+    fn goes_again(&self, round: &Round) -> bool {
+        let order = self.show.order(round.cue);
+        order.is_some_and(|order| order.times == 0 || round.done + 1 < order.times)
+    }
+
+    /// What the end of this voice crosses with, and for how long at most. The
+    /// engine knows how long both are, and tells it with [`Event::Crosses`]
+    /// (R98).
+    pub fn crosses(&self, voice: VoiceId) -> Option<(CueId, u32)> {
+        let round = self.chains.round_of(voice)?;
+        let of_it = |v: &&Voice| v.id == voice && v.stops_at.is_none() && !v.paused;
+        let cue = self.voices.iter().find(of_it)?.cue;
+        self.crossing(round, cue)
+    }
+
+    fn crossing(&self, round: &Round, from: CueId) -> Option<(CueId, u32)> {
+        let ms = self.show.order(round.cue)?.crossfade_ms;
+        let next = self.next_items(round, 1).first().copied()?;
+        let cue = self.show.cue(next)?;
+        let sounds = cue.file().is_some() && cue.wait_ms == 0;
+        // One cue does not sound twice (R9).
+        let can = ms > 0 && sounds && next != from && self.media(next) == Media::Ready;
+        can.then_some((next, ms))
+    }
+
+    /// The files that are needed to fire a cue.
+    pub fn needs(&self, id: CueId) -> Vec<CueId> {
+        self.needs_in(id, false)
+    }
+
+    fn needs_in(&self, id: CueId, in_order: bool) -> Vec<CueId> {
+        let is_group = |cue: &Cue| matches!(cue.kind, CueKind::Group(_));
+        if !self.show.cue(id).is_some_and(is_group) {
+            return vec![id];
+        }
+        let fires = self.show.fires(id, in_order).into_iter().map(|(id, _)| id);
+        if self.show.order(id).is_none() {
+            return fires.flat_map(|id| self.needs_in_group(id)).collect();
+        }
+        // It may be long, and the rest have time.
+        let works = |id: &CueId| self.media_in(*id, true) != Media::Broken;
+        let first = fires.filter(works).take(2);
+        first.flat_map(|id| self.needs_in(id, true)).collect()
+    }
+
+    /// Of a cue that a group at once fires: another in order, or one that is
+    /// no group.
+    fn needs_in_group(&self, id: CueId) -> Vec<CueId> {
+        match self.show.order(id) {
+            Some(_) => self.needs_in(id, false),
+            None => vec![id],
+        }
     }
 
     /// Only audio cues need a file. One is loading until the engine says
     /// otherwise. A group is as its cues are: it waits for all, and one that
     /// is broken does not hold the rest (R43).
     pub fn media(&self, id: CueId) -> Media {
+        self.media_in(id, false)
+    }
+
+    fn media_in(&self, id: CueId, in_order: bool) -> Media {
         match self.show.cue(id).map(|cue| &cue.kind) {
             Some(CueKind::Audio(_)) => self.media.get(&id).copied().unwrap_or(Media::Loading),
+            // It waits for the first one that works (R99).
+            Some(CueKind::Group(group)) if group.order.is_some() => {
+                let cues = self.show.fires(id, in_order);
+                let mut media = cues.iter().map(|(cue, _)| self.media_in(*cue, true));
+                let first = media.find(|media| *media != Media::Broken);
+                match first {
+                    None if cues.is_empty() => Media::Ready,
+                    None => Media::Broken,
+                    Some(media) => media,
+                }
+            }
             Some(CueKind::Group(_)) => {
-                let cues = self.show.members(id);
+                let cues = self.show.fires(id, in_order);
                 let mut media = cues.iter().map(|(cue, _)| self.media(*cue));
                 if media.clone().any(|media| media == Media::Loading) {
                     Media::Loading
@@ -455,6 +575,7 @@ impl Live {
             Command::LeaveLoop(id) => self.leave_loop(id),
             Command::PauseCue(id) => self.pause(|voice| voice.cue == id, config),
             Command::ResumeCue(id) => self.resume_voices(|voice| voice.cue == id, config),
+            Command::NextIn(id) => self.next_in(id, now, config),
             Command::PauseAll => {
                 self.chains.pause(None, now);
                 self.pause(|_| true, config)
@@ -498,6 +619,9 @@ impl Live {
                     Some(entering) => self.enter(entering, now, config),
                     None => Vec::new(),
                 };
+            }
+            Event::Crosses { voice, fade_ms } => {
+                return self.cross(voice, fade_ms, now);
             }
             Event::MediaReady(id) => (id, Media::Ready),
             Event::MediaLoading(id) => (id, Media::Loading),
@@ -545,6 +669,7 @@ impl Live {
                 }
                 Vec::new()
             }
+            Step::Turn { at } => self.turn(link, at, now),
             Step::Until { end, follow } => {
                 let at = if let End::At(at) = end { at } else { now };
                 self.chains.ended(link, follow, at);
@@ -802,7 +927,8 @@ impl Live {
         let show = &self.show;
         let waits = |entry: &Entry| entry.fires(show).is_some_and(|next| next.cue == id);
         let of_cue = |voice: &Voice| voice.cue == id && voice.stops_at.is_none();
-        let is_on = self.voices.iter().any(of_cue) || self.chains.any(waits);
+        let goes = self.chains.rounds().iter().any(|round| round.cue == id);
+        let is_on = goes || self.voices.iter().any(of_cue) || self.chains.any(waits);
         if again == Again::Stop && is_on {
             let interval = Duration::from_millis(config.go.min_interval_ms.into());
             let hurried = self
@@ -963,7 +1089,10 @@ impl Live {
             // The standby goes through it, and nothing fires it.
             CueKind::GoTo(_) => (Vec::new(), End::At(at)),
             CueKind::Wait(wait) => (Vec::new(), End::At(at + millis(wait.duration_ms))),
-            CueKind::Group(_) => {
+            CueKind::Group(group) => {
+                if group.order.is_some() {
+                    return Ok(self.in_order(id, link, at, now));
+                }
                 self.group(id, link, at);
                 return Ok(Vec::new());
             }
@@ -974,7 +1103,7 @@ impl Live {
 
     /// Leaves all that a group holds to be done, each with its wait (R43).
     fn group(&mut self, id: CueId, link: Link, at: Duration) {
-        let members = self.show.members(id);
+        let members = self.show.fires(id, link.in_order);
         // One that holds nothing ends at once.
         let end = if members.is_empty() {
             End::At(at)
@@ -991,6 +1120,132 @@ impl Live {
             let waiting = Waiting::new(cue, at + wait);
             self.chains.add(link, Step::Wait(waiting));
         }
+    }
+
+    /// Begins a group in order. One that is going starts over, as a cue that
+    /// sounds does (R9).
+    fn in_order(&mut self, id: CueId, link: Link, at: Duration, now: Duration) -> Vec<Action> {
+        let over = self.show.button(id).is_some_and(|b| b.again == Again::Over);
+        let old = if over {
+            Vec::new()
+        } else {
+            self.take_group(id)
+        };
+        let actions = self.stop_voices(|voice| old.contains(&voice.id), 0, now);
+        let end = End::Group;
+        let group = self.after(id, link, end, at);
+        let group =
+            group.unwrap_or_else(|| self.chains.add(link, Step::Until { end, follow: None }));
+        let link = Link {
+            group: Some(group),
+            goes_on: false,
+            in_order: true,
+            ..link
+        };
+        self.chains.begin(group, id, link, at);
+        if let Some(round) = self.chains.round(Some(group)) {
+            round.items = self.show.fires(id, false);
+        }
+        self.chains.add(link, Step::Turn { at });
+        actions
+    }
+
+    /// Takes out the groups in order of a cue, and gives their voices.
+    fn take_group(&mut self, id: CueId) -> Vec<VoiceId> {
+        let of_cue = self.chains.rounds().iter().filter(|round| round.cue == id);
+        let groups: Vec<u64> = of_cue.map(|round| round.group).collect();
+        let voices = groups.into_iter();
+        voices
+            .flat_map(|group| self.chains.take_out(group, true))
+            .collect()
+    }
+
+    /// A group in order fires its next cue, or ends.
+    fn turn(&mut self, link: Link, at: Duration, now: Duration) -> Vec<Action> {
+        // After a long stop of the computer it does not go over all that it
+        // would have done.
+        let at = at.max(now.saturating_sub(Duration::from_secs(1)));
+        let Some(mut round) = self.chains.round(link.group).cloned() else {
+            return Vec::new();
+        };
+        let mut actions = Vec::new();
+        loop {
+            while let Some((id, wait)) = round.items.get(round.next).copied() {
+                round.next += 1;
+                if !self.show.cue(id).is_some_and(Cue::rests) {
+                    continue;
+                }
+                if self.media_in(id, true) == Media::Broken {
+                    actions.push(Action::Notice(Notice::Broken(id)));
+                    continue;
+                }
+                round.now = Some(id);
+                self.chains
+                    .add(link, Step::Wait(Waiting::new(id, at + wait)));
+                if let Some(kept) = self.chains.round(link.group) {
+                    *kept = round;
+                }
+                return actions;
+            }
+            // One in which nothing lasted would never end (R99).
+            if !self.goes_again(&round) || at <= round.since {
+                self.chains.finish(round.group, at);
+                return actions;
+            }
+            round.done = round.done.saturating_add(1);
+            round.items = self.show.fires(round.cue, false);
+            round.next = 0;
+            round.since = at;
+        }
+    }
+
+    /// Its cue in progress ends now (R100).
+    fn next_in(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        let Some(round) = self.chains.rounds().iter().rfind(|round| round.cue == id) else {
+            return Vec::new();
+        };
+        let of_it = |v: &&Voice| {
+            self.chains
+                .round_of(v.id)
+                .is_some_and(|r| r.group == round.group)
+        };
+        let voice = self.voices.iter().find(of_it).filter(|voice| !voice.paused);
+        if let Some(voice) = voice
+            && let Some((_, fade_ms)) = self.crossing(round, voice.cue)
+        {
+            return self.cross(voice.id, fade_ms, now);
+        }
+        let (group, link) = (round.group, round.link);
+        let voices = self.chains.take_out(group, false);
+        self.chains.add(link, Step::Turn { at: now });
+        let fade_ms = config.go.early_fade_ms;
+        self.stop_voices(|voice| voices.contains(&voice.id), fade_ms, now)
+    }
+
+    /// This voice goes down while the next one of its group rises (R98).
+    fn cross(&mut self, voice: VoiceId, fade_ms: u32, now: Duration) -> Vec<Action> {
+        if self.crosses(voice).is_none() {
+            return Vec::new();
+        }
+        let Some((group, link)) = self.chains.round_of(voice).map(|r| (r.group, r.link)) else {
+            return Vec::new();
+        };
+        self.chains.take_out(group, false);
+        if let Some(round) = self.chains.round(Some(group)) {
+            round.rise_ms = Some(fade_ms);
+        }
+        self.chains.add(link, Step::Turn { at: now });
+        for voice in self.voices.iter_mut().filter(|v| v.id == voice) {
+            voice.level = Level::OFF;
+            voice.stops_at = Some(now + millis(fade_ms));
+        }
+        vec![Action::Fade {
+            voice,
+            to: Level::OFF,
+            duration_ms: fade_ms,
+            curve: Curve::EqualPower,
+            stop: true,
+        }]
     }
 
     /// `None` when there is no room for another voice (R9).
@@ -1042,13 +1297,29 @@ impl Live {
             holds: false,
             paused: false,
         });
+        // After another one of its group (R98).
+        let round = self.chains.round(link.group);
+        let rise_ms = round.and_then(|round| round.rise_ms.take());
         actions.push(Action::Start {
             voice,
             cue: id,
-            level: audio.level,
+            level: if rise_ms.is_some() {
+                Level::OFF
+            } else {
+                audio.level
+            },
             sends: audio.sends,
             duck,
         });
+        if let Some(duration_ms) = rise_ms {
+            actions.push(Action::Fade {
+                voice,
+                to: audio.level,
+                duration_ms,
+                curve: Curve::EqualPower,
+                stop: false,
+            });
+        }
         if let Some(clears) = audio.clears {
             let others = |v: &&Voice| {
                 v.chain != link.chain && (clears.panel || self.show.button(v.cue).is_none())
@@ -1181,11 +1452,13 @@ impl Live {
         let show = &self.show;
         self.chains
             .discard(|entry| entry.fires(show).is_some_and(|next| next.cue == id));
-        let mut of_cue = self.voices.iter().filter(|voice| voice.cue == id);
+        let group = self.take_group(id);
+        let reached = |voice: &Voice| voice.cue == id || group.contains(&voice.id);
+        let mut of_cue = self.voices.iter().filter(|voice| reached(voice));
         // One that was put over another that stops is not cut with it.
         let again = of_cue.all(|voice| voice.stops_at.is_some());
         let fade_ms = if again { 0 } else { config.stop.fade_ms };
-        self.stop_voices(|voice| voice.cue == id, fade_ms, now)
+        self.stop_voices(reached, fade_ms, now)
     }
 
     fn panic(&mut self) -> Vec<Action> {

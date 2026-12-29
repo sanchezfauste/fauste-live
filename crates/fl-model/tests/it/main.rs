@@ -9,6 +9,7 @@ mod check;
 mod duck;
 mod editing;
 mod go;
+mod in_order;
 mod invariants;
 mod jumps;
 mod off;

@@ -30,6 +30,9 @@ pub enum Problem {
     /// It acts on a cue that is not there.
     NoTarget(CueId),
     EmptyGroup(CueId),
+    /// A group in order with a cue that never ends, or with another group in
+    /// order: something of it would never sound (R99).
+    Blocked(CueId),
     /// It has no output to sound through.
     NoOutput(CueId),
     /// Its file does not have the channels that were chosen (R50).
@@ -127,6 +130,9 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
                 found.push(Problem::EmptyGroup(id));
                 true
             } else {
+                if show.is_blocked(id) {
+                    found.push(Problem::Blocked(id));
+                }
                 group.cues.iter().all(|cue| is_there(*cue))
             }
         }

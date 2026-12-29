@@ -118,6 +118,7 @@ impl Screen {
             | Problem::Damaged(cue)
             | Problem::NoTarget(cue)
             | Problem::EmptyGroup(cue)
+            | Problem::Blocked(cue)
             | Problem::NoOutput(cue)
             | Problem::PartIgnored(cue)
             | Problem::ChannelsIgnored(cue)
@@ -137,6 +138,7 @@ impl Screen {
             },
             Problem::NoTarget(_) => self.tr.t("check-no-target"),
             Problem::EmptyGroup(_) => self.tr.t("check-empty-group"),
+            Problem::Blocked(_) => self.tr.t("check-blocked"),
             Problem::NoOutput(_) => self.tr.t("check-no-output"),
             Problem::ChannelsIgnored(_) => self.tr.t("check-channels"),
             Problem::PartIgnored(_) => self.tr.t("check-part"),

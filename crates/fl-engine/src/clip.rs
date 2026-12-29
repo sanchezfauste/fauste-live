@@ -35,6 +35,10 @@ pub struct Looped {
 pub struct Place {
     pub from: f64,
     pub looped: Option<(f64, f64)>,
+    /// How many times the loop is heard. `None`: until it is left.
+    pub times: Option<u32>,
+    /// Where it ends, when it is known.
+    pub end: Option<f64>,
 }
 
 impl Place {
@@ -50,6 +54,17 @@ impl Place {
             _ if elapsed < first => self.from + elapsed,
             _ => from + (elapsed - first) % (to - from),
         }
+    }
+
+    /// How many seconds of sound there are. `left`: when the loop was left.
+    /// `None`: nobody knows.
+    pub fn length(&self, left: Option<f64>) -> Option<f64> {
+        let end = self.end?;
+        let Some((from, to)) = self.looped else {
+            return Some(end - self.from);
+        };
+        let passes = || Some(to - self.from + f64::from(self.times?.max(1) - 1) * (to - from));
+        Some(left.or_else(passes)? + end - to)
     }
 
     /// How many passes are over after `elapsed` seconds.

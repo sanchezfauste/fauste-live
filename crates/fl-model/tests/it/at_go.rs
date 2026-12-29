@@ -236,6 +236,7 @@ fn r87_a_group_does_not_hold_the_go() {
             "g",
             CueKind::Group(GroupCue {
                 cues: vec![CueId(2)],
+                order: None,
             }),
         ),
         audio("d"),

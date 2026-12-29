@@ -4,7 +4,8 @@ use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui,
 use egui_phosphor::regular as icon;
 use fl_model::{
     AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit,
-    FadeCue, GoToCue, GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
+    FadeCue, GoToCue, GroupCue, InOrder, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then,
+    WaitCue,
 };
 
 use super::controls::named;
@@ -488,6 +489,14 @@ impl Screen {
     fn group_editor(&mut self, ui: &mut Ui, id: CueId, group: &GroupCue) {
         widgets::subheading(ui, &self.tr.t("field-group"));
         let mut new = group.clone();
+        let mut in_order = group.order.is_some();
+        let says = self.tr.t("group-in-order");
+        if ui.checkbox(&mut in_order, says).changed() {
+            new.order = in_order.then(InOrder::default);
+        }
+        if let Some(order) = &mut new.order {
+            self.order_editor(ui, order);
+        }
         for (place, cue) in group.cues.iter().enumerate() {
             ui.horizontal(|ui| {
                 let found = self.view.show.cue(*cue).map(full_name);
@@ -497,6 +506,15 @@ impl Screen {
                 if remove.clicked() {
                     new.cues.remove(place);
                 }
+                if group.order.is_some() {
+                    let before = place.checked_sub(1);
+                    let up = egui::Button::new(icon::ARROW_UP);
+                    let up = ui.add_enabled(before.is_some(), up);
+                    named(&up, &self.tr.ta("group-earlier", &[("cue", &name)]));
+                    if let Some(before) = before.filter(|_| up.clicked()) {
+                        new.cues.swap(before, place);
+                    }
+                }
                 ui.add(egui::Label::new(name).truncate());
             });
         }
@@ -505,16 +523,41 @@ impl Screen {
         let choice = choice.show_ui(ui, |ui| {
             for cue in self.view.show.all_cues() {
                 let jumps = matches!(cue.kind, CueKind::GoTo(_));
-                let is_free = cue.id != id && !jumps && !group.cues.contains(&cue.id);
+                // One in order holds no other (R97).
+                let nests = group.order.is_some() && self.view.show.order(cue.id).is_some();
+                let is_free = cue.id != id && !jumps && !nests && !group.cues.contains(&cue.id);
                 if is_free && ui.selectable_label(false, full_name(cue)).clicked() {
                     new.cues.push(cue.id);
                 }
             }
         });
         let _ = choice.response.labelled_by(label);
-        widgets::note(ui, &self.tr.t("group-note"));
+        widgets::note(
+            ui,
+            &self.tr.t(match group.order {
+                Some(_) => "group-note-order",
+                None => "group-note",
+            }),
+        );
         if new != *group {
             self.change_cue(id, |cue| cue.kind = CueKind::Group(new));
+        }
+    }
+
+    /// How a group fires its cues one after another (R97).
+    fn order_editor(&self, ui: &mut Ui, order: &mut InOrder) {
+        if let Some(ms) = seconds(ui, &self.tr.t("group-crossfade"), order.crossfade_ms) {
+            order.crossfade_ms = ms;
+        }
+        let mut forever = order.times == 0;
+        let says = self.tr.t("group-forever");
+        if ui.checkbox(&mut forever, says).changed() {
+            order.times = u32::from(!forever);
+        }
+        if order.times > 0 {
+            let name = widgets::field_label(ui, &self.tr.t("group-times"));
+            ui.add(DragValue::new(&mut order.times).range(1..=9999).speed(0.05))
+                .labelled_by(name);
         }
     }
 

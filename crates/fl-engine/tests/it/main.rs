@@ -12,6 +12,7 @@ mod director;
 mod duck;
 mod engine;
 mod files;
+mod in_order;
 mod listen;
 mod load;
 mod lost;

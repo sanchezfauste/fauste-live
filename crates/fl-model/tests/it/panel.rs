@@ -95,6 +95,7 @@ fn r47_a_group_and_a_fade_reach_the_panel() {
         "g",
         CueKind::Group(GroupCue {
             cues: panel.clone(),
+            order: None,
         }),
     );
     for cue in [fade(panel[0], -20.0, false), group] {

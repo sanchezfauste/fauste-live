@@ -1,6 +1,6 @@
 use fl_model::{
-    Action, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, Layout, Level, Mode, NewCue,
-    NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue,
+    Action, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, InOrder, Layout, Level, Mode,
+    NewCue, NewScene, OutputId, Row, SceneId, StopTarget, Then, VoiceId, WaitCue,
 };
 use proptest::prelude::*;
 
@@ -221,7 +221,7 @@ proptest! {
             1..10,
         ),
         off in prop::collection::vec(cue(), 0..4),
-        steps in prop::collection::vec((0..4_u8, cue(), 0..600_u64), 1..30),
+        steps in prop::collection::vec((0..6_u8, cue(), 0..600_u64), 1..30),
         panic in any::<bool>(),
     ) {
         let new = cues.into_iter().map(|(kind, ms, then, held)| {
@@ -232,7 +232,11 @@ proptest! {
                 2 => stop(if ms > 200 { StopTarget::All } else { StopTarget::Cue(target) }, ms),
                 3 => NewCue::new("w", CueKind::Wait(WaitCue { duration_ms: ms })),
                 4 => go_to(target),
-                _ => NewCue::new("g", CueKind::Group(GroupCue { cues: held })),
+                _ => {
+                    let in_order = InOrder { crossfade_ms: ms, times: ms % 3 };
+                    let order = (ms % 2 == 0).then_some(in_order);
+                    NewCue::new("g", CueKind::Group(GroupCue { cues: held, order }))
+                }
             };
             cue.wait_ms = ms / 100 * 50;
             cue.then = match then {
@@ -252,6 +256,11 @@ proptest! {
             match what {
                 0 | 1 => { s.apply(Command::Go { repeat: false }); }
                 2 => { s.apply(Command::StopCue(id)); }
+                3 => { s.apply(Command::NextIn(id)); }
+                4 => {
+                    let first = s.live.voices().first().map(|voice| voice.id);
+                    first.map(|voice| s.event(Event::Crosses { voice, fade_ms: 200 }));
+                }
                 _ => {
                     let first = s.live.voices().first().map(|voice| voice.id);
                     first.map(|voice| s.event(Event::VoiceEnded(voice)));
@@ -260,7 +269,7 @@ proptest! {
             s.pass(ms);
         }
         s.apply(if panic { Command::Panic } else { Command::FadeStopAll });
-        prop_assert!(s.live.timers().is_empty() && s.live.coming().is_empty());
+        prop_assert!(s.live.timers().is_empty() && s.live.coming().is_empty() && s.live.going().is_empty());
         let voices: Vec<VoiceId> = s.live.voices().iter().map(|voice| voice.id).collect();
         for voice in voices {
             prop_assert!(started(&s.event(Event::VoiceEnded(voice))).is_empty());

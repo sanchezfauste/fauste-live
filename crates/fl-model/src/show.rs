@@ -133,6 +133,17 @@ impl Cue {
         self.then == Then::AtGo && matches!(self.kind, CueKind::Audio(_))
     }
 
+    /// Whether it sounds until somebody ends it.
+    pub fn never_ends(&self) -> bool {
+        match &self.kind {
+            CueKind::Audio(audio) => {
+                let looped = audio.part.valid(None).looped;
+                self.repeats() || looped.is_some_and(|looped| looped.times.is_none())
+            }
+            _ => false,
+        }
+    }
+
     /// The audio file it plays, if it plays one.
     pub fn file(&self) -> Option<&PathBuf> {
         match &self.kind {
@@ -301,6 +312,36 @@ pub struct WaitCue {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GroupCue {
     pub cues: Vec<CueId>,
+    /// One after another. `None`: all at once (R97).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<InOrder>,
+}
+
+/// How a group fires its cues one after another (R97).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InOrder {
+    /// Between two audio cues. 0: none.
+    #[serde(default)]
+    pub crossfade_ms: u32,
+    /// 0: until it is stopped.
+    pub times: u32,
+}
+
+impl Default for InOrder {
+    fn default() -> Self {
+        Self {
+            crossfade_ms: 0,
+            times: 1,
+        }
+    }
+}
+
+/// What a walk does with a group inside another.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Inside {
+    Open,
+    Keep,
+    LeaveOut,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -548,6 +589,75 @@ impl Show {
     /// it (R43, R46). A group inside it adds its own wait, and what is off is
     /// left out (R95). Of another cue, nothing.
     pub fn members(&self, group: CueId) -> Vec<(CueId, Duration)> {
+        self.walk(group, |_| Inside::Open)
+    }
+
+    /// How a group in order goes (R97). `None`: it is not one.
+    pub fn order(&self, id: CueId) -> Option<InOrder> {
+        match &self.cue(id)?.kind {
+            CueKind::Group(group) => group.order,
+            _ => None,
+        }
+    }
+
+    /// What a group fires by itself: a group in order does the rest. It holds
+    /// no other in order, so that it always ends its way down. `in_order`:
+    /// it is inside one.
+    pub fn fires(&self, group: CueId, in_order: bool) -> Vec<(CueId, Duration)> {
+        if self.order(group).is_none() {
+            return self.walk(group, |cue| match (self.order(cue), in_order) {
+                (None, _) => Inside::Open,
+                (Some(_), false) => Inside::Keep,
+                (Some(_), true) => Inside::LeaveOut,
+            });
+        }
+        let Some(CueKind::Group(held)) = self.cue(group).map(|cue| &cue.kind) else {
+            return Vec::new();
+        };
+        let mut items: Vec<(CueId, Duration)> = Vec::new();
+        for cue in held.cues.iter().filter_map(|id| self.cue(*id)) {
+            let is_new = !items.iter().any(|(id, _)| *id == cue.id);
+            if cue.rests() && is_new && self.order(cue.id).is_none() {
+                items.push((cue.id, Duration::from_millis(cue.wait_ms.into())));
+            }
+        }
+        items
+    }
+
+    /// Whether some cue of a group in order would never sound (R99).
+    pub fn is_blocked(&self, group: CueId) -> bool {
+        let Some(CueKind::Group(held)) = self.cue(group).map(|cue| &cue.kind) else {
+            return false;
+        };
+        let Some(order) = held.order else {
+            return false;
+        };
+        let is_in_order = |id: CueId| {
+            let inside = self.walk(id, |cue| match self.order(cue) {
+                Some(_) => Inside::Keep,
+                None => Inside::Open,
+            });
+            self.order(id).is_some() || inside.iter().any(|(id, _)| self.order(*id).is_some())
+        };
+        let never_ends = |id: CueId| match self.cue(id) {
+            Some(cue) if matches!(cue.kind, CueKind::Group(_)) => {
+                let mut leaves = self.members(id).into_iter();
+                leaves.any(|(id, _)| self.cue(id).is_some_and(Cue::never_ends))
+            }
+            Some(cue) => cue.never_ends(),
+            None => false,
+        };
+        let items = self.fires(group, false);
+        let more = usize::from(order.times == 1);
+        let before_another = items.len().saturating_sub(more);
+        held.cues.iter().any(|id| is_in_order(*id))
+            || items
+                .iter()
+                .take(before_another)
+                .any(|(id, _)| never_ends(*id))
+    }
+
+    fn walk(&self, group: CueId, inside: impl Fn(CueId) -> Inside) -> Vec<(CueId, Duration)> {
         if !self
             .cue(group)
             .is_some_and(|cue| matches!(cue.kind, CueKind::Group(_)))
@@ -560,7 +670,15 @@ impl Show {
         while let Some((id, start)) = open.pop() {
             let Some(cue) = self.cue(id) else { continue };
             let held = match &cue.kind {
-                CueKind::Group(held) => held,
+                CueKind::Group(held) => match inside(id) {
+                    _ if id == group => held,
+                    Inside::Open => held,
+                    Inside::Keep => {
+                        members.push((id, start));
+                        continue;
+                    }
+                    Inside::LeaveOut => continue,
+                },
                 // The standby goes through it, and nothing fires it (R110).
                 CueKind::GoTo(_) => continue,
                 _ => {

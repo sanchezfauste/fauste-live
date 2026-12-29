@@ -14,7 +14,7 @@ fn off(s: &mut Stage, index: usize) {
 
 fn group(cues: &[u64]) -> NewCue {
     let cues = cues.iter().map(|id| CueId(*id)).collect();
-    NewCue::new("group", CueKind::Group(GroupCue { cues }))
+    NewCue::new("group", CueKind::Group(GroupCue { cues, order: None }))
 }
 
 #[test]

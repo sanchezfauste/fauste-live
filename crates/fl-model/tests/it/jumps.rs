@@ -98,7 +98,7 @@ fn r109_the_arrows_do_not_follow_it() {
 #[test]
 fn r110_a_group_does_not_fire_it() {
     let cues = vec![CueId(3), CueId(4)];
-    let group = NewCue::new("group", CueKind::Group(GroupCue { cues }));
+    let group = NewCue::new("group", CueKind::Group(GroupCue { cues, order: None }));
     let show = show(vec![group, go_to(2), audio("a")]);
     let members = show.members(CueId(2));
     assert_eq!(members.len(), 1);

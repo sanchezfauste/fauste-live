@@ -66,6 +66,7 @@ fn r43_all_that_a_group_fires_is_kept_ready() {
     let mut run = rig.start();
     let group = CueKind::Group(GroupCue {
         cues: cues[1..].to_vec(),
+        order: None,
     });
     let add = Edit::AddCue {
         index: 0,

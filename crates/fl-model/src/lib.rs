@@ -28,13 +28,15 @@ pub use config::{
 pub use control::{Binding, ControlAction, ControlConfig, RemoteConfig, Trigger};
 pub use edit::Edit;
 pub use level::Level;
-pub use live::{Action, Command, Entering, Event, Live, Media, Mode, Notice, Voice, VoiceId};
+pub use live::{
+    Action, Command, Entering, Event, Going, Live, Media, Mode, Notice, Voice, VoiceId,
+};
 pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use paste::Settings;
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
 pub use show::{
     Again, AudioCue, Button, Clears, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GoToCue,
-    GroupCue, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget, Then,
-    WaitCue,
+    GroupCue, InOrder, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget,
+    Then, WaitCue,
 };
