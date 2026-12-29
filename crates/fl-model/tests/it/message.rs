@@ -140,6 +140,7 @@ fn r129_a_message_in_hexadecimal_is_whole_and_only_one() {
         "90 3C 40 90 3C 40",
         "3C 40",
         "90 3C 80",
+        "90 3C 40 1",
         "F0 7F",
         "F0 90 F7",
         "F0 F7 F7",

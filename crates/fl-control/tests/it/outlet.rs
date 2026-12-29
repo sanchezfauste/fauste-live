@@ -224,6 +224,21 @@ fn r135_an_output_that_goes_and_returns_is_told_and_used_again() {
 }
 
 #[test]
+fn r135_one_that_returns_before_anybody_looks_is_used_again() {
+    let bench = Bench::new(&[("Desk", "20:0")], vec![midi("Desk", "Desk")]);
+    assert_eq!(bench.told(), outputs(&["Desk"]));
+    bench.fake.ports.lock().unwrap()[0].id = "24:0".into();
+    // Until it is looked at, once a second.
+    let limit = Instant::now() + LONG;
+    while bench.sent.is_empty() {
+        assert!(Instant::now() < limit, "it never arrives");
+        bench.send(1, "Desk", program(9));
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    assert_eq!(bench.sent(), ("24:0".into(), vec![0xC0, 9]));
+}
+
+#[test]
 fn r131_what_the_system_says_is_told() {
     let bench = Bench::new(&[("Desk", "1")], vec![midi("Desk", "Desk")]);
     assert_eq!(bench.told(), outputs(&["Desk"]));
