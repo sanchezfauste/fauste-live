@@ -96,11 +96,27 @@ fn stamp(file: &Path) -> Option<Stamp> {
     })
 }
 
+/// The files to read again. `changing`: those that are changing, as they were
+/// at the last look.
+fn due(known: &Known, changing: &mut HashMap<PathBuf, Option<Stamp>>) -> Vec<PathBuf> {
+    let is_due = |(file, found): (&PathBuf, &Found)| {
+        let now = stamp(file);
+        if now == found.stamp {
+            changing.remove(file);
+            // It may fail for another reason than what it is.
+            return found.what.is_err().then(|| file.clone());
+        }
+        // Not while somebody writes it: two looks must agree.
+        let settled = changing.insert(file.clone(), now) == Some(now);
+        settled.then(|| file.clone())
+    };
+    known.iter().filter_map(is_due).collect()
+}
+
 fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Found)>, again: Duration) {
     let mut wanted = HashSet::new();
     let mut known = Known::new();
-    // Those that are changing, as they were at the last look.
-    let mut changing: HashMap<PathBuf, Option<Stamp>> = HashMap::new();
+    let mut changing = HashMap::new();
     loop {
         let todo = wanted.iter().find(|file| !known.contains_key(*file));
         let wait = if todo.is_some() {
@@ -123,20 +139,7 @@ fn look(inbox: &Receiver<HashSet<PathBuf>>, out: &Sender<(PathBuf, Found)>, agai
         // others may have changed.
         let files: Vec<PathBuf> = match next {
             Some(file) => vec![file],
-            None => {
-                let due = |(file, found): (&PathBuf, &Found)| {
-                    let now = stamp(file);
-                    if now == found.stamp {
-                        changing.remove(file);
-                        // It may fail for another reason than what it is.
-                        return found.what.is_err().then(|| file.clone());
-                    }
-                    // Not while somebody writes it: two looks must agree.
-                    let settled = changing.insert(file.clone(), now) == Some(now);
-                    settled.then(|| file.clone())
-                };
-                known.iter().filter_map(due).collect()
-            }
+            None => due(&known, &mut changing),
         };
         for file in files {
             changing.remove(&file);
@@ -213,6 +216,26 @@ mod tests {
     }
 
     #[test]
+    fn r78_a_file_that_is_being_written_is_not_read_half_way() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.wav");
+        wav(&path, 4000);
+        let found = Found {
+            what: reader::look(&path),
+            stamp: stamp(&path),
+        };
+        let known = Known::from([(path.clone(), found)]);
+        let mut changing = HashMap::new();
+        let none: [PathBuf; 0] = [];
+        assert_eq!(due(&known, &mut changing), none, "it did not change");
+        for frames in [4100, 4200, 4300] {
+            wav(&path, frames);
+            assert_eq!(due(&known, &mut changing), none, "it is being written");
+        }
+        assert_eq!(due(&known, &mut changing), [path], "two looks agree");
+    }
+
+    #[test]
     fn r78_a_changed_file_is_taken_once_it_stops_changing() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("a.wav");
@@ -233,16 +256,16 @@ mod tests {
                 .recv_timeout(Duration::from_millis(400))
                 .is_err()
         );
-        // It is written for a while: every look sees another file.
-        for frames in 1..30 {
-            wav(&path, 4000 + frames * 100);
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        // Whole at once: a busy computer may stop who writes for longer than
+        // two looks.
+        let other = dir.path().join("b.wav");
+        wav(&other, 6900);
+        std::fs::rename(&other, &path).unwrap();
         let (file, found) = files.found.recv_timeout(wait).unwrap();
         assert!(files.learn(file, found));
         let after = files.of(&show);
         let secs = |all: &[FileInfo]| all.iter().map(|f| f.secs).collect::<Vec<_>>();
-        assert_eq!(secs(&after), [Some(6900.0 / 8000.0)], "not half way");
+        assert_eq!(secs(&after), [Some(6900.0 / 8000.0)]);
         let stamps = |all: &[FileInfo]| all.iter().map(|f| f.stamp).collect::<Vec<_>>();
         assert_ne!(stamps(&before), stamps(&after));
         // And it goes away.
