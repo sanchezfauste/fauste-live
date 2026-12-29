@@ -77,6 +77,8 @@ pub enum Told {
         file: PathBuf,
         why: String,
     },
+    /// The operator closed the window of the rehearsal.
+    Closed,
     /// A key of the show, when the system gave it the keyboard (R123).
     Key(ControlAction),
 }

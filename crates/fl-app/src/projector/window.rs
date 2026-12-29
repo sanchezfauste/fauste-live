@@ -363,6 +363,13 @@ impl eframe::App for Projector {
         } else {
             LOOK
         };
+        if ctx.input(|i| i.viewport().close_requested()) {
+            // On its own screen, a key of the system does not end it.
+            if matches!(self.place, Place::Window) {
+                let _ = self.told.send(Told::Closed);
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+        }
         let due = |at: Instant| now.saturating_duration_since(at) >= wait;
         if self.looked.is_none_or(due) {
             self.looked = Some(now);

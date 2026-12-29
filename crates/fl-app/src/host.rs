@@ -18,7 +18,8 @@ use fl_engine::reader::Readers;
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{
-    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Patch, Show, Wall,
+    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Patch, Place, Show,
+    Wall,
 };
 use fl_store::{
     OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
@@ -397,6 +398,11 @@ impl Host {
                 let at = Instant::now();
                 self.controlled(Heard::Order { order, at });
             }
+            Some(Told::Closed) => {
+                let mut config = self.config.clone();
+                config.projection.place = Place::None;
+                self.set_config(config);
+            }
             Some(Told::Alive(_)) | None => {}
         }
     }
@@ -571,6 +577,7 @@ impl Host {
 
     fn is_busy(&self) -> bool {
         self.server.is_connected()
+            || self.config.projection.place != Place::None
             || !self.remotes.status().devices.is_empty()
             || self
                 .open
