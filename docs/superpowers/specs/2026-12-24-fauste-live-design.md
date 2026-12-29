@@ -437,9 +437,14 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 7. The sound at sight | Waveforms wherever a cue is shown, trimming silences and matching levels on request, end warning, meters with scale and memory, level and tone of each output, files that change on the disk, pages of the panel, the languages of the family |
 | 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113 and U26 to U30: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
 | 9. Projection | [Its own design](2026-12-29-phase9-projection-design.md), rules R114 to R127 and U31 to U33: pictures, videos and black on a projector, in a process of their own |
+| 10. Messages | [Its own design](2026-12-29-phase10-messages-design.md), rules R128 to R136, U34 and U35: cues that send MIDI and OSC to other devices |
 | Later | Timecode, lighting, plugins, a synchronised backup computer |
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 10
+
+1. Messages to other devices, end to end.
 
 ### Plans of Phase 9
 

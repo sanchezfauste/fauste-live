@@ -9,8 +9,8 @@ english-link = "Irakurri jatorrizkoa ingelesez"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Nagusia"
@@ -47,7 +47,7 @@ outputs = "Musika eta efektuak mahaiaren kanal desberdinetara, edo dena batetik.
 levels-title = "Bat datozen mailak"
 levels = "Klik batek cue bakoitzaren isiluneak mozten ditu, eta beste batek denak berdin ozen jotzen jartzen ditu. Irteera bakoitzak bere neurgailua eta bere maila ditu aretoan."
 remote-title = "Zauden lekutik jaurtita"
-remote = "MIDI pedal bat, beste programa bat OSC bidez edo sare bereko telefono bat. Berandu iristen den GO bat ez da inoiz egiten."
+remote = "MIDI pedal bat, beste programa bat OSC bidez edo sare bereko telefono bat. Berandu iristen den GO bat ez da inoiz egiten. Cue batek MIDI edo OSC ere bidal diezaieke argiei."
 modes-title = "Entsegua eta Emanaldia"
 modes = "Entseguan, jo eta mugitu edozein cue. Emanaldian ezin da ezer oharkabean editatu."
 check-title = "Egiaztapen bat emanaldiaren aurretik"
@@ -92,6 +92,6 @@ local-shows = "oraindik lekurik eman ez diozun ikuskizuna, eta emanaldien txoste
 local-logs = "erregistro-fitxategiak, zure cueen eta fitxategien izenak dituztenak."
 local-leave = "Fitxategi hauek ez dira inoiz zure gailutik ateratzen, zuk partekatzea erabakitzen ez baduzu, adibidez erregistro bat arazo-txosten bati erantsita. Nahi duzunean ezaba ditzakezu. Aplikazioa ordenagailu batetik desinstalatzeak dauden lekuan uzten ditu."
 network-heading = "Sarea"
-network = "Aplikazioa ez da Internetera konektatzen. OSC bidezko eta beste gailu batetiko kontrola itzalita daude zuk gaitu arte. Zure sare lokalean funtzionatzen dute, eta Fauste Live duten bi gailuren artean doana zifratuta doa. Aplikazioko estekak zure web-nabigatzailean irekitzen dira, eta orduan haren pribatutasun-politika aplikatzen da. Webgune honek ez du cookierik jartzen eta ez du kontagailurik; zure nabigatzailean aukeratzen duzun hizkuntza baino ez du gogoratzen. GitHub Pages-en dago ostatatuta, eta horrek bisitak erregistra ditzake bere pribatutasun-politikaren arabera."
+network = "Aplikazioa ez da Internetera konektatzen. OSC bidezko eta beste gailu batetiko kontrola itzalita daude zuk gaitu arte. Zure sare lokalean funtzionatzen dute, eta Fauste Live duten bi gailuren artean doana zifratuta doa. Ikuskizun batek beste gailu batzuei bidaltzen dizkien mezuak zuk idatzitako helbideetara baino ez doaz. Aplikazioko estekak zure web-nabigatzailean irekitzen dira, eta orduan haren pribatutasun-politika aplikatzen da. Webgune honek ez du cookierik jartzen eta ez du kontagailurik; zure nabigatzailean aukeratzen duzun hizkuntza baino ez du gogoratzen. GitHub Pages-en dago ostatatuta, eta horrek bisitak erregistra ditzake bere pribatutasun-politikaren arabera."
 changes-heading = "Aldaketak eta harremana"
 changes = "Politika hau aldatzen bada, bertsio berria orri honetan argitaratzen da data berri batekin. Galderak <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">arazoen kudeatzailean</a> egin daitezke, edo egileari, Marc Sánchez Fauste, idatziz: <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."

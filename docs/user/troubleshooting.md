@@ -16,6 +16,7 @@ Show before.
 | **The screen of the projection is not there** | The sound goes on. The picture never goes to another screen | Look at the cable. The picture returns by itself |
 | **The projection fails again and again** | It is not started any more. The sound goes on | Choose its screen again in **Settings**, and look at the driver of the graphics card |
 | **… is not seen on the screen** | What was there stays | See if the file opens in another program. For videos, look for [FFmpeg](projection.md#before-you-start) in **Settings** |
+| **A message is not sent** to its destination | The sound and the list go on. The other device did not hear that message | Do it by hand on that device. Look at its cable, and at its destination in **Settings** |
 | **The show is not being saved** | The show goes on, and a copy is kept in another folder | Make room or connect the drive. It tries again by itself |
 
 ## No sound

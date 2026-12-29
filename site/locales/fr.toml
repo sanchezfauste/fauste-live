@@ -9,8 +9,8 @@ english-link = "Lire l'original en anglais"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Principal"
@@ -47,7 +47,7 @@ outputs = "La musique et les effets vers des canaux différents de la console, o
 levels-title = "Des niveaux qui s'accordent"
 levels = "Un clic rogne les silences de chaque cue et un autre les fait sonner aussi fort. Chaque sortie a son vumètre et son niveau dans la salle."
 remote-title = "Lancé d'où vous êtes"
-remote = "Une pédale MIDI, un autre programme par OSC ou un téléphone sur le même réseau. Un GO qui arrive en retard n'est jamais exécuté."
+remote = "Une pédale MIDI, un autre programme par OSC ou un téléphone sur le même réseau. Un GO qui arrive en retard n'est jamais exécuté. Un cue peut aussi envoyer du MIDI ou de l'OSC aux lumières."
 modes-title = "Répétition et Spectacle"
 modes = "En répétition, jouez et déplacez n'importe quel cue. Pendant le spectacle, rien ne peut être modifié par erreur."
 check-title = "Une vérification avant le spectacle"
@@ -92,6 +92,6 @@ local-shows = "le spectacle auquel vous n'avez pas encore donné d'emplacement, 
 local-logs = "des fichiers journaux, qui contiennent les noms de vos cues et de vos fichiers."
 local-leave = "Ces fichiers ne quittent jamais votre appareil, sauf si vous décidez de les partager, par exemple en joignant un journal à un ticket. Vous pouvez les supprimer à tout moment. Désinstaller l'application d'un ordinateur les laisse où ils sont."
 network-heading = "Réseau"
-network = "L'application ne se connecte pas à internet. Le contrôle par OSC et depuis un autre appareil sont désactivés tant que vous ne les activez pas. Ils fonctionnent sur votre réseau local, et ce qui passe entre deux appareils avec Fauste Live est chiffré. Les liens de l'application s'ouvrent dans votre navigateur web, dont la propre politique de confidentialité s'applique alors. Ce site ne dépose pas de cookies et n'a pas de compteurs ; il se souvient seulement, dans votre navigateur, de la langue que vous choisissez. Il est hébergé sur GitHub Pages, qui peut enregistrer les visites selon sa propre politique de confidentialité."
+network = "L'application ne se connecte pas à internet. Le contrôle par OSC et depuis un autre appareil sont désactivés tant que vous ne les activez pas. Ils fonctionnent sur votre réseau local, et ce qui passe entre deux appareils avec Fauste Live est chiffré. Les messages qu'un spectacle envoie à d'autres appareils ne vont qu'aux adresses que vous écrivez. Les liens de l'application s'ouvrent dans votre navigateur web, dont la propre politique de confidentialité s'applique alors. Ce site ne dépose pas de cookies et n'a pas de compteurs ; il se souvient seulement, dans votre navigateur, de la langue que vous choisissez. Il est hébergé sur GitHub Pages, qui peut enregistrer les visites selon sa propre politique de confidentialité."
 changes-heading = "Modifications et contact"
 changes = "Si cette politique change, la nouvelle version est publiée sur cette page avec une nouvelle date. Vous pouvez poser vos questions dans le <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">gestionnaire de tickets</a> ou écrire à l'auteur, Marc Sánchez Fauste, par <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."

@@ -21,4 +21,6 @@ Every change applies at once unless it says otherwise. Each computer keeps its o
 - **Projection:** the screen where pictures and videos are seen, and the most lines of a video.
   See [Pictures and videos](projection.md).
 - **Control from outside:** MIDI and OSC. See [Pedals, pads and other programs](control.md).
+- **Messages to other devices:** where the message cues go from this computer. See
+  [Lights and other devices](messages.md).
 - **Control from another device:** see [From another device](remote.md).
