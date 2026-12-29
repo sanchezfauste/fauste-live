@@ -3,6 +3,7 @@
 //! returns what the engine must do.
 #![deny(clippy::indexing_slicing)]
 
+mod balance;
 mod chain;
 mod channels;
 mod check;
@@ -21,6 +22,7 @@ mod scene;
 mod screen;
 mod show;
 
+pub use balance::Balance;
 pub use chain::Waiting;
 pub use channels::Channels;
 pub use check::{Problem, Seen, check};

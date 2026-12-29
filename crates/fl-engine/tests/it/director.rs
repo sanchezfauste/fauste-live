@@ -318,7 +318,8 @@ fn fade_and_stop_cues_reach_the_sound() {
     let music = rig.cue(RATE as usize * 3);
     let fade = FadeCue {
         target: music,
-        level: Level::new(-20.0),
+        level: Some(Level::new(-20.0)),
+        sends: Vec::new(),
         duration_ms: 100,
         curve: Curve::Linear,
         stop_target: false,
@@ -460,7 +461,8 @@ fn r34_the_level_and_the_fade_go_on_and_it_can_still_be_stopped() {
         "",
         CueKind::Fade(FadeCue {
             target: cue,
-            level: Level::OFF,
+            level: Some(Level::OFF),
+            sends: Vec::new(),
             duration_ms: 1000,
             curve: Curve::Linear,
             stop_target: true,

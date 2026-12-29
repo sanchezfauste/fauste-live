@@ -223,6 +223,7 @@ impl Director {
                 cue,
                 parts: vec![part],
                 fade: Fade::hold(level, now),
+                ways: Vec::new(),
                 duck: Fade::hold(1.0, now),
                 place,
                 leave: None,

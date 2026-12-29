@@ -80,6 +80,8 @@ The user guide is in English, with AI translations into ten more languages.
   reading of every file to its end.
 - **A show that travels:** it is saved with all its media in one folder that works
   on any computer.
+- **Sounds that move:** a fade takes a sound from one output to another, and each output has
+  its balance.
 - **The list on paper:** every cue with its notes, as a page to print or a table.
 - **A report of each show:** every GO, start, stop and notice with its time, as a
   table. Meanwhile, the computer does not go to sleep by itself.

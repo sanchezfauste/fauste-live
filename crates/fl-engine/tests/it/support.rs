@@ -7,8 +7,8 @@ use fc_backends::{AudioBackend, DeviceId, OfflineBackend, OfflineDevice};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::reader::Readers;
 use fl_model::{
-    AudioCue, Command, Config, CueId, CueKind, DeviceRef, Level, Live, Media, NewCue, Outgoing,
-    OutputId, Patch, Route, Send, Show, Wall,
+    AudioCue, Command, Config, CueId, CueKind, DeviceRef, Live, Media, NewCue, Outgoing, OutputId,
+    Patch, Route, Send, Show, Wall,
 };
 
 /// The value of frame `i` in the files of [`indexed_wav`]: exact in 16 bits,
@@ -144,13 +144,7 @@ impl Rig {
         let name = format!("{}.wav", self.show.cues.len());
         let file = indexed_wav(self.dir.path(), &name, RATE, frames);
         let mut audio = AudioCue::new(file, &self.show);
-        audio.sends = outputs
-            .iter()
-            .map(|output| Send {
-                output: *output,
-                level: Level::UNITY,
-            })
-            .collect();
+        audio.sends = outputs.iter().map(|output| Send::to(*output)).collect();
         self.show.push(NewCue::new("", CueKind::Audio(audio)))
     }
 

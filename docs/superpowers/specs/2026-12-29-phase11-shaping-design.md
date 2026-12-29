@@ -73,7 +73,7 @@ Out: changes of speed or pitch, timecode, plugins, live inputs, lights without a
 
 - `fl-app`: `ui/sheet.rs` makes the page and the table from the show; `projector/` draws the texts.
 - `fl-model`: `FadeCue::sends`, `Send::balance`, `Action::Route`, `Part::points`, `Part::loops`, `StillCue::text`.
-- `fl-engine`: `Mix::Pan` takes a time and a curve; `Cut` applies the points; a clip after a loop may have a loop.
+- `fl-engine`: the director follows each output of a voice and tells the mixer where it goes, turn by turn; `Cut` applies the points; a clip after a loop may have a loop.
 - The format of the show is the one that Phase 10 took, 3, which no release has written yet.
 
 ## 6. Tests

@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fl_model::{
-    Clears, Command, CueKind, Curve, Edit, FadeCue, GroupCue, InOrder, Layout, Level, Mode, NewCue,
-    StopCue, StopTarget, Then,
+    Balance, Clears, Command, CueKind, Curve, Edit, FadeCue, GroupCue, InOrder, Layout, Level,
+    Mode, NewCue, Send, StopCue, StopTarget, Then,
 };
 
 use crate::support::{BLOCK, RATE, Rig, Running, channel, sample};
@@ -108,7 +108,12 @@ fn hours_of_a_show(simulated: Duration, seed: u64) -> (Option<u64>, Option<u64>)
         if n % 5 == 4 {
             let fade = FadeCue {
                 target: last,
-                level: Level::new(-12.0),
+                level: (n % 2 == 0).then(|| Level::new(-12.0)),
+                sends: vec![Send {
+                    level: Level::new(-6.0),
+                    balance: Balance::new(0.5),
+                    ..Send::to(rig.show.outputs[0].id)
+                }],
                 duration_ms: 3000,
                 curve: Curve::EqualPower,
                 stop_target: n % 2 == 0,

@@ -15,6 +15,29 @@ channels 1–2 and 3–4 of the card.
 An output that is not assigned sounds on the device of the system, so a show opens
 anywhere and nothing is lost.
 
+## A cue in several outputs
+
+In the details of an audio cue, choose its outputs. Each one has:
+
+- its **level**, when the show has more than one;
+- its **balance**, if it has two sides: to one side, the other gets lower. Two clicks bring it
+  back to the centre.
+
+## Moving a sound
+
+A **Fade** cue can also change the **outputs** of a cue that sounds, each one with its level
+and its balance: a car that crosses the stage, or music that goes from the hall to a radio on
+the set.
+
+1. Add a **Fade** for the sound, and choose its duration.
+2. In **Outputs that change**, choose those that move. To take the sound from one place to
+   another, put the first one at -∞ and the second one at 0 dB.
+3. Untick **Change the level of the cue** if only the outputs change, and **Stop it at the
+   end** if it goes on.
+
+What you do not choose stays as it is. With **Equal power** the sound is as strong on the way
+as at both ends.
+
 ## The level of an output, and trying it
 
 Each output has a **level on this computer**, over that of every cue. Lower the whole

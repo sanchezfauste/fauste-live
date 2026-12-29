@@ -236,7 +236,8 @@ fn main() {
     push(&mut show, "2.4", cue);
     let fade = FadeCue {
         target: rain,
-        level: Level::new(-18.0),
+        level: Some(Level::new(-18.0)),
+        sends: Vec::new(),
         duration_ms: 5000,
         curve: Curve::EqualPower,
         stop_target: false,

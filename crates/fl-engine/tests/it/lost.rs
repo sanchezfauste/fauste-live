@@ -119,7 +119,8 @@ fn a_fade_ends_while_the_device_is_lost() {
     let music = rig.cue(RATE as usize * 8);
     let fade = FadeCue {
         target: music,
-        level: Level::new(-20.0),
+        level: Some(Level::new(-20.0)),
+        sends: Vec::new(),
         duration_ms: 400,
         curve: Curve::Linear,
         stop_target: false,
@@ -250,7 +251,8 @@ fn a_fade_goes_on_in_the_other_device() {
     let music = rig.cue(RATE as usize * 8);
     let fade = FadeCue {
         target: music,
-        level: Level::OFF,
+        level: Some(Level::OFF),
+        sends: Vec::new(),
         duration_ms: 1000,
         curve: Curve::Linear,
         stop_target: true,

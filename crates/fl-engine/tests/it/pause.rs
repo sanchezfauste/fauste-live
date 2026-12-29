@@ -73,7 +73,8 @@ fn r88_its_fade_waits_with_it() {
     let cue = rig.cue(80_000);
     let fade = fl_model::FadeCue {
         target: cue,
-        level: fl_model::Level::OFF,
+        level: Some(fl_model::Level::OFF),
+        sends: Vec::new(),
         duration_ms: 2000,
         curve: fl_model::Curve::Linear,
         stop_target: true,

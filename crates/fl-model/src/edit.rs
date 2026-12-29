@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::scene::{self, Item};
 use crate::{
-    Again, Button, Cue, CueId, CueKind, Layout, NewCue, NewScene, Output, OutputId, Scene, SceneId,
-    Show,
+    Again, AudioCue, Button, Cue, CueId, CueKind, FadeCue, Layout, NewCue, NewScene, Output,
+    OutputId, Scene, SceneId, Show,
 };
 
 /// A change of the show. One that names something that is not there does
@@ -261,10 +261,18 @@ fn remove_scene(show: &mut Show, id: SceneId, with_contents: bool) {
 fn remove_output(show: &mut Show, id: OutputId) {
     show.outputs.retain(|output| output.id != id);
     for cue in show.all_cues_mut() {
-        let sends_there =
-            matches!(&cue.kind, CueKind::Audio(a) if a.sends.iter().any(|s| s.output == id));
-        if sends_there && let CueKind::Audio(audio) = &mut Arc::make_mut(cue).kind {
-            audio.sends.retain(|send| send.output != id);
+        let sends = match &cue.kind {
+            CueKind::Audio(audio) => &audio.sends,
+            CueKind::Fade(fade) => &fade.sends,
+            _ => continue,
+        };
+        if !sends.iter().any(|send| send.output == id) {
+            continue;
+        }
+        if let CueKind::Audio(AudioCue { sends, .. }) | CueKind::Fade(FadeCue { sends, .. }) =
+            &mut Arc::make_mut(cue).kind
+        {
+            sends.retain(|send| send.output != id);
         }
     }
 }
