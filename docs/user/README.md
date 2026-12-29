@@ -1,7 +1,7 @@
 # Fauste Live — User guide
 
-Fauste Live fires the sound cues of a live show, and the pictures and videos of its projector. You prepare a list of cues
-and press **GO** to play the next one.
+Fauste Live fires the sound cues of a live show, and the pictures and videos of its
+projector. You prepare a list of cues and press **GO** to play the next one.
 
 > **Built with AI assistance, provided as is.** Fauste Live, this guide and
 > its translations are developed with substantial help from AI tools. It comes
