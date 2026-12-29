@@ -1,6 +1,6 @@
 # Fauste Live — Podręcznik użytkownika
 
-<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.1.0-15-g0c9bb05, commit 0c9bb05) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
+<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.1.0-26-g1676dbc, commit 1676dbc) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
 
 Fauste Live uruchamia dźwiękowe cue spektaklu na żywo oraz obrazy i wideo z jego projektora. Przygotowujesz listę cue i naciskasz **GO**, aby zagrać następny.
 
@@ -19,6 +19,7 @@ zatrzymania i powiadomienia nigdy się nie przesuwają i nic ich nie zasłania.
 | [Cue i GO](cues.md) | Lista, sceny, przejścia, zatrzymania, grupy, cue uruchamiające cue |
 | [Fragment dźwięku](sound.md) | Początek, koniec, przejścia i pętle na przebiegu |
 | [Obrazy i wideo](projection.md) | Projektor, który słucha tego samego GO |
+| [Światła i inne urządzenia](messages.md) | Komunikaty przez MIDI i OSC, tym samym GO |
 | [Panel](panel.md) | Efekty uruchamiane w dowolnej chwili |
 | [Wyjścia](outputs.md) | Który dźwięk wychodzi którym kanałem |
 | [Pedały, pady i inne programy](control.md) | Sterowanie przez MIDI i OSC |

@@ -7,8 +7,8 @@ title = "Fauste Live — Guida per l'utente"
 label = "Lingua"
 # The commit whose docs/user this translation was made from, and its
 # `git describe --tags --always`.
-source-commit = "0c9bb0557833bb9c04d891738fa9b85e171bed72"
-source-version = "v0.1.0-15-g0c9bb05"
+source-commit = "1676dbcbd3dd76157dfeef5c13c0bcf3678699d0"
+source-version = "v0.1.0-26-g1676dbc"
 # The notice on every page; {version} and {commit} are replaced with the
 # fields above, and english-link links to the same page in English.
 notice = "Questa pagina è stata tradotta con l'IA a partire dalla guida in inglese ({version}, commit {commit}) e può contenere errori. In caso di differenze, vale la versione in inglese."

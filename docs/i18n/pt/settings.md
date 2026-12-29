@@ -22,4 +22,6 @@ suas.
 - **Projeção:** o ecrã onde se veem as imagens e os vídeos, e o máximo de linhas de um vídeo. Veja
   [Imagens e vídeos](projection.md).
 - **Controlo a partir de fora:** MIDI e OSC. Veja [Pedais, pads e outros programas](control.md).
+- **Mensagens para outros equipamentos:** para onde vão, a partir deste computador, os cues de
+  mensagem. Veja [Luzes e outros equipamentos](messages.md).
 - **Controlo a partir de outro dispositivo:** veja [A partir de outro dispositivo](remote.md).

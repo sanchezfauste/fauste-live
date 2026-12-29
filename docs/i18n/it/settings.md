@@ -21,4 +21,6 @@ Ogni modifica vale subito, salvo diversa indicazione. Ogni computer tiene le sue
 - **Proiezione:** lo schermo dove si vedono le immagini e i video, e il massimo di righe di un video. Vedi
   [Immagini e video](projection.md).
 - **Controllo dall'esterno:** MIDI e OSC. Vedi [Pedali, pad e altri programmi](control.md).
+- **Messaggi ad altri dispositivi:** dove vanno da questo computer i cue di messaggio. Vedi
+  [Luci e altri dispositivi](messages.md).
 - **Controllo da un altro dispositivo:** vedi [Da un altro dispositivo](remote.md).

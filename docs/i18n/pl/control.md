@@ -31,6 +31,8 @@ Pierwszy argument równy 0 to puszczony przycisk i nic nie robi.
 
 Słyszane są tylko programy na tym komputerze. **Także z innych urządzeń w sieci** otwiera to dla wszystkich, bez hasła: użyj sieci, którą kontrolujesz tylko ty.
 
+W drugą stronę cue może [wysyłać komunikaty](messages.md) do innych urządzeń.
+
 ## Czego nie mogą {#what-they-cannot-do}
 
 To, co przychodzi z zewnątrz, podlega tym samym zasadom co ty: dwa GO zbyt blisko siebie to jedno, a cue, który nie jest gotowy, nie uruchamia następnego. Nie może zmieniać

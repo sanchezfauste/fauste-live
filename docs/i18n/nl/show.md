@@ -42,9 +42,10 @@ Neem hem mee op twee verschillende schijven.
 2. De uitgangen klinken waar ze horen: [test ze een voor een](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Controle** zegt dat alles klaar is.
 4. De projector toont zijn eerste beeld, als [die er is](projection.md).
-5. De klok van de computer loopt gelijk, als een cue een tijdstip heeft.
-6. De eerste cue staat stand-by.
-7. De modus is **Voorstelling**, en onderaan staat het volgende tijdstip, als dat er is.
+5. Het licht reageert op **Nu verzenden**, als een cue [er berichten naar stuurt](messages.md).
+6. De klok van de computer loopt gelijk, als een cue een tijdstip heeft.
+7. De eerste cue staat stand-by.
+8. De modus is **Voorstelling**, en onderaan staat het volgende tijdstip, als dat er is.
 
 ## Het verslag {#the-report}
 

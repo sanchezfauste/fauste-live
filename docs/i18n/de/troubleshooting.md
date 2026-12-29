@@ -15,6 +15,7 @@ Die einzige Ausnahme ist ein Cue mit einer [Uhrzeit](cues.md#at-a-time-of-the-da
 | **Die Leinwand der Projektion ist nicht da** | Der Ton geht weiter. Das Bild geht nie auf einen anderen Bildschirm | Das Kabel ansehen. Das Bild kommt von selbst zurück |
 | **Die Projektion fällt immer wieder aus** | Sie wird nicht mehr gestartet. Der Ton geht weiter | In den **Einstellungen** ihren Bildschirm erneut wählen und den Treiber der Grafikkarte prüfen |
 | **… ist auf der Leinwand nicht zu sehen** | Was dort war, bleibt | Nachsehen, ob sich die Datei in einem anderen Programm öffnet. Für Videos in den **Einstellungen** nach [FFmpeg](projection.md#before-you-start) sehen |
+| **Eine Nachricht wird nicht gesendet** an ihr Ziel | Der Ton und die Liste gehen weiter. Das andere Gerät hat diese Nachricht nicht gehört | Tun Sie es an jenem Gerät von Hand. Prüfen Sie sein Kabel und sein Ziel in **Einstellungen** |
 | **Die Show wird nicht gespeichert** | Die Show geht weiter, und eine Kopie liegt in einem anderen Ordner | Platz schaffen oder das Laufwerk anschließen. Es versucht es von selbst erneut |
 
 ## Kein Ton {#no-sound}

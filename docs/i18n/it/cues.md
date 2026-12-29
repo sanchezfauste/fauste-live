@@ -26,6 +26,7 @@ Premi **Aggiungi**:
 | **Uscita dal loop** | Fa uscire un cue dal suo [loop](sound.md#loops) alla fine del passaggio |
 | **Attesa** | Dura un certo tempo e non fa nulla |
 | **Gruppo** | Lancia diversi cue, insieme o uno dopo l'altro |
+| **Messaggio a un altro dispositivo** | Dice alle [luci o a un altro programma](messages.md) che cosa fare |
 | **Vai a** | Porta lo standby a un altro punto della lista |
 
 Seleziona un cue per vedere i suoi dettagli: numero, nome, note, colore, livello, e quanto ne va a

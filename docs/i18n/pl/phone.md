@@ -40,4 +40,5 @@ Telefon może też sterować spektaklem komputera, sam nic nie odtwarzając: zob
 
 ## Co jest tylko na komputerze {#what-is-only-on-the-computer}
 
-Przeciąganie wierszy i plików oraz przycisk otwierający folder raportów.
+Przeciąganie wierszy i plików, przycisk otwierający folder raportów, [obrazy i
+wideo](projection.md) oraz [komunikaty do innych urządzeń](messages.md).

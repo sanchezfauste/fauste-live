@@ -25,6 +25,7 @@ Naciśnij **Dodaj**:
 | **Wyjście z pętli** | Pozwala cue opuścić [pętlę](sound.md#loops) na końcu powtórzenia |
 | **Czekanie** | Trwa jakiś czas i nic nie robi |
 | **Grupa** | Uruchamia kilka cue, naraz albo jeden po drugim |
+| **Komunikat do innego urządzenia** | Mówi [światłom lub innemu programowi](messages.md), co mają zrobić |
 | **Przejdź do** | Ustawia jako następny inny cue z listy |
 
 Zaznacz cue, aby zobaczyć jego szczegóły: numer, nazwę, notatki, kolor, poziom i ile z niego trafia do każdego [wyjścia](outputs.md). Notatki

@@ -1,6 +1,6 @@
 # Fauste Live — Benutzerhandbuch
 
-<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.1.0-15-g0c9bb05, Commit 0c9bb05) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
+<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.1.0-26-g1676dbc, Commit 1676dbc) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
 
 Fauste Live startet die Ton-Cues einer Live-Show und die Bilder und Videos ihres Projektors. Sie bereiten eine Liste von Cues vor und drücken **GO**, um den
 nächsten abzuspielen.
@@ -21,6 +21,7 @@ verdeckt sie.
 | [Cues und GO](cues.md) | Die Liste, Szenen, Blenden, Stopps, Gruppen, Cues, die Cues starten |
 | [Der Ausschnitt eines Klangs](sound.md) | Start, Ende, Blenden und Loops auf der Wellenform |
 | [Bilder und Videos](projection.md) | Ein Projektor, der demselben GO folgt |
+| [Licht und andere Geräte](messages.md) | Nachrichten über MIDI und OSC, mit demselben GO |
 | [Das Panel](panel.md) | Effekte, die jederzeit gestartet werden |
 | [Die Ausgänge](outputs.md) | Welcher Klang über welchen Kanal geht |
 | [Pedale, Pads und andere Programme](control.md) | Steuerung über MIDI und OSC |

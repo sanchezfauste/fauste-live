@@ -21,4 +21,6 @@ Cada cambio aplícase no instante salvo que se diga o contrario. Cada ordenador 
 - **Proxección:** a pantalla onde se ven as imaxes e os vídeos, e as liñas que pode ter un vídeo como
   máximo. Mira [Imaxes e vídeos](projection.md).
 - **Control desde fóra:** MIDI e OSC. Mira [Pedais, pads e outros programas](control.md).
+- **Mensaxes a outros equipos:** onde van desde este ordenador os cues de mensaxe. Mira [Luces
+  e outros equipos](messages.md).
 - **Control desde outro dispositivo:** mira [Desde outro dispositivo](remote.md).

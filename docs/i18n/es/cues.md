@@ -26,6 +26,7 @@ Pulsa **Añadir**:
 | **Salir del bucle** | Deja que un cue salga de su [bucle](sound.md#loops) al acabar la vuelta |
 | **Espera** | Dura un tiempo y no hace nada |
 | **Grupo** | Lanza varios cues, a la vez o uno detrás de otro |
+| **Mensaje a otro equipo** | Dice a las [luces o a otro programa](messages.md) qué hacer |
 | **Ir a** | Lleva el cue preparado a otro punto de la lista |
 
 Selecciona un cue para ver sus detalles: número, nombre, notas, color, nivel, y cuánto

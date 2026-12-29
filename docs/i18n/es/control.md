@@ -36,6 +36,8 @@ Un primer argumento de 0 es un botón que se suelta, y no hace nada.
 Solo se escuchan los programas de este ordenador. **También desde otros dispositivos de la
 red** lo abre a todos ellos, sin contraseña: usa una red que solo controles tú.
 
+Al revés, un cue puede [enviar mensajes](messages.md) a otros equipos.
+
 ## Lo que no pueden hacer {#what-they-cannot-do}
 
 Lo que llega de fuera sigue las mismas reglas que tú: dos GO demasiado juntos son uno, y

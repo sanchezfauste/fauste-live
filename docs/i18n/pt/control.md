@@ -34,6 +34,8 @@ Um primeiro argumento de 0 é um botão que se larga, e não faz nada.
 Só são ouvidos os programas deste computador. **Também de outros dispositivos da rede** abre-o a todos, sem
 palavra-passe: use uma rede que só você controle.
 
+Ao contrário, um cue pode [enviar mensagens](messages.md) para outros equipamentos.
+
 ## O que não podem fazer {#what-they-cannot-do}
 
 O que chega de fora segue as mesmas regras: dois GO demasiado próximos são um, e um cue que não

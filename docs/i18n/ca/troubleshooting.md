@@ -16,6 +16,7 @@ passat a Funció.
 | **No hi ha la pantalla de la projecció** | El so continua. La imatge no va mai a una altra pantalla | Mira el cable. La imatge torna sola |
 | **La projecció falla una vegada i una altra** | Ja no es torna a engegar. El so continua | Torna a triar la pantalla a **Configuració**, i revisa el controlador de la targeta gràfica |
 | **… no es veu a la pantalla** | S'hi queda el que hi havia | Mira si el fitxer s'obre en un altre programa. Per als vídeos, busca [FFmpeg](projection.md#before-you-start) a **Configuració** |
+| **Un missatge no s'envia** a la seva destinació | El so i la llista continuen. L'altre equip no ha sentit aquell missatge | Fes-ho a mà en aquell equip. Mira el seu cable, i la seva destinació a **Configuració** |
 | **L'espectacle no es desa** | L'espectacle continua, i es guarda una còpia en una altra carpeta | Fes espai o connecta la unitat. Ho torna a provar sol |
 
 ## No hi ha so {#no-sound}

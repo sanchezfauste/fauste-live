@@ -48,9 +48,10 @@ Emportez-le sur deux supports différents.
 2. Les sorties sonnent où elles doivent : [essayez chacune](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Vérifier** dit que tout est prêt.
 4. Le projecteur montre sa première image, s'il [y en a un](projection.md).
-5. L'horloge de l'ordinateur est à l'heure, si un cue a une heure donnée.
-6. Le premier cue est prêt.
-7. Le mode est **Spectacle**, et la prochaine heure se voit en bas, s'il y en a une.
+5. Les lumières répondent à **Envoyer maintenant**, si un cue [leur envoie des messages](messages.md).
+6. L'horloge de l'ordinateur est à l'heure, si un cue a une heure donnée.
+7. Le premier cue est prêt.
+8. Le mode est **Spectacle**, et la prochaine heure se voit en bas, s'il y en a une.
 
 ## Le rapport {#the-report}
 

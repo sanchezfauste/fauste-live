@@ -34,6 +34,8 @@ Un primo argomento di 0 è un pulsante che viene rilasciato, e non fa nulla.
 Si ascoltano solo i programmi di questo computer. **Anche da altri dispositivi della rete** lo apre a tutti, senza
 password: usa una rete che controlli solo tu.
 
+Al contrario, un cue può [inviare messaggi](messages.md) ad altri dispositivi.
+
 ## Che cosa non possono fare {#what-they-cannot-do}
 
 Ciò che arriva da fuori segue le tue stesse regole: due GO troppo vicini sono uno, e un cue che non è

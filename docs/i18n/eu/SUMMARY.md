@@ -6,6 +6,7 @@
 - [Cueak eta GO](cues.md)
 - [Soinu baten zatia](sound.md)
 - [Irudiak eta bideoak](projection.md)
+- [Argiak eta beste gailuak](messages.md)
 - [Panela](panel.md)
 - [Irteerak](outputs.md)
 - [Pedalak, padak eta beste programak](control.md)
