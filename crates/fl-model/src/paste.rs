@@ -62,6 +62,7 @@ impl Cue {
             (CueKind::Fade(own), CueKind::Fade(from)) => {
                 if what.levels {
                     own.level = from.level;
+                    own.sends.clone_from(&from.sends);
                 }
                 if what.fades {
                     own.duration_ms = from.duration_ms;

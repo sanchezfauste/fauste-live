@@ -3,9 +3,9 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AtEnd, AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck,
-    Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, LeaveCue, Level, Picture, Scene, Send,
-    StillCue, StopCue, StopTarget, Then, WaitCue,
+    AtEnd, AudioCue, Balance, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind,
+    Curve, Duck, Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, Layout, LeaveCue, Level, OutputId,
+    Picture, Scene, Send, StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -219,37 +219,53 @@ impl Screen {
         self.propose_buttons(ui, &[id]);
         self.picture_editor(ui, id, audio);
         widgets::subheading(ui, &self.tr.t("field-sends"));
-        let outputs = self.view.show.outputs.clone();
-        for output in &outputs {
-            let send = audio.sends.iter().find(|send| send.output == output.id);
-            let mut on = send.is_some();
-            if ui.checkbox(&mut on, &output.name).changed() {
-                self.change_audio(id, |audio| {
-                    audio.sends.retain(|send| send.output != output.id);
-                    if on {
-                        audio.sends.push(Send {
-                            output: output.id,
-                            level: Level::UNITY,
-                        });
-                    }
-                });
-            }
-            // One output needs no level of its own.
-            if let Some(send) = send.filter(|_| outputs.len() > 1) {
-                let label = self.tr.ta("send-level", &[("output", &output.name)]);
-                if let Some(level) = level_slider(ui, &label, send.level) {
-                    self.change_audio(id, |audio| {
-                        let mut sends = audio.sends.iter_mut();
-                        if let Some(send) = sends.find(|send| send.output == output.id) {
-                            send.level = level;
-                        }
-                    });
-                }
-            }
+        // One output needs no level of its own.
+        let levels = self.view.show.outputs.len() > 1;
+        if let Some(sends) = self.sends(ui, &audio.sends, Send::to, levels) {
+            self.change_audio(id, |audio| audio.sends = sends);
         }
         self.channels_editor(ui, id, audio.channels.as_deref());
         self.duck_editor(ui, id, audio.duck);
         self.clears_editor(ui, id, audio.clears);
+    }
+
+    /// The outputs, each with its level and its balance when it is chosen.
+    /// `new`: what one starts with.
+    fn sends(
+        &self,
+        ui: &mut Ui,
+        sends: &[Send],
+        new: impl Fn(OutputId) -> Send,
+        levels: bool,
+    ) -> Option<Vec<Send>> {
+        let mut all = sends.to_vec();
+        for output in &self.view.show.outputs {
+            let of_it = |send: &Send| send.output == output.id;
+            let mut on = all.iter().any(of_it);
+            if ui.checkbox(&mut on, &output.name).changed() {
+                all.retain(|send| !of_it(send));
+                if on {
+                    all.push(new(output.id));
+                }
+            }
+            let Some(send) = all.iter_mut().find(|send| of_it(send)) else {
+                continue;
+            };
+            let named = [("output", output.name.as_str())];
+            if levels {
+                let label = self.tr.ta("send-level", &named);
+                if let Some(level) = level_slider(ui, &label, send.level) {
+                    send.level = level;
+                }
+            }
+            if output.layout == Layout::Stereo {
+                let label = self.tr.ta("send-balance", &named);
+                if let Some(balance) = balance_slider(ui, &label, send.balance) {
+                    send.balance = balance;
+                }
+            }
+        }
+        (all != sends).then_some(all)
     }
 
     fn file_name(&self, ui: &mut Ui, id: CueId, file: &std::path::Path) {
@@ -442,9 +458,32 @@ impl Screen {
         if let Some(Some(target)) = self.target_choice(ui, &label, Some(fade.target), false) {
             new.target = target;
         }
-        let label = self.tr.t("field-to-level");
-        if let Some(level) = level_slider(ui, &label, fade.level) {
-            new.level = level;
+        let mut on = fade.level.is_some();
+        if ui.checkbox(&mut on, self.tr.t("fade-level")).changed() {
+            new.level = on.then_some(Level::OFF);
+        }
+        if let Some(level) = fade.level {
+            let label = self.tr.t("field-to-level");
+            if let Some(level) = level_slider(ui, &label, level) {
+                new.level = Some(level);
+            }
+        }
+        widgets::field_label(ui, &self.tr.t("fade-sends"));
+        // From what the target has there, which the operator then changes.
+        let target = self.view.show.cue(new.target).cloned();
+        let there = |output| {
+            let sends = match target.as_ref().map(|cue| &cue.kind) {
+                Some(CueKind::Audio(audio)) => audio.sends.as_slice(),
+                _ => &[],
+            };
+            let own = sends.iter().find(|send| send.output == output);
+            own.copied().unwrap_or(Send::to(output))
+        };
+        if let Some(sends) = self.sends(ui, &fade.sends, there, true) {
+            new.sends = sends;
+        }
+        if new.level.is_none() && new.sends.is_empty() && !new.stop_target {
+            widgets::note(ui, &self.tr.t("fade-nothing"));
         }
         let label = self.tr.t("field-duration");
         if let Some(ms) = seconds(ui, &label, fade.duration_ms) {
@@ -803,6 +842,25 @@ fn level_slider_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<
             Level::new(db)
         }
     })
+}
+
+/// In hundredths: to the left with a minus, to the right with a plus.
+fn balance_slider(ui: &mut Ui, label: &str, balance: Balance) -> Option<Balance> {
+    let label = widgets::field_label(ui, label);
+    let mut side = (balance.side() * 100.0).round();
+    let slider = Slider::new(&mut side, -100.0..=100.0)
+        .step_by(1.0)
+        .custom_formatter(|side, _| match side {
+            0.0 => "0".to_owned(),
+            side => format!("{side:+.0}"),
+        });
+    ui.spacing_mut().slider_width = (ui.available_width() - 90.0).max(80.0);
+    let response = ui.add(slider).labelled_by(label);
+    // Two clicks bring it back to the centre.
+    if response.double_clicked() {
+        return Some(Balance::CENTRE);
+    }
+    response.changed().then(|| Balance::new(side / 100.0))
 }
 
 /// Returns the new time, in milliseconds, when it changes.

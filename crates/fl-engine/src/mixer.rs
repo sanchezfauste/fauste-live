@@ -351,9 +351,11 @@ pub enum Mix {
         voice: VoiceId,
         frames: u32,
     },
+    /// In the time of a de-click at least.
     Pan {
         voice: VoiceId,
         pan: Pan,
+        frames: u32,
     },
     /// Its loop ends with the first pass that ends at `from` or later, in
     /// frames of the clip.
@@ -538,8 +540,8 @@ impl Mixer {
                         voice.hold.retarget(1.0, frames, Curve::Linear);
                     }
                 }
-                Mix::Pan { voice, pan } => {
-                    let frames = self.declick;
+                Mix::Pan { voice, pan, frames } => {
+                    let frames = frames.max(self.declick);
                     let old = match self.voice(voice) {
                         Some(voice) => voice.change_pan(pan, frames),
                         None => Some(pan),

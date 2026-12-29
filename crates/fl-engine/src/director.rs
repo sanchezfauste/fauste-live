@@ -2,15 +2,17 @@
 //! the next cues ready, and follows what sounds. It waits for nobody.
 
 use std::collections::{HashMap, HashSet};
+use std::f32::consts::FRAC_PI_2;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::Sender;
 use fc_backends::AudioBackend;
-use fc_dsp::ramp::{Curve as Shape, Ramp};
+use fc_dsp::ramp::Curve as Shape;
 use fl_model::{
-    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Live, Media,
-    Mode, NextTime, Notice, Outgoing, Output, OutputId, Patch, Send, Show, Unsent, VoiceId, Wall,
+    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Layout,
+    Level, Live, Media, Mode, NextTime, Notice, Outgoing, Output, OutputId, Patch, Send, Show,
+    Unsent, VoiceId, Wall,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +30,11 @@ const BROKEN_RETRY: Duration = Duration::from_secs(5);
 const NEXT_SEEN: usize = 2;
 /// How far ahead a sound that moves to another device is prepared.
 const MOVE_AHEAD: f64 = 0.3;
+/// How far ahead a sound that moves between outputs is told where to be. It
+/// is told again at every look, twice in this one. The mixer does the rest in
+/// a straight line, so a look that comes late is not heard. A change of the
+/// level of the output joins the way in two or three of them (R142).
+const ROUTE_AHEAD_MS: u32 = 20;
 
 /// What the operator must see.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -305,6 +312,8 @@ pub(crate) struct Sounding {
     pub cue: CueId,
     pub parts: Vec<Part>,
     pub fade: Fade,
+    /// Where it goes, with what each output is moving (R139).
+    pub ways: Vec<Way>,
     /// What another cue lowers it (R55).
     pub duck: Fade,
     /// What it plays of the file, from its start or from where it was taken.
@@ -349,16 +358,113 @@ impl Fade {
     fn at(&self, now: Instant) -> (f32, u32) {
         let gone = now.saturating_duration_since(self.start).as_millis();
         let gone = u32::try_from(gone).unwrap_or(u32::MAX).min(self.ms);
-        let mut ramp = Ramp::hold(self.from);
-        ramp.retarget(self.to, self.ms, self.curve);
-        for _ in 0..gone {
-            ramp.next_gain();
+        let left = self.ms - gone;
+        if left == 0 {
+            return (self.to, 0);
         }
-        (ramp.value(), self.ms - gone)
+        // The curves of the ramps of the mixer.
+        let t = (f64::from(gone) / f64::from(self.ms)) as f32;
+        let shaped = match self.curve {
+            Shape::Linear => t,
+            Shape::EqualPower if self.to >= self.from => (t * FRAC_PI_2).sin(),
+            Shape::EqualPower => 1.0 - (t * FRAC_PI_2).cos(),
+        };
+        (self.from + (self.to - self.from) * shaped, left)
+    }
+}
+
+/// A voice into an output.
+pub(crate) struct Way {
+    /// Where it is, or is going.
+    send: Send,
+    level: Fade,
+    sides: [Fade; 2],
+}
+
+/// The gains into an output at a moment.
+#[derive(Clone, Copy)]
+pub(crate) struct Gains {
+    pub output: OutputId,
+    /// Without its balance, for one of one channel (R141).
+    pub level: f32,
+    pub sides: [f32; 2],
+}
+
+impl From<&Send> for Gains {
+    fn from(send: &Send) -> Self {
+        let level = send.level.gain();
+        Self {
+            output: send.output,
+            level,
+            sides: send.balance.gains().map(|side| side * level),
+        }
+    }
+}
+
+impl Way {
+    pub fn hold(send: Send, now: Instant) -> Self {
+        let gains = Gains::from(&send);
+        Self {
+            send,
+            level: Fade::hold(gains.level, now),
+            sides: gains.sides.map(|side| Fade::hold(side, now)),
+        }
+    }
+
+    fn at(&self, now: Instant) -> Gains {
+        let [left, right] = &self.sides;
+        Gains {
+            output: self.send.output,
+            level: self.level.at(now).0,
+            sides: [left.at(now).0, right.at(now).0],
+        }
+    }
+
+    fn moves(&self, now: Instant) -> bool {
+        self.level.at(now).1 > 0
+    }
+
+    /// Goes to another one from where it is.
+    fn go(&mut self, send: Send, ms: u32, curve: Shape, now: Instant) {
+        let (from, to) = (self.at(now), Gains::from(&send));
+        let fade = |from, to| Fade {
+            from,
+            to,
+            start: now,
+            ms,
+            curve,
+            stop: false,
+        };
+        let ([l, r], [to_l, to_r]) = (from.sides, to.sides);
+        self.send = send;
+        self.level = fade(from.level, to.level);
+        self.sides = [fade(l, to_l), fade(r, to_r)];
     }
 }
 
 impl Sounding {
+    /// Where it goes.
+    fn sends(&self) -> Vec<Send> {
+        self.ways.iter().map(|way| way.send).collect()
+    }
+
+    /// Its gains into each output after `ms`. While it is paused they wait.
+    fn gains(&self, now: Instant, ms: u32) -> Vec<Gains> {
+        let after = Duration::from_millis(ms.into());
+        let at = self.moment(now)
+            + if self.paused.is_some() {
+                Duration::ZERO
+            } else {
+                after
+            };
+        self.ways.iter().map(|way| way.at(at)).collect()
+    }
+
+    fn moves(&self, now: Instant) -> bool {
+        let now = self.moment(now);
+        self.ways.iter().any(|way| way.moves(now))
+    }
+
     /// The loudest of its parts: they play the same on each device.
     fn take_peaks(&self) -> [f32; 2] {
         let peaks = self.parts.iter().map(|part| part.shared.take_peaks());
@@ -443,6 +549,8 @@ pub struct Director {
     last_go: Option<(Instant, Instant, VoiceId)>,
     go_timing: Option<GoTiming>,
     starved: u64,
+    /// Some sound moves between outputs.
+    moving: bool,
 }
 
 /// What a director starts with.
@@ -502,6 +610,7 @@ impl Director {
             last_go: None,
             go_timing: None,
             starved: 0,
+            moving: false,
         };
         director.outputs_changed(now);
         director.prepare_next(now);
@@ -612,7 +721,7 @@ impl Director {
             }
             if change.opened {
                 // The channels of a device are known when it opens.
-                self.update_pans();
+                self.update_pans(now);
             }
             if change.refused {
                 self.notices.push(EngineNotice::NoRealtime {
@@ -629,6 +738,7 @@ impl Director {
         }
         self.follow_crosses(now);
         self.follow_voices(now);
+        self.follow_ways(now);
         self.follow_listening();
         self.follow_tone();
         self.follow_go();
@@ -923,11 +1033,17 @@ impl Director {
                 }
                 Action::Pause { voice, fade_ms } => self.pause(voice, fade_ms, now),
                 Action::Resume { voice, fade_ms } => self.go_on(voice, fade_ms, now),
-                Action::SetLevels { voice, level, .. } => {
-                    let ms = self.config.engine.declick_ms;
-                    self.fade(voice, level.gain(), ms, Shape::Linear, false, now);
-                    // The pans follow in `outputs_changed`.
-                }
+                Action::Route {
+                    voice,
+                    sends,
+                    duration_ms,
+                    curve,
+                } => self.route(voice, sends, duration_ms, shape(curve), now),
+                Action::SetLevels {
+                    voice,
+                    level,
+                    sends,
+                } => self.set_levels(voice, level.gain(), &sends, now),
                 Action::Seek { voice, secs } => self.seek(voice, secs),
                 Action::LeaveLoop { voice } => self.leave_loop(voice),
                 Action::Join {
@@ -1022,6 +1138,12 @@ impl Director {
             let late = now.saturating_duration_since(since);
             sounding.fade.start += late;
             sounding.duck.start += late;
+            for way in &mut sounding.ways {
+                let [left, right] = &mut way.sides;
+                for fade in [&mut way.level, left, right] {
+                    fade.start += late;
+                }
+            }
         }
         self.send(voice, |rate| Mix::Resume {
             voice,
@@ -1031,7 +1153,7 @@ impl Director {
 
     /// `gains`: its level, and what another cue lowers it.
     fn start(&mut self, voice: VoiceId, cue: CueId, gains: [f32; 2], sends: &[Send], now: Instant) {
-        if self.start_joined(voice, gains, now) {
+        if self.start_joined(voice, gains, sends, now) {
             return;
         }
         let [level, duck] = gains;
@@ -1040,6 +1162,7 @@ impl Director {
             cue,
             parts: Vec::new(),
             fade: Fade::hold(level, now),
+            ways: sends.iter().map(|send| Way::hold(*send, now)).collect(),
             duck: Fade::hold(duck, now),
             place: Place::default(),
             leave: None,
@@ -1058,7 +1181,7 @@ impl Director {
             if !devices.contains(&device) {
                 continue;
             }
-            let pan = self.pan(sends, &device);
+            let pan = self.pan(&gains_of(sends), &device);
             let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
                 continue;
             };
@@ -1093,6 +1216,59 @@ impl Director {
             curve,
             stop,
         });
+    }
+
+    /// Each output goes by itself, so that several fades cross (R139).
+    fn route(&mut self, voice: VoiceId, sends: Vec<Send>, ms: u32, curve: Shape, now: Instant) {
+        let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) else {
+            return;
+        };
+        let at = sounding.moment(now);
+        for send in sends {
+            let ways = &mut sounding.ways;
+            if !ways.iter().any(|way| way.send.output == send.output) {
+                // From silence (R140).
+                let level = Level::OFF;
+                ways.push(Way::hold(Send { level, ..send }, at));
+            }
+            let mut there = ways.iter_mut().filter(|way| way.send.output == send.output);
+            if let Some(way) = there.next() {
+                way.go(send, ms, curve, at);
+            }
+        }
+        self.update_pans(now);
+        self.move_voices();
+    }
+
+    /// An edit: only what it changed leaves its way (R142).
+    fn set_levels(&mut self, voice: VoiceId, level: f32, sends: &[Send], now: Instant) {
+        let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) else {
+            return;
+        };
+        let at = sounding.moment(now);
+        let mut old = std::mem::take(&mut sounding.ways);
+        for send in sends {
+            let same = old.iter().position(|way| way.send == *send);
+            sounding.ways.push(match same {
+                Some(index) => old.swap_remove(index),
+                None => Way::hold(*send, at),
+            });
+        }
+        if sounding.fade.to != level {
+            let ms = self.config.engine.declick_ms;
+            self.fade(voice, level, ms, Shape::Linear, false, now);
+        }
+        // The pans follow in `outputs_changed`.
+    }
+
+    /// Tells the mixers where the sounds that move are going to be.
+    fn follow_ways(&mut self, now: Instant) {
+        let before = self.moving;
+        self.moving = self.sounding.iter().any(|sounding| sounding.moves(now));
+        // Once more when the last one arrives.
+        if self.moving || before {
+            self.update_pans(now);
+        }
     }
 
     pub(crate) fn duck(&mut self, voice: VoiceId, to: f32, ms: u32, now: Instant) {
@@ -1144,7 +1320,7 @@ impl Director {
         let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) else {
             return;
         };
-        let cue = sounding.cue;
+        let (cue, sends) = (sounding.cue, sounding.sends());
         sounding.seek = Some(Seek {
             secs,
             clips: Vec::new(),
@@ -1153,7 +1329,7 @@ impl Director {
         self.pending
             .retain(|_, pending| pending.purpose.voice() != Some(voice));
         let mut asked = false;
-        for device in self.devices_of(&self.sends_of(cue)) {
+        for device in self.devices_of(&sends) {
             if let Some(mut job) = self.job(cue, &device) {
                 job.from_secs = Some(secs);
                 self.submit(Purpose::Seek { voice, device }, job);
@@ -1179,7 +1355,8 @@ impl Director {
         let Some(sounding) = self.sounding.get_mut(index) else {
             return;
         };
-        let (cue, fade, duck) = (sounding.cue, sounding.fade, sounding.duck);
+        let (fade, duck) = (sounding.fade, sounding.duck);
+        let gains = sounding.gains(now, 0);
         let paused = sounding.paused.is_some();
         let now = sounding.moment(now);
         let Some(seek) = sounding.seek.take() else {
@@ -1216,11 +1393,10 @@ impl Director {
                 bus.send(Mix::Release { voice });
             }
         }
-        let sends = self.sends_of(cue);
         let (level, left) = fade.at(now);
         let (lowered, duck_left) = duck.at(now);
         for (device, _, clip) in seek.clips {
-            let pan = self.pan(&sends, &device);
+            let pan = self.pan(&gains, &device);
             let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
                 continue;
             };
@@ -1258,11 +1434,11 @@ impl Director {
     }
 
     /// The gains of a cue into each channel of a device.
-    pub(crate) fn pan(&self, sends: &[Send], device: &DeviceRef) -> Pan {
+    pub(crate) fn pan(&self, gains: &[Gains], device: &DeviceRef) -> Pan {
         let channels = self.bus(device).map_or(2, |bus| usize::from(bus.channels));
         let mut pan = vec![[0.0_f32; 2]; channels];
         for output in &self.live.show().outputs {
-            let Some(send) = sends.iter().find(|send| send.output == output.id) else {
+            let Some(gains) = gains.iter().find(|one| one.output == output.id) else {
                 continue;
             };
             let (on, places) = self.place(output);
@@ -1271,7 +1447,11 @@ impl Director {
             }
             let rows = output.layout.matrix();
             // Its level on this computer is over that of every cue (R76).
-            let gain = send.level.gain() * self.patch.level(output.id).gain();
+            let gain = self.patch.level(output.id).gain();
+            let [own_left, own_right] = match output.layout {
+                Layout::Mono => [gains.level; 2],
+                Layout::Stereo => gains.sides,
+            };
             // A device with one channel gets the whole sound.
             let single = channels == 1 && places.len() > 1;
             for (index, place) in places.iter().enumerate() {
@@ -1285,8 +1465,8 @@ impl Director {
                     row.unwrap_or([0.0; 2])
                 };
                 if let Some([l, r]) = pan.get_mut(usize::from(*place)) {
-                    *l += left * gain;
-                    *r += right * gain;
+                    *l += left * own_left * gain;
+                    *r += right * own_right * gain;
                 }
             }
         }
@@ -1325,7 +1505,7 @@ impl Director {
         self.broken_until.retain(|cue, _| !forgotten(cue));
 
         self.check_joined();
-        self.update_pans();
+        self.update_pans(now);
         self.move_voices();
         let wanted = self.devices_in_use();
         self.close_unused(&wanted);
@@ -1400,25 +1580,32 @@ impl Director {
         }
     }
 
-    fn update_pans(&mut self) {
-        let mut pans: Vec<_> = self.tone_pan().into_iter().collect();
+    fn update_pans(&mut self, now: Instant) {
+        let tone = self.tone_pan().into_iter();
+        let mut pans: Vec<_> = tone.map(|(on, voice, pan)| (on, voice, pan, 0)).collect();
         for sounding in &self.sounding {
-            let sends = self.sends_of(sounding.cue);
+            let ms = if sounding.moves(now) {
+                ROUTE_AHEAD_MS
+            } else {
+                0
+            };
+            let gains = sounding.gains(now, ms);
             for part in &sounding.parts {
-                let pan = self.pan(&sends, &part.device);
-                pans.push((part.device.clone(), sounding.voice, pan));
+                let pan = self.pan(&gains, &part.device);
+                pans.push((part.device.clone(), sounding.voice, pan, ms));
             }
         }
         if let Some(joined) = &self.joined {
-            let sends = self.sends_of(joined.cue);
+            let gains = gains_of(&self.sends_of(joined.cue));
             for part in &joined.parts {
-                let pan = self.pan(&sends, &part.device);
-                pans.push((part.device.clone(), joined.voice, pan));
+                let pan = self.pan(&gains, &part.device);
+                pans.push((part.device.clone(), joined.voice, pan, 0));
             }
         }
-        for (device, voice, pan) in pans {
+        for (device, voice, pan, ms) in pans {
             if let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) {
-                bus.send(Mix::Pan { voice, pan });
+                let frames = frames(ms, bus.rate);
+                bus.send(Mix::Pan { voice, pan, frames });
             }
         }
     }
@@ -1437,7 +1624,7 @@ impl Director {
             if sounding.seek.is_some() {
                 continue;
             }
-            for device in self.devices_of(&self.sends_of(sounding.cue)) {
+            for device in self.devices_of(&sounding.sends()) {
                 let there = |part: &Part| part.device == device && !part.replaced;
                 if !sounding.parts.iter().any(there) {
                     moves.push((sounding.voice, sounding.cue, device));
@@ -1759,11 +1946,12 @@ impl Director {
         let Some(sounding) = self.sounding.get(index) else {
             return;
         };
-        let (cue, fade, duck) = (sounding.cue, sounding.fade, sounding.duck);
+        let (fade, duck) = (sounding.fade, sounding.duck);
+        let gains = sounding.gains(now, 0);
         let (position, place, leave) = (sounding.elapsed(), sounding.place, sounding.leave);
         let paused = sounding.paused.is_some();
         let now = sounding.moment(now);
-        let pan = self.pan(&self.sends_of(cue), &device);
+        let pan = self.pan(&gains, &device);
         let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
             return;
         };
@@ -1895,6 +2083,10 @@ impl Director {
         self.go_timing = Some(timing);
         self.last_go = None;
     }
+}
+
+pub(crate) fn gains_of(sends: &[Send]) -> Vec<Gains> {
+    sends.iter().map(Gains::from).collect()
 }
 
 fn shape(curve: Curve) -> Shape {

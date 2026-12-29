@@ -7,7 +7,9 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::scene::Item;
-use crate::{Channels, Level, MessageCue, NewScene, Part, Picture, Scene, SceneId, StillCue};
+use crate::{
+    Balance, Channels, Level, MessageCue, NewScene, Part, Picture, Scene, SceneId, StillCue,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -310,10 +312,7 @@ impl AudioCue {
             sends: show
                 .outputs
                 .first()
-                .map(|output| Send {
-                    output: output.id,
-                    level: Level::UNITY,
-                })
+                .map(|output| Send::to(output.id))
                 .into_iter()
                 .collect(),
             part: Part::default(),
@@ -330,6 +329,20 @@ impl AudioCue {
 pub struct Send {
     pub output: OutputId,
     pub level: Level,
+    /// Between its two sides (R141). One of one channel has none.
+    #[serde(default, skip_serializing_if = "Balance::is_centre")]
+    pub balance: Balance,
+}
+
+impl Send {
+    /// A sound as it is.
+    pub fn to(output: OutputId) -> Self {
+        Self {
+            output,
+            level: Level::UNITY,
+            balance: Balance::CENTRE,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -342,7 +355,12 @@ pub enum Curve {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct FadeCue {
     pub target: CueId,
-    pub level: Level,
+    /// Of the whole cue. `None`: it stays as it is (R139).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub level: Option<Level>,
+    /// Into some outputs. The others stay as they are (R139).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sends: Vec<Send>,
     pub duration_ms: u32,
     pub curve: Curve,
     pub stop_target: bool,

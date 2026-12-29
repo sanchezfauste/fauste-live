@@ -24,7 +24,8 @@ pub fn fade(target: CueId, db: f32, stop_target: bool) -> NewCue {
         "fade",
         CueKind::Fade(FadeCue {
             target,
-            level: Level::new(db),
+            level: Some(Level::new(db)),
+            sends: Vec::new(),
             duration_ms: 4000,
             curve: Curve::Linear,
             stop_target,

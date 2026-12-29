@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use fl_model::{DeviceRef, Layout, Level, Mode, Notice, OutputId, Send, VoiceId};
 
 use crate::clip::Clip;
-use crate::director::{Director, EngineNotice, Part};
+use crate::director::{Director, EngineNotice, Gains, Part};
 use crate::mixer::{Mix, Pan, Voice};
 
 /// Next to that of the headphones, and far from those of the show.
@@ -111,11 +111,8 @@ impl Director {
     }
 }
 
-fn unity(output: OutputId) -> [Send; 1] {
-    [Send {
-        output,
-        level: Level::UNITY,
-    }]
+fn unity(output: OutputId) -> [Gains; 1] {
+    [Gains::from(&Send::to(output))]
 }
 
 /// In stereo, on the left and then on the right.

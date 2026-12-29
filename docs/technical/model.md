@@ -121,6 +121,9 @@ to, until `VoiceEnded` or a panic.
 
 - A voice with a stop in progress (`stops_at`) never comes back: fades and
   level changes do not reach it. Another stop applies only if it ends sooner.
+- A fade moves the level, some outputs or both (R139): `Fade` and `Route`. `Voice::sends` has
+  where each output is or goes, and `SetLevels` after an edit changes only those that the edit
+  touched (R142).
 - A fade cue that stops its target at the end is a fade, not a stop: another
   fade can replace it before it ends (R10).
 
@@ -129,7 +132,7 @@ to, until `VoiceEnded` or a panic.
 Every edit, undo and redo goes through `Live::replace`. It takes the whole new
 show, refuses it if a sounding cue would disappear or play another file (R15),
 and sends `SetLevels` for the voices whose cue changed its level or sends. A
-change of the sends alone keeps the level that a fade left.
+change of the sends alone keeps the level that a fade left, and its fade.
 
 Undo keeps whole shows. Cues are shared (`Arc`), so a step costs one pointer
 per cue. Ids are never used twice, not even after an undo.

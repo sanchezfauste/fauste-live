@@ -116,6 +116,15 @@ later.
 - **Crossfade** (R98): `follow_crosses` compares what is left of each voice of a group in
   order with the length of the next one. `Place::length` knows it once the file is read.
 
+## Moving between outputs
+
+Each output of a voice is a `Way` of the director (R139), with a fade of its level and one for
+each side, so several fade cues cross. While one moves, `follow_ways` tells the mixer in each
+turn where the gains will be 20 ms later, and `Mix::Pan` goes there in a straight line. The
+callback does nothing new, a turn that comes late leaves no jump, and the level of the output,
+the patch, a seek and a pause need no case of their own (R142). An output on another device
+gets its clip as any voice that moves there, some tenths of a second later (R140).
+
 ## The clock of the computer
 
 `Setup::clock` says the time of the day, and is asked in each turn while the show has times

@@ -107,6 +107,14 @@ pub enum Action {
         to: Level,
         duration_ms: u32,
     },
+    /// From the level that it has now into each of these outputs, or from
+    /// silence. The others stay as they are (R139).
+    Route {
+        voice: VoiceId,
+        sends: Vec<Send>,
+        duration_ms: u32,
+        curve: Curve,
+    },
     /// From the level the voice has now, in place of a fade in progress.
     Fade {
         voice: VoiceId,
@@ -1617,11 +1625,26 @@ impl Live {
 
     fn fade(&mut self, id: CueId, fade: &FadeCue) -> Vec<Action> {
         let mut actions = Vec::new();
+        let mut reached = false;
         let target = |voice: &&mut Voice| voice.cue == fade.target && voice.stops_at.is_none();
         for voice in self.voices.iter_mut().filter(target) {
-            voice.level = fade.level;
             // In silence there is nothing to hear on its way (R90).
             let duration_ms = if voice.paused { 0 } else { fade.duration_ms };
+            if !fade.sends.is_empty() {
+                for send in &fade.sends {
+                    route(&mut voice.sends, *send);
+                }
+                actions.push(Action::Route {
+                    voice: voice.id,
+                    sends: fade.sends.clone(),
+                    duration_ms,
+                    curve: fade.curve,
+                });
+            }
+            voice.level = fade.level.unwrap_or(voice.level);
+            // What only moves between outputs still has its end.
+            let is_heard = fade.level.is_some() || fade.stop_target;
+            let level = voice.level;
             let voice = voice.id;
             if fade.stop_target {
                 self.chains.discard(|entry| entry.is_of(voice));
@@ -1629,15 +1652,18 @@ impl Live {
                     self.screen.black(duration_ms);
                 }
             }
-            actions.push(Action::Fade {
-                voice,
-                to: fade.level,
-                duration_ms,
-                curve: fade.curve,
-                stop: fade.stop_target,
-            });
+            if is_heard {
+                actions.push(Action::Fade {
+                    voice,
+                    to: level,
+                    duration_ms,
+                    curve: fade.curve,
+                    stop: fade.stop_target,
+                });
+            }
+            reached = true;
         }
-        if actions.is_empty() {
+        if !reached {
             actions.push(Action::Notice(Notice::NothingSounding(id)));
         }
         let ends = |action: &Action| {
@@ -1909,11 +1935,22 @@ impl Live {
             if before.level == after.level && before.sends == after.sends {
                 continue;
             }
-            // A level that only a fade moved stays where it is.
+            // What only a fade moved stays where it is.
             if before.level != after.level {
                 voice.level = after.level;
             }
-            voice.sends = after.sends;
+            let gone = |send: &Send| {
+                let has = |sends: &[Send]| sends.iter().any(|one| one.output == send.output);
+                has(&before.sends) && !has(&after.sends)
+            };
+            voice.sends.retain(|send| !gone(send));
+            for send in after
+                .sends
+                .iter()
+                .filter(|send| !before.sends.contains(send))
+            {
+                route(&mut voice.sends, *send);
+            }
             actions.push(Action::SetLevels {
                 voice: voice.id,
                 level: voice.level,
@@ -1927,6 +1964,14 @@ impl Live {
 /// Whether it puts a picture that stays by itself.
 fn is_still(cue: &Cue) -> bool {
     matches!(&cue.kind, CueKind::Still(still) if still.file.is_some())
+}
+
+/// Changes one of the outputs of a voice, or adds it.
+fn route(sends: &mut Vec<Send>, new: Send) {
+    match sends.iter_mut().find(|send| send.output == new.output) {
+        Some(send) => *send = new,
+        None => sends.push(new),
+    }
 }
 
 fn max_voices(config: &Config) -> usize {

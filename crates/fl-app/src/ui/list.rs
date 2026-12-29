@@ -838,7 +838,8 @@ impl Screen {
                 &name,
                 CueKind::Fade(FadeCue {
                     target,
-                    level: Level::OFF,
+                    level: Some(Level::OFF),
+                    sends: Vec::new(),
                     duration_ms: 3000,
                     curve: fl_model::Curve::EqualPower,
                     stop_target: true,

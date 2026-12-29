@@ -24,10 +24,10 @@ use fl_link::{
 };
 use fl_model::{
     Action, Address, Again, AtEnd, AudioCue, Channels, Command, Config, ControlAction, CueId,
-    CueKind, Destination, DeviceRef, Duck, Edit, Event, Fault, Fit, GoToCue, GroupCue, Live, Media,
-    Message, MessageCue, Mode, NewCue, NewScene, Notice, OutputId, Patch, Picture,
-    Place as FlPlace, Problem, Row, SceneId, ScreenRef, Show, StillCue, Then, Trigger, Unsent,
-    VoiceId, Wall,
+    CueKind, Destination, DeviceRef, Duck, Edit, Event, Fault, Fit, GoToCue, GroupCue, Layout,
+    Level, Live, Media, Message, MessageCue, Mode, NewCue, NewScene, Notice, OutputId, Patch,
+    Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Send, Show, StillCue, Then,
+    Trigger, Unsent, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -1482,6 +1482,25 @@ fn r36_the_progress_and_the_time_are_those_of_the_part() {
 
 impl Stage {
     /// Chooses something in a list that opens.
+    fn tick(&mut self, name: &str) {
+        self.h
+            .get_by_role_and_label(Role::CheckBox, name)
+            .scroll_to_me();
+        for _ in 0..8 {
+            self.h.step();
+        }
+        self.h.get_by_role_and_label(Role::CheckBox, name).click();
+        self.settle();
+    }
+
+    fn has(&self, role: Role, name: &str) -> bool {
+        let mut nodes = self.h.root().children_recursive();
+        nodes.any(|node| {
+            let node = node.accesskit_node();
+            node.role() == role && node.label().is_some_and(|l| l == name)
+        })
+    }
+
     fn choose(&mut self, list: &str, choice: &str) {
         self.h
             .get_by_role_and_label(Role::ComboBox, list)
@@ -3323,6 +3342,47 @@ fn u26_the_screen_says_when_the_next_cue_enters() {
     s.now += Duration::from_secs(9);
     s.key(Key::Space);
     assert!(s.sees("STANDBY, 2.1, Thunder1"));
+}
+
+#[test]
+fn u37_a_fade_says_what_it_changes_and_each_output_has_its_balance() {
+    let mut show = show(1);
+    let main = show.outputs[0].id;
+    let side = show.add_output("Side", Layout::Stereo);
+    let voice = show.add_output("Voice", Layout::Mono);
+    let fade = fl_model::FadeCue {
+        target: show.cues[0].id,
+        level: Some(Level::OFF),
+        sends: Vec::new(),
+        duration_ms: 3000,
+        curve: fl_model::Curve::Linear,
+        stop_target: false,
+    };
+    show.push(NewCue::new("Away", CueKind::Fade(fade)));
+    let mut s = Stage::with(show);
+    let last = s.live.show().cues.len() - 1;
+    let fade = |s: &Stage| match &s.live.show().cues[last].kind {
+        CueKind::Fade(fade) => fade.clone(),
+        _ => panic!("not a fade"),
+    };
+    s.click_row("Away");
+    s.reach("Change the level of the cue");
+    assert_eq!(fade(&s).level, None);
+    assert!(s.sees("It changes nothing: choose the level of the cue or an output."));
+    s.tick("Side");
+    assert_eq!(fade(&s).sends, [Send::to(side)]);
+    assert!(!s.sees("It changes nothing: choose the level of the cue or an output."));
+    let slider = |s: &Stage, name: &str| s.has(Role::Slider, name);
+    assert!(slider(&s, "Level into Side") && slider(&s, "Balance into Side"));
+    s.tick("Voice");
+    assert!(slider(&s, "Level into Voice") && !slider(&s, "Balance into Voice"));
+    assert_eq!(fade(&s).sends, [Send::to(side), Send::to(voice)]);
+
+    // One output has a balance too, and no level.
+    let mut s = Stage::new();
+    s.click_row("1.1");
+    assert!(slider(&s, "Balance into Main") && !slider(&s, "Level into Main"));
+    assert_eq!(s.live.show().outputs[0].id, main);
 }
 
 #[test]

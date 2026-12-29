@@ -7,7 +7,7 @@ use std::time::Instant;
 use fl_model::{CueId, DeviceRef, Send, VoiceId};
 
 use crate::clip::Place;
-use crate::director::{Director, Fade, Part, Prepared, Sounding};
+use crate::director::{Director, Fade, Part, Prepared, Sounding, Way, gains_of};
 use crate::mixer::{Mix, Voice};
 
 /// A voice that waits in the mixers.
@@ -66,7 +66,7 @@ impl Director {
             if !devices.contains(&device) {
                 continue;
             }
-            let pan = self.pan(sends, &device);
+            let pan = self.pan(&gains_of(sends), &device);
             let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == device) else {
                 continue;
             };
@@ -83,7 +83,13 @@ impl Director {
 
     /// The voice that waited sounds, by itself or because it is told to.
     /// Returns whether there was one.
-    pub(crate) fn start_joined(&mut self, voice: VoiceId, gains: [f32; 2], now: Instant) -> bool {
+    pub(crate) fn start_joined(
+        &mut self,
+        voice: VoiceId,
+        gains: [f32; 2],
+        sends: &[Send],
+        now: Instant,
+    ) -> bool {
         let Some(joined) = self.joined.take_if(|joined| joined.voice == voice) else {
             return false;
         };
@@ -96,6 +102,7 @@ impl Director {
             cue: joined.cue,
             parts: joined.parts,
             fade: Fade::hold(level, now),
+            ways: sends.iter().map(|send| Way::hold(*send, now)).collect(),
             duck: Fade::hold(duck, now),
             place: joined.place,
             leave: None,

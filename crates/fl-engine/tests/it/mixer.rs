@@ -228,6 +228,7 @@ fn a_new_pan_is_reached_without_a_jump() {
     desk.left(10);
     let pan = |left| Mix::Pan {
         voice: VoiceId(1),
+        frames: 0,
         pan: Box::new([[left, 0.0], [0.0, 1.0]]),
     };
     desk.send(pan(0.0));
@@ -329,10 +330,12 @@ fn rendering_never_allocates() {
         desk.send(level(round * 10, 0.1, 5, true));
         desk.send(Mix::Pan {
             voice: VoiceId(round * 10 + 1),
+            frames: 0,
             pan: stereo(),
         });
         desk.send(Mix::Pan {
             voice: VoiceId(999_999),
+            frames: 0,
             pan: stereo(),
         });
         desk.send(Mix::Stop {
