@@ -28,13 +28,16 @@ pub struct Shared {
     ended: AtomicBool,
     starved: AtomicU64,
     peaks: [AtomicU32; 2],
-    left: AtomicU64,
+    /// When each of its loops was left, in order.
+    left: Box<[AtomicU64]>,
 }
 
 impl Shared {
-    /// The frames that were played when the loop was left.
-    pub fn left(&self) -> Option<u64> {
-        Some(self.left.load(Ordering::Acquire)).filter(|at| *at != 0)
+    /// The frames that were played when a loop of its clip was left, the
+    /// first one being 0.
+    pub fn left(&self, index: usize) -> Option<u64> {
+        let left = self.left.get(index)?;
+        Some(left.load(Ordering::Acquire)).filter(|at| *at != 0)
     }
 
     /// The highest sample of each side since the last call, with the level,
@@ -70,12 +73,15 @@ impl Shared {
 pub struct Voice {
     id: VoiceId,
     clip: Clip,
-    /// The loop that was left, on its way back.
+    /// The loop that was left, on its way back. One before it is inside.
     old: Option<Looped>,
     /// Frames of the clip already read.
     read: u64,
-    /// The loop is left at the first end of a pass from this frame.
-    leave: Option<u64>,
+    /// The loop is left at the first end of a pass from this frame, and with
+    /// `true` also those that follow it.
+    leave: Option<(u64, bool)>,
+    /// How many loops it has left.
+    loops_left: usize,
     /// Frames of the head already played.
     head_at: usize,
     /// It waits for the end of this voice, and starts on the next frame (R86).
@@ -108,13 +114,18 @@ pub struct Voice {
 
 impl Voice {
     pub fn new(id: VoiceId, clip: Clip, level: f32, pan: Pan) -> (Box<Self>, Arc<Shared>) {
-        let shared = Arc::new(Shared::default());
+        let loops = std::iter::successors(clip.looped.as_ref(), |l| l.after.looped.as_ref());
+        let shared = Arc::new(Shared {
+            left: loops.map(|_| AtomicU64::new(0)).collect(),
+            ..Shared::default()
+        });
         let voice = Self {
             id,
             clip,
             old: None,
             read: 0,
             leave: None,
+            loops_left: 0,
             head_at: 0,
             after: None,
             ended_at: None,
@@ -156,7 +167,7 @@ impl Voice {
         self
     }
 
-    /// Some passes of its loop were heard before.
+    /// Some passes of its first loop were heard before.
     pub fn after_passes(mut self: Box<Self>, passes: u32) -> Box<Self> {
         if let Some(times) = self.clip.looped.as_mut().and_then(|l| l.times.as_mut()) {
             *times = times.saturating_sub(passes);
@@ -255,14 +266,26 @@ impl Voice {
         if let Some(times) = &mut looped.times {
             *times = times.saturating_sub(1);
         }
-        let asked = self.leave.is_some_and(|from| self.read >= from);
-        if (asked || looped.times == Some(0))
+        let asked = self.leave.filter(|(from, _)| self.read >= *from);
+        if (asked.is_some() || looped.times == Some(0))
             && let Some(mut looped) = self.clip.looped.take()
         {
             std::mem::swap(&mut self.clip, &mut *looped.after);
+            // Another one in the same block: nothing is freed here.
+            looped.after.looped = self.old.take();
             self.old = Some(looped);
             self.head_at = 0;
-            self.shared.left.store(self.read, Ordering::Release);
+            // The ends of the next loop are from the start of its clip.
+            if let Some(next) = &mut self.clip.looped {
+                next.next_end = next.next_end.saturating_add(self.read);
+            }
+            if asked.is_some_and(|(_, all)| !all) {
+                self.leave = None;
+            }
+            if let Some(left) = self.shared.left.get(self.loops_left) {
+                left.store(self.read, Ordering::Release);
+            }
+            self.loops_left += 1;
         }
     }
 
@@ -362,6 +385,8 @@ pub enum Mix {
     Leave {
         voice: VoiceId,
         from: u64,
+        /// Also each loop that follows it.
+        all: bool,
     },
     /// It ends with a de-click, and the commands that follow are for another
     /// voice that takes its place.
@@ -550,9 +575,9 @@ impl Mixer {
                         let _ = self.used.push(Used::Pan(old));
                     }
                 }
-                Mix::Leave { voice, from } => {
+                Mix::Leave { voice, from, all } => {
                     if let Some(voice) = self.voice(voice) {
-                        voice.leave = Some(from);
+                        voice.leave = Some((from, all));
                     }
                 }
                 Mix::Release { voice } => {

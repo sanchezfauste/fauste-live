@@ -580,11 +580,11 @@ fn looped_cue(rig: &mut Rig, outputs: &[fl_model::OutputId]) -> CueId {
     let mut cues = rig.show.cues.iter_mut();
     let own = std::sync::Arc::make_mut(cues.find(|c| c.id == cue).unwrap());
     if let CueKind::Audio(audio) = &mut own.kind {
-        audio.part.looped = Some(fl_model::Loop {
+        audio.part.loops = vec![fl_model::Loop {
             from_ms: 1000,
             to_ms: 2000,
             times: None,
-        });
+        }];
     }
     cue
 }
@@ -621,6 +621,113 @@ fn r38_a_loop_goes_on_until_it_is_left() {
     run.left(SECOND * 5 / BLOCK);
     assert!(run.director.live().voices().is_empty());
     assert_eq!(run.state().starved, 0);
+}
+
+/// A cue of 6 s with a loop from 1 s to 2 s and another from 3 s to 4 s.
+fn two_loops(rig: &mut Rig, then: fl_model::Then) -> CueId {
+    let main = rig.show.outputs[0].id;
+    let cue = looped_cue(rig, &[main]);
+    let mut cues = rig.show.cues.iter_mut();
+    let own = std::sync::Arc::make_mut(cues.find(|c| c.id == cue).unwrap());
+    own.then = then;
+    if let CueKind::Audio(audio) = &mut own.kind {
+        audio.part.loops.push(fl_model::Loop {
+            from_ms: 3000,
+            to_ms: 4000,
+            times: None,
+        });
+    }
+    cue
+}
+
+#[test]
+fn r148_one_order_leaves_one_loop() {
+    use fl_engine::director::Looping;
+    let mut rig = Rig::new();
+    let cue = two_loops(&mut rig, fl_model::Then::Nothing);
+    let mut run = rig.start();
+    run.go();
+    let mut out = run.left(SECOND * 5 / 2 / BLOCK);
+    // Twice in the same pass is one.
+    run.apply(Command::LeaveLoop(cue));
+    run.apply(Command::LeaveLoop(cue));
+    out.extend(run.left(SECOND * 5 / 2 / BLOCK));
+    // 0 to 2, 1 to 2, and then up to 4 and again from 3.
+    assert_eq!(out[SECOND * 3 - 1], sample(SECOND * 2 - 1));
+    assert_eq!(out[SECOND * 3 + 1], sample(SECOND * 2 + 1));
+    assert_eq!(run.state().voices[0].looping, Looping::Yes);
+    out.extend(run.left(SECOND * 3 / 2 / BLOCK));
+    assert_eq!(out[SECOND * 5 + 1], sample(SECOND * 3 + 1));
+    let there = run.state().voices[0].position_secs;
+    let expected = 3.0 + (out.len() as f64 / f64::from(RATE)).fract();
+    assert!((there - expected).abs() < 0.001, "{there} {expected}");
+    // Its pass began at 6 s and ends at 7 s.
+    run.apply(Command::LeaveLoop(cue));
+    out.extend(run.left(SECOND / BLOCK));
+    assert_eq!(out[SECOND * 7 - 1], sample(SECOND * 4 - 1));
+    assert_eq!(out[SECOND * 7 + 1], sample(SECOND * 4 + 1));
+    assert_eq!(run.state().voices[0].looping, Looping::No);
+}
+
+#[test]
+fn r148_between_two_loops_the_next_one_is_left() {
+    let mut rig = Rig::new();
+    let cue = two_loops(&mut rig, fl_model::Then::Nothing);
+    let mut run = rig.start();
+    run.go();
+    let mut out = run.left(SECOND / BLOCK);
+    run.apply(Command::LeaveLoop(cue));
+    out.extend(run.left(SECOND * 3 / 2 / BLOCK));
+    run.apply(Command::LeaveLoop(cue));
+    out.extend(run.left(SECOND * 2 / BLOCK));
+    for frame in (0..SECOND * 4).step_by(997) {
+        assert_eq!(out[frame], sample(frame), "{frame}");
+    }
+}
+
+#[test]
+fn r149_one_go_leaves_every_loop_that_is_left() {
+    let mut rig = Rig::new();
+    two_loops(&mut rig, fl_model::Then::AtGo);
+    let next = rig.cue(SECOND);
+    let mut run = rig.start();
+    run.go();
+    let mut out = run.left(SECOND * 5 / 2 / BLOCK);
+    run.go();
+    out.extend(run.left(SECOND * 5 / BLOCK));
+    // The pass from 1 s ends at 3 s of sound; the rest is heard once.
+    for frame in (SECOND * 3..SECOND * 7).step_by(997) {
+        assert_eq!(out[frame], sample(frame - SECOND), "{frame}");
+    }
+    assert_eq!(run.state().voices[0].cue, next, "it entered");
+}
+
+#[test]
+fn r147_a_voice_goes_on_in_another_device_in_its_second_loop() {
+    let mut rig = Rig::new();
+    rig.backend.add_device("other", 2);
+    let main = rig.show.outputs[0].id;
+    let cue = two_loops(&mut rig, fl_model::Then::Nothing);
+    let mut run = rig.start();
+    run.go();
+    run.apply(Command::LeaveLoop(cue));
+    // 0 to 4, and half a second of another pass.
+    let heard = SECOND * 9 / 2 / BLOCK;
+    run.left(heard);
+    let mut patch = fl_model::Patch::default();
+    let route = fl_model::Route {
+        device: crate::support::device_ref("other"),
+        channels: vec![0, 1],
+    };
+    patch.set(main, Some(route));
+    run.director.set_patch(patch, run.now);
+    run.settle();
+    let mut out = channel(&run.hear("other", SECOND / BLOCK), 0, 2);
+    let at = |frame: usize| frame - heard * BLOCK;
+    assert_eq!(out[at(SECOND * 5 + 7)], sample(SECOND * 3 + 7));
+    run.apply(Command::LeaveLoop(cue));
+    out.extend(channel(&run.hear("other", SECOND / BLOCK), 0, 2));
+    assert_eq!(out[at(SECOND * 6 + 7)], sample(SECOND * 4 + 7));
 }
 
 #[test]

@@ -267,11 +267,11 @@ fn r99_the_check_warns_of_one_that_never_ends() {
     let endless = |s: &mut Stage, id| {
         s.update(id, |cue| {
             if let CueKind::Audio(audio) = &mut cue.kind {
-                audio.part.looped = Some(Loop {
+                audio.part.loops = vec![Loop {
                     from_ms: 0,
                     to_ms: 1000,
                     times: None,
-                });
+                }];
             }
         });
     };

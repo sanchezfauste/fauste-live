@@ -206,7 +206,7 @@ impl Director {
         let Some(channels) = self.bus(&route.device).map(|bus| bus.channels) else {
             return;
         };
-        let place = clip.place;
+        let place = clip.place.clone();
         let (voice, shared) = Voice::new(LISTEN, clip, level, pan(&route, channels));
         self.send_to(&route.device, Mix::Start(voice));
         let part = Part {
@@ -214,6 +214,7 @@ impl Director {
             rate,
             shared,
             from_secs: 0.0,
+            loops_over: 0,
             starved: 0,
             replaced: false,
         };
@@ -226,7 +227,7 @@ impl Director {
                 ways: Vec::new(),
                 duck: Fade::hold(1.0, now),
                 place,
-                leave: None,
+                leaves: Vec::new(),
                 paused: None,
                 seek: None,
             });

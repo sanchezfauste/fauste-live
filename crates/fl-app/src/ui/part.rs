@@ -3,8 +3,8 @@
 use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    Command, CueId, CueKind, DRAWN_SILENCE_DB, Level, Loop, Part, Point, SHORTEST_LOOP_MS,
-    drawn_db, drawn_gain,
+    Command, CueId, CueKind, DRAWN_SILENCE_DB, Level, Loop, MOST_LOOPS, Part, Point,
+    SHORTEST_LOOP_MS, drawn_db, drawn_gain,
 };
 
 use crate::shapes::Subject;
@@ -39,8 +39,8 @@ pub(super) struct Seen {
 enum Mark {
     Start,
     End,
-    LoopStart,
-    LoopEnd,
+    LoopStart(usize),
+    LoopEnd(usize),
 }
 
 impl Mark {
@@ -48,14 +48,21 @@ impl Mark {
         match self {
             Self::Start => part.from_ms = ms,
             Self::End => part.to_ms = Some(ms),
-            Self::LoopStart => {
-                if let Some(looped) = &mut part.looped {
-                    looped.from_ms = ms.min(looped.to_ms.saturating_sub(SHORTEST_LOOP_MS));
+            // Never over the loop at its side (R147).
+            Self::LoopStart(index) => {
+                let before = index.checked_sub(1).and_then(|i| part.loops.get(i));
+                let first = before.map_or(0, |before| before.to_ms);
+                if let Some(looped) = part.loops.get_mut(index) {
+                    let last = looped.to_ms.saturating_sub(SHORTEST_LOOP_MS);
+                    looped.from_ms = ms.max(first).min(last);
                 }
             }
-            Self::LoopEnd => {
-                if let Some(looped) = &mut part.looped {
-                    looped.to_ms = ms.max(looped.from_ms.saturating_add(SHORTEST_LOOP_MS));
+            Self::LoopEnd(index) => {
+                let after = part.loops.get(index.saturating_add(1));
+                let last = after.map_or(u32::MAX, |after| after.from_ms);
+                if let Some(looped) = part.loops.get_mut(index) {
+                    let first = looped.from_ms.saturating_add(SHORTEST_LOOP_MS);
+                    looped.to_ms = ms.min(last).max(first);
                 }
             }
         }
@@ -68,6 +75,23 @@ fn secs(ms: u32) -> f64 {
 
 fn millis(secs: f64) -> u32 {
     (secs.max(0.0) * 1000.0).round() as u32
+}
+
+/// Where another loop fits: the longest time without one.
+fn free_time(part: &Part, end_ms: u32) -> Option<(u32, u32)> {
+    let mut free = Vec::new();
+    let mut from = part.from_ms;
+    for looped in &part.loops {
+        free.push((from, looped.from_ms));
+        from = from.max(looped.to_ms);
+    }
+    free.push((from, end_ms));
+    let long = |(from, to): &(u32, u32)| to.saturating_sub(*from);
+    let fits = free
+        .into_iter()
+        .filter(|time| long(time) >= SHORTEST_LOOP_MS);
+    // The first one of those that are as long.
+    fits.rev().max_by_key(long)
 }
 
 /// A moment that keeps a point between its neighbours.
@@ -139,7 +163,7 @@ impl Screen {
         }
         let length = known.unwrap_or_else(|| {
             let marks = [shown.from_ms, shown.to_ms.unwrap_or(0)];
-            let last = shown.looped.map_or(0, |l| l.to_ms);
+            let last = shown.loops.iter().map(|l| l.to_ms).max().unwrap_or(0);
             secs(marks.into_iter().fold(last, u32::max)) + 10.0
         });
         self.waveform(ui, id, &audio.part, &shown, length);
@@ -167,7 +191,7 @@ impl Screen {
         let plays = |from: f64, to: f64| {
             Rect::from_x_y_ranges(x(from)..=x(to).max(x(from)), rect.y_range())
         };
-        if let Some(looped) = part.looped {
+        for looped in &part.loops {
             let area = plays(secs(looped.from_ms), secs(looped.to_ms));
             painter.rect_filled(area, 0.0, theme::ACCENT_900);
         }
@@ -254,16 +278,18 @@ impl Screen {
         }
         self.drag_points(ui, rect, id, old, part, (from, to));
         let mut marks = vec![
-            (Mark::Start, start, "part-start"),
-            (Mark::End, end, "part-end"),
+            (Mark::Start, start, self.tr.t("part-start")),
+            (Mark::End, end, self.tr.t("part-end")),
         ];
-        if let Some(looped) = part.looped {
-            marks.push((Mark::LoopStart, secs(looped.from_ms), "loop-start"));
-            marks.push((Mark::LoopEnd, secs(looped.to_ms), "loop-end"));
+        for (index, looped) in part.loops.iter().enumerate() {
+            let name = |key: &str| self.tr.ta(key, &[("n", &(index + 1).to_string())]);
+            let from = secs(looped.from_ms);
+            marks.push((Mark::LoopStart(index), from, name("loop-start")));
+            marks.push((Mark::LoopEnd(index), secs(looped.to_ms), name("loop-end")));
         }
-        for (mark, place, key) in marks {
-            let ends = matches!(mark, Mark::End | Mark::LoopEnd);
-            let of_loop = matches!(mark, Mark::LoopStart | Mark::LoopEnd);
+        for (mark, place, name) in marks {
+            let ends = matches!(mark, Mark::End | Mark::LoopEnd(_));
+            let of_loop = matches!(mark, Mark::LoopStart(_) | Mark::LoopEnd(_));
             let place = x(place);
             if place < rect.left() - 1.0 || place > rect.right() + 1.0 {
                 continue;
@@ -292,7 +318,7 @@ impl Screen {
                     Sense::drag()
                 },
             );
-            let says = format!("{}: {:.3} s", self.tr.t(key), at(place));
+            let says = format!("{name}: {:.3} s", at(place));
             hand.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Slider, true, &says));
             let hand = hand.on_hover_cursor(CursorIcon::ResizeHorizontal);
             if hand.dragged()
@@ -385,46 +411,77 @@ impl Screen {
                     new.to_ms = (!whole).then(|| millis(length));
                 }
             });
-            ui.vertical(|ui| {
-                let mut on = part.looped.is_some();
-                if ui.checkbox(&mut on, label("loop-on")).changed() {
-                    new.looped = on.then(|| Loop {
-                        from_ms: part.from_ms,
-                        // Never past the end, not even by a rounding.
-                        to_ms: part.to_ms.unwrap_or((length * 1000.0) as u32),
-                        times: None,
-                    });
-                }
-                let Some(looped) = &mut new.looped else {
-                    return;
-                };
-                if let Some(ms) = time_field(ui, &label("loop-start"), looped.from_ms) {
-                    looped.from_ms = ms;
-                }
-                if let Some(ms) = time_field(ui, &label("loop-end"), looped.to_ms) {
-                    looped.to_ms = ms;
-                }
-            });
-            ui.vertical(|ui| {
-                let Some(looped) = &mut new.looped else {
-                    return;
-                };
-                let mut forever = looped.times.is_none();
-                if ui.checkbox(&mut forever, label("loop-forever")).changed() {
-                    looped.times = (!forever).then_some(2);
-                }
-                if let Some(times) = &mut looped.times {
-                    let name = widgets::field_label(ui, &label("loop-times"));
-                    ui.add(DragValue::new(times).range(1..=9999).speed(0.05))
-                        .labelled_by(name);
-                }
-            });
         });
         widgets::note(ui, &self.tr.t("part-help"));
+        self.loop_fields(ui, &mut new, length);
         self.point_fields(ui, &mut new, length);
         if self.shape.held.is_none() && self.shape.moved.is_none() && new != *part {
             self.change_part(id, new);
         }
+    }
+
+    /// Each loop in figures.
+    fn loop_fields(&self, ui: &mut Ui, part: &mut Part, length: f64) {
+        widgets::subheading(ui, &self.tr.t("loops-title"));
+        let mut gone = None;
+        let mut moved = None;
+        for (index, looped) in part.loops.iter_mut().enumerate() {
+            let n = (index + 1).to_string();
+            let name = |key: &str| self.tr.ta(key, &[("n", &n)]);
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 22.0;
+                ui.vertical(|ui| {
+                    if let Some(ms) = time_field(ui, &name("loop-start"), looped.from_ms) {
+                        moved = Some((Mark::LoopStart(index), ms));
+                    }
+                });
+                ui.vertical(|ui| {
+                    if let Some(ms) = time_field(ui, &name("loop-end"), looped.to_ms) {
+                        moved = Some((Mark::LoopEnd(index), ms));
+                    }
+                });
+                ui.vertical(|ui| {
+                    let mut forever = looped.times.is_none();
+                    let text = name("loop-forever");
+                    if ui.checkbox(&mut forever, text).changed() {
+                        looped.times = (!forever).then_some(2);
+                    }
+                    if let Some(times) = &mut looped.times {
+                        let label = widgets::field_label(ui, &name("loop-times"));
+                        ui.add(DragValue::new(times).range(1..=9999).speed(0.05))
+                            .labelled_by(label);
+                    }
+                });
+                let remove = ui.button(icon::X);
+                named(&remove, &name("loop-remove"));
+                if remove.clicked() {
+                    gone = Some(index);
+                }
+            });
+        }
+        if let Some((mark, ms)) = moved {
+            mark.set(part, ms);
+        }
+        if let Some(index) = gone {
+            part.loops.remove(index);
+        }
+        // Never past the end, not even by a rounding.
+        let end_ms = part.to_ms.unwrap_or((length * 1000.0) as u32);
+        let free = free_time(part, end_ms).filter(|_| part.loops.len() < MOST_LOOPS);
+        let add = egui::Button::new(self.tr.t("loop-add"));
+        if ui.add_enabled(free.is_some(), add).clicked()
+            && let Some((from_ms, to_ms)) = free
+        {
+            let place = part.loops.partition_point(|l| l.from_ms < from_ms);
+            let times = None;
+            let new = Loop {
+                from_ms,
+                to_ms,
+                times,
+            };
+            part.loops.insert(place, new);
+        }
+        widgets::note(ui, &self.tr.t("loops-help"));
     }
 
     fn draw_level(&self, painter: &egui::Painter, rect: Rect, part: &Part, seen: (f64, f64)) {

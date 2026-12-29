@@ -49,7 +49,7 @@ The user guide is in English, with AI translations into ten more languages.
 - **GO never surprises:** a second press by accident is ignored, and a cue that
   cannot sound never makes the next one play early.
 - **The part that you need:** start, end, fades and loops on the waveform, and the
-  channels of a file with more than two. A loop
+  channels of a file with more than two. Each loop
   goes on until the operator, or a cue, leaves it at the end of its pass.
 - **The level inside a sound:** points on the waveform take it down and up with the scene.
 - **The sound at sight:** the waveform of each cue on standby, in what sounds and on

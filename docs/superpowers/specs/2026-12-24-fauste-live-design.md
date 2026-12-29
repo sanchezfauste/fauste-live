@@ -213,7 +213,7 @@ Each rule has at least one test with its number.
 ### 4.9 The part that plays (Phase 2)
 
 - **R36** An audio cue may have a start and an end inside its file, a fade in and a fade out. Without them it plays whole. The fade out ends at the end of the part; if the length of the file is not known and there is no end, there is none.
-- **R37** An audio cue may have one loop, with its own start and end inside the part, and a number of passes or none, which is for ever. The passes join without a gap. The fade in is heard only the first time, and the fade out only after the loop.
+- **R37** An audio cue may have one loop, or several one after another (R147), with its own start and end inside the part, and a number of passes or none, which is for ever. The passes join without a gap. The fade in is heard only the first time, and the fade out only after the loop.
 - **R38** The operator can **leave the loop** of a cue that sounds: the pass in progress ends and the sound goes on to what follows the loop. It works in both modes, from the strip of what sounds and with a cue of its own kind, **Leave loop**, which GO fires. It cannot be taken back.
 - **R39** Changes of R36 and R37 on a cue that sounds are heard the next time it is fired. A start after the end, a loop outside the part or one shorter than 50 ms plays as if it were not there, and the editor says so.
 - **R40** Moving in a cue with a loop (R34): before the end of the loop it loops again, with all its passes; after it, it does not.

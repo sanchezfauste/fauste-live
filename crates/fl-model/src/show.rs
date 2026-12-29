@@ -149,8 +149,8 @@ impl Cue {
     pub fn never_ends(&self) -> bool {
         match &self.kind {
             CueKind::Audio(audio) => {
-                let looped = audio.part.valid(None).looped;
-                self.repeats() || looped.is_some_and(|looped| looped.times.is_none())
+                let loops = audio.part.valid(None).loops;
+                self.repeats() || loops.iter().any(|looped| looped.times.is_none())
             }
             _ => false,
         }
