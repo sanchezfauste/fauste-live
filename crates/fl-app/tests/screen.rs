@@ -2815,7 +2815,9 @@ impl Stage {
     /// Drops a file, and the pointer is seen there later, or never.
     fn drop_file(&mut self, at: Option<egui::Pos2>) -> Option<Place> {
         self.asked.clear();
-        let file: egui::DroppedFileHandle = Arc::new(Dropped("/new.wav".into()));
+        // Absolute on every system: `/new.wav` is not on Windows.
+        let path = std::env::temp_dir().join("new.wav");
+        let file: egui::DroppedFileHandle = Arc::new(Dropped(path.clone()));
         self.h.input_mut().dropped_files.push(file);
         self.settle();
         if let Some(at) = at {
@@ -2828,7 +2830,7 @@ impl Stage {
         }
         self.asked.iter().find_map(|request| match request {
             Request::Add(files, place) => {
-                assert_eq!(files, &[std::path::PathBuf::from("/new.wav")]);
+                assert_eq!(files, std::slice::from_ref(&path));
                 Some(*place)
             }
             _ => None,
