@@ -479,6 +479,10 @@ locked = Die Show ist gesperrt. Zum Bearbeiten zur Probe wechseln
 
 ## The show with its media
 menu-save-portable = Mit ihren Medien speichern…
+menu-sheet = Cue-Liste speichern…
+sheet-page = Seite zum Drucken
+sheet-table = Tabelle (CSV)
+sheet-chain = DAVOR UND DANACH
 portable-title = Mit ihren Medien speichern
 portable-progress = Kopie
 portable-going = Die Show und ihre Medien werden in einen neuen Ordner kopiert. Die geöffnete Show ändert sich nicht, die Arbeit kann weitergehen

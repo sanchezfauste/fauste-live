@@ -26,6 +26,7 @@ pub mod screen;
 mod settings;
 mod settings_of;
 pub mod shape;
+mod sheet;
 mod shows;
 mod sounding;
 pub mod system;

@@ -345,7 +345,7 @@ impl Screen {
 
     /// The signs of what a cue waits and of what comes after it, and the same
     /// in words.
-    fn chain_text(&self, cue: &Cue) -> Option<(String, String)> {
+    pub(super) fn chain_text(&self, cue: &Cue) -> Option<(String, String)> {
         let mut signs = Vec::new();
         let mut words = Vec::new();
         if let Some(at) = cue.time() {

@@ -52,4 +52,4 @@ The phone can also control the show of a computer, and play nothing itself: see
 ## What is only on the computer
 
 Dragging rows and files, the button that opens the folder of the reports, the
-[pictures and videos](projection.md), and the [messages to other devices](messages.md).
+[list on paper](show.md#the-list-on-paper), the [pictures and videos](projection.md), and the [messages to other devices](messages.md).

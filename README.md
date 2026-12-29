@@ -80,6 +80,7 @@ The user guide is in English, with AI translations into ten more languages.
   reading of every file to its end.
 - **A show that travels:** it is saved with all its media in one folder that works
   on any computer.
+- **The list on paper:** every cue with its notes, as a page to print or a table.
 - **A report of each show:** every GO, start, stop and notice with its time, as a
   table. Meanwhile, the computer does not go to sleep by itself.
 - **Fired from where you are:** MIDI pedals and pads, other programs with OSC, or a
@@ -261,6 +262,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
 | 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
 | 10. Messages | Cues that send MIDI and OSC to lights and other devices | done; to be tried with real desks |
+| 11. The shape of a sound | The list on paper, sounds that move between outputs, the level drawn on the waveform, texts on the screen, several loops | in progress |
 
 ## Documentation
 

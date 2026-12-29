@@ -147,7 +147,7 @@ impl System for Phone {
                 Ok(vec![show])
             }
             // The application keeps the shows, so nobody asks for it.
-            Wanted::ShowPlace(_) => Ok(Vec::new()),
+            Wanted::ShowPlace(_) | Wanted::SheetPlace(..) => Ok(Vec::new()),
             // It is made here, and `deliver` asks where it goes.
             Wanted::Folder => Ok(vec![self.fresh("out")?]),
         }

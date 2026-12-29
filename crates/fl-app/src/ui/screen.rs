@@ -49,6 +49,11 @@ pub enum Request {
     BringShow,
     DeleteShow(PathBuf),
     SaveShowAs,
+    /// Asks where to save the cue list, and shows it (R137).
+    SaveSheet {
+        text: String,
+        extension: &'static str,
+    },
     /// Asks for a folder, to save the show there with its media.
     SavePortable,
     StopCopying,

@@ -674,6 +674,7 @@ impl Window {
                 | Request::OpenShow
                 | Request::BringShow
                 | Request::SaveShowAs
+                | Request::SaveSheet { .. }
                 | Request::SavePortable => self.dialog(request),
             }
         }
@@ -736,6 +737,10 @@ impl Window {
             Request::SaveShowAs => {
                 Wanted::ShowPlace(format!("{}.{SHOW}", file_name(&view.show.name, "show")))
             }
+            Request::SaveSheet { extension, .. } => {
+                let name = format!("{}.{extension}", file_name(&view.show.name, "show"));
+                Wanted::SheetPlace(name, extension)
+            }
             Request::SavePortable => Wanted::Folder,
             _ => return,
         };
@@ -767,6 +772,16 @@ impl Window {
                 Request::PickFileFor(cue) => Done::File(cue, first),
                 Request::OpenShow | Request::BringShow => Done::Open(first),
                 Request::SaveShowAs => Done::SaveAs(with_extension(first)),
+                Request::SaveSheet { text, extension } => {
+                    let place = match write_sheet(first, extension, &text) {
+                        Ok(place) => place,
+                        Err(error) => return Done::Refused(error.to_string()),
+                    };
+                    if let Err(error) = system.open(&place) {
+                        tracing::warn!(%error, "the cue list cannot be shown");
+                    }
+                    Done::Nothing
+                }
                 Request::SavePortable => Done::CopyTo(first),
                 _ => Done::Nothing,
             }
@@ -805,6 +820,25 @@ fn with_extension(path: PathBuf) -> PathBuf {
         return path;
     }
     path.with_extension(SHOW)
+}
+
+/// Writes the cue list where the operator said. A name that they typed
+/// without its end is another file, and nobody asked them about that one: it
+/// is not written over.
+fn write_sheet(place: PathBuf, end: &str, text: &str) -> std::io::Result<PathBuf> {
+    if place
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(end))
+    {
+        std::fs::write(&place, text)?;
+        return Ok(place);
+    }
+    let mut name = place.into_os_string();
+    name.push(".");
+    name.push(end);
+    let place = PathBuf::from(name);
+    std::io::Write::write_all(&mut std::fs::File::create_new(&place)?, text.as_bytes())?;
+    Ok(place)
 }
 
 impl eframe::App for Window {
@@ -885,6 +919,19 @@ mod tests {
         assert_eq!(closing.wanted(true, later), Step::Ask);
         assert_eq!(closing.wanted(true, later + CLOSE * 2), Step::Close);
         assert_eq!(Closing::default().wanted(false, start), Step::Close);
+    }
+
+    #[test]
+    fn r137_a_sheet_never_takes_the_place_of_a_file_nobody_was_asked_about() {
+        let dir = tempfile::tempdir().unwrap();
+        let place = dir.path().join("Winter v1.2");
+        let made = write_sheet(place.clone(), "html", "one").unwrap();
+        assert_eq!(made, dir.path().join("Winter v1.2.html"));
+        assert!(write_sheet(place, "html", "two").is_err());
+        assert_eq!(std::fs::read_to_string(&made).unwrap(), "one");
+        // The dialog asked about this one.
+        assert!(write_sheet(made.clone(), "html", "two").is_ok());
+        assert_eq!(std::fs::read_to_string(&made).unwrap(), "two");
     }
 
     #[test]

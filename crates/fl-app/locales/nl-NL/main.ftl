@@ -479,6 +479,10 @@ locked = De show is vergrendeld. Ga naar Repetitie om hem te bewerken
 
 ## The show with its media
 menu-save-portable = Opslaan met zijn media…
+menu-sheet = Cuelijst opslaan…
+sheet-page = Pagina om af te drukken
+sheet-table = Tabel (CSV)
+sheet-chain = ERVOOR EN ERNA
 portable-title = Opslaan met zijn media
 portable-progress = Kopie
 portable-going = De show en zijn media worden naar een nieuwe map gekopieerd. De geopende show verandert niet, en je kunt doorwerken

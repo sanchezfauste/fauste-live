@@ -21,6 +21,8 @@ pub enum Wanted {
     Show,
     /// Where to save a show, with the name that it has.
     ShowPlace(String),
+    /// Where to save the cue list: the name that it has, and what it ends in.
+    SheetPlace(String, &'static str),
     /// A folder for a copy of the show with its media.
     Folder,
 }
@@ -112,6 +114,12 @@ mod desktop {
                 }
                 Wanted::Show => wait(shows(dialog).pick_file()),
                 Wanted::ShowPlace(name) => wait(shows(dialog).set_file_name(name).save_file()),
+                Wanted::SheetPlace(name, end) => wait(
+                    dialog
+                        .add_filter(*end, &[*end])
+                        .set_file_name(name)
+                        .save_file(),
+                ),
                 Wanted::Folder => wait(dialog.pick_folder()),
             };
             Ok(one.into_iter().map(path).collect())

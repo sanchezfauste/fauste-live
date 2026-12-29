@@ -493,6 +493,10 @@ locked = Spektakl jest zablokowany. Przejdź do Próby, aby go edytować
 
 ## The show with its media
 menu-save-portable = Zapisz z jego mediami…
+menu-sheet = Zapisz listę cue…
+sheet-page = Strona do druku
+sheet-table = Tabela (CSV)
+sheet-chain = PRZED I PO
 portable-title = Zapisz z jego mediami
 portable-progress = Kopia
 portable-going = Spektakl i jego media są kopiowane do nowego folderu. Otwarty spektakl się nie zmienia i można dalej pracować

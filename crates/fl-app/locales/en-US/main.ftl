@@ -479,6 +479,10 @@ locked = The show is locked. Change to Rehearsal to edit it
 
 ## The show with its media
 menu-save-portable = Save with its media…
+menu-sheet = Save the cue list…
+sheet-page = Page to print
+sheet-table = Table (CSV)
+sheet-chain = BEFORE AND AFTER
 portable-title = Save with its media
 portable-progress = Copy
 portable-going = The show and its media are copied to a new folder. The show that is open does not change, and you can go on working
