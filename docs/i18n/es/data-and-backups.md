@@ -24,6 +24,9 @@ le da un sitio.
 
 Con la variable de entorno `FAUSTE_LIVE_HOME`, todo está en la carpeta que esta indique.
 
+La carpeta `analysis`, con las formas de onda, se puede borrar en cualquier momento: se
+vuelven a hacer. Nunca ocupa más de 512 MB al arrancar la aplicación.
+
 ## Archivos de audio {#audio-files}
 
 WAV, AIFF, FLAC, MP3, AAC, Ogg Vorbis, Opus, WavPack, Monkey's Audio, DSD y otros. Un
@@ -32,3 +35,7 @@ archivo con más de dos canales se reduce a estéreo, o
 
 Para una función, lo que menos trabajo da al ordenador es WAV o FLAC a la frecuencia de tu
 tarjeta de sonido (normalmente 48 000 Hz).
+
+Si cambias un archivo con otro programa, la aplicación toma el nuevo unos segundos después
+de que deje de cambiar. En Función, los cues que están listos conservan lo que tenían hasta
+que vuelvas a Ensayo, para que nada retenga un GO.

@@ -19,6 +19,12 @@ función, pasa a Ensayo, corrígelo y vuelve.
 En Función el ordenador no se suspende solo. Si el sistema no deja que el programa lo
 impida, un aviso lo dice.
 
+En los últimos diez segundos de un cue su tiempo se pone rojo y late, también en su botón del
+panel. **Ajustes** cambia cuánto antes, o lo apaga.
+
+Mientras algo suena en Función no se calcula ninguna forma de onda: el ordenador es para el
+sonido. Las que faltan muestran una barra lisa.
+
 ## La comprobación {#the-check}
 
 **Comprobar**, en la barra, enumera lo que fallaría: un archivo que falta, un cue que
@@ -40,7 +46,7 @@ Llévalo en dos discos distintos.
 ## Antes de abrir puertas {#before-the-doors-open}
 
 1. El ordenador está enchufado, y sin notificaciones ni actualizaciones.
-2. Las salidas suenan donde deben: reproduce un cue por cada una.
+2. Las salidas suenan donde deben: [prueba cada una](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Comprobar** dice que todo está listo.
 4. El primer cue está preparado.
 5. El modo es **Función**.

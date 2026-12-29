@@ -75,3 +75,34 @@ fn a_plural_and_an_argument() {
         "«Mesa» ha vuelto"
     );
 }
+
+#[test]
+fn every_language_is_found_by_its_tag_and_by_that_of_the_system() {
+    for locale in LOCALES {
+        assert_eq!(resolve(locale.tag, None).tag, locale.tag);
+        let system = format!("{}.UTF-8", locale.tag.replace('-', "_"));
+        assert_eq!(resolve("", Some(&system)).tag, locale.tag);
+    }
+    assert_eq!(resolve("", Some("pt-BR")).tag, "pt-PT");
+}
+
+/// A plural that lacks a form would show the wrong word, or none.
+#[test]
+fn every_plural_has_its_number_or_its_word() {
+    for locale in LOCALES {
+        let texts = I18n::new(locale.tag);
+        for key in messages(locale.source).keys() {
+            if messages(locale.source)[key].contains("n") {
+                for n in [0, 1, 2, 5, 22] {
+                    let text = texts.tn(key, n);
+                    assert!(!text.is_empty() && text != *key, "{} {key}", locale.tag);
+                    assert!(!text.contains('{'), "{} {key}: {text}", locale.tag);
+                }
+            }
+        }
+    }
+    let polish = I18n::new("pl-PL");
+    assert_eq!(polish.tn("check-read-done", 1), "Przeczytano 1 plik");
+    assert_eq!(polish.tn("check-read-done", 3), "Przeczytano 3 pliki");
+    assert_eq!(polish.tn("check-read-done", 5), "Przeczytano 5 plików");
+}

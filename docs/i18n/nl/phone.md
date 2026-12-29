@@ -1,0 +1,44 @@
+# Op een telefoon of tablet
+
+Fauste Live voor Android is hetzelfde programma, ingedeeld voor een klein scherm: dezelfde cues, dezelfde GO, dezelfde showbestanden. Het heeft Android 10 of later nodig.
+
+## Het scherm {#the-screen}
+
+- **GO** en de twee stops staan altijd op dezelfde plek, en werken zodra je ze aanraakt.
+- Raak een rij aan om hem te selecteren. Onder de lijst opent **Bewerken** zijn details, en **Stand-by zetten** bereidt hem voor.
+- De drie knoppen bovenaan zijn het menu, wat je kunt toevoegen, en het paneel.
+- Liggend staat de bediening links en de lijst rechts.
+
+## Je shows {#your-shows}
+
+Het programma bewaart zijn shows binnenin, elk met een kopie van zijn audio, dus niets wat je op de telefoon verwijdert of verplaatst kan ze stukmaken. **Openen…** in het menu toont ze.
+
+- **Van een computer:** gebruik daar [Opslaan met zijn media…](show.md#to-another-computer), kopieer de map naar de telefoon, en kies hem met **Een show binnenhalen…**.
+- **Naar een computer:** **Opslaan met zijn media…** in het menu, en kies een map.
+
+Als je de toepassing verwijdert, gaan haar shows mee: haal ze er eerst uit.
+
+## Tijdens de voorstelling {#during-the-show}
+
+- De show gaat door als je het programma verlaat, het scherm uitzet, of het venster faalt. Een melding zegt wat er klinkt; raak haar aan om terug te komen.
+- In de modus **Voorstelling** blijft het scherm aan.
+- Een oproep of een ander programma stopt de show niet, maar beide kunnen te horen zijn. **Zet de telefoon in vliegtuigmodus en op Niet storen** voordat je begint.
+- De knoppen van de koptelefoon doen niets.
+- Sluit de lader aan, en repeteer een keer met die telefoon: sommige fabrikanten sluiten programma's om de batterij te sparen. Doet die van jou dat, sluit Fauste Live dan uit van de
+  batterijbesparing in de instellingen van het systeem.
+
+## Het geluid {#the-sound}
+
+Het gaat via de uitgang die de telefoon gebruikt: zijn luidspreker, een koptelefoon, een USB-geluidskaart of Bluetooth. Bluetooth voegt een vertraging toe die je kunt horen, dus gebruik een kabel voor effecten
+die precies moeten zijn. Koppel je hem tijdens de voorstelling los, dan springt het geluid **niet** naar de luidspreker: de show gaat in stilte door en een melding zegt dat. Sluit hem weer aan, of kies in die
+melding waar het geluid heen moet.
+
+In [Uitgangen](outputs.md) kun je een vaste toewijzen.
+
+## Als afstandsbediening {#as-a-remote-control}
+
+De telefoon kan ook de show van een computer bedienen, en zelf niets spelen: zie [Vanaf een ander apparaat](remote.md).
+
+## Wat er alleen op de computer is {#what-is-only-on-the-computer}
+
+Rijen en bestanden slepen, en de knop die de map met de verslagen opent.

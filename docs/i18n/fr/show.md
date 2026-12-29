@@ -1,0 +1,55 @@
+# Le jour du spectacle
+
+## Répétition et Spectacle {#rehearsal-and-show}
+
+Le commutateur de la barre change le mode d'un clic, et n'interrompt rien.
+
+| | Répétition | Spectacle |
+|---|---|---|
+| GO, les arrêts, le panneau | oui | oui |
+| Jouer n'importe quel cue depuis sa ligne | oui | non |
+| Se déplacer dans ce qui sonne | oui | non |
+| Modifier, annuler, ouvrir un autre spectacle | oui | non |
+| Sorties et paramètres | oui | oui |
+
+En répétition, jouer un cue depuis sa ligne laisse le cue prêt où il est, donc le GO suivant reste celui qui était
+prévu. S'il faut corriger quelque chose pendant le spectacle, passez en Répétition, corrigez et revenez.
+
+En mode Spectacle l'ordinateur ne se met pas en veille tout seul. Si le système ne laisse pas le programme
+l'empêcher, un avis le dit.
+
+Dans les dix dernières secondes d'un cue son temps devient rouge et bat, aussi sur son bouton du panneau.
+**Paramètres** change combien de temps avant, ou le désactive.
+
+Pendant que quelque chose sonne en mode Spectacle, aucune forme d'onde n'est calculée : l'ordinateur est pour le
+son. Celles qui manquent montrent une barre simple.
+
+## La vérification {#the-check}
+
+**Vérifier**, dans la barre, liste ce qui échouerait : un fichier absent, un cue qui agit sur un autre qui a été
+supprimé, une sortie sans périphérique. Chaque ligne mène à son endroit. Quand vous passez en Spectacle, un avis dit
+si quelque chose échouerait, mais il ne vous arrête jamais.
+
+**Lire chaque fichier jusqu'à la fin** trouve aussi les fichiers endommagés. Cela prend quelques minutes : faites-le avant l'entrée du
+public.
+
+## Vers un autre ordinateur {#to-another-computer}
+
+**Enregistrer avec ses médias…**, dans le menu du spectacle, crée un nouveau dossier avec le spectacle et une copie de tous
+ses fichiers. Emportez le dossier entier. Sur l'autre ordinateur, ouvrez le spectacle qui s'y trouve, affectez ses
+[sorties](outputs.md) et appuyez sur **Vérifier**.
+
+Emportez-le sur deux supports différents.
+
+## Avant l'ouverture des portes {#before-the-doors-open}
+
+1. L'ordinateur est branché, et ses notifications et mises à jour sont désactivées.
+2. Les sorties sonnent où elles doivent : [essayez chacune](outputs.md#the-level-of-an-output-and-trying-it).
+3. **Vérifier** dit que tout est prêt.
+4. Le premier cue est prêt.
+5. Le mode est **Spectacle**.
+
+## Le rapport {#the-report}
+
+Chaque spectacle laisse un tableau avec chaque GO, début, arrêt et avis, et son heure. **Rapports des spectacles**, dans le
+menu du spectacle, ouvre leur dossier. N'importe quel tableur les lit.

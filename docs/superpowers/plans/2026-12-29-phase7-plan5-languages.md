@@ -22,7 +22,7 @@
 
 ## Tasks
 
-- [ ] `ca-ES`, `de-DE`, `eu-ES`, `fr-FR`, `gl-ES`, `it-IT`, `nl-NL`, `pl-PL`, `pt-PT` in `locales/`; the tests of the texts run for all.
-- [ ] The landing page and the privacy policy in the same languages.
-- [ ] New pictures from the scripted scene; the guide in Spanish made again.
-- [ ] README, roadmap, spec status.
+- [x] `ca-ES`, `de-DE`, `eu-ES`, `fr-FR`, `gl-ES`, `it-IT`, `nl-NL`, `pl-PL`, `pt-PT` in `locales/`; the tests of the texts run for all.
+- [x] The landing page and the privacy policy in the same languages.
+- [x] New pictures from the scripted scene; the guide in Spanish made again.
+- [x] README, roadmap, spec status.

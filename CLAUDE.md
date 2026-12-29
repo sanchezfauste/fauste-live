@@ -41,8 +41,8 @@ conflict, reliability wins.
    `panic` are denied outside tests. `fl-model` and the audio code deny
    `clippy::indexing_slicing`: use `get`.
 10. **Never crash on bad data.** Show files and audio files are untrusted.
-11. **Interface texts** are Fluent messages; `en-US` is the source and `es-ES`
-    is written with each change.
+11. **Interface texts** are Fluent messages; `en-US` is the source, and every
+    other file of `locales/` is translated with AI in the same change.
 12. **Shared code** lives in [Fauste Core](https://github.com/sanchezfauste/fauste-core).
     It enters when two applications use it, or when one uses it and others
     could reuse it as it is. Look there before writing something general with

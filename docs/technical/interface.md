@@ -84,8 +84,11 @@ by the processor, which cost almost two cores at 1440 × 860 while sounding
 
 ## Texts
 
-`locales/en-US/main.ftl` is the source and `locales/es-ES/main.ftl` its
-translation. `tests/texts.rs` checks that both have the same messages.
+`locales/en-US/main.ftl` is the source. The other ten files, `locales/<tag>/main.ftl`,
+are its translations, made with AI, and a change of a text updates them all.
+`tests/texts.rs` checks that every language has the same messages and its plurals, and
+`u25_…` in `tests/screen.rs` that every page fits a phone in each of them. A new language
+is one file and one entry of `LOCALES` in `ui/i18n.rs`.
 
 ## Tests
 

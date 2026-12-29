@@ -36,7 +36,7 @@ impl Screen {
         }
         ui.add_space(12.0);
         ui.separator();
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let open = !self.view.is_locked();
             let add = egui::Button::new(self.tr.t("output-add"));
             if ui.add_enabled(open, add).clicked() {

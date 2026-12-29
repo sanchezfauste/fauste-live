@@ -1,0 +1,34 @@
+# Fauste Live — Guia do utilizador
+
+<div class="ai-notice" role="note">Este guia foi traduzido com IA a partir do guia em inglês (7859023, commit 7859023) e pode conter erros. Em caso de qualquer diferença, prevalece a versão em inglês. <a href="../index.html" hreflang="en">Ler o original em inglês</a></div>
+
+O Fauste Live dispara os cues de som de um espetáculo ao vivo. Prepara-se uma lista de cues e
+prime-se **GO** para soar o seguinte.
+
+> **Feito com ajuda de IA e fornecido tal como está.** O Fauste Live, este guia e as suas
+> traduções são desenvolvidos com ajuda substancial de ferramentas de IA. Não tem qualquer
+> garantia e a sua utilização é por sua conta e risco: leia a
+> [exclusão de responsabilidade](https://github.com/sanchezfauste/fauste-live#disclaimer),
+> em inglês.
+
+![Ecrã principal](../../images/main-screen.png)
+
+De cima para baixo, a janela tem a **barra** com os menus e o modo, os **controlos** com o GO,
+os **avisos**, a **lista** e o que **soa** agora. O GO, as paragens e os avisos nunca se movem
+e nada os tapa.
+
+| Página | De que trata |
+|---|---|
+| [Primeiros passos](getting-started.md) | Instalar, um primeiro espetáculo |
+| [Os cues e o GO](cues.md) | A lista, cenas, fades, paragens, grupos, cues que disparam cues |
+| [A parte de um som](sound.md) | Início, fim, fades e loops sobre a forma de onda |
+| [O painel](panel.md) | Efeitos que se disparam a qualquer momento |
+| [As saídas](outputs.md) | Que som sai por que canal |
+| [Pedais, pads e outros programas](control.md) | Controlo por MIDI e OSC |
+| [A partir de outro dispositivo](remote.md) | Um telemóvel ou outro computador como comando |
+| [O dia do espetáculo](show.md) | Ensaio e Espetáculo, a verificação, levá-lo para outro computador, o relatório |
+| [Num telemóvel ou tablet](phone.md) | O que muda no Android |
+| [Definições](settings.md) | O que se pode mudar e o que faz cada coisa |
+| [Teclado](keyboard.md) | As teclas |
+| [Dados e cópias de segurança](data-and-backups.md) | O ficheiro de um espetáculo, as suas cópias, as pastas da aplicação, ficheiros de áudio |
+| [Resolução de problemas](troubleshooting.md) | O que faz o programa quando algo falha e o que fazer |

@@ -1,0 +1,15 @@
+# Italian translation of the user guide, generated with AI from the English
+# guide in docs/user. Made again before each release; see
+# docs/technical/release-process.md.
+language = "it"
+name = "Italiano"
+title = "Fauste Live — Guida per l'utente"
+label = "Lingua"
+# The commit whose docs/user this translation was made from, and its
+# `git describe --tags --always`.
+source-commit = "7859023727e51b9d82243111e9889ca1b6a56fcf"
+source-version = "7859023"
+# The notice on every page; {version} and {commit} are replaced with the
+# fields above, and english-link links to the same page in English.
+notice = "Questa pagina è stata tradotta con l'IA a partire dalla guida in inglese ({version}, commit {commit}) e può contenere errori. In caso di differenze, vale la versione in inglese."
+english-link = "Leggi l'originale in inglese"

@@ -1,0 +1,34 @@
+# Fauste Live — Guida per l'utente
+
+<div class="ai-notice" role="note">Questa guida è stata tradotta con l'IA a partire dalla guida in inglese (7859023, commit 7859023) e può contenere errori. In caso di differenze, vale la versione in inglese. <a href="../index.html" hreflang="en">Leggi l'originale in inglese</a></div>
+
+Fauste Live lancia i cue sonori di uno spettacolo dal vivo. Prepari una lista di cue e premi
+**GO** per far suonare il successivo.
+
+> **Fatto con l'aiuto dell'IA e fornito così com'è.** Fauste Live, questa guida e le sue
+> traduzioni sono sviluppati con un aiuto sostanziale di strumenti di IA. Non ha alcuna garanzia e
+> lo usi a tuo rischio: leggi la
+> [dichiarazione di non responsabilità](https://github.com/sanchezfauste/fauste-live#disclaimer),
+> in inglese.
+
+![Schermata principale](../../images/main-screen.png)
+
+Dall'alto in basso, la finestra ha la **barra** con i menu e la modalità, i **controlli** con GO,
+gli **avvisi**, la **lista** e ciò che **suona** adesso. GO, gli arresti e gli avvisi non si
+muovono mai e nulla li copre.
+
+| Pagina | Di cosa tratta |
+|---|---|
+| [Primi passi](getting-started.md) | Installarlo, un primo spettacolo |
+| [I cue e GO](cues.md) | La lista, scene, dissolvenze, arresti, gruppi, cue che lanciano cue |
+| [La parte di un suono](sound.md) | Inizio, fine, dissolvenze e loop sulla forma d'onda |
+| [Il pannello](panel.md) | Effetti che si lanciano in qualsiasi momento |
+| [Le uscite](outputs.md) | Quale suono esce da quale canale |
+| [Pedali, pad e altri programmi](control.md) | Controllo via MIDI e OSC |
+| [Da un altro dispositivo](remote.md) | Un telefono o un altro computer come telecomando |
+| [Il giorno dello spettacolo](show.md) | Prova e Spettacolo, la verifica, portarlo su un altro computer, il rapporto |
+| [Su un telefono o un tablet](phone.md) | Che cosa cambia su Android |
+| [Impostazioni](settings.md) | Che cosa si può cambiare e che cosa fa ogni voce |
+| [Tastiera](keyboard.md) | I tasti |
+| [Dati e copie di sicurezza](data-and-backups.md) | Il file di uno spettacolo, le sue copie, le cartelle dell'applicazione, i file audio |
+| [Risoluzione dei problemi](troubleshooting.md) | Che cosa fa il programma quando qualcosa non va, e che cosa fare |

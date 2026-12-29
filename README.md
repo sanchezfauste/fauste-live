@@ -81,6 +81,7 @@ The user guide is in English, with an AI translation into Español.
 - **A lost sound card does not stop the show:** it goes on in silence and the
   sound returns where it should be.
 - **Stop with a fade, and an emergency stop.**
+- **Eleven languages,** in the window, the guide and the website.
 - **No internet connection, accounts or updates** during the show.
 
 ## Platform support
@@ -244,13 +245,13 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 4. Release 1.0 | Long and load tests, packages, guide, website | in progress |
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
-| 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel | in progress |
+| 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
 
 ## Documentation
 
 - [Website](https://sanchezfauste.com/fauste-live/) and the [user guide online](https://sanchezfauste.com/fauste-live/guide/)
 - [User guide](docs/user/README.md) (the source of the online guide, which is also
-  available in Spanish, translated with AI)
+  available in ten more languages, translated with AI)
 - [Technical documentation](docs/technical/README.md)
 - [Design spec](docs/superpowers/specs/2026-12-24-fauste-live-design.md) and [implementation plans](docs/superpowers/plans)
 

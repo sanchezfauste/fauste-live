@@ -23,9 +23,54 @@ const ENGLISH: Locale = Locale {
 pub const LOCALES: &[Locale] = &[
     ENGLISH,
     Locale {
+        tag: "ca-ES",
+        name: "Català",
+        source: include_str!("../../locales/ca-ES/main.ftl"),
+    },
+    Locale {
+        tag: "de-DE",
+        name: "Deutsch",
+        source: include_str!("../../locales/de-DE/main.ftl"),
+    },
+    Locale {
         tag: "es-ES",
         name: "Español",
         source: include_str!("../../locales/es-ES/main.ftl"),
+    },
+    Locale {
+        tag: "eu-ES",
+        name: "Euskara",
+        source: include_str!("../../locales/eu-ES/main.ftl"),
+    },
+    Locale {
+        tag: "fr-FR",
+        name: "Français",
+        source: include_str!("../../locales/fr-FR/main.ftl"),
+    },
+    Locale {
+        tag: "gl-ES",
+        name: "Galego",
+        source: include_str!("../../locales/gl-ES/main.ftl"),
+    },
+    Locale {
+        tag: "it-IT",
+        name: "Italiano",
+        source: include_str!("../../locales/it-IT/main.ftl"),
+    },
+    Locale {
+        tag: "nl-NL",
+        name: "Nederlands",
+        source: include_str!("../../locales/nl-NL/main.ftl"),
+    },
+    Locale {
+        tag: "pl-PL",
+        name: "Polski",
+        source: include_str!("../../locales/pl-PL/main.ftl"),
+    },
+    Locale {
+        tag: "pt-PT",
+        name: "Português",
+        source: include_str!("../../locales/pt-PT/main.ftl"),
     },
 ];
 
