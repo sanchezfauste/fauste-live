@@ -50,9 +50,10 @@ Carry it on two different drives.
 2. The outputs sound where they should: [try each one](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Check** says that everything is ready.
 4. The projector shows its first picture, if there is [one](projection.md).
-5. The clock of the computer is right, if a cue has a time of the day.
-6. The first cue is on standby.
-7. The mode is **Show**, and below is the next time, if there is one.
+5. The lights answer to **Send now**, if a cue [sends them messages](messages.md).
+6. The clock of the computer is right, if a cue has a time of the day.
+7. The first cue is on standby.
+8. The mode is **Show**, and below is the next time, if there is one.
 
 ## The report
 

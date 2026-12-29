@@ -8,8 +8,8 @@ use egui::{Frame, Margin, Panel, Stroke};
 use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
-    Command, Config, ControlAction, Cue, CueId, CueKind, Edit, NewCue, NewScene, Notice, OutputId,
-    Patch, Row, SceneId, ScreenRef, VoiceId,
+    Command, Config, ControlAction, Cue, CueId, CueKind, Edit, Message, MidiMessage, NewCue,
+    NewScene, Notice, OutputId, Patch, Row, SceneId, ScreenRef, VoiceId,
 };
 
 use crate::shapes::{Measure, Wanted};
@@ -136,6 +136,12 @@ pub(super) enum Field {
     OutputName(OutputId),
     /// The page of the panel that is seen.
     Page,
+    MessageAddress(CueId),
+    MessageArguments(CueId),
+    MessageBytes(CueId),
+    /// By their places.
+    DestinationName(usize),
+    DestinationHost(usize),
 }
 
 /// What is being typed. It goes to the show when the field is left.
@@ -431,7 +437,7 @@ impl Screen {
             if config.interface.language != self.view.config.interface.language {
                 self.tr = I18n::new(&config.interface.language);
             }
-            self.view.config = config.clone();
+            self.view.set_config(config.clone());
             self.ask(Request::Engine(ToEngine::SetConfig(Box::new(config))));
         }
     }
@@ -679,7 +685,12 @@ impl Screen {
         self.finish_draft();
     }
 
-    fn finish_draft(&mut self) {
+    /// What is being typed is of something that is gone.
+    pub(super) fn forget_draft(&mut self) {
+        self.draft = None;
+    }
+
+    pub(super) fn finish_draft(&mut self) {
         let Some(Draft {
             field, text, was, ..
         }) = self.draft.take()
@@ -697,6 +708,29 @@ impl Screen {
             Field::CueNumber(id) => self.change_cue(id, |cue| replace(&mut cue.number, was, text)),
             Field::CueName(id) => self.change_cue(id, |cue| replace(&mut cue.name, was, text)),
             Field::CueNotes(id) => self.change_cue(id, |cue| replace(&mut cue.notes, was, text)),
+            Field::MessageAddress(id) => self.change_cue(id, |cue| {
+                if let CueKind::Message(cue) = &mut cue.kind
+                    && let Message::Osc { address, .. } = &mut cue.message
+                {
+                    replace(address, was, text);
+                }
+            }),
+            Field::MessageArguments(id) => self.change_cue(id, |cue| {
+                if let CueKind::Message(cue) = &mut cue.kind
+                    && let Message::Osc { arguments, .. } = &mut cue.message
+                {
+                    replace(arguments, was, text);
+                }
+            }),
+            Field::MessageBytes(id) => self.change_cue(id, |cue| {
+                if let CueKind::Message(cue) = &mut cue.kind
+                    && let Message::Midi(MidiMessage::Bytes(bytes)) = &mut cue.message
+                {
+                    replace(bytes, was, text);
+                }
+            }),
+            Field::DestinationName(index) => self.rename_destination(index, &was, &text),
+            Field::DestinationHost(index) => self.set_host(index, &was, &text),
             Field::SceneNumber(id) => {
                 if let Some(mut scene) = show.scene(id).cloned() {
                     replace(&mut scene.number, was, text);

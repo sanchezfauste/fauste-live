@@ -40,9 +40,10 @@ Eraman bi unitate desberdinetan.
 2. Irteerek behar duten lekuan jotzen dute: [probatu bakoitza](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Egiaztatu** aukerak dena prest dagoela esaten du.
 4. Proiektoreak bere lehen irudia erakusten du, [proiektorerik badago](projection.md).
-5. Ordenagailuaren erlojua orduan dago, cue batek eguneko ordu bat badu.
-6. Lehen cuea prest dago.
-7. Modua **Emanaldia** da, eta behean hurrengo ordua ikusten da, baldin badago.
+5. Argiek **Bidali orain** aginduari erantzuten diote, cue batek [mezuak bidaltzen badizkie](messages.md).
+6. Ordenagailuaren erlojua orduan dago, cue batek eguneko ordu bat badu.
+7. Lehen cuea prest dago.
+8. Modua **Emanaldia** da, eta behean hurrengo ordua ikusten da, baldin badago.
 
 ## Txostena {#the-report}
 

@@ -26,6 +26,7 @@ Prem **Afegeix**:
 | **Sortida del bucle** | Deixa que un cue surti del seu [bucle](sound.md#loops) al final de la passada |
 | **Espera** | Dura un temps i no fa res |
 | **Grup** | Llança diversos cues, alhora o un darrere l'altre |
+| **Missatge a un altre equip** | Diu als [llums o a un altre programa](messages.md) què han de fer |
 | **Anar a** | Porta el cue preparat a un altre punt de la llista |
 
 Selecciona un cue per veure'n els detalls: número, nom, notes, color, nivell, i quant en

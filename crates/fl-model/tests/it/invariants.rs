@@ -1,7 +1,7 @@
 use fl_model::{
     Action, AtEnd, Command, CueId, CueKind, Edit, Event, GoToCue, GroupCue, InOrder, Layout, Level,
-    Mode, NewCue, NewScene, OutputId, Picture, Row, SceneId, StillCue, StopTarget, Then, VoiceId,
-    WaitCue, Wall,
+    Message, MessageCue, Mode, NewCue, NewScene, OutputId, Picture, Row, SceneId, StillCue,
+    StopTarget, Then, VoiceId, WaitCue, Wall,
 };
 use proptest::prelude::*;
 
@@ -40,6 +40,15 @@ fn still(black: bool) -> NewCue {
     NewCue::new("s", CueKind::Still(still))
 }
 
+fn message() -> NewCue {
+    let message = Message::Osc {
+        address: "/a".into(),
+        arguments: String::new(),
+    };
+    let to = "x".into();
+    NewCue::new("m", CueKind::Message(MessageCue { to, message }))
+}
+
 fn step() -> impl Strategy<Value = Step> {
     let new_cue = prop_oneof![
         Just(audio("new")),
@@ -48,6 +57,7 @@ fn step() -> impl Strategy<Value = Step> {
         (0..3000_u32).prop_map(|ms| stop(StopTarget::All, ms)),
         cue().prop_map(go_to),
         any::<bool>().prop_map(still),
+        Just(message()),
     ];
     let edit = prop_oneof![
         (0..12_usize, new_cue).prop_map(|(index, cue)| Edit::AddCue { index, cue }),
@@ -286,6 +296,7 @@ proptest! {
                 2 => stop(if ms > 200 { StopTarget::All } else { StopTarget::Cue(target) }, ms),
                 3 => NewCue::new("w", CueKind::Wait(WaitCue { duration_ms: ms })),
                 4 if ms % 2 == 0 => go_to(target),
+                4 if ms % 3 == 0 => message(),
                 4 => still(ms > 200),
                 _ => {
                     let in_order = InOrder { crossfade_ms: ms, times: ms % 3 };

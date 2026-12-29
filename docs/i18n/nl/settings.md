@@ -13,4 +13,6 @@ Elke wijziging werkt meteen, tenzij er iets anders staat. Elke computer bewaart 
 - **Bijsnijden en gelijkmaken:** wat als stilte telt, hoeveel ervan blijft, en hoe luid de gelijkgemaakte cues zijn. Zie [Stiltes bijsnijden](sound.md#trim-silences).
 - **Projectie:** het scherm waarop beelden en video's te zien zijn, en het grootste aantal lijnen van een video. Zie [Beelden en video's](projection.md).
 - **Bediening van buitenaf:** MIDI en OSC. Zie [Pedalen, pads en andere programma's](control.md).
+- **Berichten naar andere apparaten:** waar de berichtcues vanaf deze computer naartoe gaan.
+  Zie [Licht en andere apparaten](messages.md).
 - **Bediening vanaf een ander apparaat:** zie [Vanaf een ander apparaat](remote.md).

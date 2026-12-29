@@ -9,8 +9,8 @@ english-link = "Lees het origineel in het Engels"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Hoofdmenu"
@@ -47,7 +47,7 @@ outputs = "Muziek en effecten naar verschillende kanalen van de mengtafel, of al
 levels-title = "Niveaus die bij elkaar passen"
 levels = "Eén klik snijdt de stiltes van elke cue bij en een andere maakt ze even luid. Elke uitgang heeft zijn meter en zijn niveau in de zaal."
 remote-title = "Gestart van waar je bent"
-remote = "Een MIDI-pedaal, een ander programma via OSC, of een telefoon op hetzelfde netwerk. Een GO die te laat komt wordt nooit uitgevoerd."
+remote = "Een MIDI-pedaal, een ander programma via OSC, of een telefoon op hetzelfde netwerk. Een GO die te laat komt wordt nooit uitgevoerd. Een cue kan ook MIDI of OSC naar het licht sturen."
 modes-title = "Repetitie en Voorstelling"
 modes = "In de repetitie kun je elke cue afspelen en verplaatsen. Tijdens de voorstelling kan niets per ongeluk worden bewerkt."
 check-title = "Een controle voor de voorstelling"
@@ -92,6 +92,6 @@ local-shows = "een show die je nog geen plek hebt gegeven, en de verslagen van d
 local-logs = "logbestanden, met de namen van je cues en bestanden."
 local-leave = "Deze bestanden verlaten je apparaat nooit, tenzij je ervoor kiest ze te delen, bijvoorbeeld door een logbestand bij een foutmelding te voegen. Je kunt ze op elk moment verwijderen. Als je de toepassing van een computer verwijdert, blijven ze staan."
 network-heading = "Netwerk"
-network = "De toepassing maakt geen verbinding met internet. Bediening via OSC en vanaf een ander apparaat staat uit tot je het aanzet. Het werkt op je lokale netwerk, en wat tussen twee apparaten met Fauste Live gaat is versleuteld. Links in de toepassing openen in je webbrowser, waarvan dan het eigen privacybeleid geldt. Deze website plaatst geen cookies en heeft geen tellers; ze onthoudt alleen, in je browser, de taal die je kiest. Ze wordt gehost op GitHub Pages, dat bezoeken kan registreren volgens zijn eigen privacybeleid."
+network = "De toepassing maakt geen verbinding met internet. Bediening via OSC en vanaf een ander apparaat staat uit tot je het aanzet. Het werkt op je lokale netwerk, en wat tussen twee apparaten met Fauste Live gaat is versleuteld. De berichten die een show naar andere apparaten stuurt, gaan alleen naar de adressen die je invult. Links in de toepassing openen in je webbrowser, waarvan dan het eigen privacybeleid geldt. Deze website plaatst geen cookies en heeft geen tellers; ze onthoudt alleen, in je browser, de taal die je kiest. Ze wordt gehost op GitHub Pages, dat bezoeken kan registreren volgens zijn eigen privacybeleid."
 changes-heading = "Wijzigingen en contact"
 changes = "Als dit beleid verandert, wordt de nieuwe versie op deze pagina gepubliceerd met een nieuwe datum. Vragen kun je stellen in de <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">issuetracker</a> of aan de auteur, Marc Sánchez Fauste, via <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."

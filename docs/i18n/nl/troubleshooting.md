@@ -15,6 +15,7 @@ De enige uitzondering is een cue met een [tijdstip](cues.md#at-a-time-of-the-day
 | **Het scherm van de projectie is er niet** | Het geluid gaat door. Het beeld gaat nooit naar een ander scherm | Kijk naar de kabel. Het beeld komt vanzelf terug |
 | **De projectie valt steeds weer uit** | Ze wordt niet meer gestart. Het geluid gaat door | Kies het scherm opnieuw in **Instellingen**, en kijk naar het stuurprogramma van de grafische kaart |
 | **… is niet te zien op het scherm** | Wat er was blijft staan | Kijk of het bestand in een ander programma opent. Zoek voor video's naar [FFmpeg](projection.md#before-you-start) in **Instellingen** |
+| **Een bericht wordt niet verzonden** naar zijn bestemming | Het geluid en de lijst gaan door. Het andere apparaat heeft dat bericht niet gehoord | Doe het met de hand op dat apparaat. Kijk naar de kabel, en naar de bestemming in **Instellingen** |
 | **De show wordt niet opgeslagen** | De show gaat door, en er wordt een kopie bewaard in een andere map | Maak ruimte of sluit de schijf aan. Hij probeert het vanzelf opnieuw |
 
 ## Geen geluid {#no-sound}

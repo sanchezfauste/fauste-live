@@ -902,3 +902,46 @@ fn i1_the_show_leaves_a_report_even_if_the_engine_dies() {
     assert!(rows[5].contains("The list has ended"), "{written}");
     assert!(rows[1..].iter().all(|row| row.as_bytes()[2] == b':'));
 }
+
+/// A show with a message for each name, saved as the application does.
+fn show_with_messages(home: &Home, to: &[&str]) -> PathBuf {
+    use fl_model::{CueKind, Message, MessageCue, NewCue, Show};
+    let mut show = Show::new("Lights");
+    let message = Message::Osc {
+        address: "/cue/go".into(),
+        arguments: "7".into(),
+    };
+    for to in to {
+        let (to, message) = ((*to).to_owned(), message.clone());
+        let kind = CueKind::Message(MessageCue { to, message });
+        show.push(NewCue::new("Blackout", kind));
+    }
+    let file = home.path().join("lights.fauste-live");
+    fl_store::save_show(&file, &fl_store::ShowDoc::new(show), 0).unwrap();
+    file
+}
+
+#[test]
+fn r128_a_go_reaches_another_device_and_a_failure_is_told() {
+    let desk = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
+    desk.set_read_timeout(Some(LONG)).unwrap();
+    let port = desk.local_addr().unwrap().port();
+    let config = format!(
+        r#"{{ "control": {{ "destinations": [
+            {{ "name": "Desk", "address": {{ "osc": {{ "host": "127.0.0.1", "port": {port} }} }} }}
+        ] }} }}"#
+    );
+    let home = Home::with_config(&config);
+    let file = show_with_messages(&home, &["Desk", "Nobody"]);
+    let console = home.console();
+    console.hear(&["show"]);
+    console.say(&format!("open {}", file.display()));
+    console.hear(&["show", "Lights"]);
+    console.say("go");
+    let mut datagram = [0; 64];
+    let (read, _) = desk.recv_from(&mut datagram).unwrap();
+    assert_eq!(&datagram[..read], b"/cue/go\0,i\0\0\0\0\0\x07");
+    std::thread::sleep(Duration::from_millis(600));
+    console.say("go");
+    console.hear(&["NotSent", "Nobody", "Unknown"]);
+}

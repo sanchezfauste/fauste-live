@@ -115,6 +115,7 @@ impl Screen {
             CueKind::Group(group) => self.group_editor(ui, id, group),
             CueKind::Still(still) => self.still_editor(ui, id, still),
             CueKind::GoTo(jump) => self.jump_editor(ui, id, *jump),
+            CueKind::Message(message) => self.message_editor(ui, id, message),
         }
         if let Some(button) = button {
             self.button_editor(ui, button);

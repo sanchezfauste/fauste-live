@@ -63,6 +63,8 @@ pub struct View {
     pub devices: Vec<Device>,
     /// What is heard from outside (R61).
     pub control: Status,
+    /// The MIDI outputs that are connected (R135).
+    pub midi_outputs: Vec<String>,
     /// How another device controls this one (R66).
     pub remote: RemoteStatus,
     /// Whether there is a screen for the pictures (R122).
@@ -119,6 +121,7 @@ impl Default for View {
             failures: HashMap::new(),
             devices: Vec::new(),
             control: Status::default(),
+            midi_outputs: Vec::new(),
             remote: RemoteStatus::default(),
             projection: ProjectionStatus::default(),
             controls: None,
@@ -177,7 +180,11 @@ impl View {
                 self.projection = status;
                 self.examine();
             }
-            ToInterface::Config(config) => self.config = *config,
+            ToInterface::MidiOutputs(names) => {
+                self.midi_outputs = names;
+                self.examine();
+            }
+            ToInterface::Config(config) => self.set_config(*config),
             ToInterface::Notice(notice) => self.notice(notice, now, clock),
             // The window attends to these.
             ToInterface::Welcome
@@ -232,10 +239,12 @@ impl View {
             LinkNotice::Engine(EngineNotice::DeviceLost { .. }) => return,
             LinkNotice::Engine(EngineNotice::DeviceBack { .. } | EngineNotice::Listen(_))
             | LinkNotice::Input { lost: false, .. }
+            | LinkNotice::Destination { lost: false, .. }
             | LinkNotice::Device { .. }
             | LinkNotice::TooLate
             | LinkNotice::StillSounding => answer,
-            LinkNotice::Engine(EngineNotice::NoRealtime { .. })
+            LinkNotice::Engine(EngineNotice::NoRealtime { .. } | EngineNotice::NotSent { .. })
+            | LinkNotice::Destination { lost: true, .. }
             | LinkNotice::NotOpened { .. }
             | LinkNotice::FromBackup(_)
             | LinkNotice::Input { lost: true, .. }
@@ -292,6 +301,11 @@ impl View {
         }
     }
 
+    pub fn set_config(&mut self, config: Config) {
+        self.config = config;
+        self.examine();
+    }
+
     /// Looks again at what would not work.
     fn examine(&mut self) {
         let lost = self.state.outputs.iter().filter(|output| output.lost);
@@ -306,6 +320,8 @@ impl View {
             screen: self.projection.on && !self.projection.lost,
             video: self.projection.video,
             folder: self.path.as_deref().and_then(Path::parent),
+            control: &self.config.control,
+            midi_outputs: &self.midi_outputs,
         };
         self.problems = check(&self.show, &self.patch, &seen);
     }

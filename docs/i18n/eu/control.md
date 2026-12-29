@@ -30,6 +30,8 @@ Lehen argumentua 0 bada, askatzen den botoi bat da, eta ez du ezer egiten.
 
 Ordenagailu honetako programak soilik entzuten dira. **Sareko beste gailu batzuetatik ere bai** aukerak guztiei irekitzen die, pasahitzik gabe: erabili zuk bakarrik kontrolatzen duzun sare bat.
 
+Alderantziz, cue batek [mezuak bidal ditzake](messages.md) beste gailu batzuetara.
+
 ## Zer ezin duten egin {#what-they-cannot-do}
 
 Kanpotik datorrenak zuk dituzun arau berak ditu: elkarrengandik hurbilegi dauden bi GO bat dira, eta prest ez dagoen cue batek ez du hurrengoa jaurtitzen. Ezin du ikuskizuna aldatu. Segundo bat baino gehiagoko atzerapenarekin iristen den agindu bat baztertu egiten da, gelditzen

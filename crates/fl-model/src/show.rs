@@ -7,7 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::scene::Item;
-use crate::{Channels, Level, NewScene, Part, Picture, Scene, SceneId, StillCue};
+use crate::{Channels, Level, MessageCue, NewScene, Part, Picture, Scene, SceneId, StillCue};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct CueId(pub u64);
@@ -233,6 +233,8 @@ pub enum CueKind {
     GoTo(GoToCue),
     /// Puts a picture or black on the screen (R115).
     Still(StillCue),
+    /// Sends a message to another device (R128).
+    Message(MessageCue),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

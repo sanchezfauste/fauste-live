@@ -16,6 +16,7 @@ Función.
 | **Non está a pantalla da proxección** | O son segue. A imaxe nunca pasa a outra pantalla | Mira o cable. A imaxe volve soa |
 | **A proxección falla unha e outra vez** | Xa non se volve iniciar. O son segue | Escolle de novo a súa pantalla en **Configuración**, e revisa o controlador da tarxeta gráfica |
 | **… non se ve na pantalla** | Queda o que había | Mira se o ficheiro se abre noutro programa. Para os vídeos, busca [FFmpeg](projection.md#before-you-start) en **Configuración** |
+| **Unha mensaxe non se envía** ao seu destino | O son e a lista seguen. O outro equipo non oíu esa mensaxe | Faino a man nese equipo. Mira o seu cable, e o seu destino en **Configuración** |
 | **O espectáculo non se está gardando** | O espectáculo segue, e gárdase unha copia noutro cartafol | Fai sitio ou conecta a unidade. Téntao de novo só |
 
 ## Sen son {#no-sound}

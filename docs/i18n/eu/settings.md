@@ -13,4 +13,6 @@ Aldaketa bakoitza berehala aplikatzen da, besterik esaten ez bada. Ordenagailu b
 - **Moztea eta berdintzea:** zer hartzen den isiltasuntzat, zenbat uzten den, eta zein ozen jotzen duten berdindutako cueek. Ikus [Isiluneak moztea](sound.md#trim-silences).
 - **Proiekzioa:** irudiak eta bideoak ikusten diren pantaila, eta bideo batek izan ditzakeen gehieneko lerroak. Ikus [Irudiak eta bideoak](projection.md).
 - **Kanpotik kontrolatzea:** MIDI eta OSC. Ikus [Pedalak, padak eta beste programak](control.md).
+- **Mezuak beste gailu batzuei:** mezu-cueak ordenagailu honetatik nora doazen. Ikus [Argiak
+  eta beste gailuak](messages.md).
 - **Beste gailu batetik kontrolatzea:** ikus [Beste gailu batetik](remote.md).

@@ -15,6 +15,7 @@ Salbuespen bakarra [eguneko ordu bat](cues.md#at-a-time-of-the-day) duen cue bat
 | **Proiekzioaren pantaila ez dago** | Soinuak aurrera jarraitzen du. Irudia ez da inoiz beste pantaila batera joaten | Begiratu kablea. Irudia bere kabuz itzultzen da |
 | **Proiekzioak behin eta berriz huts egiten du** | Ez da berriro abiarazten. Soinuak aurrera jarraitzen du | Aukeratu berriro haren pantaila **Ezarpenak** atalean, eta begiratu txartel grafikoaren kontrolatzailea |
 | **… ez da pantailan ikusten** | Zegoena geratzen da | Begiratu fitxategia beste programa batean irekitzen den. Bideoetarako, bilatu [FFmpeg](projection.md#before-you-start) **Ezarpenak** atalean |
+| **Mezu bat ez da bidaltzen** bere helmugara | Soinuak eta zerrendak aurrera jarraitzen dute. Beste gailuak ez du mezu hori entzun | Egin eskuz gailu horretan. Begiratu haren kablea, eta haren helmuga **Ezarpenak** atalean |
 | **Ikuskizuna ez da gordetzen ari** | Ikuskizunak aurrera jarraitzen du, eta kopia bat beste karpeta batean gordetzen da | Egin lekua edo konektatu unitatea. Bere kabuz saiatzen da berriro |
 
 ## Soinurik ez {#no-sound}

@@ -50,9 +50,10 @@ Leve-a em duas unidades diferentes.
 2. As saídas soam onde devem: [teste cada uma](outputs.md#the-level-of-an-output-and-trying-it).
 3. **Verificar** diz que está tudo pronto.
 4. O projetor mostra a sua primeira imagem, se [houver projetor](projection.md).
-5. O relógio do computador está certo, se algum cue tiver uma hora do dia.
-6. O primeiro cue está em espera de GO.
-7. O modo é **Espetáculo**, e em baixo vê-se a próxima hora, se houver.
+5. As luzes respondem a **Enviar agora**, se algum cue [lhes enviar mensagens](messages.md).
+6. O relógio do computador está certo, se algum cue tiver uma hora do dia.
+7. O primeiro cue está em espera de GO.
+8. O modo é **Espetáculo**, e em baixo vê-se a próxima hora, se houver.
 
 ## O relatório {#the-report}
 

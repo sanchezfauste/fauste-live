@@ -75,6 +75,7 @@ pub fn engine(show: Show, config: Config) -> Engine {
         patch: Patch::default(),
         readers: Readers::spawn().expect("threads"),
         clock: Box::new(|| Wall { day: 0, ms: 0 }),
+        messages: None,
         config,
         backends,
         default_device: Some(device),

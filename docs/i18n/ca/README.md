@@ -1,6 +1,6 @@
 # Fauste Live — Guia d'usuari
 
-<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.1.0-15-g0c9bb05, commit 0c9bb05) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
+<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.1.0-26-g1676dbc, commit 1676dbc) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
 
 Fauste Live llança els cues de so d'un espectacle en directe, i les imatges i vídeos del seu
 projector. Prepares una llista de
@@ -24,6 +24,7 @@ es mouen mai i res no els tapa.
 | [Els cues i GO](cues.md) | La llista, escenes, fosos, aturades, grups, cues que llancen cues |
 | [La part d'un so](sound.md) | Inici, final, fosos i bucles sobre la forma d'ona |
 | [Imatges i vídeos](projection.md) | Un projector que segueix el mateix GO |
+| [Llums i altres equips](messages.md) | Missatges per MIDI i OSC, amb el mateix GO |
 | [El panell](panel.md) | Efectes que es llancen en qualsevol moment |
 | [Les sortides](outputs.md) | Quin so surt per quin canal |
 | [Pedals, pads i altres programes](control.md) | Control per MIDI i OSC |

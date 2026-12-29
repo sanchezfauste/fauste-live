@@ -1,8 +1,8 @@
 use std::time::Duration;
 
 use fl_model::{
-    Action, AudioCue, Command, Config, Cue, CueId, CueKind, Curve, Edit, Event, FadeCue, Level,
-    Live, NewCue, Notice, Show, StopCue, StopTarget, VoiceId,
+    Action, AudioCue, Command, Config, ControlConfig, Cue, CueId, CueKind, Curve, Edit, Event,
+    FadeCue, Level, Live, NewCue, Notice, Show, StopCue, StopTarget, VoiceId,
 };
 
 /// A show under test, with a clock that the test moves.
@@ -135,3 +135,13 @@ pub fn started_voice(actions: &[Action]) -> VoiceId {
 pub fn notice(notice: Notice) -> Vec<Action> {
     vec![Action::Notice(notice)]
 }
+
+/// A computer with no destinations for messages.
+pub static NOWHERE: ControlConfig = ControlConfig {
+    midi: false,
+    bindings: Vec::new(),
+    osc: false,
+    osc_port: 9000,
+    osc_network: false,
+    destinations: Vec::new(),
+};

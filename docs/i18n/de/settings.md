@@ -18,4 +18,6 @@ Jede Änderung gilt sofort, wenn nichts anderes dabeisteht. Jeder Computer behä
 - **Projektion:** wo Bilder und Videos zu sehen sind, und wie viele Zeilen ein Video höchstens hat. Siehe
   [Bilder und Videos](projection.md).
 - **Steuerung von außen:** MIDI und OSC. Siehe [Pedale, Pads und andere Programme](control.md).
+- **Nachrichten an andere Geräte:** wohin die Nachrichten-Cues von diesem Computer aus gehen.
+  Siehe [Licht und andere Geräte](messages.md).
 - **Steuerung von einem anderen Gerät:** siehe [Von einem anderen Gerät](remote.md).

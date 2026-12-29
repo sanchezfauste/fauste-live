@@ -35,6 +35,8 @@ Un primeiro argumento de 0 é un botón que se solta, e non fai nada.
 Só se escoitan os programas deste ordenador. **Tamén desde outros dispositivos da rede** ábreo a todos, sen
 contrasinal: usa unha rede que só controles ti.
 
+Ao revés, un cue pode [enviar mensaxes](messages.md) a outros equipos.
+
 ## O que non poden facer {#what-they-cannot-do}
 
 O que chega de fóra segue as mesmas regras ca ti: dous GO demasiado xuntos son un, e un cue

@@ -25,6 +25,7 @@ GO ist so gemacht, dass es nicht überrascht:
 | **Loop-Ausstieg** | Lässt einen Cue seinen [Loop](sound.md#loops) am Ende des Durchgangs verlassen |
 | **Warten** | Dauert eine Zeit und tut nichts |
 | **Gruppe** | Startet mehrere Cues, gleichzeitig oder nacheinander |
+| **Nachricht an ein anderes Gerät** | Sagt dem [Licht oder einem anderen Programm](messages.md), was es tun soll |
 | **Springen zu** | Bringt den Standby zu einem anderen Cue der Liste |
 
 Einen Cue auswählen, um seine Details zu sehen: Nummer, Name, Notizen, Farbe, Pegel und wie viel davon an jeden

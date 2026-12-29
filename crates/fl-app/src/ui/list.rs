@@ -116,6 +116,7 @@ impl Screen {
             CueKind::Wait(_) => self.tr.t("kind-wait"),
             CueKind::Group(_) => self.tr.t("kind-group"),
             CueKind::GoTo(_) => self.tr.t("kind-go-to"),
+            CueKind::Message(_) => self.tr.t("kind-message"),
         }
     }
 
@@ -140,7 +141,9 @@ impl Screen {
             CueKind::Wait(wait) => widgets::short_time(wait.duration_ms),
             CueKind::Still(StillCue { fade_ms: 0, .. }) => String::new(),
             CueKind::Still(still) => widgets::short_time(still.fade_ms),
-            CueKind::Leave(_) | CueKind::Group(_) | CueKind::GoTo(_) => String::new(),
+            CueKind::Leave(_) | CueKind::Group(_) | CueKind::GoTo(_) | CueKind::Message(_) => {
+                String::new()
+            }
         }
     }
 
@@ -166,6 +169,15 @@ impl Screen {
             CueKind::GoTo(jump) => {
                 let (name, _) = target(jump.target);
                 (name, self.view.show.position(jump.target).is_none())
+            }
+            CueKind::Message(message) => {
+                let control = &self.view.config.control;
+                let fails = message.way(control, &self.view.midi_outputs).is_err();
+                let to = match message.to.is_empty() {
+                    true => self.tr.t("target-missing"),
+                    false => message.to.clone(),
+                };
+                (format!("→ {to}"), fails)
             }
             CueKind::Wait(_) | CueKind::Still(_) => (String::new(), false),
             CueKind::Group(group) => {
@@ -868,6 +880,7 @@ impl Screen {
             let name = self.tr.t("black-named");
             self.add_cue(&name, CueKind::Still(StillCue::default()), place);
         }
+        self.add_message(ui, place);
         if ui.button(self.tr.t("add-group")).clicked() {
             let name = self.tr.t("group-named");
             self.add_cue(&name, CueKind::Group(GroupCue::default()), place);

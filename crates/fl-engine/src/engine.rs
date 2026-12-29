@@ -32,7 +32,7 @@ pub enum Message {
         cue: Option<CueId>,
         from_secs: Option<f64>,
     },
-    SetConfig(Config),
+    SetConfig(Box<Config>),
     /// It could not be read, and now it can.
     FileChanged(PathBuf),
     SendElsewhere {
@@ -191,7 +191,7 @@ fn handle(director: &mut Director, message: Message) {
         Message::Command { command, asked } => director.apply(command, asked, now),
         Message::Select(cue) => director.select(cue, now),
         Message::FileChanged(file) => director.file_changed(&file, now),
-        Message::SetConfig(config) => director.set_config(config),
+        Message::SetConfig(config) => director.set_config(*config),
         Message::Listen { cue, from_secs } => director.listen(cue, from_secs, now),
         Message::Tone(output) => director.tone(output),
         Message::SetPatch(patch) => director.set_patch(patch, now),

@@ -39,4 +39,5 @@ Telefonoak ordenagailu baten ikuskizuna ere kontrola dezake, berak ezer jo gabe:
 
 ## Ordenagailuan bakarrik dagoena {#what-is-only-on-the-computer}
 
-Errenkadak eta fitxategiak arrastatzea, eta txostenen karpeta irekitzen duen botoia.
+Errenkadak eta fitxategiak arrastatzea, txostenen karpeta irekitzen duen botoia, [irudiak eta
+bideoak](projection.md), eta [beste gailuetarako mezuak](messages.md).

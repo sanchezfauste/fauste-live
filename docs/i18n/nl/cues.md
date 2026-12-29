@@ -25,6 +25,7 @@ Druk op **Toevoegen**:
 | **Uit de loop** | Laat een cue zijn [loop](sound.md#loops) verlaten aan het einde van de doorgang |
 | **Wachten** | Duurt een tijd en doet niets |
 | **Groep** | Start meerdere cues, tegelijk of na elkaar |
+| **Bericht naar een ander apparaat** | Vertelt het [licht of een ander programma](messages.md) wat het moet doen |
 | **Ga naar** | Brengt de stand-by naar een andere cue van de lijst |
 
 Selecteer een cue om zijn details te zien: nummer, naam, notities, kleur, niveau, en hoeveel ervan naar elke [uitgang](outputs.md)

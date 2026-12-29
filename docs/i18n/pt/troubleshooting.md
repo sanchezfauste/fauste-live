@@ -16,6 +16,7 @@ Espetáculo.
 | **O ecrã da projeção não está ligado** | O som continua. A imagem nunca passa para outro ecrã | Veja o cabo. A imagem volta sozinha |
 | **A projeção falha repetidamente** | Já não é iniciada. O som continua | Escolha outra vez o ecrã em **Definições**, e veja o controlador da placa gráfica |
 | **… não se vê no ecrã** | Fica o que lá estava | Veja se o ficheiro abre noutro programa. Para os vídeos, procure o [FFmpeg](projection.md#before-you-start) em **Definições** |
+| **Uma mensagem não é enviada** para o seu destino | O som e a lista continuam. O outro equipamento não ouviu essa mensagem | Faça-o à mão nesse equipamento. Veja o cabo, e o destino em **Definições** |
 | **O espetáculo não está a ser guardado** | O espetáculo continua, e fica uma cópia noutra pasta | Liberte espaço ou ligue a unidade. Tenta de novo sozinho |
 
 ## Sem som {#no-sound}

@@ -1,6 +1,6 @@
 # Fauste Live — Erabiltzailearen gida
 
-<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.1.0-15-g0c9bb05, 0c9bb05 commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
+<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.1.0-26-g1676dbc, 1676dbc commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
 
 Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren proiektorearen irudiak eta bideoak. Cue-zerrenda bat prestatzen duzu, eta **GO** sakatzen duzu hurrengoak jo dezan.
 
@@ -19,6 +19,7 @@ inoiz mugitzen, eta ezerk ez ditu estaltzen.
 | [Cueak eta GO](cues.md) | Zerrenda, eszenak, itzaltzeak, gelditzeak, taldeak, cueak jaurtitzen dituzten cueak |
 | [Soinu baten zatia](sound.md) | Hasiera, amaiera, itzaltzeak eta begiztak uhin-formaren gainean |
 | [Irudiak eta bideoak](projection.md) | GO berari jarraitzen dion proiektore bat |
+| [Argiak eta beste gailuak](messages.md) | Mezuak MIDI eta OSC bidez, GO berarekin |
 | [Panela](panel.md) | Edozein unetan jaurtitzen diren efektuak |
 | [Irteerak](outputs.md) | Zein soinu zein kanaletatik ateratzen den |
 | [Pedalak, padak eta beste programak](control.md) | MIDI eta OSC bidezko kontrola |

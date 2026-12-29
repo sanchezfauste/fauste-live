@@ -1,6 +1,6 @@
 # Fauste Live — Guía de usuario
 
-<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.1.0-15-g0c9bb05, commit 0c9bb05) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
+<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.1.0-26-g1676dbc, commit 1676dbc) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
 
 Fauste Live lanza los cues de sonido de un espectáculo en directo, y las imágenes y vídeos de su
 proyector. Preparas una
@@ -24,6 +24,7 @@ paradas y los avisos no se mueven nunca y nada los tapa.
 | [Los cues y GO](cues.md) | La lista, escenas, fundidos, paradas, grupos, cues que lanzan cues |
 | [La parte de un sonido](sound.md) | Inicio, fin, fundidos y bucles sobre la forma de onda |
 | [Imágenes y vídeos](projection.md) | Un proyector que sigue al mismo GO |
+| [Luces y otros equipos](messages.md) | Mensajes por MIDI y OSC, con el mismo GO |
 | [El panel](panel.md) | Efectos que se lanzan en cualquier momento |
 | [Las salidas](outputs.md) | Qué sonido sale por qué canal |
 | [Pedales, pads y otros programas](control.md) | Control por MIDI y OSC |

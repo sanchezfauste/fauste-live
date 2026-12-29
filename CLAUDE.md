@@ -163,7 +163,7 @@ How the website and the translations are made is in
 | `crates/fl-store` | Show files, backups, patches, session, configuration, the saver thread |
 | `crates/fl-video` | Pictures, and videos through the `ffmpeg` program |
 | `crates/fl-link` | Messages between the processes, and their local socket or pipe. Other devices in `remote/` ([remote](docs/technical/remote.md)) |
-| `crates/fl-control` | What arrives by MIDI and OSC, as orders for the engine ([Control from outside](docs/technical/control.md)) |
+| `crates/fl-control` | What arrives by MIDI and OSC, as orders for the engine, and the messages of the cues ([MIDI and OSC](docs/technical/control.md)) |
 | `crates/fl-app` | The `fauste-live` binary: the engine process (`host.rs`), the window (`ui/`), the projection (`projector/`, held by `stage.rs`: [Projection](docs/technical/projection.md)) and the text interface (`console.rs`). Texts in `locales/` |
 | `crates/fl-mobile`, `mobile/android` | The Android application: the calls to the system, and its activity and service in Kotlin ([Android](docs/technical/mobile.md)) |
 | `packaging` | The icon and its sizes (`scripts/package/icons.sh`), and what the packages of each system need |

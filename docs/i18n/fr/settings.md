@@ -19,4 +19,6 @@ Chaque modification s'applique aussitôt, sauf indication contraire. Chaque ordi
 - **Projection :** l'écran où l'on voit les images et les vidéos, et le nombre maximal de lignes d'une vidéo. Voir
   [Images et vidéos](projection.md).
 - **Contrôle depuis l'extérieur :** MIDI et OSC. Voir [Pédales, pads et autres programmes](control.md).
+- **Messages à d'autres appareils :** où vont les cues de message depuis cet ordinateur. Voir
+  [Lumières et autres appareils](messages.md).
 - **Contrôle depuis un autre appareil :** voir [Depuis un autre appareil](remote.md).

@@ -5,7 +5,7 @@ use egui_phosphor::regular as icon;
 use fl_engine::director::EngineNotice;
 use fl_engine::listen::ListenNotice;
 use fl_link::{Device, LinkNotice, ToEngine};
-use fl_model::{Command, CueId, DeviceRef, Notice};
+use fl_model::{Command, CueId, DeviceRef, Notice, Unsent};
 use fl_store::OpenError;
 
 use super::compact::Size;
@@ -340,6 +340,23 @@ impl Screen {
                 Gravity::Warning,
                 self.tr.ta("input-lost", &[("name", name)]),
                 self.tr.t("input-lost-more"),
+            )),
+            LinkNotice::Engine(EngineNotice::NotSent { cue: id, to, why }) => {
+                let title = self.tr.ta("not-sent", &[("cue", &cue(id)), ("to", to)]);
+                let why = match why {
+                    Unsent::Fault(fault) => self.fault_text(*fault),
+                    Unsent::Late => self.tr.t("not-sent-late"),
+                    Unsent::Failed(error) => error.clone(),
+                };
+                Some((Gravity::Warning, title, why))
+            }
+            LinkNotice::Destination { name, lost: false } => {
+                answer(self.tr.ta("destination-back", &[("name", name)]))
+            }
+            LinkNotice::Destination { name, lost: true } => Some((
+                Gravity::Warning,
+                self.tr.ta("destination-lost", &[("name", name)]),
+                self.tr.t("destination-lost-more"),
             )),
             LinkNotice::OscRefused(why) => {
                 Some((Gravity::Warning, self.tr.t("osc-refused"), why.clone()))

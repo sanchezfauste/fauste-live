@@ -2,7 +2,7 @@ use std::ops::RangeInclusive;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{ControlConfig, RemoteConfig, Route};
+use crate::{Address, ControlConfig, RemoteConfig, Route};
 
 /// Every value of the rules that a user may change.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -486,6 +486,14 @@ impl Config {
             if valid != *value {
                 *value = valid;
                 corrected.push(name);
+            }
+        }
+        for destination in &mut self.control.destinations {
+            if let Address::Osc { port, .. } = &mut destination.address
+                && !(1..=65_535).contains(port)
+            {
+                *port = (*port).clamp(1, 65_535);
+                corrected.push("control.destinations");
             }
         }
         corrected

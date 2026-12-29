@@ -4,4 +4,5 @@
 
 mod midi;
 mod osc;
+mod outlet;
 mod worker;

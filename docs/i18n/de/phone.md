@@ -46,4 +46,5 @@ Das Telefon kann auch die Show eines Computers steuern und selbst nichts spielen
 
 ## Was es nur am Computer gibt {#what-is-only-on-the-computer}
 
-Das Ziehen von Zeilen und Dateien und die Schaltfläche, die den Ordner der Berichte öffnet.
+Das Ziehen von Zeilen und Dateien, die Schaltfläche, die den Ordner der Berichte öffnet, die
+[Bilder und Videos](projection.md) und die [Nachrichten an andere Geräte](messages.md).

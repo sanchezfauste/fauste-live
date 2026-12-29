@@ -12,6 +12,7 @@
 | Processes | `fl-app/tests/processes.rs` | Real processes that are killed and frozen. `FAUSTE_LIVE_BACKEND=null` has no sound card; `record` also writes what is played to the file in `FAUSTE_LIVE_RECORD`, so that a test compares every sample |
 | Service | `fl-app/tests/outside.rs` | The engine inside a service: it stays, it says what it does, its output does not jump (N1 to N7) |
 | Network | `fl-link/tests/it/remote.rs` | Real sockets, with a wire in the middle that holds what a device says; wrong codes, captured greetings, a device that does not read |
+| Messages | `fl-control/tests/it/outlet.rs` | Outputs that hang, go and return, and real datagrams |
 | Projection | `fl-app/tests/projection.rs` | The real process on a virtual screen, by its pixels: what is seen, loops, falls. It needs `Xvfb`, and `ffmpeg` for the videos: without them it is left out, unless `FAUSTE_LIVE_NEEDS_SCREEN` and `FAUSTE_LIVE_NEEDS_FFMPEG` say that they must be there, as in CI |
 | Window | `fl-app/tests/screen.rs` | The whole screen, by the names of its controls |
 | Untrusted data | `fuzz/` | Show files, messages of the link and of other devices, and OSC |
@@ -47,6 +48,8 @@ With the git hooks on, `pre-push` runs it when `target/` is over 10 GB.
   one Linux computer: 1667 GOs, no xruns, no blocks without file, memory stable.
   0.1.0 went out without repeating them on its last changes, and says so in the README.
 - Android on a real phone. On an emulator it was tried by hand ([Android](mobile.md#trying-it)).
+- The messages of the cues with a real lighting or mixing desk, and by MIDI on Windows and
+  macOS.
 - The projection on a real projector, on Windows and macOS, and for hours.
 - Load and latency on Windows, macOS and small computers.
 - A full disk. It takes the path of any error of writing, which is tested with

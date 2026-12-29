@@ -126,6 +126,7 @@ impl Screen {
             | Problem::ChannelsIgnored(cue)
             | Problem::Outside(cue)
             | Problem::Circle(cue)
+            | Problem::Unsent(cue, _)
             | Problem::Off(cue) => cue,
         };
         let what = match problem {
@@ -146,6 +147,7 @@ impl Screen {
             Problem::PartIgnored(_) => self.tr.t("check-part"),
             Problem::Outside(_) => self.tr.t("check-outside"),
             Problem::Circle(_) => self.tr.t("check-circle"),
+            Problem::Unsent(_, fault) => self.fault_text(fault),
             Problem::Off(_) => self.tr.t("check-off"),
             Problem::Lost(_) | Problem::Unassigned(_) | Problem::NoScreen | Problem::NoVideo => {
                 String::new()

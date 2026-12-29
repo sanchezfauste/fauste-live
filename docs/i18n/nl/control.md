@@ -31,6 +31,8 @@ Een eerste argument van 0 is een knop die wordt losgelaten, en doet niets.
 
 Alleen programma's op deze computer worden gehoord. **Ook vanaf andere apparaten in het netwerk** opent het voor allemaal, zonder wachtwoord: gebruik een netwerk dat alleen jij beheert.
 
+Andersom kan een cue [berichten sturen](messages.md) naar andere apparaten.
+
 ## Wat ze niet kunnen {#what-they-cannot-do}
 
 Wat van buiten komt volgt dezelfde regels als jij: twee GO's te dicht op elkaar zijn er één, en een cue die niet klaar is start niet de volgende. Het kan de show niet wijzigen. Een

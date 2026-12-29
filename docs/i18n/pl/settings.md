@@ -13,4 +13,6 @@ Każda zmiana działa od razu, chyba że napisano inaczej. Każdy komputer ma w�
 - **Przycinanie i wyrównywanie:** co liczy się jako cisza, ile jej zostaje i jak głośne są wyrównane cue. Zobacz [Przycinanie ciszy](sound.md#trim-silences).
 - **Projekcja:** ekran, na którym widać obrazy i wideo, oraz największa liczba linii wideo. Zobacz [Obrazy i wideo](projection.md).
 - **Sterowanie z zewnątrz:** MIDI i OSC. Zobacz [Pedały, pady i inne programy](control.md).
+- **Komunikaty do innych urządzeń:** dokąd idą z tego komputera cue z komunikatami. Zobacz
+  [Światła i inne urządzenia](messages.md).
 - **Sterowanie z innego urządzenia:** zobacz [Z innego urządzenia](remote.md).

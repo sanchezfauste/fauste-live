@@ -2,12 +2,13 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use crossbeam_channel::Sender;
 use fc_backends::{AudioBackend, DeviceId, OfflineBackend, OfflineDevice};
 use fl_engine::director::{Director, EngineNotice, Setup, State};
 use fl_engine::reader::Readers;
 use fl_model::{
-    AudioCue, Command, Config, CueId, CueKind, DeviceRef, Level, Live, Media, NewCue, OutputId,
-    Patch, Route, Send, Show, Wall,
+    AudioCue, Command, Config, CueId, CueKind, DeviceRef, Level, Live, Media, NewCue, Outgoing,
+    OutputId, Patch, Route, Send, Show, Wall,
 };
 
 /// The value of frame `i` in the files of [`indexed_wav`]: exact in 16 bits,
@@ -81,6 +82,8 @@ pub struct Rig {
     pub show: Show,
     pub patch: Patch,
     pub config: Config,
+    /// Where the messages to other devices are left.
+    pub messages: Option<Sender<Outgoing>>,
     pub now: Instant,
 }
 
@@ -119,6 +122,7 @@ impl Rig {
             show: Show::new("Test"),
             patch: Patch::default(),
             config,
+            messages: None,
             now: Instant::now(),
         }
     }
@@ -182,6 +186,7 @@ impl Rig {
             default_device: Some(device_ref("main")),
             readers: Readers::by_hand(),
             clock: Box::new(move || *said.lock().unwrap()),
+            messages: self.messages,
             threads: false,
         };
         Running {
