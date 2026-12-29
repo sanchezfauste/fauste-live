@@ -438,9 +438,18 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113 and U26 to U30: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
 | 9. Projection | [Its own design](2026-12-29-phase9-projection-design.md), rules R114 to R127 and U31 to U33: pictures, videos and black on a projector, in a process of their own |
 | 10. Messages | [Its own design](2026-12-29-phase10-messages-design.md), rules R128 to R136, U34 and U35: cues that send MIDI and OSC to other devices |
+| 11. The shape of a sound | [Its own design](2026-12-29-phase11-shaping-design.md), rules R137 to R149 and U36 to U39: the list on paper, fades between outputs, the level drawn on the waveform, texts on the screen and several loops |
 | Later | Timecode, lighting, plugins, a synchronised backup computer |
 
 A remote that loses the network never repeats an old GO when it reconnects. This is fixed now because it shapes the messages of §3.2.
+
+### Plans of Phase 11
+
+1. The cue list on paper (R137, R138, U36).
+2. Moving a sound (R139 to R142, U37).
+3. The level drawn (R143, R144, U38).
+4. Texts on the screen (R145, R146, U39).
+5. Several loops (R147 to R149, U38).
 
 ### Plans of Phase 10
 

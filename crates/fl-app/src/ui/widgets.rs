@@ -56,6 +56,11 @@ pub fn clock() -> String {
     format!("{:02}:{:02}:{:02}", now.hour(), now.minute(), now.second())
 }
 
+/// The date.
+pub fn day() -> String {
+    jiff::ZonedDateTime::now().date().to_string()
+}
+
 /// Whether a control of the show was just used. It acts when the button goes
 /// down, not when it is let go, as every sound desk.
 pub fn pressed(ui: &Ui, response: &Response) -> bool {

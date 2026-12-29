@@ -479,6 +479,10 @@ locked = O espetáculo está bloqueado. Mude para Ensaio para o editar
 
 ## The show with its media
 menu-save-portable = Guardar com os seus ficheiros…
+menu-sheet = Guardar a lista de cues…
+sheet-page = Página para imprimir
+sheet-table = Tabela (CSV)
+sheet-chain = ANTES E DEPOIS
 portable-title = Guardar com os seus ficheiros
 portable-progress = Cópia
 portable-going = O espetáculo e os seus ficheiros são copiados para uma pasta nova. O espetáculo aberto não muda, e pode continuar a trabalhar

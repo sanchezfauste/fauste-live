@@ -107,6 +107,7 @@ pub fn resolve(chosen: &str, system: Option<&str>) -> &'static Locale {
 }
 
 pub struct I18n {
+    tag: &'static str,
     primary: Option<Bundle>,
     fallback: Option<Bundle>,
 }
@@ -115,10 +116,17 @@ impl I18n {
     /// `chosen`: a tag, or empty for the language of the system.
     pub fn new(chosen: &str) -> Self {
         let system = sys_locale::get_locale();
+        let locale = resolve(chosen, system.as_deref());
         Self {
-            primary: bundle(resolve(chosen, system.as_deref())),
+            tag: locale.tag,
+            primary: bundle(locale),
             fallback: bundle(&ENGLISH),
         }
+    }
+
+    /// The tag of the language of its texts.
+    pub fn language(&self) -> &'static str {
+        self.tag
     }
 
     pub fn t(&self, key: &str) -> String {

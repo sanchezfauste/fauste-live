@@ -9,6 +9,7 @@ use fl_model::{Command, Edit, Mode};
 use super::compact::Size;
 use super::screen::{Page, Request, Screen};
 use super::shape::Colours;
+use super::sheet::Form;
 use super::theme;
 use super::view::{Link, name_of};
 use super::widgets::{self, Look};
@@ -185,6 +186,18 @@ impl Screen {
         let portable = egui::Button::new(self.tr.t("menu-save-portable"));
         if ui.add_enabled(!self.view.is_locked(), portable).clicked() {
             self.save_portable();
+        }
+        // It opens another program over the window, so not in Show (R138).
+        if !self.keeps_shows {
+            ui.add_enabled_ui(!self.view.is_locked(), |ui| {
+                ui.menu_button(self.tr.t("menu-sheet"), |ui| {
+                    for (key, form) in [("sheet-page", Form::Page), ("sheet-table", Form::Table)] {
+                        if ui.button(self.tr.t(key)).clicked() {
+                            self.save_sheet(form);
+                        }
+                    }
+                });
+            });
         }
         if !self.keeps_shows && ui.button(self.tr.t("menu-reports")).clicked() {
             self.ask(Request::OpenReports);

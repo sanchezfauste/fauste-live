@@ -44,6 +44,17 @@ show that is in it, assign its [outputs](outputs.md) and press **Check**.
 
 Carry it on two different drives.
 
+## The list on paper
+
+**Save the cue list…**, in the menu of the show, writes it all: numbers, names, lengths, what
+comes after each cue, notes and the panel.
+
+- **Page to print** opens in the browser, where you print it or save it as a PDF. Give it to
+  the stage manager, and keep one beside you: with it, the show can go on by hand.
+- **Table (CSV)** opens in any spreadsheet.
+
+It is there in Rehearsal. Save it again when the show changes.
+
 ## Before the doors open
 
 1. The computer is plugged in, and its notifications and updates are off.

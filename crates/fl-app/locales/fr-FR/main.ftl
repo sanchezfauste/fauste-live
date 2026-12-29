@@ -479,6 +479,10 @@ locked = Le spectacle est verrouillé. Passez en Répétition pour le modifier
 
 ## The show with its media
 menu-save-portable = Enregistrer avec ses médias…
+menu-sheet = Enregistrer la liste des cues…
+sheet-page = Page à imprimer
+sheet-table = Tableau (CSV)
+sheet-chain = AVANT ET APRÈS
 portable-title = Enregistrer avec ses médias
 portable-progress = Copie
 portable-going = Le spectacle et ses médias sont copiés dans un nouveau dossier. Le spectacle ouvert ne change pas, et vous pouvez continuer à travailler

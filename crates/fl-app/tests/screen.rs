@@ -1950,6 +1950,76 @@ fn r51_nothing_is_added_to_the_panel_in_show() {
 }
 
 #[test]
+fn r137_the_list_is_saved_as_a_page_and_as_a_table() {
+    let mut show = show(1);
+    let cue = Arc::make_mut(&mut show.cues[0]);
+    cue.name = "=1 <b>\"Rain\" & 'wind'".into();
+    cue.notes = "Two lines,\nand <script>".into();
+    cue.then = Then::Continue { after_ms: 1500 };
+    cue.wait_ms = 2000;
+    Arc::make_mut(&mut show.cues[1]).off = true;
+    let bell = AudioCue::new("/bell.wav".into(), &show);
+    let bell = Command::Edit(Edit::AddButton {
+        index: 0,
+        cue: NewCue::new("Bell", CueKind::Audio(bell)),
+        page: "House".into(),
+    });
+    let mut s = Stage::with(show);
+    s.live.apply(bell, s.now, &s.config);
+    s.tell();
+    s.settle();
+    let saved = |s: &mut Stage, form: &str| {
+        s.click("Show: Winter");
+        s.click("Save the cue list…");
+        s.click(form);
+        s.asked
+            .iter()
+            .rev()
+            .find_map(|request| match request {
+                Request::SaveSheet { text, extension } => Some((text.clone(), *extension)),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let (page, end) = saved(&mut s, "Page to print");
+    assert_eq!(end, "html");
+    assert!(page.contains("<html lang=\"en-US\">"));
+    // What the show says is a text (R138).
+    assert!(page.contains("=1 &lt;b&gt;&quot;Rain&quot; &amp; &#39;wind&#39;"));
+    assert!(!page.contains("<b>") && !page.contains("<script") && !page.contains("http"));
+    assert!(
+        page.contains("waits 00:02") && page.contains("1.5 s"),
+        "{page}"
+    );
+    assert!(page.contains("<tr class=\"off\">") && page.contains("turned off"));
+    let places = [
+        "1 Arrival",
+        "Two lines",
+        "Rain.wav",
+        "2 Storm",
+        "Panel House",
+        "bell.wav",
+    ];
+    let places = places.map(|text| page.find(text).unwrap_or_else(|| panic!("{text}")));
+    assert!(places.is_sorted(), "{places:?}");
+
+    let (table, end) = saved(&mut s, "Table (CSV)");
+    assert_eq!(end, "csv");
+    let first = table.lines().nth(2).unwrap();
+    assert!(first.starts_with("1.1,\"'=1 <b>\"\"Rain\"\""), "{first}");
+    // While one sounds, it still says how long it is.
+    s.key(Key::Space);
+    let (again, _) = saved(&mut s, "Table (CSV)");
+    assert_eq!(again, table);
+
+    // It opens another program over the window (R138).
+    s.click("Show mode");
+    s.click("Show: Winter");
+    let save = s.h.get_by_label("Save the cue list…");
+    assert!(save.accesskit_node().is_disabled());
+}
+
+#[test]
 fn s7_the_copy_is_followed_stopped_and_told() {
     let mut s = Stage::new();
     let menu = "Show: Winter";

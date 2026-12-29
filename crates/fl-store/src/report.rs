@@ -150,9 +150,14 @@ fn is_report(name: &str) -> bool {
 
 /// One row, on the disk before the next one.
 fn write(file: &mut File, row: &[String]) -> io::Result<()> {
-    let fields: Vec<String> = row.iter().map(|text| field(text)).collect();
-    file.write_all(format!("{}\r\n", fields.join(",")).as_bytes())?;
+    file.write_all(table_row(row).as_bytes())?;
     file.sync_data()
+}
+
+/// A row of a table that spreadsheets read, with its end.
+pub fn table_row(row: &[String]) -> String {
+    let fields: Vec<String> = row.iter().map(|text| field(text)).collect();
+    format!("{}\r\n", fields.join(","))
 }
 
 /// A text as a field of the table. The names of a show are untrusted: one

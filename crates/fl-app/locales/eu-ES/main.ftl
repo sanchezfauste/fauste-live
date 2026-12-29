@@ -479,6 +479,10 @@ locked = Ikuskizuna blokeatuta dago. Aldatu Entsegura editatzeko
 
 ## The show with its media
 menu-save-portable = Gorde bere fitxategiekin…
+menu-sheet = Gorde cueen zerrenda…
+sheet-page = Inprimatzeko orria
+sheet-table = Taula (CSV)
+sheet-chain = AURRETIK ETA ONDOREN
 portable-title = Gorde bere fitxategiekin
 portable-progress = Kopia
 portable-going = Ikuskizuna eta bere fitxategiak karpeta berri batera kopiatzen ari dira. Irekita dagoen ikuskizuna ez da aldatzen, eta lanean jarrai dezakezu

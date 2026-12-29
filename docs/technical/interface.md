@@ -76,6 +76,12 @@ No system says where the pointer is while files are dragged over the window. Wha
 dropped waits for the next movement of the pointer, up to half a second, to know whether it
 goes to the list or to the panel (U23).
 
+## The cue list on paper
+
+`ui/sheet.rs` makes a page or a table of the whole list in memory (R137), with the same texts
+as the rows, and `window.rs` writes it where the operator says and opens it. The page loads
+nothing, and what the show says goes through `safe` (R138).
+
 ## Drawing
 
 The window draws when something changes: once a second for the clock, and with

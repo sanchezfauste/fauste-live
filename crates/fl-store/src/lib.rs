@@ -16,7 +16,7 @@ pub use atomic::backup_path;
 pub use config::{load_config, save_config};
 pub use paths::{EXTENSION, Paths};
 pub use portable::{CopyError, Portable, file_name, save_portable};
-pub use report::Reporter;
+pub use report::{Reporter, table_row};
 pub use saver::{Flusher, SaveEvent, Saver};
 pub use session::{
     Session, load_audio_folder, load_patch, load_session, save_audio_folder, save_patch,

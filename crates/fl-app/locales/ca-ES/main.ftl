@@ -479,6 +479,10 @@ locked = L'espectacle està bloquejat. Canvia a Assaig per editar-lo
 
 ## The show with its media
 menu-save-portable = Desa amb els seus fitxers…
+menu-sheet = Desa la llista de cues…
+sheet-page = Pàgina per imprimir
+sheet-table = Taula (CSV)
+sheet-chain = ABANS I DESPRÉS
 portable-title = Desa amb els seus fitxers
 portable-progress = Còpia
 portable-going = L'espectacle i els seus fitxers es copien a una carpeta nova. L'espectacle obert no canvia, i pots continuar treballant
