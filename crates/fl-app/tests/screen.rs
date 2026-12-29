@@ -23,10 +23,11 @@ use fl_link::{
     Device, FileInfo, LinkNotice, ProjectionStatus, RemoteStatus, ShowView, ToEngine, ToInterface,
 };
 use fl_model::{
-    Action, Again, AtEnd, AudioCue, Channels, Command, Config, ControlAction, CueId, CueKind,
-    DeviceRef, Duck, Edit, Event, Fit, GoToCue, GroupCue, Live, Media, Mode, NewCue, NewScene,
-    Notice, OutputId, Patch, Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Show,
-    StillCue, Then, Trigger, VoiceId, Wall,
+    Action, Address, Again, AtEnd, AudioCue, Channels, Command, Config, ControlAction, CueId,
+    CueKind, Destination, DeviceRef, Duck, Edit, Event, Fault, Fit, GoToCue, GroupCue, Live, Media,
+    Message, MessageCue, Mode, NewCue, NewScene, Notice, OutputId, Patch, Picture,
+    Place as FlPlace, Problem, Row, SceneId, ScreenRef, Show, StillCue, Then, Trigger, Unsent,
+    VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -3617,4 +3618,141 @@ fn r127_the_check_tells_what_the_projection_lacks() {
     s.send(on(true));
     s.settle();
     assert!(!has(&s, Problem::NoScreen) && has(&s, Problem::NoVideo));
+}
+
+fn osc_to(host: &str) -> Address {
+    let (host, port) = (host.to_owned(), 8000);
+    Address::Osc { host, port }
+}
+
+/// A message to the lights, after what the show has.
+fn with_message() -> Stage {
+    let mut show = show(0);
+    let message = Message::Osc {
+        address: "/cue/1".into(),
+        arguments: String::new(),
+    };
+    let to = "Lights".into();
+    let kind = CueKind::Message(MessageCue { to, message });
+    show.push(NewCue::new("Blackout", kind));
+    Stage::with(show)
+}
+
+fn id_of(s: &Stage, name: &str) -> CueId {
+    let show = s.live.show();
+    show.cues.iter().find(|cue| cue.name == name).unwrap().id
+}
+
+fn message_of(s: &Stage, name: &str) -> MessageCue {
+    let show = s.live.show();
+    let cue = show.cues.iter().find(|cue| cue.name == name).unwrap();
+    let CueKind::Message(message) = &cue.kind else {
+        panic!()
+    };
+    message.clone()
+}
+
+#[test]
+fn u35_a_destination_is_added_renamed_and_removed() {
+    let mut s = with_message();
+    s.click("Settings");
+    s.reach("Add an OSC destination");
+    let destinations = |s: &Stage| s.config.control.destinations.clone();
+    assert_eq!(destinations(&s)[0].name, "Destination 1");
+    s.reach("Add a MIDI destination");
+    let midi = &destinations(&s)[1];
+    assert_eq!(midi.name, "Destination 2");
+    assert_eq!(
+        midi.address,
+        Address::Midi {
+            port: String::new()
+        }
+    );
+    assert!(s.sees("its MIDI output is not connected"));
+    s.send(ToInterface::MidiOutputs(vec!["Desk".into()]));
+    s.settle();
+    s.reach("Remove the destination Destination 1");
+    assert_eq!(destinations(&s).len(), 1);
+    assert_eq!(destinations(&s)[0].name, "Destination 2");
+}
+
+#[test]
+fn u35_the_cues_follow_the_new_name_of_their_destination() {
+    let mut s = with_message();
+    let address = osc_to("10.0.0.7");
+    let name = "Lights".into();
+    s.config.control.destinations = vec![Destination { name, address }];
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    s.click("Settings");
+    let name = "Name of the destination";
+    s.h.get_by_label(name).scroll_to_me();
+    s.settle();
+    s.field(name).click();
+    s.settle();
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    s.settle();
+    s.field(name).type_text("Lamps");
+    s.settle();
+    s.key(Key::Enter);
+    assert_eq!(s.config.control.destinations[0].name, "Lamps");
+    assert_eq!(message_of(&s, "Blackout").to, "Lamps");
+}
+
+#[test]
+fn u34_a_message_says_what_is_wrong_and_is_sent_to_try_it() {
+    let mut s = with_message();
+    let label = |s: &Stage| s.row("Blackout").accesskit_node().label().unwrap();
+    assert!(label(&s).contains("message"), "{}", label(&s));
+    s.click_row("Blackout");
+    s.settle();
+    assert!(s.sees("no destination with that name"));
+    let id = id_of(&s, "Blackout");
+    let unknown = Problem::Unsent(id, Fault::Unknown);
+    assert!(s.h.state().view.problems.contains(&unknown));
+    assert!(s.h.query_by_label("Send now").is_none());
+    let address = osc_to("10.0.0.7");
+    let name = "Lights".into();
+    s.config.control.destinations = vec![Destination { name, address }];
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    assert!(!s.h.state().view.problems.contains(&unknown));
+    s.reach("Send now");
+    let message = message_of(&s, "Blackout");
+    let now = ToEngine::SendNow { cue: id, message };
+    assert_eq!(s.asked.last(), Some(&Request::Engine(now)));
+}
+
+#[test]
+fn u34_a_message_is_added_for_the_first_destination() {
+    let mut s = Stage::new();
+    let port = "Desk".to_owned();
+    let address = Address::Midi { port };
+    let name = "Mixer".into();
+    s.config.control.destinations = vec![Destination { name, address }];
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    s.click("Add");
+    s.click("Message to another device");
+    let added = message_of(&s, "Message");
+    assert_eq!(added.to, "Mixer");
+    assert!(matches!(added.message, Message::Midi(_)));
+}
+
+#[test]
+fn r131_a_message_that_is_not_sent_is_seen_until_it_is_read() {
+    let mut s = with_message();
+    let cue = id_of(&s, "Blackout");
+    s.notice(LinkNotice::Engine(EngineNotice::NotSent {
+        cue,
+        to: "Lights".into(),
+        why: Unsent::Late,
+    }));
+    assert!(s.sees("Blackout is not sent to Lights"));
+    let mut s = with_message();
+    s.notice(LinkNotice::Destination {
+        name: "Lights".into(),
+        lost: true,
+    });
+    assert!(s.sees("The destination Lights is disconnected"));
 }

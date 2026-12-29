@@ -1,6 +1,6 @@
 //! From the messages of OSC to orders.
 
-use fl_model::ControlAction;
+use fl_model::{Argument, ControlAction, osc_arguments};
 use rosc::{OscMessage, OscPacket, OscType};
 
 use crate::Order;
@@ -60,6 +60,22 @@ fn order(message: &OscMessage) -> Option<Order> {
         }
     };
     Some(Order::Do(action))
+}
+
+/// The datagram of a message to another device. `None`: it is not well written.
+pub fn datagram(address: &str, arguments: &str) -> Option<Vec<u8>> {
+    let arguments = osc_arguments(arguments)?.into_iter();
+    let args = arguments.map(|argument| match argument {
+        Argument::Int(value) => OscType::Int(value),
+        Argument::Float(value) => OscType::Float(value),
+        Argument::Bool(value) => OscType::Bool(value),
+        Argument::Text(value) => OscType::String(value),
+    });
+    let message = OscMessage {
+        addr: address.to_owned(),
+        args: args.collect(),
+    };
+    rosc::encoder::encode(&OscPacket::Message(message)).ok()
 }
 
 /// Many send 1 when a button goes down and 0 when it goes up.

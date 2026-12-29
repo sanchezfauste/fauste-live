@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::Destination;
+
 /// A message that a controller sends. Channels, notes and the rest count
 /// from 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -47,6 +49,8 @@ pub struct ControlConfig {
     pub osc_port: u32,
     /// Also from other devices, without protection (R63).
     pub osc_network: bool,
+    /// Where the messages of the shows go (R130).
+    pub destinations: Vec<Destination>,
 }
 
 impl Default for ControlConfig {
@@ -57,6 +61,7 @@ impl Default for ControlConfig {
             osc: false,
             osc_port: 9000,
             osc_network: false,
+            destinations: Vec::new(),
         }
     }
 }

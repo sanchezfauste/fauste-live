@@ -9,8 +9,8 @@ english-link = "Das englische Original lesen"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Hauptmenü"
@@ -47,7 +47,7 @@ outputs = "Musik und Effekte auf verschiedene Kanäle des Mischpults, oder alles
 levels-title = "Pegel, die zusammenpassen"
 levels = "Ein Klick kürzt die Stille jedes Cues, ein weiterer macht sie gleich laut. Jeder Ausgang hat seine Anzeige und seinen Pegel im Saal."
 remote-title = "Von dort gestartet, wo Sie sind"
-remote = "Ein MIDI-Pedal, ein anderes Programm über OSC oder ein Telefon im selben Netzwerk. Ein GO, das zu spät kommt, wird nie ausgeführt."
+remote = "Ein MIDI-Pedal, ein anderes Programm über OSC oder ein Telefon im selben Netzwerk. Ein GO, das zu spät kommt, wird nie ausgeführt. Ein Cue kann auch MIDI oder OSC an das Licht senden."
 modes-title = "Probe und Vorstellung"
 modes = "In der Probe jeden Cue abspielen und bewegen. In der Vorstellung kann nichts versehentlich bearbeitet werden."
 check-title = "Eine Prüfung vor der Vorstellung"
@@ -92,6 +92,6 @@ local-shows = "die Show, der Sie noch keinen Ort gegeben haben, und die Berichte
 local-logs = "Protokolldateien, die die Namen Ihrer Cues und Dateien enthalten."
 local-leave = "Diese Dateien verlassen Ihr Gerät nie, es sei denn, Sie entscheiden sich, sie zu teilen, etwa indem Sie ein Protokoll an eine Fehlermeldung anhängen. Sie können sie jederzeit löschen. Beim Deinstallieren der Anwendung auf einem Computer bleiben sie, wo sie sind."
 network-heading = "Netzwerk"
-network = "Die Anwendung verbindet sich nicht mit dem Internet. Die Steuerung über OSC und von einem anderen Gerät ist aus, bis Sie sie einschalten. Sie funktioniert in Ihrem lokalen Netzwerk, und was zwischen zwei Geräten mit Fauste Live übertragen wird, ist verschlüsselt. Links in der Anwendung öffnen sich in Ihrem Webbrowser, dessen eigene Datenschutzerklärung dann gilt. Diese Website setzt keine Cookies und hat keine Zähler; sie merkt sich nur in Ihrem Browser die gewählte Sprache. Sie wird auf GitHub Pages gehostet, das Besuche nach seiner eigenen Datenschutzerklärung protokollieren kann."
+network = "Die Anwendung verbindet sich nicht mit dem Internet. Die Steuerung über OSC und von einem anderen Gerät ist aus, bis Sie sie einschalten. Sie funktioniert in Ihrem lokalen Netzwerk, und was zwischen zwei Geräten mit Fauste Live übertragen wird, ist verschlüsselt. Die Nachrichten, die eine Show an andere Geräte sendet, gehen nur an die Adressen, die Sie eintragen. Links in der Anwendung öffnen sich in Ihrem Webbrowser, dessen eigene Datenschutzerklärung dann gilt. Diese Website setzt keine Cookies und hat keine Zähler; sie merkt sich nur in Ihrem Browser die gewählte Sprache. Sie wird auf GitHub Pages gehostet, das Besuche nach seiner eigenen Datenschutzerklärung protokollieren kann."
 changes-heading = "Änderungen und Fragen"
 changes = "Ändert sich diese Erklärung, wird die neue Fassung auf dieser Seite mit einem neuen Datum veröffentlicht. Fragen können Sie im <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">Issue-Tracker</a> stellen oder dem Autor, Marc Sánchez Fauste, über <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a> schreiben."

@@ -12,6 +12,7 @@ pub mod i18n;
 pub(crate) mod keys;
 mod list;
 pub mod media;
+mod messages;
 mod meters;
 mod notices;
 mod outputs;

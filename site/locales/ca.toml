@@ -9,8 +9,8 @@ english-link = "Llegeix l'original en anglès"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Principal"
@@ -47,7 +47,7 @@ outputs = "La música i els efectes a canals diferents de la taula, o tot per un
 levels-title = "Nivells que quadren"
 levels = "Un clic retalla els silencis de cada cue i un altre fa que sonin igual de forts. Cada sortida té el seu mesurador i el seu nivell a la sala."
 remote-title = "Es llança des d'on siguis"
-remote = "Un pedal MIDI, un altre programa per OSC o un mòbil a la mateixa xarxa. Un GO que arriba tard no es fa mai."
+remote = "Un pedal MIDI, un altre programa per OSC o un mòbil a la mateixa xarxa. Un GO que arriba tard no es fa mai. Un cue també pot enviar MIDI o OSC als llums."
 modes-title = "Assaig i Funció"
 modes = "A l'assaig, reprodueix i mou qualsevol cue. A la funció no es pot editar res per error."
 check-title = "Una comprovació abans de la funció"
@@ -92,6 +92,6 @@ local-shows = "l'espectacle al qual encara no has donat un lloc, i els informes 
 local-logs = "fitxers de registre, que tenen els noms dels teus cues i fitxers."
 local-leave = "Aquests fitxers no surten mai del teu dispositiu si no decideixes compartir-los, per exemple adjuntant un registre a una incidència. Els pots esborrar quan vulguis. Desinstal·lar l'aplicació en un ordinador els deixa on són."
 network-heading = "Xarxa"
-network = "L'aplicació no es connecta a internet. El control per OSC i des d'un altre dispositiu estan apagats fins que els actives. Funcionen a la teva xarxa local, i el que va entre dos dispositius amb Fauste Live va xifrat. Els enllaços de l'aplicació s'obren al teu navegador web, i llavors s'aplica la seva pròpia política de privadesa. Aquest web no posa galetes ni té comptadors; només recorda, al teu navegador, l'idioma que tries. Està allotjat a GitHub Pages, que pot registrar les visites segons la seva pròpia política de privadesa."
+network = "L'aplicació no es connecta a internet. El control per OSC i des d'un altre dispositiu estan apagats fins que els actives. Funcionen a la teva xarxa local, i el que va entre dos dispositius amb Fauste Live va xifrat. Els missatges que un espectacle envia a altres equips només van a les adreces que tu escrius. Els enllaços de l'aplicació s'obren al teu navegador web, i llavors s'aplica la seva pròpia política de privadesa. Aquest web no posa galetes ni té comptadors; només recorda, al teu navegador, l'idioma que tries. Està allotjat a GitHub Pages, que pot registrar les visites segons la seva pròpia política de privadesa."
 changes-heading = "Canvis i contacte"
 changes = "Si aquesta política canvia, la nova versió es publica en aquesta pàgina amb una data nova. Pots preguntar al <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">gestor d'incidències</a> o escriure a l'autor, Marc Sánchez Fauste, a través de <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."

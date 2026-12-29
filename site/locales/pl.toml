@@ -9,8 +9,8 @@ english-link = "Przeczytaj oryginał po angielsku"
 
 [source-hash]
 common = "d4080e3e671d2848255cc4caff571e1565669fb8973eb65bfe44b4d6319765dd"
-index = "e623c6a82be9cfae028f220b461cbb9ce73668a9a74f5dd889954c7817776ea7"
-privacy = "30b3fb6b9475270471a9e3a7169e98ccf7d28e93b83c3c49cb8db7463aa46ce8"
+index = "41b8388f636952e859cd06e1f1907d446985b25d8ae063e3cf9ab75de864667c"
+privacy = "050a81ddfcb1ce83722a214758591fa62fe8207aaabe22835f65847086244d70"
 
 [common]
 nav = "Główne"
@@ -47,7 +47,7 @@ outputs = "Muzyka i efekty na różne kanały stołu albo wszystko jednym. W inn
 levels-title = "Poziomy, które do siebie pasują"
 levels = "Jedno kliknięcie przycina ciszę w każdym cue, a drugie sprawia, że są równie głośne. Każde wyjście ma swój miernik i swój poziom na sali."
 remote-title = "Uruchamiany stamtąd, gdzie jesteś"
-remote = "Pedał MIDI, inny program przez OSC albo telefon w tej samej sieci. Spóźnione GO nigdy nie jest wykonywane."
+remote = "Pedał MIDI, inny program przez OSC albo telefon w tej samej sieci. Spóźnione GO nigdy nie jest wykonywane. Cue może też wysłać MIDI lub OSC do świateł."
 modes-title = "Próba i Spektakl"
 modes = "Podczas próby odtwarzaj i przesuwaj dowolny cue. W trakcie spektaklu niczego nie można zmienić przez pomyłkę."
 check-title = "Sprawdzenie przed spektaklem"
@@ -92,6 +92,6 @@ local-shows = "spektakl, któremu nie nadano jeszcze miejsca, i raporty ze spekt
 local-logs = "pliki dziennika, które zawierają nazwy twoich cue i plików."
 local-leave = "Te pliki nigdy nie opuszczają twojego urządzenia, chyba że zdecydujesz się je udostępnić, na przykład dołączając dziennik do zgłoszenia błędu. Możesz je usunąć w każdej chwili. Odinstalowanie aplikacji z komputera zostawia je na miejscu."
 network-heading = "Sieć"
-network = "Aplikacja nie łączy się z internetem. Sterowanie przez OSC i z innego urządzenia jest wyłączone, dopóki go nie włączysz. Działa w twojej sieci lokalnej, a to, co przechodzi między dwoma urządzeniami z Fauste Live, jest szyfrowane. Odnośniki w aplikacji otwierają się w twojej przeglądarce, której własna polityka prywatności wtedy obowiązuje. Ta strona nie ustawia ciasteczek i nie ma liczników; pamięta tylko, w twojej przeglądarce, wybrany język. Jest hostowana w GitHub Pages, które może rejestrować odwiedziny zgodnie z własną polityką prywatności."
+network = "Aplikacja nie łączy się z internetem. Sterowanie przez OSC i z innego urządzenia jest wyłączone, dopóki go nie włączysz. Działa w twojej sieci lokalnej, a to, co przechodzi między dwoma urządzeniami z Fauste Live, jest szyfrowane. Komunikaty, które spektakl wysyła do innych urządzeń, trafiają tylko pod adresy, które wpiszesz. Odnośniki w aplikacji otwierają się w twojej przeglądarce, której własna polityka prywatności wtedy obowiązuje. Ta strona nie ustawia ciasteczek i nie ma liczników; pamięta tylko, w twojej przeglądarce, wybrany język. Jest hostowana w GitHub Pages, które może rejestrować odwiedziny zgodnie z własną polityką prywatności."
 changes-heading = "Zmiany i pytania"
 changes = "Jeśli ta polityka się zmieni, nowa wersja zostanie opublikowana na tej stronie z nową datą. Pytania można zadać w <a href=\"https://github.com/sanchezfauste/fauste-live/issues\">systemie zgłoszeń</a> albo pisząc do autora, Marc Sánchez Fauste, przez <a href=\"https://sanchezfauste.com/\">sanchezfauste.com</a>."

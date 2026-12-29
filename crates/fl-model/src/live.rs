@@ -158,6 +158,10 @@ pub enum Action {
         voice: VoiceId,
     },
     SilenceAll,
+    /// The message of this cue is sent (R128).
+    Message {
+        cue: CueId,
+    },
     Notice(Notice),
 }
 
@@ -1349,6 +1353,8 @@ impl Live {
             // The standby goes through it, and nothing fires it.
             CueKind::GoTo(_) => (Vec::new(), End::At(at)),
             CueKind::Wait(wait) => (Vec::new(), End::At(at + millis(wait.duration_ms))),
+            // Whether it arrives is of no matter to the show (R131).
+            CueKind::Message(_) => (vec![Action::Message { cue: id }], End::At(at)),
             CueKind::Still(still) => {
                 if still.file.is_some() {
                     let shown = Shown {

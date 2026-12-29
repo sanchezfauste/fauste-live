@@ -85,6 +85,8 @@ The user guide is in English, with AI translations into ten more languages.
 - **Fired from where you are:** MIDI pedals and pads, other programs with OSC, or a
   phone on the same network, with a code and encrypted. A GO that arrives late is
   never done.
+- **It moves the lights too:** a cue sends a MIDI or OSC message to a lighting desk, a
+  mixing desk or another program. If it fails, the sound goes on and a notice says so.
 - **Any number of outputs:** named outputs, assigned to the channels of each
   computer's sound card, or everything through a single one.
 - **A lost sound card does not stop the show:** it goes on in silence and the
@@ -181,7 +183,7 @@ The packages of this system are made in `dist/` by `scripts/package/linux.sh`,
 | [`fl-video`](crates/fl-video) | Reading pictures and, with the `ffmpeg` program, videos |
 | [`fl-store`](crates/fl-store) | Show files, backups, patches, session, configuration |
 | [`fl-link`](crates/fl-link) | What the engine and the interface say to each other, also from another device |
-| [`fl-control`](crates/fl-control) | MIDI and OSC as orders for the engine |
+| [`fl-control`](crates/fl-control) | MIDI and OSC: orders for the engine, and the messages of the cues |
 | [`fl-app`](crates/fl-app) | The `fauste-live` binary: the engine process, the window and the text interface |
 | [`fl-mobile`](crates/fl-mobile) | The Android application |
 
@@ -258,6 +260,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
 | 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
 | 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
+| 10. Messages | Cues that send MIDI and OSC to lights and other devices | done; to be tried with real desks |
 
 ## Documentation
 

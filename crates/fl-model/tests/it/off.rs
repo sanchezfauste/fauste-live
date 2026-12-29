@@ -3,7 +3,7 @@ use fl_model::{
     Then, check,
 };
 
-use crate::support::{Stage, audio, notice, started};
+use crate::support::{NOWHERE, Stage, audio, notice, started};
 
 const NOW: Then = Then::Continue { after_ms: 0 };
 
@@ -126,6 +126,8 @@ fn r96_it_is_an_edit_and_the_check_only_names_it() {
         length_ms: &|_| None,
         lost: &[],
         folder: None,
+        control: &NOWHERE,
+        midi_outputs: &[],
     };
     let found = check(s.live.show(), &Patch::default(), &seen);
     assert!(found.contains(&Problem::Off(ids[0])));

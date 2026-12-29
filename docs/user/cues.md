@@ -26,6 +26,7 @@ Press **Add**:
 | **Loop exit** | Lets a cue leave its [loop](sound.md#loops) at the end of the pass |
 | **Wait** | Lasts a time and does nothing |
 | **Group** | Fires several cues, at once or one after another |
+| **Message to another device** | Tells the [lights or another program](messages.md) what to do |
 | **Go to** | Takes the standby to another cue of the list |
 
 Select a cue to see its details: number, name, notes, colour, level, and how much

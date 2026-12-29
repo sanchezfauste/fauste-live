@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::{Cue, CueId, CueKind, OutputId, Patch, Show, StopTarget};
+use crate::{ControlConfig, Cue, CueId, CueKind, Fault, OutputId, Patch, Show, StopTarget};
 
 /// What the check needs to know from outside the show.
 #[derive(Clone, Copy)]
@@ -21,6 +21,10 @@ pub struct Seen<'a> {
     pub video: bool,
     /// The outputs whose device is not there.
     pub lost: &'a [OutputId],
+    /// Where the messages go in this computer (R136).
+    pub control: &'a ControlConfig,
+    /// The MIDI outputs that are connected.
+    pub midi_outputs: &'a [String],
     /// Where the show is. `None`: it has no place yet.
     pub folder: Option<&'a Path>,
 }
@@ -53,6 +57,8 @@ pub enum Problem {
     Outside(CueId),
     /// It leads back to itself with no cue on the way (R109).
     Circle(CueId),
+    /// Its message would not arrive (R136).
+    Unsent(CueId, Fault),
     /// It was turned off (R96).
     Off(CueId),
 }
@@ -148,6 +154,12 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
                 found.push(Problem::Circle(id));
             }
             show.position(jump.target).is_some()
+        }
+        CueKind::Message(message) => {
+            if let Err(fault) = message.way(seen.control, seen.midi_outputs) {
+                found.push(Problem::Unsent(id, fault));
+            }
+            true
         }
         CueKind::Wait(_) => true,
         CueKind::Group(group) => {

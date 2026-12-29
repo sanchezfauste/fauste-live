@@ -19,6 +19,7 @@
       <li>Audio, fade, stop, wait and group cues, in scenes</li>
       <li>Trimming, fades and loops on the waveform</li>
       <li>Pictures and videos on a projector, with the same GO</li>
+      <li>MIDI and OSC messages to the lights and other devices</li>
       <li>A panel of effects apart from the list</li>
       <li>Rehearsal and Show modes, and a check before the show</li>
       <li>Named outputs, assigned to the sound card of each computer</li>

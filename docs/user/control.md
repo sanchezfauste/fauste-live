@@ -34,6 +34,8 @@ A first argument of 0 is a button that is released, and does nothing.
 Only programs on this computer are heard. **Also from other devices on the network** opens
 it to all of them, without a password: use a network that only you control.
 
+The other way round, a cue can [send messages](messages.md) to other devices.
+
 ## What they cannot do
 
 What comes from outside follows the same rules as you: two GO too close are one, and a

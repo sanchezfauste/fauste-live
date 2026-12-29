@@ -1,7 +1,10 @@
-# Control from outside (`fl-control`)
+# MIDI and OSC (`fl-control`)
 
-What arrives by MIDI and OSC, as orders for the show (spec §4.17). It runs in the engine
-process, so a pedal works without a window.
+What arrives by MIDI and OSC, as orders for the show (spec §4.17), and the messages that its
+cues send ([spec of Phase 10](../superpowers/specs/2026-12-29-phase10-messages-design.md)). It
+runs in the engine process, so a pedal works without a window.
+
+## What arrives
 
 | Module | Content |
 |---|---|
@@ -21,6 +24,29 @@ The window sends `ToEngine::Learn(true)`, and the next press comes back as
 `ToInterface::Learnt` in place of doing anything. The window waits 25 seconds and the
 engine 30, so that a press meant to be learnt never fires.
 
+## What is sent
+
+| Module | Content |
+|---|---|
+| `outputs` | The MIDI outputs, of the system or of a test. Their names lose the numbers that Linux gives them each time |
+| `outlet` | The threads that send |
+
+```text
+director ── try_send ──▶ queue ──▶ fl-messages ──▶ one fl-message-out for each destination
+                                       ▲
+                       fl-outputs ─────┘ which MIDI outputs there are, every second
+```
+
+- The director never waits: with a full queue the message is lost, and told (R131).
+- Every call to the system that may hang is in a thread that nobody waits for. A device that
+  hangs only holds its own messages, and those older than a second are discarded (R132).
+- `MessageCue::way` in `fl-model` says where a message goes in this computer, or its `Fault`.
+  The check, the window and `outlet` ask the same function, so they cannot disagree.
+- The queue is of the host. If `outlet` falls, the host starts another one on it.
+- What was not sent comes back as `Told`, and the host makes a notice and a row of the report.
+- An application on Linux sees its own ports. Those that begin with its name are neither heard
+  nor offered (R134).
+
 ## Trying it
 
 `cargo test -p fl-control --test it system_are -- --ignored` plugs a virtual port in the
@@ -30,5 +56,8 @@ MIDI of the system. A real datagram on Linux:
 printf '/fauste/go\0\0,\0\0\0' > /dev/udp/127.0.0.1/9000
 ```
 
-Not tried: Windows and macOS with a real controller. On macOS the list of inputs may not
+`cargo test -p fl-control --test it outputs_of_the_system -- --ignored` sends to a virtual port
+of the system.
+
+Not tried: Windows and macOS with a real controller, nor sending to a real desk. On macOS the list of inputs may not
 change while the application runs, because the system tells it through the main thread.
