@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::Child;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use crossbeam_channel::{Receiver, TryRecvError, bounded};
 
@@ -13,6 +14,9 @@ use crate::{About, Size};
 
 /// How many images wait for their time. One of 1080 lines takes 8 MB.
 const AHEAD: usize = 6;
+
+/// How long one without images waits for its reason.
+const REASON: Duration = Duration::from_secs(1);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Frame {
@@ -74,6 +78,7 @@ impl Frames {
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
         let said = why.clone();
+        let (told, reason) = bounded::<()>(1);
         let mut run = |name: &str, work: Box<dyn FnOnce() + Send>| {
             let thread = std::thread::Builder::new().name(name.to_owned());
             match thread.spawn(work) {
@@ -91,9 +96,15 @@ impl Frames {
                 let Some(mut from) = stdout else { return };
                 for place in 0.. {
                     let mut pixels = vec![0; bytes];
-                    if from.read_exact(&mut pixels).is_err()
-                        || out.send(Frame { place, pixels }).is_err()
-                    {
+                    if from.read_exact(&mut pixels).is_err() {
+                        // Its end is known when `out` goes: by then,
+                        // `why` has to have the reason.
+                        if place == 0 {
+                            let _ = reason.recv_timeout(REASON);
+                        }
+                        return;
+                    }
+                    if out.send(Frame { place, pixels }).is_err() {
                         return;
                     }
                 }
@@ -108,6 +119,7 @@ impl Frames {
                 let _ = from.by_ref().take(500).read_to_end(&mut first);
                 let text = String::from_utf8_lossy(&first).trim().to_owned();
                 *said.lock().unwrap_or_else(PoisonError::into_inner) = text;
+                let _ = told.try_send(());
                 // One that complains of every image must not stop for it.
                 let _ = std::io::copy(&mut from, &mut rest);
             }),
