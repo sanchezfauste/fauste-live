@@ -17,6 +17,7 @@ mod in_order;
 mod listen;
 mod load;
 mod lost;
+mod messages;
 mod mixer;
 mod pause;
 mod reader;

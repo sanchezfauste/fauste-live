@@ -5,7 +5,7 @@ use fl_model::{
     Patch, Problem, Seen, StopTarget, Then, VoiceId, WaitCue, check,
 };
 
-use crate::support::{Stage, audio, started, started_voice, stop};
+use crate::support::{NOWHERE, Stage, audio, started, started_voice, stop};
 
 /// Cues 3, 4… and the group, which is the first of the list. `times` and
 /// `crossfade_ms` are its own.
@@ -259,6 +259,8 @@ fn r99_the_check_warns_of_one_that_never_ends() {
             length_ms: &|_| None,
             lost: &[],
             folder: None,
+            control: &NOWHERE,
+            midi_outputs: &[],
         };
         check(s.live.show(), &Patch::default(), &seen)
     };

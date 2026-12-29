@@ -2,7 +2,7 @@ use fl_model::{
     Command, CueId, CueKind, GoToCue, GroupCue, NewCue, Patch, Problem, Seen, Show, Then, check,
 };
 
-use crate::support::{Stage, audio, show, started};
+use crate::support::{NOWHERE, Stage, audio, show, started};
 
 fn go_to(target: u64) -> NewCue {
     let target = CueId(target);
@@ -19,6 +19,8 @@ fn problems(show: &Show) -> Vec<Problem> {
         length_ms: &|_| None,
         lost: &[],
         folder: None,
+        control: &NOWHERE,
+        midi_outputs: &[],
     };
     let mut found = check(show, &Patch::default(), &seen);
     found.retain(|problem| matches!(problem, Problem::Circle(_) | Problem::NoTarget(_)));

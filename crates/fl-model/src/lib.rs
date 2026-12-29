@@ -13,6 +13,7 @@ mod edit;
 pub mod file_name;
 mod level;
 mod live;
+mod message;
 mod part;
 mod paste;
 mod patch;
@@ -34,6 +35,10 @@ pub use edit::Edit;
 pub use level::Level;
 pub use live::{
     Action, Command, Entering, Event, Going, Live, Media, Mode, Notice, Voice, VoiceId,
+};
+pub use message::{
+    Address, Argument, Destination, Fault, Message, MessageCue, MidiMessage, Outgoing, Unsent,
+    osc_arguments,
 };
 pub use part::{Loop, Part, SHORTEST_LOOP_MS};
 pub use paste::Settings;

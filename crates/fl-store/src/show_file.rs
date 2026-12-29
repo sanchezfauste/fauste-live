@@ -13,7 +13,7 @@ use crate::atomic::{self, backup_path, free_sibling};
 use crate::paths::{is_id, new_id};
 
 /// Raised by a change that older versions cannot read.
-const SCHEMA: u64 = 2;
+const SCHEMA: u64 = 3;
 
 /// A show and the id that ties it to its patch on each computer.
 #[derive(Debug, Clone, PartialEq)]

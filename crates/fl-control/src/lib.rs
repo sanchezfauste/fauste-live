@@ -1,10 +1,13 @@
 //! What arrives from controllers and other programs, as orders for the show
-//! (spec §4.17). Nothing here can hold the engine.
+//! (spec §4.17), and the messages of the show to other devices (spec of phase
+//! 10). Nothing here can hold the engine.
 #![deny(clippy::indexing_slicing)]
 
 mod inputs;
 pub mod midi;
 pub mod osc;
+mod outlet;
+mod outputs;
 mod worker;
 
 use std::time::Instant;
@@ -13,6 +16,8 @@ use fl_model::{ControlAction, Trigger};
 use serde::{Deserialize, Serialize};
 
 pub use inputs::{Inputs, OnMessage, Port, SystemInputs};
+pub use outlet::{Outlet, Told};
+pub use outputs::{Outputs, SendBytes, SystemOutputs};
 pub use worker::Control;
 
 /// What somebody outside asks for.

@@ -13,6 +13,7 @@ mod go;
 mod in_order;
 mod invariants;
 mod jumps;
+mod message;
 mod off;
 mod panel;
 mod part;

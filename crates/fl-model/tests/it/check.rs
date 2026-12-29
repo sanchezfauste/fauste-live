@@ -7,7 +7,7 @@ use fl_model::{
     Patch, Picture, Problem, Route, Seen, Show, StillCue, StopTarget, check,
 };
 
-use crate::support::{Stage, audio, fade, notice, show, stop};
+use crate::support::{NOWHERE, Stage, audio, fade, notice, show, stop};
 
 #[test]
 fn r51_the_show_is_not_changed_in_show() {
@@ -55,6 +55,8 @@ fn seen<'a>(
         video: true,
         lost: &[],
         folder: None,
+        control: &NOWHERE,
+        midi_outputs: &[],
     }
 }
 

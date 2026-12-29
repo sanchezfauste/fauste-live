@@ -1,6 +1,6 @@
 use fl_model::{AudioCue, Channels, Command, CueKind, Edit, Patch, Problem, Seen, Show, check};
 
-use crate::support::{Stage, audio};
+use crate::support::{NOWHERE, Stage, audio};
 
 fn of(left: &[u16], right: &[u16]) -> Channels {
     Channels {
@@ -47,6 +47,8 @@ fn r50_the_check_says_when_the_choice_is_ignored() {
             length_ms: &|_| None,
             lost: &[],
             folder: None,
+            control: &NOWHERE,
+            midi_outputs: &[],
         };
         let mut found = check(&show, &Patch::default(), &seen);
         found.retain(|problem| !matches!(problem, Problem::Unassigned(_)));

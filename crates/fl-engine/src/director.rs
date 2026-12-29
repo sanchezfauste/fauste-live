@@ -5,11 +5,12 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crossbeam_channel::Sender;
 use fc_backends::AudioBackend;
 use fc_dsp::ramp::{Curve as Shape, Ramp};
 use fl_model::{
     Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Live, Media,
-    Mode, NextTime, Notice, Output, OutputId, Patch, Send, Show, VoiceId, Wall,
+    Mode, NextTime, Notice, Outgoing, Output, OutputId, Patch, Send, Show, Unsent, VoiceId, Wall,
 };
 use serde::{Deserialize, Serialize};
 
@@ -53,6 +54,13 @@ pub enum EngineNotice {
     },
     /// Nothing is heard in the headphones (R59).
     Listen(ListenNotice),
+    /// A message did not leave (R131).
+    NotSent {
+        cue: CueId,
+        /// Its destination.
+        to: String,
+        why: Unsent,
+    },
 }
 
 /// Something of the show, for its report (I1).
@@ -73,6 +81,8 @@ pub enum Happened {
     Shows(CueId),
     /// The screen is in black.
     Dark,
+    /// Its message leaves (R128).
+    Sends(CueId),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -412,6 +422,7 @@ pub struct Director {
     pub(crate) buses: Vec<Bus>,
     readers: Readers,
     clock: Clock,
+    messages: Option<Sender<Outgoing>>,
     threads: bool,
     epoch: Instant,
     selected: Option<CueId>,
@@ -449,6 +460,9 @@ pub struct Setup {
     pub readers: Readers,
     /// What the clock of the computer says.
     pub clock: Clock,
+    /// Where the messages of the cues are left. What is full is not waited
+    /// for. `None`: they are only recorded.
+    pub messages: Option<Sender<Outgoing>>,
     /// Opens devices on threads of their own. `false` in tests.
     pub threads: bool,
 }
@@ -467,6 +481,7 @@ impl Director {
             buses: Vec::new(),
             readers: setup.readers,
             clock: setup.clock,
+            messages: setup.messages,
             threads: setup.threads,
             // The times of the model start at 0, and an earlier instant may
             // not exist.
@@ -934,6 +949,7 @@ impl Director {
                     self.pending
                         .retain(|_, pending| matches!(pending.purpose, Purpose::Cue { .. }));
                 }
+                Action::Message { cue } => self.send_message(cue, now),
                 Action::Notice(notice) => self.notices.push(EngineNotice::Show(notice)),
             }
         }
@@ -949,10 +965,30 @@ impl Director {
             Action::Start { cue, .. } => Some(Happened::Starts(*cue)),
             Action::Fade { voice, .. } => cue_of(voice).map(Happened::Fades),
             Action::Stop { voice, .. } => cue_of(voice).map(Happened::Stops),
+            Action::Message { cue } => Some(Happened::Sends(*cue)),
             _ => None,
         };
         if let Some(what) = what {
             self.record(now, what);
+        }
+    }
+
+    /// Leaves a message for whoever sends it (R131).
+    fn send_message(&mut self, cue: CueId, now: Instant) {
+        let kind = self.live.show().cue(cue).map(|cue| &cue.kind);
+        let (Some(CueKind::Message(message)), Some(messages)) = (kind, &self.messages) else {
+            return;
+        };
+        let message = message.clone();
+        let to = message.to.clone();
+        let outgoing = Outgoing {
+            cue,
+            message,
+            at: now,
+        };
+        if messages.try_send(outgoing).is_err() {
+            let why = Unsent::Late;
+            self.notices.push(EngineNotice::NotSent { cue, to, why });
         }
     }
 

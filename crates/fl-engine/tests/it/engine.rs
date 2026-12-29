@@ -38,6 +38,7 @@ fn spawn(show: Show, mut config: Config) -> Engine {
         }),
         readers: Readers::spawn().unwrap(),
         clock: Box::new(|| fl_model::Wall { day: 0, ms: 0 }),
+        messages: None,
         threads: true,
     };
     Engine::spawn(Director::new(setup, Instant::now())).unwrap()
