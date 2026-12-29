@@ -38,7 +38,7 @@ pub enum ToEngine {
     /// Goodbye: the interface leaves and the engine stays.
     Leave,
     Command {
-        command: Command,
+        command: Box<Command>,
         /// How long ago the operator did it: clocks are not shared.
         age_us: u64,
     },
@@ -85,7 +85,10 @@ impl ToEngine {
     /// The operator did it at `asked`.
     pub fn command(command: Command, asked: Instant) -> Self {
         let age_us = u64::try_from(asked.elapsed().as_micros()).unwrap_or(u64::MAX);
-        Self::Command { command, age_us }
+        Self::Command {
+            command: Box::new(command),
+            age_us,
+        }
     }
 }
 

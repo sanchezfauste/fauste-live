@@ -138,9 +138,11 @@ pub enum Action {
         voice: VoiceId,
         secs: f64,
     },
-    /// The pass in progress is the last one.
+    /// The pass in progress is the last one of its loop, and with `all` each
+    /// loop that comes after it is heard once (R148, R149).
     LeaveLoop {
         voice: VoiceId,
+        all: bool,
     },
     /// It waits where it is, with its fades.
     Pause {
@@ -1026,7 +1028,10 @@ impl Live {
         for voice in self.voices.iter_mut().filter(|voice| voice.id == after) {
             voice.holds = false;
         }
-        let mut actions = vec![Action::LeaveLoop { voice: after }];
+        let mut actions = vec![Action::LeaveLoop {
+            voice: after,
+            all: true,
+        }];
         if let Some(cue) = self.standby {
             let join = self.join(after, cue, config);
             let voice = match &join {
@@ -1764,10 +1769,17 @@ impl Live {
     /// Nothing when the cue does not sound.
     fn leave_loop(&mut self, id: CueId) -> Vec<Action> {
         let of_cue = |voice: &&mut Voice| voice.cue == id && voice.stops_at.is_none();
+        // With several loops the next GO is still for those that are left.
+        let has_more = self.show.cue(id).is_some_and(|cue| match &cue.kind {
+            CueKind::Audio(audio) => audio.part.valid(None).loops.len() > 1,
+            _ => false,
+        });
         let leave = |voice: &mut Voice| {
-            // The next GO is no longer for it.
-            voice.holds = false;
-            Action::LeaveLoop { voice: voice.id }
+            voice.holds &= has_more;
+            Action::LeaveLoop {
+                voice: voice.id,
+                all: false,
+            }
         };
         self.voices.iter_mut().filter(of_cue).map(leave).collect()
     }

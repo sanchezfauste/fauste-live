@@ -412,13 +412,14 @@ fn r38_a_loop_is_left_at_the_end_of_its_pass_and_not_before() {
     desk.send(Mix::Leave {
         voice: VoiceId(1),
         from: 30,
+        all: false,
     });
     out.extend(heard(&mut desk, 60));
     let passes = (1..=25).chain(15..=25).chain(26..=45);
     let expected: Vec<f32> = passes.map(|i| i as f32).collect();
     assert_eq!(out[..56], expected);
     assert!(out[56..].iter().all(|s| *s == 0.0));
-    assert_eq!(shared.left(), Some(36));
+    assert_eq!(shared.left(0), Some(36));
     assert!(shared.ended());
     assert_eq!(shared.starved(), 0);
 }
@@ -439,4 +440,36 @@ fn a_voice_that_skips_into_a_loop_counts_its_passes() {
     let (voice, _) = Voice::new(VoiceId(1), looping(Some(2)), 1.0, stereo());
     desk.send(Mix::Start(voice.skipping(38)));
     assert_eq!(heard(&mut desk, 3), [28.0, 29.0, 30.0]);
+}
+
+#[test]
+fn r147_two_loops_that_end_in_the_same_block_free_nothing_there() {
+    // Up to 5; 3 to 5 again; then 6 to 10, and 8 to 10 again; and from 11.
+    let looped = |samples: Vec<f32>, next_end, pass, after| {
+        let mut clip = Clip::whole(samples);
+        clip.looped = Some(Looped {
+            next_end,
+            pass,
+            times: Some(2),
+            after: Box::new(after),
+        });
+        clip
+    };
+    let second = [counting(5, 5), counting(7, 3), counting(7, 3)].concat();
+    let second = looped(second, 5, 3, Clip::whole(counting(10, 20)));
+    let first = [counting(0, 5), counting(2, 3), counting(2, 3)].concat();
+    let mut desk = Desk::new(2, 1);
+    let shared = desk.start(1, looped(first, 5, 3, second));
+    let out = heard(&mut desk, 30);
+    let expected = [
+        counting(0, 5),
+        counting(2, 3),
+        counting(5, 5),
+        counting(7, 3),
+        counting(10, 14),
+    ]
+    .concat();
+    assert_eq!(out, channel(&expected, 0, 2));
+    assert_eq!((shared.left(0), shared.left(1)), (Some(8), Some(16)));
+    assert_eq!(shared.left(2), None);
 }

@@ -77,7 +77,7 @@ fn r82_it_repeats_its_loop_whatever_its_passes_say_and_then_what_follows_sounds(
         times: Some(1),
     };
     let new = Part {
-        looped: Some(looped),
+        loops: vec![looped],
         ..Part::default()
     };
     part(&mut rig.show, cues[0], new);

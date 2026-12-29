@@ -59,7 +59,7 @@ impl Director {
         };
         let mut kept = Prepared::default();
         for (device, job, clip) in prepared.clips.drain(..) {
-            joined.place = clip.place;
+            joined.place = clip.place.clone();
             if let Some(again) = clip.share() {
                 kept.clips.push((device.clone(), job, again));
             }
@@ -105,7 +105,7 @@ impl Director {
             ways: sends.iter().map(|send| Way::hold(*send, now)).collect(),
             duck: Fade::hold(duck, now),
             place: joined.place,
-            leave: None,
+            leaves: Vec::new(),
             paused: None,
             seek: None,
         });

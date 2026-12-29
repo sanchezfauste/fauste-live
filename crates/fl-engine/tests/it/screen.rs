@@ -80,11 +80,11 @@ fn r116_a_loop_is_told_while_it_repeats() {
     seen(&mut rig, video);
     let cue = std::sync::Arc::make_mut(&mut rig.show.cues[0]);
     if let CueKind::Audio(audio) = &mut cue.kind {
-        audio.part.looped = Some(fl_model::Loop {
+        audio.part.loops = vec![fl_model::Loop {
             from_ms: 200,
             to_ms: 400,
             times: None,
-        });
+        }];
     }
     let mut run = rig.start();
     run.go();

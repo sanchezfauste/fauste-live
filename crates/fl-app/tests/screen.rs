@@ -271,7 +271,7 @@ impl Stage {
             for request in &requests {
                 match request {
                     Request::Engine(ToEngine::Command { command, .. }) => {
-                        let done = self.live.apply(command.clone(), self.now, &self.config);
+                        let done = self.live.apply((**command).clone(), self.now, &self.config);
                         notices.extend(done.into_iter().filter_map(|action| match action {
                             Action::Notice(notice) => Some(notice),
                             _ => None,
@@ -300,7 +300,7 @@ impl Stage {
     fn commands(&mut self) -> Vec<Command> {
         let asked = std::mem::take(&mut self.asked).into_iter();
         let command = asked.filter_map(|request| match request {
-            Request::Engine(ToEngine::Command { command, .. }) => Some(command),
+            Request::Engine(ToEngine::Command { command, .. }) => Some(*command),
             _ => None,
         });
         command.collect()
@@ -319,11 +319,15 @@ impl Stage {
 
     /// A click on what may be further down.
     fn reach(&mut self, name: &str) {
+        self.see(name);
+        self.click(name);
+    }
+
+    fn see(&mut self, name: &str) {
         self.h.get_by_label(name).scroll_to_me();
         for _ in 0..8 {
             self.h.step();
         }
-        self.click(name);
     }
 
     fn click_row(&mut self, starts: &str) {
@@ -1392,20 +1396,47 @@ fn u14_the_marks_are_dragged_and_a_drag_is_one_step() {
 fn u14_a_loop_is_put_with_its_marks_and_its_passes() {
     let mut s = Stage::new();
     let cue = s.open_part();
-    s.click("Loop");
-    let looped = s.part(cue).looped.unwrap();
+    s.reach("Add a loop");
+    let looped = s.part(cue).loops[0];
     assert_eq!(
         (looped.from_ms, looped.to_ms, looped.times),
         (0, 200_000, None)
     );
+    s.reach("Until it is left");
+    assert_eq!(s.part(cue).loops[0].times, Some(2));
+    s.see("Waveform");
     let wave = s.place("Waveform");
-    let mark = s.mark("Loop end");
+    let mark = s.mark("End of loop 1");
     let there = pos2(wave.center().x, mark.center().y);
     s.drag(mark.center(), there);
-    let to = s.part(cue).looped.unwrap().to_ms;
+    let to = s.part(cue).loops[0].to_ms;
     assert!((98_000..=102_000).contains(&to), "{to}");
-    s.click("Until it is left");
-    assert_eq!(s.part(cue).looped.unwrap().times, Some(2));
+}
+
+#[test]
+fn u38_another_loop_takes_the_time_that_is_free_and_none_goes_over_it() {
+    let mut s = Stage::new();
+    let cue = s.open_part();
+    s.reach("Add a loop");
+    s.reach("Add a loop");
+    assert_eq!(s.part(cue).loops.len(), 1, "it does not fit");
+    s.see("Waveform");
+    let wave = s.place("Waveform");
+    let mark = s.mark("End of loop 1");
+    s.drag(mark.center(), pos2(wave.center().x, mark.center().y));
+    let first = s.part(cue).loops[0];
+    s.reach("Add a loop");
+    let loops = s.part(cue).loops;
+    assert_eq!((loops[1].from_ms, loops[1].to_ms), (first.to_ms, 200_000));
+    // Its start stops at the end of the other one.
+    s.see("Waveform");
+    let wave = s.place("Waveform");
+    let mark = s.mark("Start of loop 2");
+    let aside = wave.left() + wave.width() * 0.1;
+    s.drag(mark.center(), pos2(aside, mark.center().y));
+    assert_eq!(s.part(cue).loops[1].from_ms, first.to_ms);
+    s.reach("Remove loop 1");
+    assert_eq!(s.part(cue).loops, loops[1..]);
 }
 
 #[test]

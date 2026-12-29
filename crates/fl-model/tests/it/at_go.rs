@@ -21,7 +21,9 @@ fn two() -> (Stage, VoiceId) {
 }
 
 fn leaves(actions: &[Action], voice: VoiceId) -> bool {
-    actions.contains(&Action::LeaveLoop { voice })
+    actions
+        .iter()
+        .any(|action| matches!(action, Action::LeaveLoop { voice: own, .. } if *own == voice))
 }
 
 fn joined(actions: &[Action]) -> Option<VoiceId> {

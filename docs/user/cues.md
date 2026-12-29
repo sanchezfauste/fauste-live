@@ -60,10 +60,11 @@ to its next cue and another to stop it.
 
 ## Music that waits
 
-With **At GO** in **After it**, the cue goes round its [loop](sound.md#loops), or all of its
-part if it has none, until you press GO. Then:
+With **At GO** in **After it**, the cue goes round its last [loop](sound.md#loops), or all of
+its part if it has none, until you press GO. Then:
 
-1. The pass in progress ends, with what comes after the loop.
+1. The pass in progress ends, with what comes after the loop. If there are more loops, each
+   one is heard once.
 2. The cue on standby enters, on the very next sample if it is a sound without a wait.
 
 Meanwhile GO says that it will bring the next cue in now, and the standby shows how long

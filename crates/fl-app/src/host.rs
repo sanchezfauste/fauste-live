@@ -689,7 +689,7 @@ impl Host {
     fn message(&mut self, message: ToEngine) -> bool {
         match message {
             ToEngine::Command { command, age_us } => self.engine(Message::Command {
-                command: Box::new(command),
+                command,
                 asked: asked(age_us),
             }),
             ToEngine::Listen { cue, from_secs } => {

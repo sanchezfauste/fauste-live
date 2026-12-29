@@ -30,60 +30,113 @@ pub struct Looped {
     pub after: Box<Clip>,
 }
 
-/// Where in its file a clip starts, and where its loop is, in seconds.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+/// Where in its file a clip starts, and where its loops are, in seconds.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Place {
     pub from: f64,
-    pub looped: Option<(f64, f64)>,
-    /// How many times the loop is heard. `None`: until it is left.
-    pub times: Option<u32>,
+    /// Those that it goes round, in order.
+    pub loops: Vec<Span>,
     /// Where it ends, when it is known.
     pub end: Option<f64>,
 }
 
+/// A loop in its file, in seconds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Span {
+    pub from: f64,
+    pub to: f64,
+    /// How many times it is heard. `None`: until it is left.
+    pub times: Option<u32>,
+}
+
+/// Where a clip is after some seconds of sound.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Moment {
+    /// In the file.
+    pub secs: f64,
+    /// `None`: all its loops are over.
+    pub lap: Option<Lap>,
+}
+
+/// The loop that sounds, or the next one.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Lap {
+    /// Which one, from 0.
+    pub index: usize,
+    pub span: Span,
+    /// The passes that are over.
+    pub passes: u32,
+    /// When the pass in progress ends, in seconds of sound.
+    pub pass_end: f64,
+}
+
+impl Lap {
+    /// No other pass comes after this one, by itself.
+    pub fn is_last(&self) -> bool {
+        self.span
+            .times
+            .is_some_and(|times| self.passes.saturating_add(1) >= times)
+    }
+}
+
+/// When a loop was left, in seconds of sound: which one, and when its first
+/// pass ended.
+pub type Left<'a> = &'a dyn Fn(usize, f64) -> Option<f64>;
+
+impl Span {
+    /// When it is over, if its first pass ends at `first_end`.
+    fn over(&self, index: usize, first_end: f64, left: Left<'_>) -> Option<f64> {
+        let by_itself = || {
+            let more = self.times?.max(1) - 1;
+            Some(first_end + f64::from(more) * (self.to - self.from))
+        };
+        left(index, first_end).or_else(by_itself)
+    }
+}
+
 impl Place {
-    /// Where in the file it is after `elapsed` seconds of sound. `left`: when
-    /// the loop was left.
-    pub fn at(&self, elapsed: f64, left: Option<f64>) -> f64 {
-        let Some((from, to)) = self.looped else {
-            return self.from + elapsed;
-        };
-        let first = to - self.from;
-        match left {
-            Some(left) if elapsed >= left => to + elapsed - left,
-            _ if elapsed < first => self.from + elapsed,
-            _ => from + (elapsed - first) % (to - from),
+    /// Where it is after `elapsed` seconds of sound.
+    pub fn at(&self, elapsed: f64, left: Left<'_>) -> Moment {
+        let (mut since, mut from) = (0.0, self.from);
+        for (index, span) in self.loops.iter().enumerate() {
+            let first_end = since + span.to - from;
+            match span.over(index, first_end, left) {
+                Some(over) if elapsed >= over => (since, from) = (over, span.to),
+                _ => {
+                    let long = span.to - span.from;
+                    let rest = elapsed - first_end;
+                    let (passes, secs) = if rest < 0.0 {
+                        (0, from + elapsed - since)
+                    } else {
+                        (1 + (rest / long) as u32, span.from + rest % long)
+                    };
+                    let lap = Lap {
+                        index,
+                        span: *span,
+                        passes,
+                        pass_end: first_end + f64::from(passes) * long,
+                    };
+                    return Moment {
+                        secs,
+                        lap: Some(lap),
+                    };
+                }
+            }
+        }
+        Moment {
+            secs: from + elapsed - since,
+            lap: None,
         }
     }
 
-    /// How many seconds of sound there are. `left`: when the loop was left.
-    /// `None`: nobody knows.
-    pub fn length(&self, left: Option<f64>) -> Option<f64> {
-        let end = self.end?;
-        let Some((from, to)) = self.looped else {
-            return Some(end - self.from);
-        };
-        let passes = || Some(to - self.from + f64::from(self.times?.max(1) - 1) * (to - from));
-        Some(left.or_else(passes)? + end - to)
-    }
-
-    /// How many passes are over after `elapsed` seconds.
-    pub fn passes(&self, elapsed: f64) -> u32 {
-        let Some((from, to)) = self.looped else {
-            return 0;
-        };
-        let rest = elapsed - (to - self.from);
-        if rest < 0.0 {
-            0
-        } else {
-            1 + (rest / (to - from)) as u32
+    /// How many seconds of sound there are. `None`: nobody knows.
+    pub fn length(&self, left: Left<'_>) -> Option<f64> {
+        let (mut since, mut from) = (0.0, self.from);
+        for (index, span) in self.loops.iter().enumerate() {
+            since = span.over(index, since + span.to - from, left)?;
+            from = span.to;
         }
-    }
-
-    /// When the pass that is sounding ends, in seconds of sound.
-    pub fn pass_end(&self, elapsed: f64) -> Option<f64> {
-        let (from, to) = self.looped?;
-        Some(to - self.from + f64::from(self.passes(elapsed)) * (to - from))
+        Some(since + self.end? - from)
     }
 }
 
@@ -160,7 +213,7 @@ impl Clip {
             head: self.head.clone(),
             tail: None,
             looped: None,
-            place: self.place,
+            place: self.place.clone(),
         })
     }
 }

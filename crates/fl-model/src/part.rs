@@ -1,11 +1,15 @@
 //! The part of a file that a cue plays (spec §4.9).
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::Level;
 
 /// The shortest loop, in milliseconds.
 pub const SHORTEST_LOOP_MS: u32 = 50;
+
+/// The loops of a part that are played: each one keeps its file open, and a
+/// show file may say any number.
+pub const MOST_LOOPS: usize = 16;
 
 /// Times are from the start of the file.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -16,7 +20,9 @@ pub struct Part {
     pub to_ms: Option<u32>,
     pub fade_in_ms: u32,
     pub fade_out_ms: u32,
-    pub looped: Option<Loop>,
+    /// One after another (R147). There was only one before.
+    #[serde(alias = "looped", deserialize_with = "one_or_many")]
+    pub loops: Vec<Loop>,
     /// The level drawn over the waveform (R143). None: as it is.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub points: Vec<Point>,
@@ -76,6 +82,19 @@ pub struct Loop {
     pub times: Option<u32>,
 }
 
+fn one_or_many<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Loop>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Read {
+        Many(Vec<Loop>),
+        One(Option<Loop>),
+    }
+    Ok(match Read::deserialize(from)? {
+        Read::Many(loops) => loops,
+        Read::One(looped) => looped.into_iter().collect(),
+    })
+}
+
 impl Part {
     /// This part without the silences at its ends (R73). `sounds`: from where
     /// to where the file sounds. It never gets wider, and never cuts its loop.
@@ -87,7 +106,7 @@ impl Part {
             // All that it plays is silent.
             return self.clone();
         }
-        if let Some(looped) = now.looped {
+        for looped in &now.loops {
             from = from.min(looped.from_ms);
             to = to.max(looped.to_ms);
         }
@@ -120,19 +139,31 @@ impl Part {
             self.from_ms
         };
         let to_ms = self.to_ms.filter(|to| inside(to) && *to > from_ms);
-        let looped = self.looped.filter(|l| {
+        let can_be = |l: &Loop| {
             l.from_ms >= from_ms
                 && inside(&l.to_ms)
                 && to_ms.is_none_or(|to| l.to_ms <= to)
                 && l.to_ms.saturating_sub(l.from_ms) >= SHORTEST_LOOP_MS
                 && l.times != Some(0)
+        };
+        let mut loops: Vec<Loop> = self.loops.iter().copied().filter(can_be).collect();
+        loops.sort_by_key(|l| l.from_ms);
+        // One over another is not there (R147).
+        let mut free = 0;
+        loops.retain(|l| {
+            let fits = l.from_ms >= free;
+            if fits {
+                free = l.to_ms;
+            }
+            fits
         });
+        loops.truncate(MOST_LOOPS);
         let mut points = self.points.clone();
         points.sort_by_key(|point| point.at_ms);
         Self {
             from_ms,
             to_ms,
-            looped,
+            loops,
             points,
             ..*self
         }

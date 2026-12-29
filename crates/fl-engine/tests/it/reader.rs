@@ -238,11 +238,11 @@ fn r37_the_passes_join_without_a_gap_and_the_rest_follows() {
             from_ms: 250,
             to_ms: Some(3500),
             fade_in_ms: 1,
-            looped: Some(Loop {
+            loops: vec![Loop {
                 from_ms: loop_from,
                 to_ms: loop_to,
                 times: Some(3),
-            }),
+            }],
             ..Part::default()
         };
         let at = |ms: u32| ms as usize * 8;
@@ -264,17 +264,18 @@ fn r37_the_passes_join_without_a_gap_and_the_rest_follows() {
 #[test]
 fn r40_after_the_loop_there_is_none_and_before_its_end_there_is() {
     let wanted = Part {
-        looped: Some(Loop {
+        loops: vec![Loop {
             from_ms: 1000,
             to_ms: 2000,
             times: Some(2),
-        }),
+        }],
         ..Part::default()
     };
     let (after, _) = part(wanted.clone(), Some(2.0), 10);
     assert!(after.looped.is_none());
     let (inside, out) = part(wanted, Some(1.75), 12_000);
-    assert_eq!(inside.place.looped, Some((1.0, 2.0)));
+    let span = inside.place.loops[0];
+    assert_eq!((span.from, span.to), (1.0, 2.0));
     assert_eq!(out[1999], sample(15_999));
     assert_eq!(out[2000], sample(8000));
     assert_eq!(out[10_000], sample(16_000));
@@ -283,17 +284,71 @@ fn r40_after_the_loop_there_is_none_and_before_its_end_there_is() {
 #[test]
 fn r37_a_loop_up_to_the_end_of_the_file_ends_when_it_is_over() {
     let wanted = Part {
-        looped: Some(Loop {
+        loops: vec![Loop {
             from_ms: 3000,
             to_ms: 4000,
             times: Some(2),
-        }),
+        }],
         ..Part::default()
     };
     let (_, out) = part(wanted, None, 45_000);
     assert_eq!(out[32_000], sample(24_000));
     assert_eq!(out[39_999], sample(31_999));
     assert!(out[40_000..].iter().all(|s| *s == 0.0));
+}
+
+fn turns(from_ms: u32, to_ms: u32, times: u32) -> Loop {
+    Loop {
+        from_ms,
+        to_ms,
+        times: Some(times),
+    }
+}
+
+#[test]
+fn r147_several_loops_sound_one_after_another_without_a_gap() {
+    // The second one joins the first, and the third is after a while.
+    let wanted = Part {
+        from_ms: 250,
+        to_ms: Some(3500),
+        loops: vec![
+            turns(500, 1100, 3),
+            turns(1100, 1200, 2),
+            turns(2000, 3000, 2),
+        ],
+        ..Part::default()
+    };
+    let at = |ms: u32| ms as usize * 8;
+    let mut expected: Vec<usize> = Vec::new();
+    for (from, to) in [
+        (250, 1100),
+        (500, 1100),
+        (500, 1100),
+        (1100, 1200),
+        (1100, 1200),
+        (1200, 3000),
+        (2000, 3000),
+        (3000, 3500),
+    ] {
+        expected.extend(at(from)..at(to));
+    }
+    let (clip, out) = part(wanted.clone(), None, expected.len() + 500);
+    let secs = expected.len() as f64 / 8000.0;
+    let length = clip.place.length(&|_, _| None).unwrap();
+    assert!((length - secs).abs() < 1e-9, "{length}");
+    for (i, at) in expected.iter().enumerate() {
+        assert_eq!(out[i], sample(*at), "frame {i}");
+        let there = clip.place.at((i as f64 + 0.5) / 8000.0, &|_, _| None).secs;
+        assert!(
+            (there * 8000.0 - *at as f64 - 0.5).abs() < 0.01,
+            "{i}: {there}"
+        );
+    }
+    assert!(out[expected.len()..].iter().all(|s| *s == 0.0));
+    // Taken to a moment after the first one, only the others are left (R40).
+    let (clip, out) = part(wanted, Some(1.5), 20_000);
+    assert_eq!(clip.place.loops.len(), 1);
+    assert_eq!(out[12_000], sample(16_000));
 }
 
 #[test]
@@ -322,15 +377,15 @@ fn chosen(left: &[u16], right: &[u16]) -> Option<Channels> {
 #[test]
 fn r50_a_cue_plays_the_channels_it_chooses_also_in_a_loop() {
     let dir = tempfile::tempdir().unwrap();
-    let looped = Some(Loop {
+    let loops = vec![Loop {
         from_ms: 1000,
         to_ms: 2000,
         times: Some(3),
-    });
-    for looped in [None, looped] {
+    }];
+    for loops in [Vec::new(), loops] {
         let mut job = job(six(dir.path(), 8000, 40_000), 8000);
         job.channels = chosen(&[4], &[2]);
-        job.part.looped = looped;
+        job.part.loops = loops;
         let (clip, mut feeds) = prepare(&job).unwrap();
         let out = play(clip, &mut feeds);
         assert!(out.len() >= 80_000);
@@ -368,11 +423,11 @@ fn r144_the_level_that_is_drawn_goes_by_the_place_in_the_file() {
     let dir = tempfile::tempdir().unwrap();
     let points = [(1000, 0.0), (2000, -20.0), (3000, -100.0)];
     let own = Part {
-        looped: Some(Loop {
+        loops: vec![Loop {
             from_ms: 500,
             to_ms: 2500,
             times: Some(2),
-        }),
+        }],
         points: points
             .map(|(at_ms, db)| Point {
                 at_ms,

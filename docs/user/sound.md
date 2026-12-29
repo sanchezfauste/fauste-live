@@ -27,12 +27,18 @@ The points belong to the file: in a loop, each pass has them again.
 
 ## Loops
 
-**Loop** repeats what is between its start and its end, without a gap, a number of
-**passes** or **until it is left**.
+**Add a loop** repeats what is between its start and its end, without a gap, a number of
+passes or **until it is left**.
+
+A cue can have several loops, one after another: the verse until the actor comes in, and
+then the chorus until they sit down. The first loop takes all of the part, so make it
+shorter before you add another. They are heard in order and none goes over another. A cue
+plays up to 16.
 
 To leave it, press **Leave loop** on the cue below, in what sounds, or prepare a
 **Loop exit** cue for GO to fire. The pass in progress ends and the sound goes on
-to what follows the loop. That is how music waits for an actor and still ends as it
+to what follows the loop, up to the next one if there is another. Each order leaves one
+loop: the one that sounds, or the next one. That is how music waits for an actor and still ends as it
 was composed. To bring in the next cue with the same GO, use
 [Repeat until GO](cues.md#music-that-waits).
 

@@ -15,7 +15,7 @@ use fc_dsp::resample::{StreamResampler, aligned_preroll};
 use fl_model::{Channels, Part, Point, SHORTEST_LOOP_MS, drawn_gain};
 use rtrb::Producer;
 
-use crate::clip::{Clip, End, Looped, Place, Tail};
+use crate::clip::{Clip, End, Looped, Place, Span, Tail};
 use crate::sound::Sound;
 
 /// A file to prepare for a device.
@@ -27,7 +27,8 @@ pub struct Job {
     /// Where to start in the file. `None`: at the start of its part.
     pub from_secs: Option<f64>,
     pub part: Part,
-    /// It repeats until it is asked to end (R82): its loop, or all its part.
+    /// It repeats until it is asked to end (R82): its last loop, or all its
+    /// part.
     pub repeats: bool,
     /// Those that it plays of a file with more than two (R50).
     pub channels: Option<Channels>,
@@ -90,22 +91,30 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
     let part = job.part.valid(length_ms);
     let from = job.from_secs.unwrap_or(secs(part.from_ms)).max(0.0);
     // In seconds, because the end of a file is seldom a whole millisecond.
-    let mut looped = part
-        .looped
-        .map(|looped| (secs(looped.from_ms), secs(looped.to_ms), looped.times));
+    let mut loops: VecDeque<(f64, f64, Option<u32>)> = part
+        .loops
+        .iter()
+        .map(|looped| (secs(looped.from_ms), secs(looped.to_ms), looped.times))
+        .collect();
     if job.repeats {
-        if looped.is_none() {
+        if loops.is_empty() {
             let end = match part.to_ms.map(secs).or(length) {
                 Some(end) => end,
                 None => measure(job)?,
             };
             let start = secs(part.from_ms);
             let shortest = secs(SHORTEST_LOOP_MS);
-            looped = (end - start >= shortest).then_some((start, end, None));
+            loops.extend((end - start >= shortest).then_some((start, end, None)));
         }
-        looped = looped.map(|(start, end, _)| (start, end, None));
+        if let Some((_, _, times)) = loops.back_mut() {
+            *times = None;
+        }
     }
-    let Some((loop_from, loop_to, times)) = looped.filter(|(_, to, _)| from < *to) else {
+    // Those before the moment where it starts are over (R40).
+    while loops.front().is_some_and(|(_, to, _)| from >= *to) {
+        loops.pop_front();
+    }
+    let Some((loop_from, loop_to, times)) = loops.pop_front() else {
         return prepare_plain(job, source, &part, from);
     };
 
@@ -127,16 +136,25 @@ fn prepare_file(job: &Job) -> Result<(Clip, Vec<Feed>), String> {
     };
     let (mut clip, mut feeds) = into_clip(job, passes, job.head_secs)?;
     let mut rest = job.clone();
-    rest.part.looped = None;
-    rest.repeats = false;
+    // What follows may have a loop too (R147).
+    rest.part = part;
+    rest.part
+        .loops
+        .retain(|looped| secs(looped.from_ms) >= loop_to);
+    rest.repeats = job.repeats && !rest.part.loops.is_empty();
     rest.from_secs = Some(loop_to);
     let (after, more) = prepare_file(&rest)?;
     feeds.extend(more);
     let in_secs = |frames: u64| frames as f64 / f64::from(job.rate);
     clip.place = Place {
         from: in_secs(first),
-        looped: Some((in_secs(start), in_secs(end))),
-        times,
+        loops: std::iter::once(Span {
+            from: in_secs(start),
+            to: in_secs(end),
+            times,
+        })
+        .chain(after.place.loops.iter().copied())
+        .collect(),
         end: after.place.end,
     };
     clip.looped = Some(Looped {

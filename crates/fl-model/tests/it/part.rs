@@ -13,18 +13,18 @@ fn part(from_ms: u32, to_ms: Option<u32>) -> Part {
     }
 }
 
-fn looped(from_ms: u32, to_ms: u32) -> Option<Loop> {
-    Some(Loop {
+fn looped(from_ms: u32, to_ms: u32) -> Vec<Loop> {
+    vec![Loop {
         from_ms,
         to_ms,
         times: None,
-    })
+    }]
 }
 
 #[test]
 fn r39_what_cannot_be_played_is_as_if_it_were_not_there() {
     let good = Part {
-        looped: looped(2000, 4000),
+        loops: looped(2000, 4000),
         ..part(1000, Some(5000))
     };
     assert_eq!(good.valid(Some(9000)), good);
@@ -36,25 +36,25 @@ fn r39_what_cannot_be_played_is_as_if_it_were_not_there() {
     // A loop outside the part, too short, backwards or never heard.
     for (from, to) in [(500, 4000), (2000, 5001), (2000, 2049), (4000, 2000)] {
         let bad = Part {
-            looped: looped(from, to),
+            loops: looped(from, to),
             ..good.clone()
         };
-        assert_eq!(bad.valid(Some(9000)).looped, None, "{from} {to}");
+        assert_eq!(bad.valid(Some(9000)).loops, [], "{from} {to}");
     }
     let late = Part {
-        looped: looped(2000, 9001),
+        loops: looped(2000, 9001),
         ..part(0, None)
     };
-    assert_eq!(late.valid(Some(9000)).looped, None);
-    assert_eq!(late.valid(None).looped, late.looped);
+    assert_eq!(late.valid(Some(9000)).loops, []);
+    assert_eq!(late.valid(None).loops, late.loops);
     let never = Part {
-        looped: good.looped.map(|l| Loop {
+        loops: vec![Loop {
             times: Some(0),
-            ..l
-        }),
+            ..good.loops[0]
+        }],
         ..good
     };
-    assert_eq!(never.valid(None).looped, None);
+    assert_eq!(never.valid(None).loops, []);
 }
 
 #[test]
@@ -69,9 +69,9 @@ fn r38_the_loop_is_left_by_the_operator_or_by_a_cue() {
     let voice = started_voice(&stage.go());
     assert_eq!(
         stage.apply(Command::LeaveLoop(id)),
-        [Action::LeaveLoop { voice }]
+        [Action::LeaveLoop { voice, all: false }]
     );
-    assert_eq!(stage.go(), [Action::LeaveLoop { voice }]);
+    assert_eq!(stage.go(), [Action::LeaveLoop { voice, all: false }]);
     // One that is stopping has no more loop to leave.
     stage.apply(Command::StopCue(id));
     stage.wait(1000);
@@ -129,7 +129,7 @@ fn r73_the_silences_are_left_out_and_nothing_gets_wider() {
 #[test]
 fn r73_a_loop_is_not_cut_and_the_fades_stay() {
     let own = Part {
-        looped: looped(300, 9500),
+        loops: looped(300, 9500),
         fade_in_ms: 100,
         fade_out_ms: 200,
         ..Part::default()
@@ -185,4 +185,50 @@ fn r144_it_only_lowers_and_is_kept_with_the_part() {
     // Without any, the show is written as before.
     let plain = serde_json::to_string(&Part::default()).unwrap();
     assert!(!plain.contains("points"), "{plain}");
+}
+
+#[test]
+fn r147_the_loops_are_in_order_and_never_one_over_another() {
+    let many = |loops: &[(u32, u32)]| Part {
+        loops: loops.iter().flat_map(|(a, b)| looped(*a, *b)).collect(),
+        ..Part::default()
+    };
+    let bad = many(&[(5000, 6000), (1000, 2000), (1500, 3000), (2000, 2500)]);
+    let good = many(&[(1000, 2000), (2000, 2500), (5000, 6000)]);
+    assert_eq!(bad.valid(Some(9000)), good);
+    assert_eq!(good.valid(Some(9000)), good);
+    // A show file may say any number.
+    let all: Vec<(u32, u32)> = (0..5000).map(|n| (n * 100, n * 100 + 100)).collect();
+    assert_eq!(many(&all).valid(None).loops.len(), fl_model::MOST_LOOPS);
+}
+
+#[test]
+fn r147_the_loop_of_the_shows_of_before_is_read() {
+    let read = |json| serde_json::from_str::<Part>(json).unwrap();
+    let one = read(r#"{"looped":{"from_ms":1000,"to_ms":2000}}"#);
+    assert_eq!(one.loops, looped(1000, 2000));
+    assert_eq!(read(r#"{"looped":null}"#), Part::default());
+    let text = serde_json::to_string(&one).unwrap();
+    assert_eq!(read(&text), one);
+}
+
+#[test]
+fn r148_leaving_one_of_several_loops_keeps_the_go_for_the_rest() {
+    for (count, still) in [(1, false), (2, true)] {
+        let mut stage = Stage::with(2);
+        let ids = stage.ids();
+        let mut cue = stage.live.show().cue(ids[0]).unwrap().clone();
+        cue.then = fl_model::Then::AtGo;
+        if let CueKind::Audio(audio) = &mut cue.kind {
+            audio.part.loops = [looped(1000, 2000), looped(3000, 4000)].concat();
+            audio.part.loops.truncate(count);
+        }
+        stage.edit(Edit::UpdateCue(cue));
+        let voice = started_voice(&stage.go());
+        let one = Action::LeaveLoop { voice, all: false };
+        assert_eq!(stage.apply(Command::LeaveLoop(ids[0])), [one]);
+        assert_eq!(stage.live.holding().is_some(), still);
+        let all = Action::LeaveLoop { voice, all: true };
+        assert_eq!(stage.go().contains(&all), still, "r149");
+    }
 }

@@ -63,6 +63,7 @@ impl Director {
             rate,
             shared,
             from_secs: 0.0,
+            loops_over: 0,
             starved: 0,
             replaced: false,
         };

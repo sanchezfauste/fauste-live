@@ -84,9 +84,11 @@ so they are the same after a seek or on another device. The level that is drawn 
 applied there too, also in each pass (R144). With a loop the clip has
 no end: `Passes` writes one pass after another, each with an exact number of
 frames, and `Clip::looped` holds a second clip, already in memory, with what
-follows. The mixer changes to it at the end of a pass, when `Mix::Leave` asked
+follows, which may have a loop of its own (R147). The mixer changes to it at the end of a pass, when `Mix::Leave` asked
 for it or no passes are left, and gives the old one back to be freed. `Place`
-turns the time that has sounded into the place in the file.
+turns the time that has sounded into the place in the file, loop after loop: `Shared::left`
+says when each one was left, and the director plans the same end for every device. Each
+loop keeps its file open, so a cue plays up to `MOST_LOOPS`.
 
 A seek (R34) prepares the clip of the new moment on every device while the
 voice goes on. When all are ready, `Mix::Release` ends the old part with a
