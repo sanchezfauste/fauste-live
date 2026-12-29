@@ -32,6 +32,9 @@ later than it is mixed.
   their GO, and in a loop the next pass is too.
 - `layers.rs` puts each new thing over what was there, once its first image is ready (R120),
   and forgets what it covers.
+- A text (R145) is a `Thing` with no file. `layers.rs` draws it each time with the fonts of the
+  application, at the size of the window. The size that fits is looked for with small letters,
+  so that the memory of the letters does not fill (R146).
 - `window.rs` keeps the window on its screen. A new process does not open its window until it
   has its first image, so that it covers the one of a projection that was left alone.
 

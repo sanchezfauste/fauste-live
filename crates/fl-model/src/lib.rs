@@ -46,7 +46,7 @@ pub use part::{DRAWN_SILENCE_DB, Loop, Part, Point, SHORTEST_LOOP_MS, drawn_db, 
 pub use paste::Settings;
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};
-pub use screen::{AtEnd, Fit, Picture, Screen, Shown, StillCue};
+pub use screen::{AtEnd, Fit, Picture, Screen, ScreenText, Shown, StillCue, TextPlace};
 pub use show::{
     Again, AudioCue, Button, Clears, Colour, Cue, CueId, CueKind, Curve, Duck, FadeCue, GoToCue,
     GroupCue, InOrder, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget,

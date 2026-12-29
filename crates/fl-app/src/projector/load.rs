@@ -21,6 +21,8 @@ const TAIL: f64 = 0.5;
 
 /// What is seen of a file.
 pub enum Images {
+    /// The words are drawn each time, at the size of the window.
+    Text,
     Picture(Vec<u8>),
     Video(Box<Video>),
 }
@@ -80,6 +82,10 @@ impl Loading {
 
 fn load(thing: &Thing, size: Size) -> Result<Loaded, String> {
     let fill = thing.fit == Fit::Fill;
+    if thing.text.is_some() {
+        let images = Images::Text;
+        return Ok(Loaded { size, images });
+    }
     let images = match thing.what {
         What::Picture => Images::Picture(still(&thing.file, size, fill)?),
         What::Video(playing) => {

@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use fl_model::{
     AtEnd, AudioCue, Clears, Command, CueId, CueKind, Edit, Event, GroupCue, InOrder, Live, Mode,
-    NewCue, Notice, Picture, Screen, Show, Shown, StillCue, StopTarget, VoiceId,
+    NewCue, Notice, Picture, Screen, ScreenText, Show, Shown, StillCue, StopTarget, TextPlace,
+    VoiceId,
 };
 
 use crate::support::{Stage, audio, fade, notice, show, started, started_voice, stop};
@@ -291,4 +292,62 @@ fn a_picture_that_is_deleted_or_no_longer_seen_leaves_the_screen() {
     assert_eq!(seen(&s), None);
     assert_eq!(s.live.voices().len(), 1, "it still sounds");
     assert!(s.now > Duration::ZERO);
+}
+
+fn words(text: &str, fade_ms: u32) -> NewCue {
+    let still = StillCue {
+        fade_ms,
+        text: Some(ScreenText {
+            text: text.into(),
+            ..ScreenText::default()
+        }),
+        ..StillCue::default()
+    };
+    NewCue::new("text", CueKind::Still(still))
+}
+
+#[test]
+fn r145_a_text_takes_the_screen_and_gives_it_up_as_a_picture() {
+    let mut s = Stage::new(vec![
+        picture(0),
+        words("One", 300),
+        words("Two", 0),
+        audio("a"),
+        stop(StopTarget::All, 400),
+    ]);
+    let ids = s.ids();
+    s.go();
+    assert_eq!(s.go(), []);
+    assert_eq!(seen(&s), Some((ids[1], None)));
+    assert_eq!(s.live.screen().fade_ms, 300);
+    s.go();
+    assert_eq!(seen(&s), Some((ids[2], None)));
+    s.go();
+    s.go();
+    assert_eq!(seen(&s), None);
+    assert_eq!(s.live.screen().fade_ms, 400);
+}
+
+#[test]
+fn r145_the_pictures_and_the_black_of_before_stay_as_they_were() {
+    let old = r#"{"file":null,"fit":"whole","fade_ms":0}"#;
+    let still: StillCue = serde_json::from_str(old).unwrap();
+    assert!(still.is_black() && still.words().is_none());
+    assert_eq!(serde_json::to_string(&still).unwrap(), old);
+    // A file goes before a text that something else left there.
+    let both = StillCue {
+        file: Some("a.png".into()),
+        text: Some(ScreenText::default()),
+        ..StillCue::default()
+    };
+    assert!(both.words().is_none() && !both.is_black());
+}
+
+#[test]
+fn r146_its_size_is_always_one_that_can_be_seen() {
+    let read = |json| serde_json::from_str::<ScreenText>(json).unwrap();
+    assert_eq!(read("{}").part(), 0.1);
+    assert_eq!(read(r#"{"size":0}"#).part(), 0.02);
+    assert_eq!(read(r#"{"size":4000000000}"#).part(), 0.5);
+    assert_eq!(read(r#"{"place":"bottom"}"#).place, TextPlace::Bottom);
 }

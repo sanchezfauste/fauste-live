@@ -2,12 +2,15 @@
 
 use std::time::{Duration, Instant};
 
-use egui::{Color32, ColorImage, Context, Rect, TextureHandle, TextureOptions, Ui, Vec2};
+use egui::text::LayoutJob;
+use egui::{Align, Color32, ColorImage, Context, Rect, TextureHandle, TextureOptions, Ui, Vec2};
+use fl_model::{ScreenText, TextPlace};
 use fl_video::Size;
 
 use super::follow::Follow;
 use super::load::{Images, Loaded, Loading};
 use super::{Order, Thing, What};
+use crate::ui::theme;
 
 /// How often it draws while something moves. The screen makes it wait more.
 const DRAW: Duration = Duration::from_millis(4);
@@ -175,11 +178,15 @@ impl Layers {
                     Some(order) => (order.shown.clone(), order.fade_ms),
                     None => return,
                 };
+                if matches!(images, Images::Text) {
+                    self.enter(shown, Some(images), fade_ms, now);
+                    return;
+                }
                 self.count += 1;
                 let name = format!("layer {}", self.count);
                 let first = match &images {
                     Images::Picture(pixels) => image(size, pixels),
-                    Images::Video(_) => {
+                    Images::Video(_) | Images::Text => {
                         let whole = [size.width as usize, size.height as usize];
                         ColorImage::filled(whole, Color32::BLACK)
                     }
@@ -234,6 +241,10 @@ impl Layers {
             let Some(texture) = &mut layer.texture else {
                 ui.painter()
                     .rect_filled(area, 0.0, Color32::from_black_alpha(part));
+                let text = layer.thing.as_ref().and_then(|thing| thing.text.as_ref());
+                if let Some(text) = text {
+                    words(ui, area, text, Color32::from_white_alpha(part));
+                }
                 continue;
             };
             let [width, height] = texture.resolution();
@@ -263,6 +274,41 @@ impl Layers {
                 .image(texture.id(), place, whole, Color32::from_white_alpha(part));
         }
     }
+}
+
+/// Letters are measured at this size and drawn at their own, so that looking
+/// for the one that fits does not fill the memory of the letters.
+const MEASURE: f32 = 32.0;
+/// What stays free at each side, as a part of the screen.
+const MARGIN: f32 = 0.05;
+
+/// Draws a text in its place, smaller if it does not fit (R146).
+fn words(ui: &Ui, area: Rect, text: &ScreenText, colour: Color32) {
+    let room = area.shrink2(area.size() * MARGIN);
+    if text.text.trim().is_empty() || !room.is_positive() {
+        return;
+    }
+    let lay = |size: f32, wide: f32| {
+        let mut job = LayoutJob::simple(text.text.clone(), theme::medium(size), colour, wide);
+        job.halign = Align::Center;
+        ui.painter().layout_job(job)
+    };
+    let fits = |size: f32| {
+        let small = lay(MEASURE, room.width() * MEASURE / size).size() * size / MEASURE;
+        small.x <= room.width() && small.y <= room.height()
+    };
+    let mut size = area.height() * text.part();
+    while size > 4.0 && !fits(size) {
+        size *= 0.93;
+    }
+    let galley = lay(size, room.width());
+    let y = match text.place {
+        TextPlace::Top => room.top(),
+        TextPlace::Middle => room.center().y - galley.size().y / 2.0,
+        TextPlace::Bottom => room.bottom() - galley.size().y,
+    };
+    let at = egui::pos2(room.center().x, y);
+    ui.painter().galley(at, galley, colour);
 }
 
 /// Whether one that was opened is at the right place for the other.

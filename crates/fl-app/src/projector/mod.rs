@@ -12,7 +12,7 @@ use std::path::PathBuf;
 
 use fl_engine::director::Playing;
 use fl_link::{ProjectionStatus, Stamp};
-use fl_model::{ControlAction, Fit, KeysConfig, Place};
+use fl_model::{ControlAction, Fit, KeysConfig, Place, ScreenText};
 use serde::{Deserialize, Serialize};
 
 /// The whole of what it must do.
@@ -30,11 +30,14 @@ pub struct Order {
     pub next: Vec<Thing>,
 }
 
-/// A file to be seen.
+/// A file or a text to be seen.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Thing {
+    /// Empty for a text.
     #[serde(with = "fl_model::file_name")]
     pub file: PathBuf,
+    /// What is seen in place of a file (R145).
+    pub text: Option<ScreenText>,
     pub fit: Fit,
     /// Another one when the file changes on the disk.
     pub stamp: Option<Stamp>,
@@ -54,7 +57,10 @@ impl Thing {
     /// Whether what was read for the other serves for this one.
     fn is_same(&self, other: &Self) -> bool {
         let is_video = |thing: &Self| thing.what != What::Picture;
-        self.file == other.file && self.fit == other.fit && is_video(self) == is_video(other)
+        self.file == other.file
+            && self.text == other.text
+            && self.fit == other.fit
+            && is_video(self) == is_video(other)
     }
 }
 

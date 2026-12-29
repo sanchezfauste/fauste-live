@@ -98,6 +98,8 @@ pub fn run(paths: &Paths) -> Result<(), String> {
         "fauste-live-projection",
         options,
         Box::new(move |cc| {
+            // The letters of the application, for the texts.
+            crate::ui::theme::apply(&cc.egui_ctx);
             let _ = waker.set(cc.egui_ctx.clone());
             Ok(Box::new(Projector {
                 place,
