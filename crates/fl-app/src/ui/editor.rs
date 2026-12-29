@@ -809,7 +809,7 @@ pub(super) fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Lev
     level_slider_to(ui, label, level, 12.0)
 }
 
-fn level_slider_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<Level> {
+pub(super) fn level_slider_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<Level> {
     let label = widgets::field_label(ui, label);
     let mut db = level.db().max(LOW);
     let slider = Slider::new(&mut db, LOW..=most)

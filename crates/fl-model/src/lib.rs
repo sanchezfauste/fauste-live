@@ -42,7 +42,7 @@ pub use message::{
     Address, Argument, Destination, Fault, Message, MessageCue, MidiMessage, Outgoing, Unsent,
     osc_arguments,
 };
-pub use part::{Loop, Part, SHORTEST_LOOP_MS};
+pub use part::{DRAWN_SILENCE_DB, Loop, Part, Point, SHORTEST_LOOP_MS, drawn_db, drawn_gain};
 pub use paste::Settings;
 pub use patch::{DeviceRef, Patch, Route};
 pub use scene::{NewScene, Row, Scene, SceneId};

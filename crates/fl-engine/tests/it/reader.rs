@@ -1,7 +1,7 @@
 use fl_engine::clip::Clip;
 use fl_engine::reader::{Feed, FeedState, Job, Readers, prepare};
 
-use fl_model::{Channels, Loop, Part};
+use fl_model::{Channels, Level, Loop, Part, Point};
 
 use crate::support::{indexed_wav, sample, six};
 
@@ -361,4 +361,48 @@ fn r50_a_file_says_how_many_channels_it_has() {
     let dir = tempfile::tempdir().unwrap();
     let said = fl_engine::reader::look(&six(dir.path(), 8000, 40_000)).unwrap();
     assert_eq!((said.secs, said.channels), (Some(5.0), Some(6)));
+}
+
+#[test]
+fn r144_the_level_that_is_drawn_goes_by_the_place_in_the_file() {
+    let dir = tempfile::tempdir().unwrap();
+    let points = [(1000, 0.0), (2000, -20.0), (3000, -100.0)];
+    let own = Part {
+        looped: Some(Loop {
+            from_ms: 500,
+            to_ms: 2500,
+            times: Some(2),
+        }),
+        points: points
+            .map(|(at_ms, db)| Point {
+                at_ms,
+                level: Level::new(db),
+            })
+            .into(),
+        ..Part::default()
+    };
+    let gain = |frame: usize| {
+        let secs = frame as f32 / 8000.0;
+        match secs {
+            s if s < 1.0 => 1.0,
+            s if s < 2.0 => 10_f32.powf(-(s - 1.0)),
+            s if s < 3.0 => 10_f32.powf(-1.0 - (s - 2.0) * 2.0),
+            _ => 0.0,
+        }
+    };
+    // From the start, from the middle, and read ahead or whole in memory.
+    for (from, whole_secs) in [(None, 2), (None, 9), (Some(1.5), 2)] {
+        let file = indexed_wav(dir.path(), "a.wav", 8000, 32_000);
+        let mut job = job(file, 8000);
+        (job.part, job.from_secs, job.whole_secs) = (own.clone(), from, whole_secs);
+        let (clip, mut feeds) = prepare(&job).unwrap();
+        let out = play(clip, &mut feeds);
+        let first = (from.unwrap_or(0.0) * 8000.0) as usize;
+        let places = (first..20_000).chain(4000..20_000).chain(20_000..32_000);
+        assert_eq!(out.len() / 2, places.clone().count());
+        for (frame, place) in out.chunks(2).zip(places) {
+            let wanted = sample(place) * gain(place);
+            assert!((frame[0] - wanted).abs() < 1.0e-4, "{place}: {}", frame[0]);
+        }
+    }
 }

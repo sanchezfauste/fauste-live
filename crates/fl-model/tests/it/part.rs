@@ -1,5 +1,6 @@
 use fl_model::{
-    Action, AudioCue, Command, CueKind, Edit, LeaveCue, Loop, NewCue, Notice, Part, Show,
+    Action, AudioCue, Command, CueKind, Edit, LeaveCue, Level, Loop, NewCue, Notice, Part, Point,
+    Show, drawn_db, drawn_gain,
 };
 
 use crate::support::{Stage, audio, notice, started_voice};
@@ -141,4 +142,47 @@ fn r73_a_loop_is_not_cut_and_the_fades_stay() {
     };
     assert_eq!(new, expected);
     assert_eq!(new.valid(Some(10_000)), new);
+}
+
+fn point(at_ms: u32, db: f32) -> Point {
+    Point {
+        at_ms,
+        level: Level::new(db),
+    }
+}
+
+#[test]
+fn r143_the_level_is_a_straight_line_in_decibels() {
+    let points = [point(1000, 0.0), point(3000, -20.0), point(5000, -100.0)];
+    assert_eq!(drawn_db(&[], 50.0), 0.0);
+    assert_eq!(drawn_db(&points, 0.0), 0.0);
+    assert_eq!(drawn_db(&points, 2000.0), -10.0);
+    assert_eq!(drawn_db(&points, 3000.0), -20.0);
+    assert_eq!(drawn_db(&points, 9000.0), -60.0);
+    assert_eq!(drawn_gain(&points, 9000.0), 0.0);
+    assert!((drawn_gain(&points, 3000.0) - 0.1).abs() < 1.0e-6);
+    // Two in the same moment are a step.
+    let step = [point(1000, 0.0), point(1000, -20.0)];
+    assert_eq!(drawn_db(&step, 999.0), 0.0);
+    assert_eq!(drawn_db(&step, 1000.0), -20.0);
+}
+
+#[test]
+fn r144_it_only_lowers_and_is_kept_with_the_part() {
+    assert_eq!(drawn_db(&[point(0, 12.0)], 0.0), 0.0);
+    let own = Part {
+        points: vec![point(500, -6.0), point(9500, 0.0)],
+        ..Part::default()
+    };
+    assert_eq!(own.valid(Some(9000)), own);
+    assert_eq!(own.trimmed((1000, 8000), Some(9000)).points, own.points);
+    // One that another program left without order is read as it is meant.
+    let back = Part {
+        points: own.points.iter().rev().copied().collect(),
+        ..Part::default()
+    };
+    assert_eq!(back.valid(None), own);
+    // Without any, the show is written as before.
+    let plain = serde_json::to_string(&Part::default()).unwrap();
+    assert!(!plain.contains("points"), "{plain}");
 }

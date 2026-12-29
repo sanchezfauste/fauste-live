@@ -80,7 +80,8 @@ director through a second queue.
 The part that a cue plays (spec §4.9) is made by the reader, not by the mixer,
 and so are the channels of the file that it chooses (R50):
 `Cut` starts and ends at a frame and applies the fades by the place in the file,
-so they are the same after a seek or on another device. With a loop the clip has
+so they are the same after a seek or on another device. The level that is drawn (R143) is
+applied there too, also in each pass (R144). With a loop the clip has
 no end: `Passes` writes one pass after another, each with an exact number of
 frames, and `Clip::looped` holds a second clip, already in memory, with what
 follows. The mixer changes to it at the end of a pass, when `Mix::Leave` asked

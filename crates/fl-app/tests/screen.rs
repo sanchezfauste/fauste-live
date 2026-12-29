@@ -1153,6 +1153,24 @@ impl Stage {
         self.settle();
     }
 
+    fn double_click(&mut self, at: egui::Pos2) {
+        self.h.event(egui::Event::PointerMoved(at));
+        self.h.step();
+        for _ in 0..2 {
+            let button = |pressed| egui::Event::PointerButton {
+                pos: at,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            // In one frame, so that the two are near in time.
+            let events = &mut self.h.input_mut().events;
+            events.extend([button(true), button(false)]);
+            self.h.step();
+        }
+        self.settle();
+    }
+
     fn place(&self, name: &str) -> egui::Rect {
         self.h.get_by_label(name).rect()
     }
@@ -2157,6 +2175,46 @@ impl Stage {
         self.settle();
         self.click(item);
     }
+}
+
+#[test]
+fn u38_the_level_is_drawn_with_points() {
+    let mut s = Stage::new();
+    let cue = s.open_part();
+    let points = |s: &Stage| match &s.live.show().cue(cue).unwrap().kind {
+        CueKind::Audio(audio) => audio.part.points.clone(),
+        _ => panic!("not audio"),
+    };
+    // The page draws nothing until there is one.
+    assert!(points(&s).is_empty());
+    let wave = s.place("Waveform");
+    let x = |secs: f32| wave.left() + wave.width() * secs / 200.0;
+    let there = pos2(x(50.0), wave.center().y);
+    s.double_click(there);
+    let [first] = points(&s)[..] else {
+        panic!("{:?}", points(&s))
+    };
+    assert!(first.at_ms.abs_diff(50_000) < 300, "{first:?}");
+    assert!((first.level.db() + 30.0).abs() < 0.5, "{first:?}");
+    // In the middle, on the line.
+    s.reach("Add a point");
+    assert_eq!(points(&s).len(), 2);
+    assert_eq!(points(&s)[1].level, first.level);
+    // A drag is one step, and never goes past its neighbour.
+    s.h.get_by_label("Waveform").scroll_to_me();
+    s.settle();
+    let wave = s.place("Waveform");
+    let mark = s.mark("Point 2").center();
+    s.drag(mark, pos2(x(20.0), wave.top()));
+    let moved = points(&s);
+    assert_eq!(moved[1].at_ms, first.at_ms + 1);
+    assert_eq!(moved[1].level, Level::UNITY);
+    s.live.apply(Command::Undo, s.now, &s.config);
+    s.tell();
+    s.settle();
+    assert_eq!(points(&s)[1].level, first.level);
+    s.reach("Remove point 1");
+    assert_eq!(points(&s).len(), 1);
 }
 
 #[test]

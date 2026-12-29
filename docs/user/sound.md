@@ -11,6 +11,20 @@ whole** takes it back.
 
 If the cue sounds already, the changes are heard the next time that it is fired.
 
+## The level inside a sound
+
+With points over the waveform, the level follows the scene without more cues: the music goes
+down while they speak and comes up after.
+
+- **Double-click** the waveform, or press **Add a point**, and drag it. The top is 0 dB, and
+  the bottom is silence.
+- Below, each point has its moment and its level in figures, and the cross removes it.
+- Between two points the level goes in a straight line. Before the first one and after the
+  last one it stays as they are: one point alone lowers the whole sound.
+
+It only goes down from the level of the cue, so what you [matched](#match-levels) stays safe.
+The points belong to the file: in a loop, each pass has them again.
+
 ## Loops
 
 **Loop** repeats what is between its start and its end, without a gap, a number of
