@@ -174,6 +174,8 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
         Happened::Starts(cue) => (tr.t("report-starts"), Some(*cue)),
         Happened::Fades(cue) => (tr.t("report-fades"), Some(*cue)),
         Happened::Stops(cue) => (tr.t("report-stops"), Some(*cue)),
+        Happened::Enters(cue) => (tr.t("report-enters"), Some(*cue)),
+        Happened::EntersNow(cue) => (tr.t("report-enters-now"), Some(*cue)),
         Happened::Ends(cue) => (tr.t("report-ends"), Some(*cue)),
     })
 }

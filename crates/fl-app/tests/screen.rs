@@ -185,6 +185,8 @@ impl Stage {
             mode: self.live.mode(),
             asked: self.live.asked(),
             listening: self.listening,
+            entering: self.live.entering(),
+            holding: self.live.holding(),
             tone: self.tone,
             media: show
                 .all_cues()
@@ -3202,4 +3204,45 @@ fn r113_a_button_of_the_panel_is_found_in_show() {
     search(&mut s, "bell");
     s.key(Key::Enter);
     assert!(s.sees("1/1"));
+}
+
+#[test]
+fn u26_the_screen_says_when_the_next_cue_enters() {
+    let mut s = Stage::new();
+    s.click_row("1.1");
+    s.choose(
+        "After it",
+        "At GO: it repeats until GO, and then the next one enters",
+    );
+    assert_eq!(s.live.show().cues[0].then, Then::AtGo);
+    let row = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(row.contains("repeats until GO"), "{row}");
+    s.looping = Looping::Yes;
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    assert!(s.sees("STANDBY, 1.2, Rain"));
+    assert!(!s.sees("ENTERS"));
+    s.looping = Looping::Leaving;
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    // Of 200 seconds, 80 have sounded.
+    assert!(s.sees("ENTERS IN 02:00, 1.2, Rain"));
+    s.now += Duration::from_secs(9);
+    s.key(Key::Space);
+    assert!(s.sees("STANDBY, 2.1, Thunder1"));
+}
+
+#[test]
+fn r92_what_a_cue_stops_is_chosen_and_its_row_says_so() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.reach("Stop the others when it starts");
+    s.reach("Those of the panel too");
+    let CueKind::Audio(audio) = &s.live.show().cues[1].kind else {
+        panic!("not audio");
+    };
+    let clears = audio.clears.unwrap();
+    assert_eq!((clears.fade_ms, clears.panel), (2000, true));
+    let row = s.row("1.2").accesskit_node().label().unwrap();
+    assert!(row.contains("stops the others"), "{row}");
 }

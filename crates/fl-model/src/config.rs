@@ -232,6 +232,9 @@ impl Default for PreloadConfig {
 pub struct GoConfig {
     /// A GO sooner than this after another is ignored (R5). 0 turns it off.
     pub min_interval_ms: u32,
+    /// How long a cue that repeats takes to leave when a second GO brings the
+    /// next one in before its end (R84).
+    pub early_fade_ms: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -264,6 +267,7 @@ impl Default for GoConfig {
     fn default() -> Self {
         Self {
             min_interval_ms: 300,
+            early_fade_ms: 300,
         }
     }
 }
@@ -295,8 +299,9 @@ impl Default for EditConfig {
 impl Config {
     /// Brings every value into its range and names those it corrected.
     pub fn clamp(&mut self) -> Vec<&'static str> {
-        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 36] = [
+        let fields: [(&'static str, &mut u32, RangeInclusive<u32>); 37] = [
             ("go.min_interval_ms", &mut self.go.min_interval_ms, 0..=2000),
+            ("go.early_fade_ms", &mut self.go.early_fade_ms, 0..=60_000),
             ("stop.fade_ms", &mut self.stop.fade_ms, 0..=60_000),
             ("engine.max_voices", &mut self.engine.max_voices, 1..=1024),
             ("engine.declick_ms", &mut self.engine.declick_ms, 1..=50),

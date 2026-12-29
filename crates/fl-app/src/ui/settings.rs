@@ -19,7 +19,7 @@ type Number = (
     &'static str,
 );
 
-const SHOW: [Number; 3] = [
+const SHOW: [Number; 4] = [
     (
         "set-go-interval",
         |c| &mut c.go.min_interval_ms,
@@ -27,6 +27,12 @@ const SHOW: [Number; 3] = [
         " ms",
     ),
     ("set-stop-fade", |c| &mut c.stop.fade_ms, 0..=60_000, " ms"),
+    (
+        "set-early-fade",
+        |c| &mut c.go.early_fade_ms,
+        0..=60_000,
+        " ms",
+    ),
     ("set-undo", |c| &mut c.edit.undo_levels, 1..=10_000, ""),
 ];
 /// What is taken when a device is opened.

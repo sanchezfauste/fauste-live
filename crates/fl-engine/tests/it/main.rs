@@ -6,6 +6,7 @@
     clippy::unwrap_used
 )]
 
+mod at_go;
 mod chains;
 mod director;
 mod duck;

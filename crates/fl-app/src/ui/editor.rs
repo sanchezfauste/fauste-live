@@ -3,8 +3,8 @@
 use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AudioCue, Button, Channels, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit, FadeCue,
-    GoToCue, GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
+    AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck, Edit,
+    FadeCue, GoToCue, GroupCue, LeaveCue, Level, Scene, Send, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::controls::named;
@@ -253,6 +253,7 @@ impl Screen {
         }
         self.channels_editor(ui, id, audio.channels.as_deref());
         self.duck_editor(ui, id, audio.duck);
+        self.clears_editor(ui, id, audio.clears);
     }
 
     /// Which channels of its file go to each side (R50).
@@ -327,6 +328,25 @@ impl Screen {
         }
         if new != duck {
             self.change_audio(id, |audio| audio.duck = new);
+        }
+    }
+
+    /// What it stops when it starts (R92).
+    fn clears_editor(&mut self, ui: &mut Ui, id: CueId, clears: Option<Clears>) {
+        ui.add_space(8.0);
+        let mut on = clears.is_some();
+        let mut new = clears;
+        if ui.checkbox(&mut on, self.tr.t("field-clears")).changed() {
+            new = on.then(Clears::default);
+        }
+        if let Some(clears) = &mut new {
+            if let Some(ms) = seconds(ui, &self.tr.t("field-fade"), clears.fade_ms) {
+                clears.fade_ms = ms;
+            }
+            ui.checkbox(&mut clears.panel, self.tr.t("clears-panel"));
+        }
+        if new != clears {
+            self.change_audio(id, |audio| audio.clears = new);
         }
     }
 
@@ -426,13 +446,14 @@ impl Screen {
         }
         let label = widgets::field_label(ui, &self.tr.t("field-then"));
         let after_ms = match cue.then {
-            Then::Nothing => 0,
+            Then::Nothing | Then::AtGo => 0,
             Then::Continue { after_ms } | Then::Follow { after_ms } => after_ms,
         };
         let choices = [
             (Then::Nothing, "then-nothing"),
             (Then::Continue { after_ms }, "then-continue"),
             (Then::Follow { after_ms }, "then-follow"),
+            (Then::AtGo, "then-at-go"),
         ];
         let now = choices.iter().find(|(then, _)| *then == cue.then);
         let shown = now.map(|(_, key)| self.tr.t(key)).unwrap_or_default();
@@ -442,7 +463,10 @@ impl Screen {
             .width(ui.available_width())
             .truncate();
         let choice = choice.show_ui(ui, |ui| {
-            for (then, key) in choices {
+            for (then, key) in choices
+                .into_iter()
+                .filter(|(then, _)| cue.kind.takes(*then))
+            {
                 ui.selectable_value(&mut new, then, self.tr.t(key));
             }
         });
@@ -452,6 +476,9 @@ impl Screen {
             if let Some(ms) = seconds(ui, &label, *after_ms) {
                 *after_ms = ms;
             }
+        }
+        if new == Then::AtGo {
+            widgets::note(ui, &self.tr.t("at-go-note"));
         }
         if new != cue.then {
             self.change_cue(cue.id, |cue| cue.then = new);

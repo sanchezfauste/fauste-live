@@ -334,13 +334,19 @@ impl Screen {
             Then::Nothing => ("", "", 0),
             Then::Continue { after_ms } => (icon::ARROW_DOWN, "then-continue", after_ms),
             Then::Follow { after_ms } => (icon::ARROW_LINE_DOWN, "then-follow", after_ms),
+            Then::AtGo => (icon::REPEAT, "row-at-go", 0),
         };
         if !key.is_empty() {
             words.push(self.tr.t(key));
             signs.push(match ms {
+                _ if cue.then == Then::AtGo => format!("{sign} GO"),
                 0 => sign.to_owned(),
                 ms => format!("{sign} {}", widgets::short_time(ms)),
             });
+        }
+        if matches!(&cue.kind, CueKind::Audio(audio) if audio.clears.is_some()) {
+            signs.push(icon::HAND_PALM.to_owned());
+            words.push(self.tr.t("row-clears"));
         }
         (!signs.is_empty()).then(|| (signs.join("  "), words.join(", ")))
     }

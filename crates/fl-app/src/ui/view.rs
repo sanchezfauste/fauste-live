@@ -329,6 +329,18 @@ impl View {
     }
 
     /// The first time that something will fire it.
+    /// How long until the standby cue enters by itself (U26).
+    pub fn enters_in(&self) -> Option<f64> {
+        let after = self.state.entering?.after;
+        let voice = self
+            .state
+            .voices
+            .iter()
+            .find(|voice| voice.voice == after)?;
+        let (_, end) = self.span(voice.cue)?;
+        Some((end - voice.position_secs).max(0.0))
+    }
+
     pub fn timer(&self, cue: CueId) -> Option<&TimerState> {
         self.state.timers.iter().find(|timer| timer.cue == cue)
     }

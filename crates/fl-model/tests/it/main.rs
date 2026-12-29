@@ -2,6 +2,7 @@
 //! rule of the spec (§4) carries its number.
 #![allow(clippy::expect_used, clippy::indexing_slicing, clippy::unwrap_used)]
 
+mod at_go;
 mod chains;
 mod channels;
 mod check;

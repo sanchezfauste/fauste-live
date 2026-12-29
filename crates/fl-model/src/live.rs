@@ -113,6 +113,20 @@ pub enum Action {
     LeaveLoop {
         voice: VoiceId,
     },
+    /// This voice will start when `after` ends by itself, with no gap where
+    /// the engine can (R86). [`Action::Start`] with the same voice follows.
+    Join {
+        after: VoiceId,
+        voice: VoiceId,
+        cue: CueId,
+        level: Level,
+        sends: Vec<Send>,
+        duck: Level,
+    },
+    /// It will not start.
+    Unjoin {
+        voice: VoiceId,
+    },
     SilenceAll,
     Notice(Notice),
 }
@@ -155,6 +169,20 @@ pub struct Voice {
     pub duck: Level,
     /// When a stop in progress ends. A voice with it never comes back.
     pub stops_at: Option<Duration>,
+    /// The GO that fired it: one for each.
+    pub(crate) chain: u64,
+    /// The next GO ends its pass, and does not fire at once (R83).
+    pub(crate) holds: bool,
+}
+
+/// The cue that will enter when another one ends (R84).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Entering {
+    pub after: VoiceId,
+    pub cue: CueId,
+    /// The voice that waits for it in the engine.
+    #[serde(skip)]
+    pub(crate) voice: Option<VoiceId>,
 }
 
 /// A show that is open.
@@ -176,6 +204,9 @@ pub struct Live {
     /// How long the voices take to return, by the last one that lowered them.
     duck_up_ms: u32,
     next_voice: u64,
+    entering: Option<Entering>,
+    /// The voice of what is entering, for the start that is being done.
+    reserved: Option<VoiceId>,
     last_go: Option<Duration>,
     /// When a **Fade stop all** in progress ends (R11).
     stop_all_until: Option<Duration>,
@@ -203,6 +234,8 @@ impl Live {
             chains: Chains::default(),
             duck_up_ms: 0,
             next_voice: 1,
+            entering: None,
+            reserved: None,
             last_go: None,
             stop_all_until: None,
             undo: VecDeque::new(),
@@ -250,6 +283,11 @@ impl Live {
 
     pub fn voices(&self) -> &[Voice] {
         &self.voices
+    }
+
+    /// What a GO asked for and enters at the end of a pass (R84).
+    pub fn entering(&self) -> Option<Entering> {
+        self.entering
     }
 
     /// What waits for its moment, the soonest first (R41).
@@ -316,7 +354,12 @@ impl Live {
 
     /// The deepest of those that lower the others now (R56).
     fn deepest(&self) -> Option<Duck> {
-        let sounding = self.voices.iter().filter(|v| v.stops_at.is_none());
+        self.deepest_without(None)
+    }
+
+    fn deepest_without(&self, gone: Option<VoiceId>) -> Option<Duck> {
+        let sounds = |v: &&Voice| v.stops_at.is_none() && Some(v.id) != gone;
+        let sounding = self.voices.iter().filter(sounds);
         sounding
             .filter_map(|voice| self.duck_of(voice.cue))
             .filter(|duck| duck.level.db() < 0.0)
@@ -363,19 +406,19 @@ impl Live {
             Command::Standby(id) => {
                 let in_list = self.show.position(id).and_then(|at| self.show.cues.get(at));
                 if in_list.is_some_and(|cue| cue.rests()) {
-                    self.set_standby(id);
+                    return self.set_standby(id);
                 }
                 Vec::new()
             }
             Command::StandbyNext => {
                 if let Some(next) = self.standby.and_then(|id| self.show.next_after(id)) {
-                    self.set_standby(next);
+                    return self.set_standby(next);
                 }
                 Vec::new()
             }
             Command::StandbyPrevious => {
                 if let Some(cue) = self.show.previous_before(self.standby) {
-                    self.set_standby(cue);
+                    return self.set_standby(cue);
                 }
                 Vec::new()
             }
@@ -391,6 +434,7 @@ impl Live {
                 }
                 Vec::new()
             }
+            // Nothing enters after it (R87).
             Command::LeaveLoop(id) => self.leave_loop(id),
             Command::Panic => self.panic(),
             Command::Edit(_) | Command::Undo | Command::Redo if self.mode == Mode::Show => {
@@ -417,7 +461,10 @@ impl Live {
                 {
                     self.chains.ended(entry.link, follow, now);
                 }
-                return Vec::new();
+                return match self.entering.filter(|e| e.after == voice) {
+                    Some(entering) => self.enter(entering, now, config),
+                    None => Vec::new(),
+                };
             }
             Event::MediaReady(id) => (id, Media::Ready),
             Event::MediaLoading(id) => (id, Media::Loading),
@@ -446,7 +493,7 @@ impl Live {
             actions.extend(if self.media(id) == Media::Broken {
                 vec![Action::Notice(Notice::Broken(id))]
             } else if is_go {
-                self.fire(id, now, config)
+                self.go_to(id, now, config)
             } else {
                 self.alone(id, now, config)
             });
@@ -520,18 +567,128 @@ impl Live {
                 self.chains.add(link, Step::Next { after: id, at });
             }
             Some(Then::Follow { after_ms }) => follow = Some((id, millis(after_ms))),
-            Some(Then::Nothing) | None => {}
+            Some(Then::Nothing | Then::AtGo) | None => {}
         }
         // Nobody asks when the others end.
         (follow.is_some() || link.group.is_some())
             .then(|| self.chains.add(link, Step::Until { end, follow }))
     }
 
-    fn set_standby(&mut self, id: CueId) {
+    fn set_standby(&mut self, id: CueId) -> Vec<Action> {
+        let mut actions = Vec::new();
         if self.standby != Some(id) {
             self.waiting = None;
+            actions = self.cancel_entry();
         }
         self.standby = Some(id);
+        actions
+    }
+
+    /// What was going to enter does not (R85).
+    fn cancel_entry(&mut self) -> Vec<Action> {
+        let voice = self.entering.take().and_then(|entering| entering.voice);
+        let unjoin = voice.map(|voice| Action::Unjoin { voice });
+        unjoin.into_iter().collect()
+    }
+
+    /// The cue that the next GO will bring to the end of its pass (R83).
+    pub fn holding(&self) -> Option<CueId> {
+        let voice = self.holds(self.standby)?;
+        self.voices.iter().find(|v| v.id == voice).map(|v| v.cue)
+    }
+
+    /// The voice that repeats until the GO that fires this cue, or until the
+    /// one that has nothing more to fire (R83).
+    fn holds(&self, next: Option<CueId>) -> Option<VoiceId> {
+        let holds = |voice: &&Voice| {
+            voice.holds && voice.stops_at.is_none() && self.show.after_chain(voice.cue) == next
+        };
+        self.voices.iter().rfind(holds).map(|voice| voice.id)
+    }
+
+    /// The pass of a cue that repeats is the last one, and then the standby
+    /// enters (R83).
+    fn end_pass(&mut self, after: VoiceId, now: Duration, config: &Config) -> Vec<Action> {
+        self.last_go = Some(now);
+        for voice in self.voices.iter_mut().filter(|voice| voice.id == after) {
+            voice.holds = false;
+        }
+        let mut actions = vec![Action::LeaveLoop { voice: after }];
+        if let Some(cue) = self.standby {
+            let join = self.join(after, cue, config);
+            let voice = match &join {
+                Some(Action::Join { voice, .. }) => Some(*voice),
+                _ => None,
+            };
+            actions.extend(join);
+            self.entering = Some(Entering { after, cue, voice });
+        }
+        actions
+    }
+
+    /// The start of an audio cue without a wait, for the end of a voice.
+    fn join(&mut self, after: VoiceId, id: CueId, config: &Config) -> Option<Action> {
+        let cue = self.show.cue(id).filter(|cue| cue.wait_ms == 0)?;
+        let CueKind::Audio(audio) = &cue.kind else {
+            return None;
+        };
+        let (level, sends) = (audio.level, audio.sends.clone());
+        let lowers = audio.duck.is_some();
+        if self.voices.len() >= max_voices(config) {
+            return None;
+        }
+        let duck = self.deepest_without(Some(after)).filter(|_| !lowers);
+        Some(Action::Join {
+            after,
+            voice: self.new_voice(),
+            cue: id,
+            level,
+            sends,
+            duck: duck.map_or(Level::UNITY, |duck| duck.level),
+        })
+    }
+
+    fn new_voice(&mut self) -> VoiceId {
+        let voice = VoiceId(self.next_voice);
+        self.next_voice += 1;
+        voice
+    }
+
+    /// The cue that repeated has ended.
+    fn enter(&mut self, entering: Entering, now: Duration, config: &Config) -> Vec<Action> {
+        let id = entering.cue;
+        let notice = match self.media(id) {
+            Media::Ready => match self.fire(id, now, config) {
+                Ok(actions) => return actions,
+                Err(refused) => refused,
+            },
+            Media::Loading => {
+                self.waiting = Some(id);
+                vec![Action::Notice(Notice::Loading(id))]
+            }
+            Media::Broken => vec![Action::Notice(Notice::Broken(id))],
+        };
+        let mut actions = self.cancel_entry();
+        actions.extend(notice);
+        actions
+    }
+
+    /// What a GO does with a standby cue that is ready.
+    fn go_to(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+        if let Some(entering) = self.entering.filter(|entering| entering.cue == id) {
+            return match self.fire(id, now, config) {
+                Ok(mut actions) => {
+                    let old = |voice: &Voice| voice.id == entering.after;
+                    actions.extend(self.stop_voices(old, config.go.early_fade_ms, now));
+                    actions
+                }
+                Err(refused) => refused,
+            };
+        }
+        match self.holds(Some(id)) {
+            Some(voice) => self.end_pass(voice, now, config),
+            None => self.fire(id, now, config).unwrap_or_else(|refused| refused),
+        }
     }
 
     fn go(&mut self, now: Duration, config: &Config) -> Vec<Action> {
@@ -544,7 +701,10 @@ impl Live {
             return notice(Notice::TooSoon);
         }
         let Some(id) = self.standby else {
-            return notice(Notice::EndOfList);
+            return match self.holds(None) {
+                Some(voice) => self.end_pass(voice, now, config),
+                None => notice(Notice::EndOfList),
+            };
         };
         match self.media(id) {
             // Both keep the standby, so that an operator who hears nothing
@@ -554,7 +714,7 @@ impl Live {
                 self.waiting = Some(id);
                 notice(Notice::Loading(id))
             }
-            Media::Ready => self.fire(id, now, config),
+            Media::Ready => self.go_to(id, now, config),
         }
     }
 
@@ -582,8 +742,25 @@ impl Live {
     /// Only what a cue does: no wait before it and nothing after it (R33).
     fn alone(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
         let link = self.chains.link(false);
-        self.act(id, link, now, now, config)
-            .unwrap_or_else(|refused| refused)
+        match self.act(id, link, now, now, config) {
+            Ok(actions) => {
+                // It is rehearsed with the GO that follows (R87).
+                self.hold(id, link);
+                actions
+            }
+            Err(refused) => refused,
+        }
+    }
+
+    /// The voice of a cue that repeats waits for a GO.
+    fn hold(&mut self, id: CueId, link: Link) {
+        if self.show.cue(id).is_some_and(Cue::repeats) {
+            let own = |voice: &&mut Voice| voice.cue == id && voice.chain == link.chain;
+            self.voices
+                .iter_mut()
+                .filter(own)
+                .for_each(|voice| voice.holds = true);
+        }
     }
 
     fn press(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
@@ -636,8 +813,13 @@ impl Live {
     }
 
     /// Fires the standby cue and moves the standby past it and all that it
-    /// will fire (R4, R42).
-    fn fire(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
+    /// will fire (R4, R42). `Err`: it could not, and why.
+    fn fire(
+        &mut self,
+        id: CueId,
+        now: Duration,
+        config: &Config,
+    ) -> Result<Vec<Action>, Vec<Action>> {
         let link = self.chains.link(true);
         let wait_ms = self.show.cue(id).map_or(0, |cue| cue.wait_ms);
         let actions = if wait_ms > 0 {
@@ -649,16 +831,18 @@ impl Live {
             self.chains.add(link, Step::Wait(waiting));
             Vec::new()
         } else {
-            match self.act(id, link, now, now, config) {
-                Ok(actions) => actions,
-                Err(refused) => return refused,
-            }
+            let entering = self.entering.filter(|entering| entering.cue == id);
+            self.reserved = entering.and_then(|entering| entering.voice);
+            let done = self.act(id, link, now, now, config);
+            self.reserved = None;
+            done?
         };
+        self.entering = None;
         // From the moment it sounds, also for a cue that had to load: the
         // operator may be insisting right then.
         self.last_go = Some(now);
         self.standby = self.show.after_chain(id);
-        actions
+        Ok(actions)
     }
 
     /// Does what a cue says. `Err`: it could not, and why. `at`: when it had
@@ -677,8 +861,11 @@ impl Live {
         let (actions, end) = match kind {
             CueKind::Audio(audio) => {
                 let (voice, actions) = self
-                    .start(id, audio, now, config)
+                    .start(id, audio, link, now, config)
                     .ok_or_else(|| vec![Action::Notice(Notice::TooManyVoices(id))])?;
+                if link.goes_on {
+                    self.hold(id, link);
+                }
                 (actions, End::Voice(voice))
             }
             // With nothing to fade the chain keeps its time.
@@ -739,17 +926,27 @@ impl Live {
         &mut self,
         id: CueId,
         audio: AudioCue,
+        link: Link,
         now: Duration,
         config: &Config,
     ) -> Option<(VoiceId, Vec<Action>)> {
         let over = self.show.button(id).is_some_and(|b| b.again == Again::Over);
         let same = |voice: &Voice| voice.cue == id && !over;
         let others = self.voices.iter().filter(|voice| !same(voice)).count();
-        if others >= usize::try_from(config.engine.max_voices).unwrap_or(usize::MAX) {
+        // The one that enters has its place already.
+        let own = self.reserved;
+        let joined = self.entering.and_then(|entering| entering.voice);
+        let kept = usize::from(joined.is_some() && own.is_none());
+        if others + kept >= max_voices(config) {
             return None;
         }
         let mut actions = Vec::new();
-        for voice in self.voices.extract_if(.., |voice| same(voice)) {
+        let gone: Vec<Voice> = self.voices.extract_if(.., |voice| same(voice)).collect();
+        for voice in gone {
+            // Nothing enters at the end of one that starts again.
+            if own.is_none() && self.entering.is_some_and(|e| e.after == voice.id) {
+                actions.extend(self.cancel_entry());
+            }
             self.chains.discard(|entry| entry.is_of(voice.id));
             // A voice already on a cut needs no other.
             if voice.stops_at.is_none_or(|end| end > now) {
@@ -761,8 +958,7 @@ impl Live {
         }
         let duck = self.deepest().filter(|_| audio.duck.is_none());
         let duck = duck.map_or(Level::UNITY, |duck| duck.level);
-        let voice = VoiceId(self.next_voice);
-        self.next_voice += 1;
+        let voice = own.unwrap_or_else(|| self.new_voice());
         self.voices.push(Voice {
             id: voice,
             cue: id,
@@ -770,6 +966,8 @@ impl Live {
             sends: audio.sends.clone(),
             duck,
             stops_at: None,
+            chain: link.chain,
+            holds: false,
         });
         actions.push(Action::Start {
             voice,
@@ -778,6 +976,14 @@ impl Live {
             sends: audio.sends,
             duck,
         });
+        if let Some(clears) = audio.clears {
+            let others = |v: &&Voice| {
+                v.chain != link.chain && (clears.panel || self.show.button(v.cue).is_none())
+            };
+            let others: Vec<VoiceId> = self.voices.iter().filter(others).map(|v| v.id).collect();
+            let stopped = self.stop_voices(|v| others.contains(&v.id), clears.fade_ms, now);
+            actions.extend(stopped);
+        }
         Some((voice, actions))
     }
 
@@ -800,6 +1006,13 @@ impl Live {
         }
         if actions.is_empty() {
             actions.push(Action::Notice(Notice::NothingSounding(id)));
+        }
+        let ends = |action: &Action| {
+            matches!(action, Action::Fade { voice, stop: true, .. }
+                if self.entering.is_some_and(|entering| entering.after == *voice))
+        };
+        if actions.iter().any(ends) {
+            actions.extend(self.cancel_entry());
         }
         actions
     }
@@ -848,6 +1061,14 @@ impl Live {
                 });
             }
         }
+        // Nothing enters after one that is stopped (R85).
+        let stops = |entering: &Entering| {
+            let mut voices = self.voices.iter();
+            voices.any(|voice| voice.id == entering.after && voice.stops_at.is_some())
+        };
+        if self.entering.as_ref().is_some_and(stops) {
+            actions.extend(self.cancel_entry());
+        }
         actions
     }
 
@@ -867,10 +1088,14 @@ impl Live {
     }
 
     /// Nothing when the cue does not sound.
-    fn leave_loop(&self, id: CueId) -> Vec<Action> {
-        let of_cue = |voice: &&Voice| voice.cue == id && voice.stops_at.is_none();
-        let leave = |voice: &Voice| Action::LeaveLoop { voice: voice.id };
-        self.voices.iter().filter(of_cue).map(leave).collect()
+    fn leave_loop(&mut self, id: CueId) -> Vec<Action> {
+        let of_cue = |voice: &&mut Voice| voice.cue == id && voice.stops_at.is_none();
+        let leave = |voice: &mut Voice| {
+            // The next GO is no longer for it.
+            voice.holds = false;
+            Action::LeaveLoop { voice: voice.id }
+        };
+        self.voices.iter_mut().filter(of_cue).map(leave).collect()
     }
 
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
@@ -890,6 +1115,7 @@ impl Live {
         self.waiting = None;
         self.asked = None;
         self.stop_all_until = None;
+        self.entering = None;
         self.chains.clear();
         self.voices.clear();
         vec![Action::SilenceAll]
@@ -992,7 +1218,19 @@ impl Live {
             None if old.cues.is_empty() => self.show.first_rest(),
             None => None,
         };
-        let actions = self.update_voices(&old);
+        let mut actions = self.update_voices(&old);
+        if let Some(entering) = self.entering {
+            if self.standby != Some(entering.cue) {
+                actions.extend(self.cancel_entry());
+            } else if self.show.cue(entering.cue) != old.cue(entering.cue) {
+                // As it is now, when its moment comes.
+                let voice = self
+                    .entering
+                    .as_mut()
+                    .and_then(|entering| entering.voice.take());
+                actions.extend(voice.map(|voice| Action::Unjoin { voice }));
+            }
+        }
         Ok((old, actions))
     }
 
@@ -1025,6 +1263,10 @@ impl Live {
         }
         actions
     }
+}
+
+fn max_voices(config: &Config) -> usize {
+    usize::try_from(config.engine.max_voices).unwrap_or(usize::MAX)
 }
 
 /// The standby after a change: the same cue; when it is gone, the first one

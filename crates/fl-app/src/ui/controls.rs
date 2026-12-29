@@ -289,6 +289,10 @@ impl Screen {
             self.tr.t("go-too-soon")
         } else if waiting {
             self.tr.t("go-loading")
+        } else if self.view.state.entering.is_some() {
+            self.tr.t("go-enters-now")
+        } else if self.view.state.holding.is_some() {
+            self.tr.t("go-ends-pass")
         } else if self.touch {
             String::new()
         } else {
@@ -323,7 +327,14 @@ impl Screen {
         let (label, colour) = if broken.is_some() {
             (self.tr.t("standby-broken"), theme::AMBER)
         } else {
-            (self.tr.t("standby"), theme::STANDBY_TEXT)
+            match self.view.enters_in() {
+                Some(left) => {
+                    let left = widgets::time(left.ceil());
+                    let enters = self.tr.ta("standby-enters", &[("time", &left)]);
+                    (enters, theme::STANDBY_LIGHT)
+                }
+                None => (self.tr.t("standby"), theme::STANDBY_TEXT),
+            }
         };
         let mut spoken = label.clone();
         let painter = ui.painter_at(rect);

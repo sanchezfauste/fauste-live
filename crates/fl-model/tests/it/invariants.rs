@@ -12,6 +12,8 @@ enum Step {
     Do(Command),
     Tell(Event),
     Turn(CueId),
+    /// It repeats until GO, and stops the others.
+    Repeat(CueId, bool),
     Wait(u64),
 }
 
@@ -80,6 +82,7 @@ fn step() -> impl Strategy<Value = Step> {
         1 => cue().prop_map(|id| Step::Tell(Event::MediaBroken(id))),
         2 => (0..20_u64).prop_map(|id| Step::Tell(Event::VoiceEnded(VoiceId(id)))),
         2 => cue().prop_map(Step::Turn),
+        3 => (cue(), any::<bool>()).prop_map(|(id, clears)| Step::Repeat(id, clears)),
         4 => (0..1500_u64).prop_map(Step::Wait),
     ]
 }
@@ -93,6 +96,7 @@ proptest! {
             let standby = s.live.standby();
             let waiting = s.live.waiting();
             let asked = s.live.asked();
+            let entering = s.live.entering();
             let played;
             let (actions, may_start) = match step {
                 Step::Wait(ms) => {
@@ -102,6 +106,18 @@ proptest! {
                 Step::Turn(id) => {
                     if s.live.show().cue(id).is_some() {
                         prop_assert!(started(&s.update(id, |cue| cue.off = !cue.off)).is_empty());
+                    }
+                    continue;
+                }
+                Step::Repeat(id, clears) => {
+                    if s.live.show().cue(id).is_some_and(|cue| cue.file().is_some()) {
+                        let done = s.update(id, |cue| {
+                            cue.then = Then::AtGo;
+                            if let CueKind::Audio(audio) = &mut cue.kind {
+                                audio.clears = clears.then(Default::default);
+                            }
+                        });
+                        prop_assert!(started(&done).is_empty());
                     }
                     continue;
                 }
@@ -124,8 +140,13 @@ proptest! {
                         Event::MediaReady(id) => Some(id),
                         _ => None,
                     };
+                    let ended = match event {
+                        Event::VoiceEnded(voice) => entering.filter(|e| e.after == voice),
+                        _ => None,
+                    };
                     let expected = ready.filter(|_| ready == waiting || ready == asked);
-                    played = expected.is_some() && ready != waiting;
+                    let expected = expected.or(ended.map(|entering| entering.cue));
+                    played = ready.is_some() && expected.is_some() && ready != waiting;
                     (s.event(event), expected)
                 }
             };
@@ -155,6 +176,10 @@ proptest! {
             }
             if let Some(id) = s.live.standby() {
                 prop_assert!(show.cue(id).is_some_and(|cue| cue.rests()));
+            }
+            if let Some(entering) = s.live.entering() {
+                prop_assert_eq!(s.live.standby(), Some(entering.cue));
+                prop_assert!(s.live.voices().iter().any(|v| v.id == entering.after && v.stops_at.is_none()));
             }
             if let Some(id) = s.live.waiting() {
                 prop_assert_eq!(s.live.standby(), Some(id));

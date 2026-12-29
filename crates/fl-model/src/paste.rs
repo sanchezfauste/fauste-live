@@ -53,6 +53,7 @@ impl Cue {
                 }
                 if what.others {
                     own.duck = from.duck;
+                    own.clears = from.clears;
                 }
             }
             (CueKind::Fade(own), CueKind::Fade(from)) => {
@@ -77,8 +78,9 @@ impl CueKind {
     /// Whether this may come after a cue of this kind.
     pub fn takes(&self, then: Then) -> bool {
         match self {
-            Self::GoTo(_) => !then.goes_on(),
-            _ => true,
+            Self::GoTo(_) => then == Then::Nothing,
+            Self::Audio(_) => true,
+            _ => then != Then::AtGo,
         }
     }
 }

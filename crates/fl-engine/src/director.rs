@@ -8,13 +8,14 @@ use std::time::{Duration, Instant};
 use fc_backends::AudioBackend;
 use fc_dsp::ramp::{Curve as Shape, Ramp};
 use fl_model::{
-    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Event, Live, Media, Mode, Notice,
-    Output, OutputId, Patch, Send, Show, VoiceId,
+    Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Live, Media, Mode,
+    Notice, Output, OutputId, Patch, Send, Show, VoiceId,
 };
 use serde::{Deserialize, Serialize};
 
 use crate::bus::{Bus, Change, frames};
 use crate::clip::{Clip, Place};
+use crate::join::Joined;
 use crate::listen::{Listen, ListenNotice, ListenState};
 use crate::mixer::{Mix, Pan, Shared, Voice};
 use crate::reader::{Job, Key, PREPARERS, Readers};
@@ -62,6 +63,10 @@ pub enum Happened {
     Stops(CueId),
     /// It is no longer heard, by itself or not.
     Ends(CueId),
+    /// A GO will bring it in at the end of the one that repeats.
+    Enters(CueId),
+    /// Another GO brought it in before that.
+    EntersNow(CueId),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -152,6 +157,12 @@ pub struct State {
     pub voices: Vec<VoiceState>,
     /// What will be fired, the soonest first (R41).
     pub timers: Vec<TimerState>,
+    /// What enters when a cue that repeats ends (R84).
+    #[serde(default)]
+    pub entering: Option<Entering>,
+    /// The next GO ends the pass of this one, and fires nothing yet (R83).
+    #[serde(default)]
+    pub holding: Option<CueId>,
     pub outputs: Vec<OutputState>,
     pub last_go: Option<GoTiming>,
     /// Blocks in which a file did not arrive in time, since the start.
@@ -161,8 +172,8 @@ pub struct State {
 
 /// The clips of a cue, one for each device it plays on.
 #[derive(Default)]
-struct Prepared {
-    clips: Vec<(DeviceRef, Job, Clip)>,
+pub(crate) struct Prepared {
+    pub clips: Vec<(DeviceRef, Job, Clip)>,
 }
 
 pub(crate) enum Purpose {
@@ -211,6 +222,20 @@ pub(crate) struct Part {
     pub starved: u64,
     /// Its device changed its rate: another part takes its place.
     pub replaced: bool,
+}
+
+impl Part {
+    /// From the start of its clip.
+    pub fn new(device: DeviceRef, rate: u32, shared: Arc<Shared>) -> Self {
+        Self {
+            device,
+            rate,
+            shared,
+            from_secs: 0.0,
+            starved: 0,
+            replaced: false,
+        }
+    }
 }
 
 pub(crate) struct Sounding {
@@ -325,18 +350,19 @@ pub struct Director {
     /// Decided once: the sound never follows a change of the system's
     /// default device by itself (R25).
     default_device: DeviceRef,
-    buses: Vec<Bus>,
+    pub(crate) buses: Vec<Bus>,
     readers: Readers,
     threads: bool,
     epoch: Instant,
     selected: Option<CueId>,
-    prepared: HashMap<CueId, Prepared>,
+    pub(crate) prepared: HashMap<CueId, Prepared>,
     pub(crate) pending: HashMap<Key, Pending>,
     next_key: Key,
     broken_until: HashMap<CueId, Instant>,
     /// The files that changed during the show.
     changed: HashSet<std::path::PathBuf>,
-    sounding: Vec<Sounding>,
+    pub(crate) sounding: Vec<Sounding>,
+    pub(crate) joined: Option<Joined>,
     pub(crate) listen: Listen,
     pub(crate) tone: Tone,
     notices: Vec<EngineNotice>,
@@ -384,6 +410,7 @@ impl Director {
             broken_until: HashMap::new(),
             changed: HashSet::new(),
             sounding: Vec::new(),
+            joined: None,
             listen: Listen::default(),
             tone: Tone::default(),
             notices: Vec::new(),
@@ -425,8 +452,14 @@ impl Director {
                 Happened::Operator(Box::new(command.clone())),
             );
         }
+        let before = self.live.entering();
         let actions = self.live.apply(command, self.time(now), &self.config);
         if is_go {
+            match (before, self.live.entering()) {
+                (None, Some(next)) => self.record(now, Happened::Enters(next.cue)),
+                (Some(next), None) => self.record(now, Happened::EntersNow(next.cue)),
+                _ => {}
+            }
             self.go_asked(&actions, asked, now);
         }
         self.run(actions, now);
@@ -549,6 +582,9 @@ impl Director {
             .filter(|cue| !waits || self.live.media(*cue) == Media::Broken)
             .collect();
         for cue in again {
+            if self.joined.as_ref().is_some_and(|joined| joined.cue == cue) {
+                self.unjoin();
+            }
             self.prepared.remove(&cue);
             self.broken_until.remove(&cue);
             self.event(Event::MediaLoading(cue), now);
@@ -659,6 +695,8 @@ impl Director {
                 .collect(),
             voices: self.sounding.iter().map(voice_state).collect(),
             timers: timers.collect(),
+            entering: self.live.entering(),
+            holding: self.live.holding(),
             outputs: show.outputs.iter().map(output_state).collect(),
             last_go: self.go_timing,
             starved: self.starved,
@@ -672,6 +710,11 @@ impl Director {
 
     pub(crate) fn bus(&self, device: &DeviceRef) -> Option<&Bus> {
         self.buses.iter().find(|bus| bus.device == *device)
+    }
+
+    /// The start of a long file was used: it must be read again.
+    pub(crate) fn must_load(&mut self, cue: CueId, now: Instant) {
+        self.event(Event::MediaLoading(cue), now);
     }
 
     fn event(&mut self, event: Event, now: Instant) {
@@ -722,9 +765,19 @@ impl Director {
                 }
                 Action::Seek { voice, secs } => self.seek(voice, secs),
                 Action::LeaveLoop { voice } => self.leave_loop(voice),
+                Action::Join {
+                    after,
+                    voice,
+                    cue,
+                    level,
+                    sends,
+                    duck,
+                } => self.join(after, voice, cue, [level.gain(), duck.gain()], &sends),
+                Action::Unjoin { .. } => self.unjoin(),
                 Action::SilenceAll => {
                     self.stop_listening();
                     self.stop_tone();
+                    self.unjoin();
                     for bus in &mut self.buses {
                         bus.send(Mix::Silence);
                     }
@@ -766,6 +819,9 @@ impl Director {
 
     /// `gains`: its level, and what another cue lowers it.
     fn start(&mut self, voice: VoiceId, cue: CueId, gains: [f32; 2], sends: &[Send], now: Instant) {
+        if self.start_joined(voice, gains, now) {
+            return;
+        }
         let [level, duck] = gains;
         let mut sounding = Sounding {
             voice,
@@ -795,19 +851,11 @@ impl Director {
             };
             let (part, shared) = Voice::new(voice, clip, level, pan);
             bus.send(Mix::Start(part.ducked(duck, duck, 0)));
-            sounding.parts.push(Part {
-                device,
-                rate: bus.rate,
-                shared,
-                from_secs: 0.0,
-                starved: 0,
-                replaced: false,
-            });
+            sounding.parts.push(Part::new(device, bus.rate, shared));
         }
         self.sounding.push(sounding);
         if kept.clips.is_empty() {
-            // The start of a long file was used: it must be read again.
-            self.event(Event::MediaLoading(cue), now);
+            self.must_load(cue, now);
         } else {
             self.prepared.insert(cue, kept);
         }
@@ -833,7 +881,7 @@ impl Director {
         });
     }
 
-    fn duck(&mut self, voice: VoiceId, to: f32, ms: u32, now: Instant) {
+    pub(crate) fn duck(&mut self, voice: VoiceId, to: f32, ms: u32, now: Instant) {
         let ms = ms.max(self.config.engine.declick_ms);
         if let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) {
             sounding.duck = Fade {
@@ -938,11 +986,12 @@ impl Director {
             self.move_voices();
             return;
         }
+        let mut leaves = false;
         let old = self.sounding.get_mut(index).map(|sounding| {
             if let Some((_, _, clip)) = seek.clips.first() {
                 sounding.place = clip.place;
             }
-            sounding.leave = None;
+            leaves = sounding.leave.take().is_some();
             std::mem::take(&mut sounding.parts)
         });
         for part in old.unwrap_or_default() {
@@ -965,17 +1014,14 @@ impl Director {
             part = part.ducked(lowered, duck.to, frames(duck_left, bus.rate));
             part = part.rising(frames(self.config.engine.declick_ms, bus.rate));
             bus.send(Mix::Start(part));
-            let part = Part {
-                device,
-                rate: bus.rate,
-                shared,
-                from_secs: 0.0,
-                starved: 0,
-                replaced: false,
-            };
+            let part = Part::new(device, bus.rate, shared);
             if let Some(sounding) = self.sounding.get_mut(index) {
                 sounding.parts.push(part);
             }
+        }
+        // It was on its way out, and it still is.
+        if leaves {
+            self.leave_loop(voice);
         }
         // The outputs may have changed while the clips came.
         self.move_voices();
@@ -1029,7 +1075,7 @@ impl Director {
 
     /// The devices that a cue plays on. One with no sends still runs, in
     /// silence, on the first device.
-    fn devices_of(&self, sends: &[Send]) -> Vec<DeviceRef> {
+    pub(crate) fn devices_of(&self, sends: &[Send]) -> Vec<DeviceRef> {
         let mut devices = Vec::new();
         for output in &self.live.show().outputs {
             let (device, _) = self.place(output);
@@ -1058,6 +1104,7 @@ impl Director {
         self.prepared.retain(|cue, _| !forgotten(cue));
         self.broken_until.retain(|cue, _| !forgotten(cue));
 
+        self.check_joined();
         self.update_pans();
         self.move_voices();
         let wanted = self.devices_in_use();
@@ -1121,11 +1168,12 @@ impl Director {
         if let Some(bus) = self.buses.iter_mut().find(|bus| bus.device == *device) {
             bus.send(Mix::Silence);
         }
+        self.check_joined();
         self.move_voices();
         self.prepare_next(now);
     }
 
-    fn sends_of(&self, cue: CueId) -> Vec<Send> {
+    pub(crate) fn sends_of(&self, cue: CueId) -> Vec<Send> {
         match self.live.show().cue(cue).map(|cue| &cue.kind) {
             Some(CueKind::Audio(audio)) => audio.sends.clone(),
             _ => Vec::new(),
@@ -1139,6 +1187,13 @@ impl Director {
             for part in &sounding.parts {
                 let pan = self.pan(&sends, &part.device);
                 pans.push((part.device.clone(), sounding.voice, pan));
+            }
+        }
+        if let Some(joined) = &self.joined {
+            let sends = self.sends_of(joined.cue);
+            for part in &joined.parts {
+                let pan = self.pan(&sends, &part.device);
+                pans.push((part.device.clone(), joined.voice, pan));
             }
         }
         for (device, voice, pan) in pans {
@@ -1188,6 +1243,7 @@ impl Director {
             job.from_secs = Some(sounding.place.at(elapsed, left));
             if left.is_some_and(|left| elapsed >= left) {
                 job.part.looped = None;
+                job.repeats = false;
             }
             let purpose = Purpose::Move {
                 voice,
@@ -1241,7 +1297,8 @@ impl Director {
 
     pub(crate) fn job(&self, cue: CueId, device: &DeviceRef) -> Option<Job> {
         let preload = &self.config.preload;
-        let CueKind::Audio(audio) = &self.live.show().cue(cue)?.kind else {
+        let cue = self.live.show().cue(cue)?;
+        let CueKind::Audio(audio) = &cue.kind else {
             return None;
         };
         Some(Job {
@@ -1249,6 +1306,7 @@ impl Director {
             rate: self.bus(device)?.rate,
             from_secs: None,
             part: audio.part.clone(),
+            repeats: cue.repeats(),
             channels: audio.channels.as_deref().cloned(),
             head_secs: preload.head_secs,
             whole_secs: preload.whole_secs,
@@ -1345,6 +1403,10 @@ impl Director {
 
         let limit = self.config.preload.memory_mb as usize * 1024 * 1024;
         for (index, cue) in wanted.into_iter().enumerate() {
+            // It has all that it needs, and it waits in the mixer.
+            if self.joined.as_ref().is_some_and(|joined| joined.cue == cue) {
+                continue;
+            }
             let devices = self.devices_of(&self.sends_of(cue));
             let clips = self.prepared.get(&cue).map(|p| p.clips.as_slice());
             // One prepared for another part of the file does not serve.
@@ -1607,6 +1669,6 @@ fn leave_at(voice: VoiceId, leave: f64, part: &Part) -> Mix {
 fn worst_case(job: &Job) -> usize {
     let secs = job.whole_secs.max(job.head_secs) + job.buffer_secs;
     // What follows a loop is ready too.
-    let clips = 1 + usize::from(job.part.looped.is_some());
+    let clips = 1 + usize::from(job.part.looped.is_some() || job.repeats);
     clips * secs as usize * job.rate as usize * 2 * size_of::<f32>()
 }

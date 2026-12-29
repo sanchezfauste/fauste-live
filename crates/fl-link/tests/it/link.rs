@@ -50,6 +50,8 @@ fn state(starved: u64) -> ToInterface {
         media: vec![],
         voices: vec![],
         timers: Vec::new(),
+        entering: None,
+        holding: None,
         outputs: vec![],
         last_go: None,
         starved,

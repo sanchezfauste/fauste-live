@@ -5,6 +5,7 @@ mod bus;
 pub mod clip;
 pub mod director;
 pub mod engine;
+mod join;
 pub mod listen;
 pub mod mixer;
 pub mod reader;

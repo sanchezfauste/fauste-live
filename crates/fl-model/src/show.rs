@@ -88,12 +88,15 @@ pub enum Then {
     Continue { after_ms: u32 },
     /// This long after it ends.
     Follow { after_ms: u32 },
+    /// It repeats until a GO, and then the next one enters (R82). Only for
+    /// audio cues.
+    AtGo,
 }
 
 impl Then {
     /// Whether the next cue is fired by this one, and not by a GO.
     pub fn goes_on(self) -> bool {
-        !matches!(self, Self::Nothing)
+        matches!(self, Self::Continue { .. } | Self::Follow { .. })
     }
 }
 
@@ -117,8 +120,17 @@ impl Cue {
         same_outputs && {
             let mut like = other.clone();
             like.kind = self.kind.clone();
-            like == *self && own.file == new.file && own.part == new.part && own.duck == new.duck
+            like == *self
+                && own.file == new.file
+                && own.part == new.part
+                && own.duck == new.duck
+                && own.clears == new.clears
         }
+    }
+
+    /// Whether it repeats until a GO (R82).
+    pub fn repeats(&self) -> bool {
+        self.then == Then::AtGo && matches!(self.kind, CueKind::Audio(_))
     }
 
     /// The audio file it plays, if it plays one.
@@ -191,6 +203,27 @@ pub struct AudioCue {
     /// What it does to the others while it sounds (R55).
     #[serde(default)]
     pub duck: Option<Duck>,
+    /// It stops the others when it starts (R92).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clears: Option<Clears>,
+}
+
+/// How a cue stops the others when it starts to sound (R92).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Clears {
+    pub fade_ms: u32,
+    /// Those of the panel too.
+    #[serde(default)]
+    pub panel: bool,
+}
+
+impl Default for Clears {
+    fn default() -> Self {
+        Self {
+            fade_ms: 2000,
+            panel: false,
+        }
+    }
 }
 
 /// How a cue lowers the others while it sounds (R55).
@@ -232,6 +265,7 @@ impl AudioCue {
             part: Part::default(),
             channels: None,
             duck: None,
+            clears: None,
         }
     }
 }
