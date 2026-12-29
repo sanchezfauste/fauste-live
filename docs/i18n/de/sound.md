@@ -10,16 +10,37 @@ Mausrad vergrößert die Wellenform, und **Ganz anzeigen** stellt sie zurück.
 
 Erklingt der Cue schon, sind die Änderungen beim nächsten Start zu hören.
 
+## Der Pegel in einem Klang {#the-level-inside-a-sound}
+
+Mit Punkten auf der Wellenform folgt der Pegel der Szene ohne weitere Cues: Die Musik wird
+leiser, während gesprochen wird, und danach wieder lauter.
+
+- Auf die Wellenform **doppelklicken** oder **Punkt hinzufügen** drücken und ihn ziehen. Oben
+  sind 0 dB, unten ist Stille.
+- Darunter hat jeder Punkt seinen Moment und seinen Pegel in Zahlen, und das Kreuz entfernt
+  ihn.
+- Zwischen zwei Punkten verläuft der Pegel gerade. Vor dem ersten und nach dem letzten bleibt
+  er wie dort: Ein einzelner Punkt senkt den ganzen Klang.
+
+Er senkt nur, ausgehend vom Pegel des Cues, sodass, was [angeglichen](#match-levels) wurde,
+sicher bleibt. Die Punkte gehören zur Datei: In einem Loop hat sie jeder Durchgang wieder.
+
 ## Loops {#loops}
 
-**Loop** wiederholt lückenlos, was zwischen seinem Start und seinem Ende liegt, eine Anzahl von **Durchgängen** oder **bis
-er verlassen wird**.
+**Loop hinzufügen** wiederholt lückenlos, was zwischen seinem Start und seinem Ende liegt, eine
+Anzahl von Durchgängen oder **bis zum Verlassen**.
 
-Um ihn zu verlassen, unten bei dem, was erklingt, **Loop verlassen** am Cue drücken, oder einen Cue **Loop-Ausstieg** vorbereiten,
-den GO startet. Der laufende Durchgang endet, und der Klang geht mit dem weiter, was auf den Loop folgt. So wartet Musik auf
-einen Schauspieler und endet trotzdem so, wie sie komponiert wurde.
-Um mit demselben GO den nächsten Cue einsetzen zu lassen, dient
-[die Wiederholung bis GO](cues.md#music-that-waits).
+Ein Cue kann mehrere Loops haben, einen nach dem anderen: die Strophe, bis der Schauspieler
+auftritt, und dann den Refrain, bis er sich setzt. Der erste Loop nimmt den ganzen Ausschnitt
+ein, also vor dem Hinzufügen eines weiteren kürzen. Sie erklingen der Reihe nach, und keiner
+überlappt einen anderen. Ein Cue spielt bis zu 16.
+
+Um ihn zu verlassen, unten bei dem, was erklingt, **Loop verlassen** am Cue drücken, oder einen
+Cue **Loop-Ausstieg** vorbereiten, den GO startet. Der laufende Durchgang endet, und der Klang
+geht mit dem weiter, was auf den Loop folgt, bis zum nächsten, falls es noch einen gibt. Jeder
+Befehl verlässt einen Loop: den, der erklingt, oder den nächsten. So wartet Musik auf einen
+Schauspieler und endet trotzdem so, wie sie komponiert wurde. Um mit demselben GO den nächsten
+Cue einsetzen zu lassen, dient [die Wiederholung bis GO](cues.md#music-that-waits).
 
 Ein Cue, der seinen ganzen Ausschnitt wiederholt, hat am Ende der Durchgänge keine Ausblendung, damit er an seinen Start anschließt.
 

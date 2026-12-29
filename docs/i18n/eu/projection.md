@@ -25,6 +25,7 @@ Pantaila ordenagailu bakoitzarena da, eta ez du ikuskizunarekin bidaiatzen. Ez d
 |---|---|
 | **Irudia** | Pantailan geratzen da beste zerbaitek haren lekua hartu arte. PNG, JPEG, WebP, TIFF, BMP, edo GIF baten lehen irudia |
 | **Bideoa** | Haren irudia pantailan, eta haren soinua [irteeretatik](outputs.md). MP4, MKV, MOV, WebM eta beste asko |
+| **Testua pantailan** | Hitzak beltzaren gainean: izenburu bat, data bat, abesti batek dioena |
 | **Pantaila beltzean** | Pantaila beltzean uzten du |
 
 Bideo bat irudia duen soinua da: haren [zatiak, itzaltzeek eta begiztek](sound.md), mailak, pausak, **GOrekin** eta **Jaitsi besteak jotzen duen bitartean** aukerek berdin funtzionatzen dute, eta irudiak
@@ -35,6 +36,19 @@ Bakoitzak bere xehetasunetan du:
 - **Pantailan:** osorik, inguruan beltza duela, edo pantaila estaliz eta ertzak galduz.
 - **Irudiaren itzaltzea:** zenbat behar duen zegoenaren gainean sartzeko. 0 balioarekin, moztu egiten du.
 - **Amaitzean gelditzen da**, bideo batean: beltza, edo haren azken irudia.
+
+### Testuak {#texts}
+
+**Gehitu**, **Testua pantailan**. Idatzi **Zer dioen**, nahi adina lerrotan, eta aukeratu
+letren altuera eta non doan: goian, erdian edo behean.
+
+- Testu batek pantailan zegoenaren lekua hartzen du, beltzaren gainean: ez doa irudi edo bideo
+  baten gainean.
+- Sartzen ez bada, txikiagotu egiten da, inoiz ez moztu.
+- Elkarren atzetik doazen izenburuetarako, erabili cue bat bakoitzerako eta GO. **Itzaltze**
+  batekin gurutzatu egiten dira.
+- Aplikazioaren letrekin idazten da: latindarrak, greziarrak eta zirilikoak. Probatu besteak
+  emanaldiaren aurretik.
 
 Gauza bakarra ikusten da aldi berean. Berria ez da sartzen prest egon arte, eta bitartean zegoena geratzen da.
 

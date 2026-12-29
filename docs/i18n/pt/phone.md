@@ -51,5 +51,6 @@ O telemóvel também pode controlar o espetáculo de um computador, sem reproduz
 
 ## O que só existe no computador {#what-is-only-on-the-computer}
 
-Arrastar linhas e ficheiros, o botão que abre a pasta dos relatórios, as [imagens e
-vídeos](projection.md), e as [mensagens para outros equipamentos](messages.md).
+Arrastar linhas e ficheiros, o botão que abre a pasta dos relatórios, a [lista em
+papel](show.md#the-list-on-paper), as [imagens e vídeos](projection.md), e as [mensagens para
+outros equipamentos](messages.md).

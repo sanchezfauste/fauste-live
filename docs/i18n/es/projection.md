@@ -31,6 +31,7 @@ eliges una. La proyección la cubre entera, sin puntero y sin avisos.
 |---|---|
 | **Imagen** | Se queda en la pantalla hasta que otra cosa ocupa su lugar. PNG, JPEG, WebP, TIFF, BMP, o la primera imagen de un GIF |
 | **Vídeo** | Su imagen en la pantalla, y su sonido por las [salidas](outputs.md). MP4, MKV, MOV, WebM y muchos otros |
+| **Texto en la pantalla** | Palabras sobre negro: un título, una fecha, lo que dice una canción |
 | **Pantalla en negro** | Deja la pantalla en negro |
 
 Un vídeo es un sonido con imagen: su [parte, sus fundidos y sus bucles](sound.md), su nivel, la
@@ -42,6 +43,19 @@ Cada uno tiene en sus detalles:
 - **En la pantalla:** entera, con negro alrededor, o cubriendo la pantalla y perdiendo los bordes.
 - **Fundido de la imagen:** cuánto tarda en entrar sobre lo que había. Con 0, corta.
 - **Al acabar queda**, en un vídeo: negro, o su última imagen.
+
+### Textos {#texts}
+
+**Añadir**, **Texto en la pantalla**. Escribe **Lo que dice**, en tantas líneas como quieras, y
+elige la altura de las letras y dónde va: arriba, en el centro o abajo.
+
+- Un texto ocupa el lugar de lo que había en la pantalla, sobre negro: no va encima de una
+  imagen ni de un vídeo.
+- Si no cabe, se hace más pequeño; nunca se corta.
+- Para títulos que van uno detrás de otro, usa un cue para cada uno y GO. Con un **fundido** se
+  cruzan.
+- Se escribe con las letras de la aplicación: latinas, griegas y cirílicas. Prueba otras antes
+  de la función.
 
 Se ve una sola cosa a la vez. La nueva no entra hasta que está lista, y mientras tanto se queda
 lo que había.

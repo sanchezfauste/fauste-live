@@ -36,6 +36,17 @@ Spektaklu powiadomienie mówi, czy coś by zawiodło, ale nigdy cię nie zatrzym
 
 Zabierz go na dwóch różnych nośnikach.
 
+## Lista na papierze {#the-list-on-paper}
+
+**Zapisz listę cue…** w menu spektaklu zapisuje wszystko: numery, nazwy, długości, to, co
+następuje po każdym cue, notatki i panel.
+
+- **Strona do druku** otwiera się w przeglądarce, gdzie ją wydrukujesz albo zapiszesz jako PDF.
+  Daj ją inspicjentowi i trzymaj jedną obok siebie: z nią spektakl może iść dalej ręcznie.
+- **Tabela (CSV)** otwiera się w każdym arkuszu kalkulacyjnym.
+
+Jest dostępne w trybie próby. Zapisz ją ponownie, gdy spektakl się zmieni.
+
 ## Przed otwarciem drzwi {#before-the-doors-open}
 
 1. Komputer jest podłączony do prądu, a jego powiadomienia i aktualizacje są wyłączone.

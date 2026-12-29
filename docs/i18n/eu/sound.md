@@ -10,13 +10,38 @@ itzultzen du.
 
 Cuea dagoeneko jotzen ari bada, aldaketak hurrengoan jaurtitzean entzuten dira.
 
+## Soinu baten barruko maila {#the-level-inside-a-sound}
+
+Uhin-formaren gaineko puntuekin, mailak eszenari jarraitzen dio cue gehiagorik gabe: musika
+jaitsi egiten da hitz egiten duten bitartean, eta gero igo.
+
+- Egin **klik bikoitza** uhin-forman, edo sakatu **Gehitu puntu bat**, eta arrastatu. Goian 0
+  dB da, eta behean isiltasuna.
+- Behean, puntu bakoitzak bere unea eta bere maila ditu zenbakitan, eta gurutzeak kendu egiten
+  du.
+- Bi punturen artean maila lerro zuzenean doa. Lehenengoaren aurretik eta azkenaren ondoren
+  haiek bezala geratzen da: puntu bakar batek soinu osoa jaisten du.
+
+Cuearen mailatik behera soilik egiten du; beraz, [berdindu](#match-levels) zenuenak segurua
+izaten jarraitzen du. Puntuak fitxategiarenak dira: begizta batean, itzuli bakoitzak berriro
+ditu.
+
 ## Begiztak {#loops}
 
-**Begizta** aukerak bere hasieraren eta amaieraren artekoa errepikatzen du, etenik gabe, **itzuli** kopuru batez edo **irten arte**.
+**Gehitu begizta bat** aukerak begiztaren hasieraren eta amaieraren artekoa errepikatzen du,
+etenik gabe, itzuli kopuru batez edo **irten arte**.
 
-Irteteko, sakatu **Irten begiztatik** cuean, behean, jotzen ari denean, edo prestatu **Begiztatik irtetea** cue bat GOk jaurti dezan. Uneko itzulia amaitu eta soinuak begiztaren ondorengoarekin jarraitzen du. Horrela
-itxaroten dio musikak aktore bati, eta hala ere konposatu zen bezala amaitzen da.
-Hurrengo cuea GO berarekin sartzeko, erabili [GO arteko errepikapena](cues.md#music-that-waits).
+Cue batek hainbat begizta izan ditzake, bata bestearen atzetik: ahapaldia aktorea sartu arte,
+eta gero leloa eseri arte. Lehen begiztak zati osoa hartzen du; beraz, laburtu beste bat gehitu
+aurretik. Ordenan entzuten dira, eta bat ere ez da beste baten gainetik igarotzen. Cue batek 16
+jotzen ditu gehienez.
+
+Irteteko, sakatu **Irten begiztatik** cuean, behean, jotzen ari denean, edo prestatu
+**Begiztatik irtetea** cue bat GOk jaurti dezan. Uneko itzulia amaitu eta soinuak begiztaren
+ondorengoarekin jarraitzen du, hurrengora arte, beste bat badago. Agindu bakoitza begizta
+batetik irteteko da: jotzen ari denetik, edo hurrengotik. Horrela itxaroten dio musikak aktore
+bati, eta hala ere konposatu zen bezala amaitzen da. Hurrengo cuea GO berarekin sartzeko,
+erabili [GO arteko errepikapena](cues.md#music-that-waits).
 
 Bere zati osoa errepikatzen duen cue batek ez du itzaltzerik itzuli bakoitzaren amaieran, bere hasierarekin lot dadin.
 

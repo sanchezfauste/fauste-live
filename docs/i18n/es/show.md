@@ -45,6 +45,18 @@ ordenador, abre el espectáculo que hay dentro, asigna sus [salidas](outputs.md)
 
 Llévalo en dos discos distintos.
 
+## La lista en papel {#the-list-on-paper}
+
+**Guardar la lista de cues…**, en el menú del espectáculo, lo escribe todo: números, nombres,
+duraciones, lo que viene después de cada cue, notas y el panel.
+
+- **Página para imprimir** se abre en el navegador, donde la imprimes o la guardas como PDF.
+  Dásela a quien lleva la regiduría y ten una a tu lado: con ella, el espectáculo puede seguir
+  a mano.
+- **Tabla (CSV)** se abre en cualquier hoja de cálculo.
+
+Está en el modo de ensayo. Guárdala otra vez cuando cambie el espectáculo.
+
 ## Antes de abrir puertas {#before-the-doors-open}
 
 1. El ordenador está enchufado, y sin notificaciones ni actualizaciones.

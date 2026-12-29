@@ -14,6 +14,29 @@ canais diferentes, faça duas saídas e atribua-as aos canais 1–2 e 3–4 da p
 Uma saída não atribuída soa no dispositivo do sistema, por isso um espetáculo abre em qualquer
 lado e nada se perde.
 
+## Um cue em várias saídas {#a-cue-in-several-outputs}
+
+Nos detalhes de um cue de áudio, escolha as suas saídas. Cada uma tem:
+
+- o seu **nível**, quando o espetáculo tem mais do que uma;
+- o seu **balanço**, se tiver dois lados: para um lado, o outro baixa. Com dois cliques volta
+  ao centro.
+
+## Mover um som {#moving-a-sound}
+
+Um cue de **Fade** também pode mudar as **saídas** de um cue que soa, cada uma com o seu nível
+e o seu balanço: um carro que atravessa o palco, ou uma música que vai da sala para um rádio do
+cenário.
+
+1. Adicione um **Fade** para o som e escolha a sua duração.
+2. Em **Saídas que mudam**, escolha as que se movem. Para levar o som de um sítio para outro,
+   ponha a primeira a -∞ e a segunda a 0 dB.
+3. Desmarque **Alterar o nível do cue** se só mudarem as saídas, e **Pará-lo no fim** se
+   continuar a soar.
+
+O que não escolher fica como está. Com **Potência constante** o som é tão forte pelo caminho
+como nos dois extremos.
+
 ## O nível de uma saída, e testá-la {#the-level-of-an-output-and-trying-it}
 
 Cada saída tem um **nível neste computador**, por cima do de cada cue. Baixe todo o espetáculo,

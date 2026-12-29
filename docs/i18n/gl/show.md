@@ -44,6 +44,17 @@ espectáculo que hai dentro, asigna as súas [saídas](outputs.md) e preme **Com
 
 Lévao en dúas unidades distintas.
 
+## A lista en papel {#the-list-on-paper}
+
+**Gardar a lista de cues…**, no menú do espectáculo, escríbeo todo: números, nomes, duracións,
+o que vén despois de cada cue, notas e o panel.
+
+- **Páxina para imprimir** ábrese no navegador, onde a imprimes ou a gardas como PDF. Dálla a
+  quen leva a rexedoría e ten unha ao teu lado: con ela, o espectáculo pode seguir a man.
+- **Táboa (CSV)** ábrese en calquera folla de cálculo.
+
+Está no modo de ensaio. Gárdaa outra vez cando cambie o espectáculo.
+
 ## Antes de abrir as portas {#before-the-doors-open}
 
 1. O ordenador está enchufado, e as notificacións e actualizacións están apagadas.

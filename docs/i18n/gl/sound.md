@@ -10,16 +10,34 @@ escribe os tempos. A roda achega a forma de onda, e **Vela enteira** devólvea.
 
 Se o cue xa soa, os cambios óense a próxima vez que se dispara.
 
+## O nivel dentro dun son {#the-level-inside-a-sound}
+
+Con puntos sobre a forma de onda, o nivel segue a escena sen máis cues: a música baixa mentres
+falan e sobe despois.
+
+- Fai **dobre clic** na forma de onda, ou preme **Engadir un punto**, e arrástrao. Arriba son 0
+  dB e abaixo é silencio.
+- Debaixo, cada punto ten o seu momento e o seu nivel en cifras, e a cruz quítao.
+- Entre dous puntos o nivel vai en liña recta. Antes do primeiro e despois do último queda coma
+  eles: un só punto baixa todo o son.
+
+Só baixa desde o nivel do cue, así que o que [igualaches](#match-levels) segue sendo seguro. Os
+puntos son do ficheiro: nun bucle, cada pasada tenos outra vez.
+
 ## Bucles {#loops}
 
-**Bucle** repite o que hai entre o seu inicio e o seu final, sen ningún corte, un número
-de **pasadas** ou **ata que se saia del**.
+**Engadir un bucle** repite o que hai entre o seu inicio e o seu final, sen ningún corte, un
+número de pasadas ou **ata que se saia del**.
 
-Para saír, preme **Saír do bucle** no cue, abaixo, no que soa, ou prepara un cue de
-**Saída do bucle** para que o dispare GO. A pasada en curso remata e o son segue co que vai
-despois do bucle. Así a música agarda por un actor e aínda así remata como se compuxo.
-Para que entre o cue seguinte co mesmo GO, usa
-[a repetición ata o GO](cues.md#music-that-waits).
+Un cue pode ter varios bucles, un detrás doutro: a estrofa ata que entra o actor, e logo o
+retrouso ata que senta. O primeiro bucle ocupa toda a parte, así que acúrtao antes de engadir
+outro. Óense en orde e ningún pasa por riba doutro. Un cue toca ata 16.
+
+Para saír, preme **Saír do bucle** no cue, abaixo, no que soa, ou prepara un cue de **Saída do
+bucle** para que o dispare GO. A pasada en curso remata e o son segue co que vai despois do
+bucle, ata o seguinte se hai outro. Cada orde sae dun bucle: o que soa, ou o seguinte. Así a
+música agarda por un actor e aínda así remata como se compuxo. Para que entre o cue seguinte co
+mesmo GO, usa [a repetición ata o GO](cues.md#music-that-waits).
 
 Un cue que repite toda a súa parte non ten fundido ao final de cada pasada, para que enlace co seu
 inicio.

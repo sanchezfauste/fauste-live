@@ -50,5 +50,6 @@ Le téléphone peut aussi contrôler le spectacle d'un ordinateur, sans rien jou
 
 ## Ce qui n'est que sur l'ordinateur {#what-is-only-on-the-computer}
 
-Faire glisser des lignes et des fichiers, le bouton qui ouvre le dossier des rapports, les
-[images et vidéos](projection.md), et les [messages à d'autres appareils](messages.md).
+Faire glisser des lignes et des fichiers, le bouton qui ouvre le dossier des rapports, la
+[liste sur papier](show.md#the-list-on-paper), les [images et vidéos](projection.md), et les
+[messages à d'autres appareils](messages.md).

@@ -11,6 +11,29 @@ muzyką i efektami na różnych kanałach, utwórz dwa wyjścia i przypisz je do
 
 Nieprzypisane wyjście brzmi na urządzeniu systemu, więc spektakl otwiera się wszędzie i nic nie ginie.
 
+## Cue w kilku wyjściach {#a-cue-in-several-outputs}
+
+W szczegółach cue audio wybierz jego wyjścia. Każde ma:
+
+- swój **poziom**, gdy spektakl ma więcej niż jedno;
+- swój **balans**, jeśli ma dwie strony: w jedną stronę druga cichnie. Dwa kliknięcia
+  przywracają środek.
+
+## Przenoszenie dźwięku {#moving-a-sound}
+
+Cue **Przejście** może też zmieniać **wyjścia** brzmiącego cue, każde z własnym poziomem i
+balansem: samochód, który przejeżdża przez scenę, albo muzyka, która przechodzi z sali do radia
+w scenografii.
+
+1. Dodaj **Przejście** dla dźwięku i wybierz czas trwania.
+2. W **Wyjścia, które się zmieniają** wybierz te, które się zmieniają. Aby przenieść dźwięk z
+   jednego miejsca w drugie, ustaw pierwsze na -∞, a drugie na 0 dB.
+3. Odznacz **Zmień poziom cue**, jeśli zmieniają się tylko wyjścia, i **Zatrzymaj na końcu**,
+   jeśli gra dalej.
+
+To, czego nie wybierzesz, zostaje bez zmian. Z **Stała moc** dźwięk jest po drodze tak samo
+silny jak na obu końcach.
+
 ## Poziom wyjścia i jego wypróbowanie {#the-level-of-an-output-and-trying-it}
 
 Każde wyjście ma **poziom na tym komputerze**, ponad poziomem każdego cue. Ścisz cały spektakl albo tylko efekty, nie dotykając cue: nie ma go w spektaklu, więc

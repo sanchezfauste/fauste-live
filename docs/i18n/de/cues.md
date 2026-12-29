@@ -19,8 +19,8 @@ GO ist so gemacht, dass es nicht überrascht:
 | Cue | Was er tut |
 |---|---|
 | **Audiodateien…** | Spielt eine Datei. Mehrere können gleichzeitig erklingen |
-| **Bilder und Videos…**, **Schwarze Leinwand** | Was der [Projektor](projection.md) zeigt |
-| **Blende** | Hebt oder senkt einen anderen Cue in einer bestimmten Zeit auf einen Pegel. Er kann ihn am Ende stoppen |
+| **Bilder und Videos…**, **Text auf der Leinwand**, **Schwarze Leinwand** | Was der [Projektor](projection.md) zeigt |
+| **Blende** | Bringt einen anderen Cue in einer bestimmten Zeit auf einen Pegel oder [von einem Ausgang zu einem anderen](outputs.md#moving-a-sound). Er kann ihn am Ende stoppen |
 | **Stopp** | Stoppt einen Cue oder alles |
 | **Loop-Ausstieg** | Lässt einen Cue seinen [Loop](sound.md#loops) am Ende des Durchgangs verlassen |
 | **Warten** | Dauert eine Zeit und tut nichts |
@@ -55,10 +55,11 @@ Cue und einer zum Stoppen.
 
 ## Musik, die wartet {#music-that-waits}
 
-Mit **Bei GO** unter **Danach** läuft der Cue in seinem [Loop](sound.md#loops), oder in seinem ganzen Ausschnitt, wenn er keinen hat,
-bis Sie GO drücken. Dann:
+Mit **Bei GO** unter **Danach** läuft der Cue in seinem letzten [Loop](sound.md#loops), oder in
+seinem ganzen Ausschnitt, wenn er keinen hat, bis Sie GO drücken. Dann:
 
-1. Der laufende Durchgang endet, mit dem, was auf den Loop folgt.
+1. Der laufende Durchgang endet, mit dem, was auf den Loop folgt. Gibt es noch weitere Loops,
+   erklingt jeder einmal.
 2. Der Cue auf Standby setzt ein, beim allernächsten Sample, wenn er ein Klang ohne Wartezeit ist.
 
 Währenddessen sagt GO, dass es den nächsten Cue jetzt einsetzen lässt, und der Standby zeigt, wie lange es noch dauert. Kann die Bühne

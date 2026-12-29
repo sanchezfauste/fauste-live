@@ -53,5 +53,6 @@ El mòbil també pot controlar l'espectacle d'un ordinador, sense reproduir res:
 
 ## El que només hi ha a l'ordinador {#what-is-only-on-the-computer}
 
-Arrossegar files i fitxers, el botó que obre la carpeta dels informes, les [imatges i
-vídeos](projection.md), i els [missatges a altres equips](messages.md).
+Arrossegar files i fitxers, el botó que obre la carpeta dels informes, la [llista en
+paper](show.md#the-list-on-paper), les [imatges i vídeos](projection.md), i els [missatges a
+altres equips](messages.md).

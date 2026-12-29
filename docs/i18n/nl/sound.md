@@ -10,14 +10,36 @@ dichterbij, en **Geheel tonen** zet hem terug.
 
 Als de cue al klinkt, zijn de wijzigingen te horen als hij de volgende keer wordt gestart.
 
+## Het niveau binnen een geluid {#the-level-inside-a-sound}
+
+Met punten op de golfvorm volgt het niveau de scène zonder meer cues: de muziek zakt terwijl er
+gesproken wordt en komt daarna weer op.
+
+- **Dubbelklik** op de golfvorm, of druk op **Punt toevoegen**, en versleep het punt. Bovenaan
+  is 0 dB en onderaan is stilte.
+- Daaronder heeft elk punt zijn moment en zijn niveau in cijfers, en het kruis verwijdert het.
+- Tussen twee punten loopt het niveau in een rechte lijn. Voor het eerste en na het laatste
+  blijft het zoals daar: één punt alleen verlaagt het hele geluid.
+
+Het gaat alleen omlaag vanaf het niveau van de cue, dus wat je [gelijkmaakte](#match-levels)
+blijft veilig. De punten horen bij het bestand: in een loop heeft elke doorgang ze opnieuw.
+
 ## Loops {#loops}
 
-**Loop** herhaalt wat tussen zijn begin en zijn einde ligt, zonder gat, een aantal **doorgangen** of **tot hij wordt verlaten**.
+**Loop toevoegen** herhaalt wat tussen zijn begin en zijn einde ligt, zonder gat, een aantal
+doorgangen of **tot hij wordt verlaten**.
 
-Druk om hem te verlaten op **Loop verlaten** bij de cue onderaan, in wat er klinkt, of bereid een cue **Uit de loop** voor die GO start.
-De lopende doorgang eindigt en het geluid gaat verder met wat op de loop volgt. Zo wacht muziek op een acteur en eindigt ze toch zoals ze
-is gecomponeerd.
-Gebruik [het herhalen tot GO](cues.md#music-that-waits) om met dezelfde GO de volgende cue te laten beginnen.
+Een cue kan meer loops hebben, de een na de ander: het couplet tot de acteur opkomt, en dan het
+refrein tot die gaat zitten. De eerste loop neemt het hele deel in, dus maak hem korter voor je
+er nog een toevoegt. Ze klinken op volgorde en geen enkele overlapt een andere. Een cue speelt
+er tot 16.
+
+Druk om hem te verlaten op **Loop verlaten** bij de cue onderaan, in wat er klinkt, of bereid
+een cue **Uit de loop** voor die GO start. De lopende doorgang eindigt en het geluid gaat
+verder met wat op de loop volgt, tot de volgende als er nog een is. Elke opdracht verlaat één
+loop: die er klinkt, of de volgende. Zo wacht muziek op een acteur en eindigt ze toch zoals ze
+is gecomponeerd. Gebruik [het herhalen tot GO](cues.md#music-that-waits) om met dezelfde GO de
+volgende cue te laten beginnen.
 
 Een cue die zijn hele deel herhaalt heeft geen fade-out aan het einde van elke doorgang, zodat hij op zijn begin aansluit.
 

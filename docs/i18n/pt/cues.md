@@ -20,8 +20,8 @@ Prima **Adicionar**:
 | Cue | O que faz |
 |---|---|
 | **Ficheiros de áudio…** | Reproduz um ficheiro. Podem soar vários ao mesmo tempo |
-| **Imagens e vídeos…**, **Ecrã a preto** | O que o [projetor](projection.md) mostra |
-| **Fade** | Sobe ou baixa outro cue até um nível, num tempo. Pode pará-lo no fim |
+| **Imagens e vídeos…**, **Texto no ecrã**, **Ecrã a preto** | O que o [projetor](projection.md) mostra |
+| **Fade** | Leva outro cue até um nível, ou [de uma saída para outra](outputs.md#moving-a-sound), num tempo. Pode pará-lo no fim |
 | **Paragem** | Para um cue, ou tudo |
 | **Saída do loop** | Deixa um cue sair do seu [loop](sound.md#loops) no fim da passagem |
 | **Espera** | Dura um tempo e não faz nada |
@@ -58,10 +58,11 @@ sua própria linha, com um botão para passar ao cue seguinte e outro para o par
 
 ## Música que espera {#music-that-waits}
 
-Com **No GO** em **Depois**, o cue dá voltas ao seu [loop](sound.md#loops), ou a toda a sua parte se
-não tiver, até premir GO. Então:
+Com **No GO** em **Depois**, o cue dá voltas ao seu último [loop](sound.md#loops), ou a toda a
+sua parte se não tiver, até premir GO. Então:
 
-1. A passagem em curso acaba, com o que vem depois do loop.
+1. A passagem em curso acaba, com o que vem depois do loop. Se houver mais loops, cada um
+   ouve-se uma vez.
 2. O próximo cue entra, na amostra seguinte se for um som sem espera.
 
 Entretanto, o GO diz que fará entrar já o próximo cue, e este mostra quanto falta. Se a cena não puder

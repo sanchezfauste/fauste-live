@@ -30,6 +30,7 @@ unha. A proxección cóbrea enteira, sen punteiro e sen avisos.
 |---|---|
 | **Imaxe** | Queda na pantalla ata que outra cousa ocupa o seu lugar. PNG, JPEG, WebP, TIFF, BMP, ou a primeira imaxe dun GIF |
 | **Vídeo** | A súa imaxe na pantalla, e o seu son polas [saídas](outputs.md). MP4, MKV, MOV, WebM e moitos outros |
+| **Texto na pantalla** | Palabras sobre negro: un título, unha data, o que di unha canción |
 | **Pantalla en negro** | Deixa a pantalla en negro |
 
 Un vídeo é un son con imaxe: a súa [parte, os fundidos e os bucles](sound.md), o nivel, a pausa, **Co
@@ -41,6 +42,19 @@ Cada un ten nos seus detalles:
 - **Na pantalla:** enteira, con negro arredor, ou cubrindo a pantalla e perdendo os bordos.
 - **Fundido da imaxe:** canto tarda en entrar sobre o que había. Con 0, corta.
 - **Ao rematar queda**, nun vídeo: negro, ou a súa última imaxe.
+
+### Textos {#texts}
+
+**Engadir**, **Texto na pantalla**. Escribe **O que di**, en tantas liñas como queiras, e elixe
+a altura das letras e onde vai: arriba, no centro ou abaixo.
+
+- Un texto ocupa o lugar do que había na pantalla, sobre negro: non vai enriba dunha imaxe nin
+  dun vídeo.
+- Se non cabe, faise máis pequeno; nunca se corta.
+- Para títulos que van un detrás doutro, usa un cue para cada un e GO. Cun **fundido**
+  crúzanse.
+- Escríbese coas letras da aplicación: latinas, gregas e cirílicas. Proba outras antes da
+  función.
 
 Vese unha soa cousa á vez. A nova non entra ata que está lista, e mentres queda o que había.
 

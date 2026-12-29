@@ -50,5 +50,6 @@ Il telefono può anche controllare lo spettacolo di un computer, senza riprodurr
 
 ## Che cosa c'è solo sul computer {#what-is-only-on-the-computer}
 
-Trascinare righe e file, il pulsante che apre la cartella dei rapporti, le [immagini e i
-video](projection.md), e i [messaggi ad altri dispositivi](messages.md).
+Trascinare righe e file, il pulsante che apre la cartella dei rapporti, la [lista su
+carta](show.md#the-list-on-paper), le [immagini e i video](projection.md), e i [messaggi ad
+altri dispositivi](messages.md).

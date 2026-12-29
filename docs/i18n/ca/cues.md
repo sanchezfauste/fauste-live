@@ -20,8 +20,8 @@ Prem **Afegeix**:
 | Cue | Què fa |
 |---|---|
 | **Fitxers d'àudio…** | Reprodueix un fitxer. En poden sonar diversos alhora |
-| **Imatges i vídeos…**, **Pantalla en negre** | El que mostra el [projector](projection.md) |
-| **Fos** | Puja o abaixa un altre cue fins a un nivell, en un temps. El pot aturar al final |
+| **Imatges i vídeos…**, **Text a la pantalla**, **Pantalla en negre** | El que mostra el [projector](projection.md) |
+| **Fos** | Porta un altre cue fins a un nivell, o [d'una sortida a una altra](outputs.md#moving-a-sound), en un temps. El pot aturar al final |
 | **Atura** | Atura un cue, o tot |
 | **Sortida del bucle** | Deixa que un cue surti del seu [bucle](sound.md#loops) al final de la passada |
 | **Espera** | Dura un temps i no fa res |
@@ -59,10 +59,11 @@ aturar-lo.
 
 ## Música que espera {#music-that-waits}
 
-Amb **Al GO** a **Després**, el cue fa voltes al seu [bucle](sound.md#loops), o a tota la seva
-part si no en té, fins que prems GO. Llavors:
+Amb **Al GO** a **Després**, el cue fa voltes al seu últim [bucle](sound.md#loops), o a tota la
+seva part si no en té, fins que prems GO. Llavors:
 
-1. Acaba la passada en curs, amb el que ve després del bucle.
+1. Acaba la passada en curs, amb el que ve després del bucle. Si queden més bucles, cadascun
+   s'escolta una vegada.
 2. Entra el cue preparat, a la mostra següent si és un so sense espera.
 
 Mentrestant, GO diu que farà entrar ara el cue següent, i el cue preparat mostra quant falta. Si

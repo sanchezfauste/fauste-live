@@ -30,6 +30,7 @@ La proiezione lo copre tutto, senza puntatore e senza avvisi.
 |---|---|
 | **Immagine** | Resta sullo schermo finché qualcos'altro prende il suo posto. PNG, JPEG, WebP, TIFF, BMP, o la prima immagine di una GIF |
 | **Video** | La sua immagine sullo schermo, e il suo suono dalle [uscite](outputs.md). MP4, MKV, MOV, WebM e molti altri |
+| **Testo sullo schermo** | Parole su nero: un titolo, una data, ciò che dice una canzone |
 | **Schermo nero** | Lascia lo schermo nero |
 
 Un video è un suono con un'immagine: la sua [parte, le dissolvenze e i loop](sound.md), il livello, la pausa,
@@ -41,6 +42,19 @@ Ognuno ha nei suoi dettagli:
 - **Sullo schermo:** tutta, con il nero attorno, o a coprire lo schermo perdendo i bordi.
 - **Dissolvenza dell'immagine:** quanto impiega a entrare su ciò che c'era. Con 0, stacca.
 - **Alla fine resta**, in un video: nero, o la sua ultima immagine.
+
+### Testi {#texts}
+
+**Aggiungi**, **Testo sullo schermo**. Scrivi **Che cosa dice**, su tutte le righe che vuoi, e
+scegli l'altezza delle lettere e dove va: in alto, al centro o in basso.
+
+- Un testo prende il posto di ciò che era sullo schermo, su nero: non va sopra un'immagine o un
+  video.
+- Se non ci sta, viene rimpicciolito, mai tagliato.
+- Per titoli che si susseguono, usa un cue per ognuno e GO. Con una **dissolvenza** si
+  incrociano.
+- È scritto con le lettere dell'applicazione: latine, greche e cirilliche. Provane altre prima
+  dello spettacolo.
 
 Si vede una cosa sola alla volta. Quella nuova non entra finché non è pronta, e intanto resta ciò che c'era.
 

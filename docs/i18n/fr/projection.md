@@ -28,6 +28,7 @@ choisi un. La projection le couvre entièrement, sans pointeur et sans avis.
 |---|---|
 | **Image** | Reste à l'écran jusqu'à ce qu'autre chose prenne sa place. PNG, JPEG, WebP, TIFF, BMP, ou la première image d'un GIF |
 | **Vidéo** | Son image à l'écran, et son son par les [sorties](outputs.md). MP4, MKV, MOV, WebM et beaucoup d'autres |
+| **Texte à l'écran** | Des mots sur du noir : un titre, une date, ce que dit une chanson |
 | **Écran noir** | Laisse l'écran noir |
 
 Une vidéo est un son avec une image : sa [partie, ses fondus et ses boucles](sound.md), son niveau, la pause, **Au GO** et
@@ -39,6 +40,19 @@ Chacun a dans ses détails :
 - **À l'écran :** entière, avec du noir autour, ou couvrant l'écran en perdant ses bords.
 - **Fondu de l'image :** le temps qu'elle met à entrer par-dessus ce qui était là. Avec 0, elle coupe.
 - **À la fin il reste**, dans une vidéo : du noir, ou sa dernière image.
+
+### Textes {#texts}
+
+**Ajouter**, **Texte à l'écran**. Écrivez **Ce qu'il dit**, sur autant de lignes que vous
+voulez, et choisissez la hauteur des lettres et leur place : en haut, au milieu ou en bas.
+
+- Un texte prend la place de ce qui était à l'écran, sur du noir : il ne se met pas sur une
+  image ni sur une vidéo.
+- S'il ne tient pas, il est réduit, jamais coupé.
+- Pour des titres qui se suivent, utilisez un cue pour chacun et GO. Avec un **fondu**, ils se
+  croisent.
+- Il est écrit avec les lettres de l'application : latines, grecques et cyrilliques. Essayez-en
+  d'autres avant le spectacle.
 
 On ne voit qu'une chose à la fois. La nouvelle n'entre pas avant d'être prête, et ce qui était là reste en attendant.
 

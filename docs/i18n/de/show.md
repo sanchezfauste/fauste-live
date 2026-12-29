@@ -38,6 +38,18 @@ dem anderen Computer die Show darin öffnen, ihre [Ausgänge](outputs.md) zuweis
 
 Nehmen Sie ihn auf zwei verschiedenen Datenträgern mit.
 
+## Die Liste auf Papier {#the-list-on-paper}
+
+**Cue-Liste speichern…** im Menü der Show schreibt alles auf: Nummern, Namen, Längen, was nach
+jedem Cue kommt, Notizen und das Panel.
+
+- **Seite zum Drucken** öffnet sich im Browser, wo sie gedruckt oder als PDF gesichert wird.
+  Eine der Inspizienz geben und eine neben sich behalten: Mit ihr kann die Show von Hand
+  weitergehen.
+- **Tabelle (CSV)** öffnet sich in jeder Tabellenkalkulation.
+
+Das gibt es in der Probe. Erneut sichern, wenn sich die Show ändert.
+
 ## Bevor die Türen öffnen {#before-the-doors-open}
 
 1. Der Computer hängt am Strom, und seine Benachrichtigungen und Aktualisierungen sind aus.

@@ -31,6 +31,7 @@ una. La projecció la cobreix tota, sense punter i sense avisos.
 |---|---|
 | **Imatge** | Es queda a la pantalla fins que una altra cosa n'ocupa el lloc. PNG, JPEG, WebP, TIFF, BMP, o la primera imatge d'un GIF |
 | **Vídeo** | La seva imatge a la pantalla, i el seu so per les [sortides](outputs.md). MP4, MKV, MOV, WebM i molts altres |
+| **Text a la pantalla** | Paraules sobre negre: un títol, una data, el que diu una cançó |
 | **Pantalla en negre** | Deixa la pantalla en negre |
 
 Un vídeo és un so amb imatge: la seva [part, els fosos i els bucles](sound.md), el nivell, la pausa,
@@ -42,6 +43,19 @@ Cadascun té als seus detalls:
 - **A la pantalla:** sencera, amb negre al voltant, o cobrint la pantalla i perdent-ne les vores.
 - **Fos de la imatge:** quant triga a entrar sobre el que hi havia. Amb 0, talla.
 - **En acabar hi queda**, en un vídeo: negre, o la seva última imatge.
+
+### Textos {#texts}
+
+**Afegeix**, **Text a la pantalla**. Escriu **El que diu**, en tantes línies com vulguis, i
+tria l'alçada de les lletres i on va: a dalt, al mig o a baix.
+
+- Un text ocupa el lloc del que hi havia a la pantalla, sobre negre: no va a sobre d'una imatge
+  ni d'un vídeo.
+- Si no hi cap, es fa més petit; mai no es talla.
+- Per a títols que van l'un darrere l'altre, fes servir un cue per a cadascun i GO. Amb un
+  **fos** es creuen.
+- S'escriu amb les lletres de l'aplicació: llatines, gregues i ciríl·liques. Prova'n d'altres
+  abans de la funció.
 
 Es veu una sola cosa alhora. La nova no entra fins que està a punt, i mentrestant s'hi queda el que
 hi havia.

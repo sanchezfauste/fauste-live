@@ -20,8 +20,8 @@ Pulsa **Añadir**:
 | Cue | Qué hace |
 |---|---|
 | **Audios…** | Reproduce un archivo. Pueden sonar varios a la vez |
-| **Imágenes y vídeos…**, **Pantalla en negro** | Lo que muestra el [proyector](projection.md) |
-| **Fundido** | Lleva otro cue hasta un nivel, en un tiempo. Puede pararlo al terminar |
+| **Imágenes y vídeos…**, **Texto en la pantalla**, **Pantalla en negro** | Lo que muestra el [proyector](projection.md) |
+| **Fundido** | Lleva otro cue hasta un nivel, o [de una salida a otra](outputs.md#moving-a-sound), en un tiempo. Puede pararlo al terminar |
 | **Parada** | Para un cue, o todo |
 | **Salir del bucle** | Deja que un cue salga de su [bucle](sound.md#loops) al acabar la vuelta |
 | **Espera** | Dura un tiempo y no hace nada |
@@ -59,10 +59,11 @@ siguiente cue y otro para pararlo.
 
 ## Música que espera {#music-that-waits}
 
-Con **Al GO** en **Después**, el cue da vueltas a su [bucle](sound.md#loops), o a toda su parte
-si no tiene, hasta que pulsas GO. Entonces:
+Con **Al GO** en **Después**, el cue da vueltas a su último [bucle](sound.md#loops), o a toda
+su parte si no tiene, hasta que pulsas GO. Entonces:
 
-1. Acaba la vuelta que está sonando, con lo que hay después del bucle.
+1. Acaba la vuelta que está sonando, con lo que hay después del bucle. Si quedan más bucles,
+   cada uno se oye una vez.
 2. Entra el cue preparado, en la muestra siguiente si es un sonido sin espera.
 
 Mientras tanto, GO dice que hará entrar ya el siguiente cue, y el cue preparado muestra cuánto

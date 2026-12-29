@@ -20,8 +20,8 @@ Appuyez sur **Ajouter** :
 | Cue | Ce qu'il fait |
 |---|---|
 | **Fichiers audio…** | Joue un fichier. Plusieurs peuvent sonner à la fois |
-| **Images et vidéos…**, **Écran noir** | Ce que montre le [projecteur](projection.md) |
-| **Fondu** | Monte ou baisse un autre cue jusqu'à un niveau, en un temps. Il peut l'arrêter à la fin |
+| **Images et vidéos…**, **Texte à l'écran**, **Écran noir** | Ce que montre le [projecteur](projection.md) |
+| **Fondu** | Monte ou baisse un autre cue jusqu'à un niveau, ou [d'une sortie à une autre](outputs.md#moving-a-sound), en un temps. Il peut l'arrêter à la fin |
 | **Arrêt** | Arrête un cue, ou tout |
 | **Sortie de boucle** | Laisse un cue quitter sa [boucle](sound.md#loops) à la fin du passage |
 | **Attente** | Dure un temps et ne fait rien |
@@ -57,10 +57,11 @@ sonne, le groupe a sa propre ligne, avec un bouton pour passer à son cue suivan
 
 ## Une musique qui attend {#music-that-waits}
 
-Avec **Au GO** dans **Ensuite**, le cue tourne dans sa [boucle](sound.md#loops), ou dans toute sa partie s'il n'en
-a pas, jusqu'à ce que vous appuyiez sur GO. Alors :
+Avec **Au GO** dans **Ensuite**, le cue tourne dans sa dernière [boucle](sound.md#loops), ou
+dans toute sa partie s'il n'en a pas, jusqu'à ce que vous appuyiez sur GO. Alors :
 
-1. Le passage en cours se termine, avec ce qui suit la boucle.
+1. Le passage en cours se termine, avec ce qui suit la boucle. S'il reste d'autres boucles,
+   chacune s'entend une fois.
 2. Le cue prêt entre, dès l'échantillon suivant si c'est un son sans attente.
 
 Pendant ce temps, GO dit qu'il fera entrer le cue suivant tout de suite, et le cue prêt montre le temps restant. Si

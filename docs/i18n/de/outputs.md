@@ -12,6 +12,29 @@ Karte zuweisen.
 
 Ein nicht zugewiesener Ausgang erklingt auf dem Gerät des Systems, daher öffnet sich eine Show überall, und nichts geht verloren.
 
+## Ein Cue in mehreren Ausgängen {#a-cue-in-several-outputs}
+
+In den Details eines Audio-Cues seine Ausgänge wählen. Jeder hat:
+
+- seinen **Pegel**, wenn die Show mehr als einen hat;
+- seine **Balance**, wenn er zwei Seiten hat: zur einen Seite hin wird die andere leiser. Zwei
+  Klicks bringen sie zurück in die Mitte.
+
+## Einen Klang bewegen {#moving-a-sound}
+
+Ein Cue **Blende** kann auch die **Ausgänge** eines Cues ändern, der erklingt, jeden mit seinem
+Pegel und seiner Balance: ein Auto, das die Bühne überquert, oder Musik, die vom Saal in ein
+Radio im Bühnenbild wandert.
+
+1. Eine **Blende** für den Klang hinzufügen und ihre Dauer wählen.
+2. Unter **Ausgänge, die sich ändern** die wählen, die sich bewegen. Um den Klang von einem Ort
+   zum anderen zu bringen, den ersten auf -∞ und den zweiten auf 0 dB stellen.
+3. **Pegel des Cues ändern** abwählen, wenn sich nur die Ausgänge ändern, und **Am Ende
+   stoppen**, wenn er weitergeht.
+
+Was nicht gewählt wird, bleibt, wie es ist. Mit **Gleiche Leistung** ist der Klang unterwegs so
+stark wie an beiden Enden.
+
 ## Der Pegel eines Ausgangs, und ihn testen {#the-level-of-an-output-and-trying-it}
 
 Jeder Ausgang hat einen **Pegel auf diesem Computer**, über dem jedes Cues. Senken Sie die ganze Show oder nur die Effekte, ohne einen

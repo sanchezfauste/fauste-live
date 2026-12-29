@@ -36,6 +36,18 @@ zijn [uitgangen](outputs.md) toe en druk op **Controle**.
 
 Neem hem mee op twee verschillende schijven.
 
+## De lijst op papier {#the-list-on-paper}
+
+**Cuelijst opslaan…**, in het menu van de show, schrijft alles op: nummers, namen, duur, wat er
+na elke cue komt, notities en het paneel.
+
+- **Pagina om af te drukken** opent in de browser, waar je hem afdrukt of als pdf bewaart. Geef
+  hem aan wie de voorstellingsleiding doet en houd er een naast je: daarmee kan de show met de
+  hand doorgaan.
+- **Tabel (CSV)** opent in elk rekenblad.
+
+Dit kan in de repetitiemodus. Bewaar hem opnieuw als de show verandert.
+
 ## Voordat de deuren opengaan {#before-the-doors-open}
 
 1. De computer zit aan de stroom, en zijn meldingen en updates staan uit.

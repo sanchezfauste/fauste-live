@@ -10,6 +10,29 @@ esleitu txartelaren 1–2 eta 3–4 kanaletara.
 
 Esleitu gabeko irteera batek sistemaren gailuan jotzen du; beraz, ikuskizun bat edonon irekitzen da eta ez da ezer galtzen.
 
+## Cue bat hainbat irteeratan {#a-cue-in-several-outputs}
+
+Audio cue baten xehetasunetan, aukeratu haren irteerak. Bakoitzak hau du:
+
+- bere **maila**, ikuskizunak bat baino gehiago dituenean;
+- bere **balantzea**, bi alde baditu: alde baterantz, bestea jaitsi egiten da. Bi klikekin
+  erdira itzultzen da.
+
+## Soinu bat mugitzea {#moving-a-sound}
+
+**Itzaltzea** cue batek jotzen ari den cue baten **irteerak** ere alda ditzake, bakoitza bere
+maila eta balantzearekin: eszenatokia zeharkatzen duen auto bat, edo aretotik dekoratuko irrati
+batera doan musika.
+
+1. Gehitu **Itzaltzea** bat soinuarentzat, eta aukeratu haren iraupena.
+2. **Aldatzen diren irteerak** atalean, aukeratu mugitzen direnak. Soinua leku batetik bestera
+   eramateko, jarri lehena -∞ balioan eta bigarrena 0 dB-tan.
+3. Kendu **Aldatu cuearen maila** aukeraren marka irteerak soilik aldatzen badira, eta
+   **Gelditu amaieran** aukerarena jotzen jarraitzen badu.
+
+Aukeratzen ez duzuna dagoen bezala geratzen da. **Potentzia berdina** aukerarekin, soinua
+bidean bi muturretan bezain indartsua da.
+
 ## Irteera baten maila, eta probatzea {#the-level-of-an-output-and-trying-it}
 
 Irteera bakoitzak **maila bat du ordenagailu honetan**, cue bakoitzarenaren gainetik. Jaitsi ikuskizun osoa, edo efektuak soilik, cue bat ere ukitu gabe: ez dago ikuskizunean; beraz, beste antzoki batek berea du. Emanaldian ere alda daiteke, jotzen ari den bitartean.

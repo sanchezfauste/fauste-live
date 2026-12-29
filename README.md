@@ -266,7 +266,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
 | 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
 | 10. Messages | Cues that send MIDI and OSC to lights and other devices | done; to be tried with real desks |
-| 11. The shape of a sound | The list on paper, sounds that move between outputs, the level drawn on the waveform, texts on the screen, several loops | in progress |
+| 11. The shape of a sound | The list on paper, sounds that move between outputs, the level drawn on the waveform, texts on the screen, several loops | done |
 
 ## Documentation
 

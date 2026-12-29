@@ -16,6 +16,29 @@ asígnalas a los canales 1–2 y 3–4 de la tarjeta.
 Una salida sin asignar suena por el dispositivo del sistema, así que un
 espectáculo se abre en cualquier sitio y no se pierde nada.
 
+## Un cue en varias salidas {#a-cue-in-several-outputs}
+
+En los detalles de un cue de audio, elige sus salidas. Cada una tiene:
+
+- su **nivel**, cuando el espectáculo tiene más de una;
+- su **balance**, si tiene dos lados: hacia un lado, el otro baja. Con dos clics vuelve al
+  centro.
+
+## Mover un sonido {#moving-a-sound}
+
+Un cue de **Fundido** también puede cambiar las **salidas** de un cue que suena, cada una con
+su nivel y su balance: un coche que cruza el escenario, o una música que va de la sala a una
+radio del decorado.
+
+1. Añade un **Fundido** para el sonido y elige su duración.
+2. En **Salidas que cambian**, elige las que se mueven. Para llevar el sonido de un sitio a
+   otro, pon la primera a -∞ y la segunda a 0 dB.
+3. Desmarca **Cambiar el nivel del cue** si solo cambian las salidas, y **Pararlo al terminar**
+   si sigue sonando.
+
+Lo que no eliges se queda como está. Con **Potencia constante** el sonido es igual de fuerte
+por el camino que en los dos extremos.
+
 ## El nivel de una salida, y probarla {#the-level-of-an-output-and-trying-it}
 
 Cada salida tiene un **nivel en este ordenador**, por encima del de cada cue. Baja todo el

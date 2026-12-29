@@ -44,6 +44,18 @@ l'espectacle que hi ha, assigna'n les [sortides](outputs.md) i prem **Comprova**
 
 Porta-la en dues unitats diferents.
 
+## La llista en paper {#the-list-on-paper}
+
+**Desa la llista de cues…**, al menú de l'espectacle, ho escriu tot: números, noms, durades, el
+que ve després de cada cue, notes i el tauler.
+
+- **Pàgina per imprimir** s'obre al navegador, on la imprimeixes o la deses com a PDF. Dona-la
+  a qui porta la regidoria i tingues-ne una al costat: amb ella, l'espectacle pot continuar a
+  mà.
+- **Taula (CSV)** s'obre en qualsevol full de càlcul.
+
+És al mode d'assaig. Desa-la un altre cop quan canviï l'espectacle.
+
 ## Abans d'obrir les portes {#before-the-doors-open}
 
 1. L'ordinador està endollat, i les notificacions i actualitzacions estan apagades.
