@@ -1,7 +1,7 @@
 //! The settings of a cue, copied to others (R112).
 
 use egui::Ui;
-use fl_model::{Cue, CueId, Edit, Settings};
+use fl_model::{Cue, CueId, Settings};
 
 use super::screen::Screen;
 use super::view::full_name;
@@ -63,18 +63,7 @@ impl Screen {
 
     /// One step of undo.
     fn paste_settings(&mut self, from: &Cue, to: &[CueId]) {
-        let show = self.view.show.clone();
-        let cues = to.iter().filter_map(|id| show.cue(*id));
-        let changed = cues.filter_map(|cue| {
-            let new = cue.with_settings(from, self.copied.what);
-            (new != *cue).then_some(new)
-        });
-        let new: Vec<Cue> = changed.collect();
-        for cue in &new {
-            self.view.change_cue(cue);
-        }
-        if !new.is_empty() {
-            self.edit(Edit::UpdateCues(new));
-        }
+        let what = self.copied.what;
+        self.change_cues(to, |cue| *cue = cue.with_settings(from, what));
     }
 }

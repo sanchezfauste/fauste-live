@@ -4010,3 +4010,227 @@ fn r131_a_message_that_is_not_sent_is_seen_until_it_is_read() {
     });
     assert!(s.sees("The destination Lights is disconnected"));
 }
+
+// Several cues at once.
+
+impl Stage {
+    fn click_with(&mut self, starts: &str, modifiers: Modifiers) {
+        self.row(starts).click_modifiers(modifiers);
+        self.settle();
+    }
+
+    /// The rows that are selected, by their numbers.
+    fn selected(&self) -> Vec<String> {
+        let rows = self.h.root().children_recursive().filter(|node| {
+            let node = node.accesskit_node();
+            node.role() == Role::Row && node.toggled() == Some(egui::accesskit::Toggled::True)
+        });
+        let number = |label: String| label.split(' ').next().unwrap().to_owned();
+        rows.filter_map(|node| node.accesskit_node().label().map(number))
+            .collect()
+    }
+}
+
+#[test]
+fn u40_ctrl_adds_a_row_and_shift_all_those_between() {
+    let mut s = Stage::with(show(4));
+    s.click_row("1.2");
+    s.click_with("2.2", Modifiers::COMMAND);
+    assert_eq!(s.selected(), ["1.2", "2.2"]);
+    assert!(s.sees("2 cues"));
+    assert!(s.h.query_by_label("Name").is_none(), "no field of only one");
+    s.click_with("2.2", Modifiers::COMMAND);
+    assert_eq!(s.selected(), ["1.2"]);
+    assert_eq!(s.field("Name").value().as_deref(), Some("Rain"));
+    s.click_with("2.3", Modifiers::SHIFT);
+    assert_eq!(s.selected(), ["1.2", "2.1", "2.2", "2.3"]);
+    // From the same row, up.
+    s.click_with("1.1", Modifiers::SHIFT);
+    assert_eq!(s.selected(), ["1.1", "1.2"]);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    s.settle();
+    assert_eq!(s.selected().len(), 6);
+    s.click_row("2.1");
+    assert_eq!(s.selected(), ["2.1"]);
+}
+
+#[test]
+fn u40_what_a_scene_hides_is_not_selected() {
+    let mut s = Stage::new();
+    let hidden = s.scene(1);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    s.settle();
+    s.h.state_mut().fold(hidden);
+    s.settle();
+    assert_eq!(s.selected(), ["1.1", "1.2"]);
+    s.key(Key::Delete);
+    assert_eq!(s.names(), ["Arrival", "Storm", "Thunder1", "Thunder2"]);
+}
+
+#[test]
+fn r150_several_are_deleted_turned_off_and_moved_in_one_step() {
+    let mut s = Stage::new();
+    let undo = |s: &mut Stage| {
+        s.h.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+        s.settle();
+    };
+    let names = s.names();
+    s.click_row("1.1");
+    s.click_with("2.1", Modifiers::COMMAND);
+    s.click("Turn off");
+    let off = |s: &Stage| s.live.show().cues.iter().filter(|cue| cue.off).count();
+    assert_eq!(off(&s), 2);
+    undo(&mut s);
+    assert_eq!(off(&s), 0);
+    s.click("Move down");
+    let moved = [
+        "Arrival", "Rain", "Storm", "Thunder2", "Overture", "Thunder1",
+    ];
+    assert_eq!(s.names(), moved);
+    undo(&mut s);
+    assert_eq!(s.names(), names);
+    s.key(Key::Delete);
+    assert_eq!(s.names(), ["Arrival", "Rain", "Storm", "Thunder2"]);
+    undo(&mut s);
+    assert_eq!(s.names(), names);
+}
+
+#[test]
+fn r150_a_drag_takes_all_that_are_selected() {
+    let mut s = Stage::new();
+    s.click_row("1.2");
+    s.click_with("2.2", Modifiers::COMMAND);
+    let from = s.row("2.2").rect().center();
+    let to = s.row("1.1").rect().center_top();
+    s.h.drag_at(from);
+    s.h.step();
+    s.h.hover_at(from - vec2(0.0, 12.0));
+    s.h.step();
+    s.h.hover_at(to);
+    s.h.step();
+    s.h.drop_at(to);
+    s.settle();
+    let names = [
+        "Arrival", "Rain", "Thunder2", "Overture", "Storm", "Thunder1",
+    ];
+    assert_eq!(s.names(), names);
+    assert_eq!(s.selected().len(), 2, "and they stay selected");
+}
+
+#[test]
+fn r15_none_is_deleted_if_one_of_them_sounds() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.click_row("1.1");
+    s.click_with("1.2", Modifiers::COMMAND);
+    let remove = s.h.get_by_label("Delete");
+    assert!(remove.accesskit_node().is_disabled());
+    s.key(Key::Delete);
+    assert_eq!(s.names().len(), 6);
+}
+
+#[test]
+fn r151_the_copies_are_what_is_selected_then() {
+    let mut s = Stage::new();
+    s.click_row("1.1");
+    s.click_with("1.2", Modifiers::SHIFT);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::D);
+    s.settle();
+    let names = ["Arrival", "Overture", "Rain", "Overture", "Rain", "Storm"];
+    assert_eq!(s.names()[..6], names);
+    assert_eq!(s.selected(), ["1.3", "1.4"]);
+}
+
+#[test]
+fn r51_several_are_not_changed_in_show() {
+    let mut s = Stage::new();
+    let names = s.names();
+    s.live.apply(Command::SetMode(Mode::Show), s.now, &s.config);
+    s.tell();
+    s.settle();
+    s.click_row("1.1");
+    s.click_with("1.2", Modifiers::COMMAND);
+    s.key(Key::Delete);
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::D);
+    s.settle();
+    assert_eq!(s.names(), names);
+    assert!(s.h.get_by_label("Turn off").accesskit_node().is_disabled());
+}
+
+#[test]
+fn u40_with_a_finger_each_touch_adds_a_row() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Select several");
+    s.click_row("1.2");
+    assert_eq!(s.selected(), ["1.1", "1.2"]);
+    assert!(s.sees("2 cues"));
+    s.click_row("1.2");
+    assert_eq!(s.selected(), ["1.1"]);
+    s.click_row("1.2");
+    s.click("Edit");
+    s.reach("Turn off");
+    assert!(s.live.show().cues[0].off && s.live.show().cues[1].off);
+    s.click("Close the details");
+    assert!(s.selected().is_empty());
+    s.click_row("1.1");
+    s.click_row("1.2");
+    assert_eq!(s.selected(), ["1.2"], "each press selects one again");
+}
+
+#[test]
+fn u40_selecting_several_fits_every_phone() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.click_row("1.1");
+        assert_eq!(s.outside("one"), Vec::<String>::new());
+        s.click("Select several");
+        assert_eq!(s.outside("several"), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn u41_a_row_says_its_loops_and_its_notes() {
+    let mut s = Stage::new();
+    let once = |from_ms, times| fl_model::Loop {
+        from_ms,
+        to_ms: from_ms + 1000,
+        times,
+    };
+    s.change(0, |cue| {
+        cue.notes = "When the door\ncloses".into();
+        if let CueKind::Audio(audio) = &mut cue.kind {
+            audio.part.loops = vec![once(0, Some(3)), once(5000, None)];
+        }
+    });
+    let says = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(says.contains("2 loops, until it is left"), "{says}");
+    assert!(says.contains("When the door closes"), "{says}");
+    s.change(0, |cue| cue.then = Then::AtGo);
+    let says = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(!says.contains("loops"), "At GO already says it: {says}");
+}
+
+#[test]
+fn u40_a_cue_that_was_just_added_is_only_one() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.h.state_mut()
+        .add_files(vec!["/New.wav".into()], Place::List);
+    s.settle();
+    s.h.get_by_label("Put on standby");
+}
+
+#[test]
+fn u40_another_show_has_nothing_selected_with_it() {
+    let mut s = Stage::new();
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    s.settle();
+    s.send(ToInterface::Show(ShowView {
+        id: "other".into(),
+        show: Arc::new(show(3)),
+        patch: Arc::default(),
+        path: None,
+    }));
+    s.h.step();
+    assert!(s.selected().len() < 2, "{:?}", s.selected());
+}

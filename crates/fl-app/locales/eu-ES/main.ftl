@@ -88,6 +88,11 @@ row-paused = pausan
 row-broken = ezin du jo
 row-off = desaktibatuta
 row-clears = besteak gelditzen ditu
+row-until-left = bertatik irten arte
+row-loops = { $n ->
+    [one] begizta bat
+   *[other] { $n } begizta
+}
 row-at-go = GO arte errepikatzen da
 row-at = { $time }
 row-waits = { $time } itxaroten du
@@ -241,9 +246,10 @@ cue-remove = Ezabatu
 cue-duplicate = Bikoiztu
 cue-turn-off = Desaktibatu
 cue-turn-on = Aktibatu
+cue-mark = Hautatu hainbat
 field-settings = Beste cueentzako ezarpenak
 settings-copy = Kopiatu haren ezarpenak
-settings-none = Kopiatu cue baten ezarpenak, eta hemen eszena honetako cue guztietan itsatsi ahal izango dituzu.
+settings-none = Kopiatu cue baten ezarpenak, eta hemen hauetan guztietan itsatsi ahal izango dituzu.
 settings-of = Itsatsi hauenak: { $cue }
 move-up = Eraman gora
 move-down = Eraman behera

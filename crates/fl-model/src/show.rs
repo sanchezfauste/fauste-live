@@ -239,6 +239,25 @@ pub enum CueKind {
     Message(MessageCue),
 }
 
+impl CueKind {
+    /// The cues that it acts on.
+    pub(crate) fn targets_mut(&mut self) -> &mut [CueId] {
+        match self {
+            Self::Fade(fade) => std::slice::from_mut(&mut fade.target),
+            Self::Leave(leave) => std::slice::from_mut(&mut leave.target),
+            Self::GoTo(jump) => std::slice::from_mut(&mut jump.target),
+            Self::Stop(StopCue {
+                target: StopTarget::Cue(target),
+                ..
+            }) => std::slice::from_mut(target),
+            Self::Group(group) => &mut group.cues,
+            Self::Stop(_) | Self::Audio(_) | Self::Still(_) | Self::Wait(_) | Self::Message(_) => {
+                &mut []
+            }
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AudioCue {
     #[serde(with = "crate::file_name")]

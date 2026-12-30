@@ -88,6 +88,11 @@ row-paused = en pausa
 row-broken = non pode soar
 row-off = desactivado
 row-clears = para os demais
+row-until-left = ata que se saia del
+row-loops = { $n ->
+    [one] un bucle
+   *[other] { $n } bucles
+}
 row-at-go = repítese ata GO
 row-at = ás { $time }
 row-waits = espera { $time }
@@ -241,9 +246,10 @@ cue-remove = Eliminar
 cue-duplicate = Duplicar
 cue-turn-off = Desactivar
 cue-turn-on = Activar
+cue-mark = Seleccionar varios
 field-settings = Axustes para outros cues
 settings-copy = Copiar os seus axustes
-settings-none = Copia os axustes dun cue e aquí poderás pegalos en todos os cues desta escena.
+settings-none = Copia os axustes dun cue e aquí poderás pegalos en todos estes.
 settings-of = Pegar os de { $cue }:
 move-up = Mover arriba
 move-down = Mover abaixo

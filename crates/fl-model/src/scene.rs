@@ -181,10 +181,7 @@ impl Show {
     /// The number to offer to a cue that goes into a row (R29). Empty when
     /// its scene has none.
     pub fn next_cue_number(&self, index: usize) -> String {
-        let items = self.items();
-        let before = items.get(..index.min(items.len())).unwrap_or_default();
-        let holder = before.iter().rposition(|item| item.depth().is_some());
-        next_number(&items, holder)
+        next_cue_number(&self.items(), index)
     }
 
     /// The number to offer to a scene of a level that goes into a row.
@@ -194,6 +191,12 @@ impl Show {
         let holds = |item: &Item| item.depth().is_some_and(|above| above < depth);
         next_number(&items, before.iter().rposition(holds))
     }
+}
+
+pub(crate) fn next_cue_number(items: &[Item], index: usize) -> String {
+    let before = items.get(..index.min(items.len())).unwrap_or_default();
+    let holder = before.iter().rposition(|item| item.depth().is_some());
+    next_number(items, holder)
 }
 
 pub(crate) fn position(items: &[Item], id: SceneId) -> Option<usize> {
