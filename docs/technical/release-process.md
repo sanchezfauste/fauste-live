@@ -106,7 +106,7 @@ it builds the application, makes an invented show with its sounds
 (`crates/fl-app/examples/demo`, with its words in every language of the guide), opens it on a
 virtual display with the silent device, and presses, waits and captures. Nothing sounds, and
 the folder of nobody is seen. `--lang <locale>` chooses the language, `--out <dir>` the folder,
-and `--hold` leaves the application open. It needs `xvfb`, `xdotool` and ImageMagick.
+and `--hold` leaves the application open. It needs `xvfb`, `xdotool`, ImageMagick and `ffmpeg`.
 
 - **`docs/images`** holds the English ones, which a local build of the site shows.
 - **The translations** are taken each time that the site is published, and never committed:

@@ -76,7 +76,7 @@ jobs:
         uses: ./.github/actions/apt-install
         with:
           packages: >
-            pkg-config libasound2-dev libdbus-1-dev xvfb xdotool imagemagick
+            pkg-config libasound2-dev libdbus-1-dev xvfb xdotool imagemagick ffmpeg
             libegl1 libgl1-mesa-dri libxkbcommon-x11-0 libx11-xcb1 libxcursor1
             libxi6 libxrandr2
       - name: Install the pinned toolchain

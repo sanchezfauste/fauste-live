@@ -18,7 +18,7 @@
 # (FAUSTE_LIVE_BACKEND=null), waits until every sound is analysed, and
 # captures. Nothing is ever played on a sound card.
 #
-# Needs Xvfb, xdotool, ImageMagick (import, convert, identify), pgrep and python3.
+# Needs Xvfb, xdotool, ImageMagick (import, convert, identify), pgrep, python3 and ffmpeg.
 # The work folder is SHOTS_WORK (default target/screenshots). The show is in
 # SHOTS_HOME (default /tmp/fauste-live-demo, so that no picture shows the
 # folder of a person), and is replaced on every run.
@@ -41,7 +41,7 @@ done
 case $only in all | main) ;; *) echo "screenshots.sh: unknown --only $only" >&2; exit 2 ;; esac
 [[ -f $root/crates/fl-app/locales/$lang/main.ftl ]] \
     || { echo "screenshots.sh: unknown locale $lang (see crates/fl-app/locales)" >&2; exit 2; }
-for tool in Xvfb xdotool import convert identify python3; do
+for tool in Xvfb xdotool import convert identify pgrep python3 ffmpeg; do
     command -v "$tool" >/dev/null || { echo "screenshots.sh: $tool is needed" >&2; exit 1; }
 done
 
@@ -86,8 +86,7 @@ stop_app() {
     # scratch folder is ever killed.
     local engine
     for engine in $(pgrep -f 'fauste-live engine'); do
-        if tr '\0' '\n' <"/proc/$engine/environ" 2>/dev/null \
-            | grep -qxF "FAUSTE_LIVE_HOME=$home"; then
+        if grep -qxzF "FAUSTE_LIVE_HOME=$home" "/proc/$engine/environ" 2>/dev/null; then
             kill "$engine" 2>/dev/null || true
         fi
     done
@@ -118,7 +117,13 @@ free_display() {
     return 1
 }
 
-window_id() { run xdotool search --name '^Fauste Live' 2>/dev/null | tail -n1 | grep .; }
+# The projection is another window with the same name, black while it shows
+# nothing, so the main one is that of its own process.
+window_id() {
+    local pid
+    pid=$(pgrep -P "$app_pid" -f "$app") || return 1
+    run xdotool search --all --pid "$pid" --name '^Fauste Live' 2>/dev/null | tail -n1 | grep .
+}
 
 # The pointer moves first and rests, so that the window sees it before the press.
 click() {
@@ -217,6 +222,9 @@ print(*[int(sys.argv[1]) + (a + b) // 2 for a, b in found])
 ' "$1"
 }
 
+# Whether the window of the projection is there: it would cover the main one.
+projecting() { [[ $(run xdotool search --onlyvisible --name '^Fauste Live' | wc -l) -ge 2 ]]; }
+
 # Whether every sound of the show was analysed: its waveform is kept.
 analysed() {
     local sounds kept
@@ -246,8 +254,9 @@ start_app() {
     wait_for 30 window_id || die "no window (see $work/app.out)"
     win=$(window_id)
     run xdotool windowmove "$win" 0 0 windowsize "$win" "$WIDE" "$TALL"
+    wait_for 30 projecting || die "the projection did not open"
+    run xdotool windowraise "$win"
     wait_for 90 analysed || die "the sounds were not analysed"
-    # A busy computer takes its time to paint the window.
     wait_for 30 painted || die "no buttons in the bar"
     sleep 3
 }
