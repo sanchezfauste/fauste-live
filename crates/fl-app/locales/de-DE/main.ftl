@@ -97,8 +97,9 @@ row-at-go = wiederholt sich bis GO
 row-at = um { $time }
 row-waits = wartet { $time }
 row-play = { $cue } abspielen
-row-stop = { $cue } in der Liste stoppen
+row-stop = { $cue } in den Details stoppen
 row-loading = { $cue } wird geladen, nicht abspielen
+row-in-group = in der Gruppe { $group }
 scene-cues = { $n ->
     [one] { $n } Cue
    *[other] { $n } Cues
@@ -202,7 +203,7 @@ field-curve = Kurve
 field-stop-target = Am Ende stoppen
 field-fade = Blendzeit (0 schneidet ab)
 file-change = Datei wechseln…
-part-open = Ausschnitt, Blenden und Loop…
+part-open = Einrichten…
 leave-note = Der laufende Durchgang endet, und der Cue geht mit dem weiter, was auf den Loop folgt.
 field-go-to = Springt zu
 go-to-note = Das Standby springt von selbst dorthin, ohne GO, und nichts erklingt. Vorbei geht es, indem das Standby mit den Pfeiltasten bewegt wird.
@@ -221,6 +222,13 @@ at-minutes = Minuten
 at-seconds = Sekunden
 at-note = Einmal am Tag, nach der Uhr dieses Computers und nur in der Vorstellung. Die Leiste unten zeigt den nächsten, und dort lässt er sich abbrechen.
 field-group = Cues der Gruppe
+group-how = Wie GO sie startet
+group-at-once = Alle gleichzeitig
+group-empty = Sie ist leer. Füge hier einen Cue hinzu oder ziehe ihn in der Liste zwischen die der Gruppe.
+group-make = Gruppieren
+group-undo = Gruppierung aufheben
+group-remove-all = Gruppe mit ihren Cues löschen
+group-out = Aus der Gruppe nehmen
 group-add = Cue zur Gruppe hinzufügen
 group-remove = { $cue } aus der Gruppe entfernen
 group-note = GO startet alle gleichzeitig, jeden mit seiner eigenen Wartezeit. Auf dem Weg durch die Liste startet GO sie nicht noch einmal.
@@ -260,7 +268,12 @@ scene-remove = Nur den Titel löschen
 scene-remove-all = Mit allen Cues löschen
 
 ## The part of a file
-part-title = Ausschnitt von { $cue }
+part-title = { $cue }
+part-close = Fenster des Cues schließen
+tab-part = Ausschnitt, Blenden und Schleifen
+tab-outputs = Pegel und Ausgänge
+tab-picture = Bild
+tab-others = Was er mit den anderen macht
 part-wave = Wellenform
 part-reading = Wellenform wird gelesen…
 part-start = Start
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Angeglichener Pegel, unter Vollaussteuerung (LUFS)
 set-peak = Abstand der Spitzen zur Vollaussteuerung
+set-match-new = Pegel hinzugefügter Audios angleichen
 set-silence = Als Stille gilt, was so weit unter Vollaussteuerung liegt
 set-margin = Stille, die auf jeder Seite bleibt
 settings-analysis = Kürzen und angleichen

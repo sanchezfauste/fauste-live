@@ -12,6 +12,7 @@ mod config;
 mod control;
 mod edit;
 pub mod file_name;
+mod group;
 mod level;
 mod live;
 mod message;

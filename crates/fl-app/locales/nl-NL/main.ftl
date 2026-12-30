@@ -97,8 +97,9 @@ row-at-go = herhaalt tot GO
 row-at = om { $time }
 row-waits = wacht { $time }
 row-play = { $cue } afspelen
-row-stop = { $cue } in de lijst stoppen
+row-stop = { $cue } stoppen vanuit de details
 row-loading = { $cue } wordt geladen, niet afspelen
+row-in-group = in de groep { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -202,7 +203,7 @@ field-curve = Curve
 field-stop-target = Aan het einde stoppen
 field-fade = Fadetijd (0 kapt af)
 file-change = Ander bestand…
-part-open = Deel, fades en loop…
+part-open = Instellen…
 leave-note = De doorgang die klinkt loopt af, en de cue gaat verder met wat op de loop volgt.
 field-go-to = Gaat naar
 go-to-note = De cue op stand-by wordt vanzelf die, zonder GO, en er klinkt niets. Verplaats de stand-by met de pijlen om verder te gaan.
@@ -221,6 +222,13 @@ at-minutes = Minuten
 at-seconds = Seconden
 at-note = Eén keer per dag, volgens de klok van deze computer en alleen in Voorstelling. De strook onderaan toont de volgende, en daar kan hij worden geannuleerd.
 field-group = Cues van de groep
+group-how = Hoe GO ze start
+group-at-once = Allemaal tegelijk
+group-empty = Hij is leeg. Voeg hier een cue toe, of sleep hem in de lijst tussen die van de groep.
+group-make = Groeperen
+group-undo = Groep opheffen
+group-remove-all = Groep met zijn cues verwijderen
+group-out = Uit de groep halen
 group-add = Een cue aan de groep toevoegen
 group-remove = { $cue } uit de groep halen
 group-note = GO start ze allemaal tegelijk, elk met zijn eigen wachttijd. GO start ze niet nog eens op zijn weg door de lijst.
@@ -260,7 +268,12 @@ scene-remove = Alleen de titel verwijderen
 scene-remove-all = Verwijderen met al zijn cues
 
 ## The part of a file
-part-title = Deel van { $cue }
+part-title = { $cue }
+part-close = Venster van de cue sluiten
+tab-part = Deel, fades en lussen
+tab-outputs = Niveau en uitgangen
+tab-picture = Beeld
+tab-others = Wat hij met de andere doet
 part-wave = Golfvorm
 part-reading = Golfvorm wordt gelezen…
 part-start = Begin
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Gelijkgemaakt niveau, onder volle schaal (LUFS)
 set-peak = Afstand van de pieken tot volle schaal
+set-match-new = Niveau van toegevoegde audio gelijkmaken
 set-silence = Wat zo ver onder volle schaal ligt, is stilte
 set-margin = Stilte die aan elke kant blijft
 settings-analysis = Bijsnijden en gelijkmaken

@@ -161,6 +161,11 @@ impl Screen {
         widgets::subheading(ui, &self.tr.t("settings-levels"));
         self.numbers(ui, &SCREEN);
         widgets::subheading(ui, &self.tr.t("settings-analysis"));
+        let mut match_new = self.view.config.analysis.match_new;
+        let says = self.tr.t("set-match-new");
+        if ui.checkbox(&mut match_new, says).changed() {
+            self.change_config(|config| config.analysis.match_new = match_new);
+        }
         self.numbers(ui, &ANALYSIS);
         widgets::subheading(ui, &self.tr.t("settings-files"));
         self.numbers(ui, &FILES);

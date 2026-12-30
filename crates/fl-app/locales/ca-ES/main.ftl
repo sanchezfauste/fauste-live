@@ -97,8 +97,9 @@ row-at-go = es repeteix fins a GO
 row-at = a les { $time }
 row-waits = espera { $time }
 row-play = Reprodueix { $cue }
-row-stop = Atura { $cue } a la llista
+row-stop = Atura { $cue } des dels seus detalls
 row-loading = S'està carregant { $cue }, no el reprodueixis
+row-in-group = al grup { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -202,7 +203,7 @@ field-curve = Corba
 field-stop-target = Atura'l al final
 field-fade = Temps del fos (0 talla)
 file-change = Canvia el fitxer…
-part-open = Part, fosos i bucle…
+part-open = Configura…
 leave-note = La passada que sona acaba, i el cue continua amb el que ve després del bucle.
 field-go-to = Va a
 go-to-note = El cue preparat passa a ser aquell, sense gastar cap GO, i no sona res. Per continuar més enllà, mou el preparat amb les fletxes.
@@ -221,6 +222,13 @@ at-minutes = Minuts
 at-seconds = Segons
 at-note = Un cop al dia, pel rellotge d'aquest ordinador i només en Funció. La franja de baix mostra el proper, i allà es pot cancel·lar.
 field-group = Cues del grup
+group-how = Com els llança GO
+group-at-once = Tots alhora
+group-empty = És buit. Afegeix-hi un cue aquí, o arrossega'l a la llista entre els del grup.
+group-make = Agrupa
+group-undo = Desagrupa
+group-remove-all = Suprimeix el grup amb els seus cues
+group-out = Treu del grup
 group-add = Afegeix un cue al grup
 group-remove = Treu { $cue } del grup
 group-note = GO els llança tots alhora, cadascun amb la seva espera. GO no els torna a llançar quan baixa per la llista.
@@ -260,7 +268,12 @@ scene-remove = Suprimeix només el títol
 scene-remove-all = Suprimeix-la amb tots els seus cues
 
 ## The part of a file
-part-title = Part de { $cue }
+part-title = { $cue }
+part-close = Tanca la finestra del cue
+tab-part = Fragment, foses i bucles
+tab-outputs = Nivell i sortides
+tab-picture = Imatge
+tab-others = Què fa amb els altres
 part-wave = Forma d'ona
 part-reading = S'està llegint la forma d'ona…
 part-start = Inici
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Nivell en igualar, per sota del màxim digital (LUFS)
 set-peak = Els seus pics es queden a aquesta distància del màxim digital
+set-match-new = Iguala el nivell dels àudios que s'afegeixen
 set-silence = El que és a aquesta distància del màxim digital és silenci
 set-margin = Silenci que es deixa a cada costat
 settings-analysis = Retallar i igualar

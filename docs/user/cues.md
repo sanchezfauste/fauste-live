@@ -39,6 +39,11 @@ Select a cue to see its details: number, name, notes, colour, level, and how muc
 of it goes to each [output](outputs.md). The notes of the cue on standby are seen
 beside GO: write there when to press it.
 
+**Configure…** opens the window of an audio cue: its [waveform](sound.md), its level and
+outputs, its picture if it is a video, and what it does to the others. Move it or make it
+larger: it never covers GO or what sounds, and the keys still work. Select another cue and the
+window shows that one.
+
 ## Cues that fire cues
 
 In **Before and after**, each cue has:
@@ -55,14 +60,28 @@ and a button to cancel it. If you stop a cue, what followed it is not fired.
 A cue of a chain that cannot sound is left out, with a notice, and the chain goes
 on.
 
-A **group** fires its cues at once, each with its own wait. GO does not fire them
-again on its way down the list.
+## Groups
 
-Mark **One after another** in the details of the group and each cue enters when the
-one before ends: the music before the doors open. It can have a **crossfade** between
-two sounds, and repeat a number of times or until you stop it. The arrow beside each cue
-changes the order. In what sounds, the group has a row of its own, with a button to go
-to its next cue and another to stop it.
+A **group** fires several cues with one GO. Its cues are the rows under it, joined by a line
+at the left, and GO does not fire them again on its way down the list.
+
+To make one, [select several cues](#scenes) and press **Group**. Then:
+
+- Drag a cue between those of the group and it is in; drag it out and it is not. **Take out
+  of the group** does the same.
+- With the group selected, what you add goes in it.
+- **Ungroup** leaves the cues in the list. **Delete the group with its cues** does not.
+
+In its details, choose how GO fires them. The row of the group has the sign of each way:
+
+- **All at once:** each with its own wait. For a thunder with its rain.
+- **One after another:** each cue enters when the one before ends. For the music before the
+  doors open. It can have a **crossfade** between two sounds, and repeat a number of times or
+  until you stop it. In what sounds, the group has a row of its own, with a button to go to
+  its next cue and another to stop it.
+
+**Add a cue to the group**, in its details, also takes the buttons of the panel, which stay
+there.
 
 ## Music that waits
 
@@ -80,7 +99,7 @@ but not the end of the loop.
 
 ## One music in place of another
 
-**Stop the others when it starts**, in the details of an audio cue, fades out the rest of
+**Stop the others when it starts**, in the window of an audio cue, fades out the rest of
 the list as it enters. The panel is not touched unless you mark it.
 
 ## Pausing

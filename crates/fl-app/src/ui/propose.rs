@@ -1,8 +1,10 @@
 //! The part and the level that are proposed from the sound of the cues (R73
 //! to R75). Each time it is one step of undo.
 
+use std::path::PathBuf;
+
 use egui::Ui;
-use fl_model::{Cue, CueId, CueKind, Edit, Level, Row, SceneId};
+use fl_model::{Cue, CueId, CueKind, Edit, Level, Row, SceneId, Show};
 
 use super::screen::{Request, Screen};
 use crate::shapes::{Loud, Measure};
@@ -13,12 +15,18 @@ const ANSWER: f64 = 6.0;
 #[derive(Default)]
 pub(super) struct Proposing {
     going: Option<Going>,
+    /// Files that were just added, whose cues are not in the show yet.
+    entering: Vec<PathBuf>,
+    /// The cues that entered, whose level is to be matched (R156).
+    new: Vec<CueId>,
     /// What came of the last one, and until when it is seen.
     said: Option<(String, f64)>,
 }
 
 struct Going {
-    total: usize,
+    /// Of cues that just entered, and not because somebody asked.
+    new: bool,
+    cues: Vec<CueId>,
     measured: Vec<(Measure, Result<Loud, String>)>,
 }
 
@@ -27,8 +35,46 @@ impl Proposing {
         self.going.is_some()
     }
 
+    /// What just entered is measured when it can be again.
     pub fn stop(&mut self) {
-        self.going = None;
+        let Some(going) = self.going.take() else {
+            return;
+        };
+        if going.new {
+            self.new.extend(going.cues);
+        }
+    }
+
+    pub fn enter(&mut self, file: PathBuf) {
+        self.entering.push(file);
+    }
+
+    /// The file of this cue is another one.
+    pub fn renew(&mut self, cue: CueId) {
+        self.new.push(cue);
+    }
+
+    /// What was added is in the show now.
+    pub fn entered(&mut self, before: &Show, now: &Show) {
+        if self.entering.is_empty() {
+            return;
+        }
+        for cue in now.all_cues().filter(|cue| before.cue(cue.id).is_none()) {
+            let mut files = self.entering.iter();
+            if let Some(at) = files.position(|file| cue.file() == Some(file)) {
+                self.entering.remove(at);
+                self.new.push(cue.id);
+            }
+        }
+    }
+
+    /// The ids are of another show.
+    pub fn forget(&mut self) {
+        self.entering.clear();
+        self.new.clear();
+        if let Some(going) = &mut self.going {
+            going.cues.clear();
+        }
     }
 }
 
@@ -106,11 +152,55 @@ impl Screen {
             self.propose(Vec::new(), "match-done", 0);
             return;
         }
+        self.measure(wanted, false);
+    }
+
+    fn measure(&mut self, wanted: Vec<Measure>, new: bool) {
         self.proposing.going = Some(Going {
-            total: wanted.len(),
+            new,
+            cues: wanted.iter().map(|what| what.cue).collect(),
             measured: Vec::new(),
         });
         self.ask(Request::Measure(wanted));
+    }
+
+    /// The audios that entered are as loud as the others, without asking
+    /// (R156). Never in Show, nor while the cue sounds.
+    pub(super) fn match_new(&mut self) {
+        if self.proposing.new.is_empty()
+            || self.proposing.is_going()
+            || self.view.is_locked()
+            || self.view.controls.is_some()
+        {
+            return;
+        }
+        if !self.view.config.analysis.match_new {
+            self.proposing.new.clear();
+            return;
+        }
+        let mut wanted = Vec::new();
+        let mut wait = Vec::new();
+        for id in std::mem::take(&mut self.proposing.new) {
+            if !self.is_untouched(id) {
+                continue;
+            }
+            // What is known of its file comes a little later.
+            match self.view.files.get(&id) {
+                Some(file) if file.error.is_some() => {}
+                Some(_) if self.view.voice(id).is_none() => wanted.extend(self.measure_of(id)),
+                _ => wait.push(id),
+            }
+        }
+        self.proposing.new = wait;
+        if !wanted.is_empty() {
+            self.measure(wanted, true);
+        }
+    }
+
+    /// It has the level with which it entered.
+    fn is_untouched(&self, id: CueId) -> bool {
+        let kind = self.view.show.cue(id).map(|cue| &cue.kind);
+        matches!(kind, Some(CueKind::Audio(audio)) if audio.level == Level::UNITY)
     }
 
     fn measure_of(&self, id: CueId) -> Option<Measure> {
@@ -142,13 +232,20 @@ impl Screen {
             return;
         };
         let (mut new, mut left) = (Vec::new(), 0);
+        let mut entered = Vec::new();
         let (target, peak) = {
             let config = &self.view.config.analysis;
             (config.loudness_db, config.peak_db)
         };
         for (what, loud) in going.measured {
             // It is another cue by now.
-            if self.measure_of(what.cue).as_ref() != Some(&what) {
+            let is_same = self.measure_of(what.cue).as_ref() == Some(&what);
+            if going.new && (!is_same || self.view.voice(what.cue).is_some()) {
+                // Once more, when it is quiet.
+                self.proposing.new.push(what.cue);
+                continue;
+            }
+            if !is_same {
                 continue;
             }
             let level = match loud {
@@ -159,24 +256,43 @@ impl Screen {
                 left += 1;
                 continue;
             };
+            // Also of one that was changed meanwhile, whose first level may
+            // come back with an undo.
+            entered.push((what.cue, level));
             let mut cue = cue.clone();
+            let is_free = !going.new || self.is_untouched(what.cue);
             if let CueKind::Audio(audio) = &mut cue.kind
                 && audio.level != level
+                && is_free
             {
                 audio.level = level;
                 new.push(cue);
             }
         }
-        self.propose(new, "match-done", left);
+        if going.new && !entered.is_empty() {
+            self.edit(Edit::MatchNew(entered));
+        }
+        if !going.new {
+            self.propose(new, "match-done", left);
+        } else if !new.is_empty() || left > 0 {
+            self.say_proposed("match-done", new.len(), left);
+            for cue in &new {
+                self.view.change_cue(cue);
+            }
+        }
     }
 
-    /// Changes the cues, and says how many. `left`: those that could not be.
-    fn propose(&mut self, new: Vec<Cue>, says: &str, left: usize) {
-        let mut said = self.tr.tn(says, new.len());
+    fn say_proposed(&mut self, says: &str, done: usize, left: usize) {
+        let mut said = self.tr.tn(says, done);
         if left > 0 {
             said = format!("{said}. {}", self.tr.tn("propose-left", left));
         }
         self.proposing.said = Some((said, self.now + ANSWER));
+    }
+
+    /// Changes the cues, and says how many. `left`: those that could not be.
+    fn propose(&mut self, new: Vec<Cue>, says: &str, left: usize) {
+        self.say_proposed(says, new.len(), left);
         if !new.is_empty() {
             for cue in &new {
                 self.view.change_cue(cue);
@@ -187,7 +303,10 @@ impl Screen {
 
     pub(super) fn proposing_notice(&self) -> Option<String> {
         if let Some(going) = &self.proposing.going {
-            let (done, total) = (going.measured.len().to_string(), going.total.to_string());
+            let (done, total) = (
+                going.measured.len().to_string(),
+                going.cues.len().to_string(),
+            );
             let numbers = [("done", &*done), ("total", &*total)];
             return Some(self.tr.ta("match-going", &numbers));
         }

@@ -21,12 +21,16 @@ const NARROW: f32 = 560.0;
 const HEADER: f32 = 28.0;
 /// The sign of the notes, and the least that is worth to be read of them.
 const NOTE: f32 = 22.0;
+/// How far to the right what a group holds is.
+const INSIDE: f32 = 16.0;
 const NOTES: f32 = 80.0;
 
 /// A row, as it is drawn.
 struct Line {
     selected: Selected,
     depth: u8,
+    /// How many groups hold it here, and the name of the inner one (U43).
+    inside: (usize, Option<String>),
     number: String,
     name: String,
     kind: String,
@@ -57,7 +61,6 @@ struct Line {
 
 /// Where each column is.
 struct Columns {
-    button: Rect,
     number: Rect,
     sign: Rect,
     name: Rect,
@@ -78,10 +81,9 @@ impl Columns {
         if width < NARROW {
             let none = column(width, width);
             return Self {
-                button: column(4.0, 42.0),
-                number: column(48.0, 96.0),
-                sign: column(94.0, 118.0),
-                name: column(120.0, width - 76.0),
+                number: column(10.0, 58.0),
+                sign: column(56.0, 80.0),
+                name: column(82.0, width - 76.0),
                 kind: none,
                 time: column(width - 72.0, width - 8.0),
                 target: none,
@@ -98,10 +100,9 @@ impl Columns {
         let times = targets - 20.0 - time;
         let kinds = times - 10.0 - kind;
         Self {
-            button: column(6.0, 34.0),
-            number: column(42.0, 104.0),
-            sign: column(104.0, 130.0),
-            name: column(136.0, kinds - 10.0),
+            number: column(12.0, 74.0),
+            sign: column(74.0, 100.0),
+            name: column(106.0, kinds - 10.0),
             kind: column(kinds, kinds + kind),
             time: column(times, times + time),
             target: column(targets, width - 10.0),
@@ -219,6 +220,7 @@ impl Screen {
         let folded = self.folded.clone();
         let (show, state) = (self.view.show.clone(), self.view.state.clone());
         let shown = shown(&show, &state, &folded);
+        let blocks = show.blocks();
         if !self.marked.cues.is_empty() {
             let cues = shown.iter().filter_map(|row| match row.row {
                 Row::Cue(cue) => Some(cue.id),
@@ -268,7 +270,10 @@ impl Screen {
             let first = range.start;
             for row in shown.get(range).unwrap_or_default() {
                 lines.push(match row.row {
-                    Row::Cue(cue) => self.cue_line(cue, row.depth),
+                    Row::Cue(cue) => {
+                        let inside = blocks.get(row.index).copied().unwrap_or_default();
+                        self.cue_line(cue, row.depth, inside)
+                    }
                     Row::Scene(scene) => scene_line(scene, row.folded),
                 });
             }
@@ -283,7 +288,6 @@ impl Screen {
                 let (rect, response) = ui.allocate_exact_size(size, sense);
                 self.draw(ui, rect, line);
                 self.attend(ui, rect, &response, line, &mut asked);
-                self.row_button(ui, rect, line);
             }
             (first, ui.min_rect(), asked)
         });
@@ -331,10 +335,12 @@ impl Screen {
         }
     }
 
-    fn cue_line(&self, cue: &Cue, depth: u8) -> Line {
+    fn cue_line(&self, cue: &Cue, depth: u8, inside: (usize, Option<CueId>)) -> Line {
+        let holder = inside.1.and_then(|id| self.view.show.cue(id));
         Line {
             selected: Selected::Cue(cue.id),
             depth,
+            inside: (inside.0, holder.map(full_name)),
             number: cue.number.clone(),
             name: name_of(cue),
             kind: self.kind_name(&cue.kind),
@@ -372,6 +378,19 @@ impl Screen {
             let time = widgets::short_time(cue.wait_ms);
             words.push(self.tr.ta("row-waits", &[("time", &time)]));
             signs.push(format!("{} {time}", icon::TIMER));
+        }
+        if let CueKind::Group(group) = &cue.kind {
+            let (sign, key) = match group.order {
+                Some(_) => (icon::LIST_NUMBERS, "group-in-order"),
+                None => (icon::STACK, "group-at-once"),
+            };
+            words.push(self.tr.t(key));
+            let times = group.order.map_or(1, |order| order.times);
+            signs.push(match times {
+                0 => format!("{sign} ∞"),
+                1 => sign.to_owned(),
+                times => format!("{sign} ×{times}"),
+            });
         }
         if let CueKind::Audio(audio) = &cue.kind
             // With **At GO** its sign says it.
@@ -427,6 +446,9 @@ impl Screen {
         parts.extend([line.kind.clone(), line.time.clone(), line.target.0.clone()]);
         if let Some((_, words)) = &line.chain {
             parts.push(words.clone());
+        }
+        if let Some(group) = &line.inside.1 {
+            parts.push(self.tr.ta("row-in-group", &[("group", group)]));
         }
         parts.push(line.notes.clone());
         for (is, key) in [
@@ -501,6 +523,7 @@ impl Screen {
             None if line.standby => icon::ARROW_FAT_RIGHT,
             None if line.paused => icon::PAUSE,
             None if line.sounding => icon::SPEAKER_HIGH,
+            None if line.asked => icon::HOURGLASS,
             None if line.shown => icon::PROJECTOR_SCREEN,
             None => "",
         };
@@ -527,6 +550,15 @@ impl Screen {
         );
 
         let mut name = columns.name.with_min_x(columns.name.left() + indent);
+        // A line at the left joins what a group holds.
+        for _ in 0..line.inside.0.min(4) {
+            let edge = Rect::from_min_size(
+                pos2(name.left() + 3.0, rect.top()),
+                vec2(3.0, rect.height()),
+            );
+            painter.rect_filled(edge, 0.0, theme::ACCENT);
+            name.min.x += INSIDE;
+        }
         if !is_scene {
             if let Some(colour) = line.colour {
                 let at = pos2(name.left() + 5.0, rect.center().y);
@@ -665,66 +697,53 @@ impl Screen {
         Popup::context_menu(response).show(|ui| self.row_menu(ui, line, asked));
     }
 
-    /// Play or stop, apart from where the row is selected (U12).
-    fn row_button(&mut self, ui: &Ui, row: Rect, line: &Line) {
-        let Selected::Cue(cue) = line.selected else {
+    /// Plays the cue that is selected, or stops it (U12). It is with its
+    /// details, and not in each row, where a press by mistake is a sound.
+    pub(super) fn play_button(&mut self, ui: &mut Ui, id: CueId) {
+        let Some(cue) = self.view.show.cue(id) else {
             return;
         };
-        let (sign, says) = if line.sounding {
+        let (sounds, asked) = (
+            self.view.voice(id).is_some(),
+            self.view.state.asked == Some(id),
+        );
+        let (sign, says) = if sounds {
             (icon::STOP, "row-stop")
-        } else if line.asked {
+        } else if asked {
             (icon::HOURGLASS, "row-loading")
-        } else if self.view.rehearses() && !line.broken && !line.off && line.leads.is_none() {
+        } else if self.can_play(cue) {
             (icon::PLAY, "row-play")
         } else {
             return;
         };
-        let rect = Columns::of(row).button.shrink2(vec2(0.0, 3.0));
-        // The same for the three, so that a press is not lost between two.
-        let id = ui.scope_id().with(("row-button", cue));
-        let response = ui.interact(rect, id, Sense::click());
-        let painter = ui.painter();
-        let edge = if response.has_focus() {
-            theme::ACCENT_300
-        } else {
-            theme::NEUTRAL_500
-        };
-        let fill = if response.hovered() {
-            theme::NEUTRAL_800
-        } else {
-            theme::PANEL
-        };
-        painter.rect_filled(rect, 0.0, fill);
-        painter.rect_stroke(rect, 0.0, Stroke::new(1.0, edge), StrokeKind::Inside);
-        let font = theme::font(15.0);
-        widgets::line(
-            painter,
-            rect,
-            Align2::CENTER_CENTER,
-            sign,
-            font,
-            theme::TEXT,
-        );
-        let name = format!("{} {}", line.number, line.name);
-        let says = self.tr.ta(says, &[("cue", name.trim())]);
+        let says = self.tr.ta(says, &[("cue", &full_name(cue))]);
+        let response = ui.button(sign).on_hover_text(&says);
         super::controls::named(&response, &says);
-
         let now = ui.input(|i| i.time);
-        if line.sounding || line.asked {
+        if sounds || asked {
             // The second click of two on play is not for the stop that took
             // its place.
             let two_clicks = ui.ctx().options(|o| o.input_options.max_double_click_delay);
             let interval = f64::from(self.view.config.go.min_interval_ms) / 1000.0;
             let hurried = self
                 .played
-                .is_some_and(|(played, at)| played == cue && now - at < interval.max(two_clicks));
+                .is_some_and(|(played, at)| played == id && now - at < interval.max(two_clicks));
             if self.used(ui, &response) && !hurried {
-                self.command(Command::StopCue(cue));
+                self.command(Command::StopCue(id));
             }
         } else if response.clicked() {
-            self.played = Some((cue, now));
-            self.command(Command::Play(cue));
+            self.play(id, now);
         }
+    }
+
+    fn can_play(&self, cue: &Cue) -> bool {
+        let jumps = matches!(cue.kind, CueKind::GoTo(_));
+        self.view.rehearses() && self.view.broken(cue.id).is_none() && !cue.off && !jumps
+    }
+
+    fn play(&mut self, cue: CueId, now: f64) {
+        self.played = Some((cue, now));
+        self.command(Command::Play(cue));
     }
 
     fn row_menu(&self, ui: &mut Ui, line: &Line, asked: &mut Vec<MenuItem>) {
@@ -738,6 +757,10 @@ impl Screen {
             && line.leads.is_none()
         {
             item("cue-to-standby", MenuItem::Standby(cue));
+            let plays = self.view.show.cue(cue).is_some_and(|c| self.can_play(c));
+            if plays && !line.sounding && !line.asked {
+                item("part-play", MenuItem::Play(cue));
+            }
         }
         if self.view.is_locked() {
             widgets::note(ui, &self.tr.t("locked"));
@@ -750,6 +773,7 @@ impl Screen {
                     asked.push(MenuItem::All(what));
                 }
             };
+            item("group-make", ToAll::Gather);
             item("cue-duplicate", ToAll::Duplicate);
             item("cue-turn-off", ToAll::Turn(true));
             item("cue-turn-on", ToAll::Turn(false));
@@ -765,6 +789,13 @@ impl Screen {
         };
         match line.selected {
             Selected::Cue(cue) => {
+                let kind = self.view.show.cue(cue).map(|cue| &cue.kind);
+                let is_audio = matches!(kind, Some(CueKind::Audio(_)));
+                let is_group = matches!(kind, Some(CueKind::Group(_)));
+                // Its file is in the other computer.
+                if is_audio && self.view.controls.is_none() {
+                    item("part-open", MenuItem::Configure(cue));
+                }
                 item("cue-mark", MenuItem::Mark(cue));
                 item("cue-duplicate", MenuItem::Duplicate(cue));
                 let turn = if line.off {
@@ -776,7 +807,15 @@ impl Screen {
                 item("settings-copy", MenuItem::Copy(cue));
                 item("move-up", MenuItem::Move(line.selected, true));
                 item("move-down", MenuItem::Move(line.selected, false));
-                item("cue-remove", MenuItem::Remove(line.selected, false));
+                if self.view.show.holder(cue).is_some() {
+                    item("group-out", MenuItem::TakeOut(cue));
+                }
+                if is_group {
+                    item("group-undo", MenuItem::Remove(line.selected, false));
+                    item("group-remove-all", MenuItem::Remove(line.selected, true));
+                } else {
+                    item("cue-remove", MenuItem::Remove(line.selected, false));
+                }
             }
             Selected::Scene(_) => {
                 item("scene-renumber", MenuItem::Renumber(line.selected));
@@ -803,7 +842,20 @@ impl Screen {
             MenuItem::Move(selected, up) => self.move_by_one(selected, up),
             MenuItem::Renumber(Selected::Scene(scene)) => self.edit(Edit::Renumber(Some(scene))),
             MenuItem::Renumber(Selected::Cue(_)) => {}
-            MenuItem::Remove(Selected::Cue(cue), _) => self.remove_cue(cue),
+            MenuItem::Play(cue) => {
+                let now = self.now;
+                self.play(cue, now);
+            }
+            MenuItem::Configure(cue) => {
+                self.select(ui, Selected::Cue(cue));
+                self.open_part(cue);
+            }
+            MenuItem::TakeOut(cue) => self.edit(Edit::TakeOut(vec![cue])),
+            MenuItem::Remove(Selected::Cue(cue), true) => {
+                let all = self.view.show.with_blocks(&[cue]);
+                self.edit(Edit::RemoveCues(all));
+            }
+            MenuItem::Remove(Selected::Cue(cue), false) => self.remove_cue(cue),
             MenuItem::Remove(Selected::Scene(scene), all) => self.remove_scene(scene, all),
         }
     }
@@ -812,7 +864,7 @@ impl Screen {
     fn block(&self, selected: Selected) -> Option<(usize, usize)> {
         let show = &self.view.show;
         match selected {
-            Selected::Cue(cue) => show.cue_row(cue).map(|row| (row, row + 1)),
+            Selected::Cue(cue) => show.cue_row(cue).zip(show.cue_end(cue)),
             Selected::Scene(scene) => show.scene_rows(scene),
         }
     }
@@ -844,14 +896,41 @@ impl Screen {
             return;
         };
         let before = match selected {
-            Selected::Cue(_) if up => start.checked_sub(1),
-            Selected::Cue(_) => Some(end + 1),
+            Selected::Cue(cue) => self.beside_cue(cue, start, end, up),
             // Past a whole scene of its level.
             Selected::Scene(scene) => self.beside(scene, start, end, up),
         };
         let total = self.view.show.rows().count();
         if let Some(before) = before.filter(|before| *before <= total) {
             self.move_before(selected, before);
+        }
+    }
+
+    /// A cue goes in and out of the groups on its way. A group goes past the
+    /// others whole.
+    fn beside_cue(&self, cue: CueId, start: usize, end: usize, up: bool) -> Option<usize> {
+        let show = &self.view.show;
+        let is_group = |id: CueId| matches!(show.cue(id).map(|c| &c.kind), Some(CueKind::Group(_)));
+        let next = if up { start.checked_sub(1)? } else { end };
+        if !is_group(cue) {
+            return Some(if up { next } else { next + 1 });
+        }
+        let own = show.holder(cue);
+        let Some(Row::Cue(other)) = show.rows().nth(next) else {
+            return Some(if up { next } else { next + 1 });
+        };
+        let mut other = other.id;
+        while let Some(holder) = show.holder(other).filter(|holder| Some(*holder) != own) {
+            // The next one is out of the group that holds this one.
+            if Some(holder) == Some(cue) || !up {
+                break;
+            }
+            other = holder;
+        }
+        if up {
+            show.cue_row(other)
+        } else {
+            show.cue_end(other)
         }
     }
 
@@ -1062,6 +1141,12 @@ enum MenuItem {
     /// To those that are selected.
     All(ToAll),
     Standby(CueId),
+    /// In rehearsal.
+    Play(CueId),
+    /// In its window.
+    Configure(CueId),
+    /// Of its group.
+    TakeOut(CueId),
     Duplicate(CueId),
     /// On or off.
     Turn(CueId),
@@ -1070,7 +1155,7 @@ enum MenuItem {
     /// `true`: up.
     Move(Selected, bool),
     Renumber(Selected),
-    /// `true`: with all that a scene holds.
+    /// `true`: with all that a scene or a group holds.
     Remove(Selected, bool),
 }
 
@@ -1079,6 +1164,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
     Line {
         selected: Selected::Scene(scene.id),
         depth: scene.depth,
+        inside: (0, None),
         number: scene.number.clone(),
         name: scene.name.clone(),
         kind: String::new(),

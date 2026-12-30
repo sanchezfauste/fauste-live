@@ -97,8 +97,9 @@ row-at-go = se répète jusqu’à GO
 row-at = à { $time }
 row-waits = attend { $time }
 row-play = Jouer { $cue }
-row-stop = Arrêter { $cue } dans la liste
+row-stop = Arrêter { $cue } depuis ses détails
 row-loading = { $cue } se charge, ne pas le jouer
+row-in-group = dans le groupe { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -202,7 +203,7 @@ field-curve = Courbe
 field-stop-target = L'arrêter à la fin
 field-fade = Durée du fondu (0 coupe)
 file-change = Changer de fichier…
-part-open = Partie, fondus et boucle…
+part-open = Configurer…
 leave-note = Le passage en cours se termine, et le cue continue avec ce qui suit la boucle.
 field-go-to = Va à
 go-to-note = Le prochain cue devient celui-là, sans GO, et rien ne sonne. Pour aller plus loin, déplacez le prochain cue avec les flèches.
@@ -221,6 +222,13 @@ at-minutes = Minutes
 at-seconds = Secondes
 at-note = Une fois par jour, selon l'horloge de cet ordinateur et seulement en Spectacle. La bande du bas montre le prochain, et on peut l'annuler là.
 field-group = Cues du groupe
+group-how = Comment GO les lance
+group-at-once = Tous à la fois
+group-empty = Il est vide. Ajoutez un cue ici, ou faites-le glisser dans la liste entre ceux du groupe.
+group-make = Grouper
+group-undo = Dégrouper
+group-remove-all = Supprimer le groupe avec ses cues
+group-out = Sortir du groupe
 group-add = Ajouter un cue au groupe
 group-remove = Retirer { $cue } du groupe
 group-note = GO les lance tous à la fois, chacun avec sa propre attente. GO ne les relance pas en descendant la liste.
@@ -260,7 +268,12 @@ scene-remove = Supprimer seulement le titre
 scene-remove-all = Supprimer avec tous ses cues
 
 ## The part of a file
-part-title = Partie de { $cue }
+part-title = { $cue }
+part-close = Fermer la fenêtre du cue
+tab-part = Extrait, fondus et boucles
+tab-outputs = Niveau et sorties
+tab-picture = Image
+tab-others = Son effet sur les autres
 part-wave = Forme d'onde
 part-reading = Lecture de la forme d'onde…
 part-start = Début
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Niveau égalisé, sous la pleine échelle (LUFS)
 set-peak = Distance des crêtes à la pleine échelle
+set-match-new = Égaliser le niveau des audios ajoutés
 set-silence = Ce qui est à cette distance de la pleine échelle est du silence
 set-margin = Silence laissé de chaque côté
 settings-analysis = Rognage et égalisation des niveaux

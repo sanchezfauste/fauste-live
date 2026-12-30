@@ -97,8 +97,9 @@ row-at-go = si ripete fino a GO
 row-at = alle { $time }
 row-waits = attende { $time }
 row-play = Riproduci { $cue }
-row-stop = Ferma { $cue } nella lista
+row-stop = Ferma { $cue } dai suoi dettagli
 row-loading = Caricamento di { $cue }, non riprodurlo
+row-in-group = nel gruppo { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cue
@@ -202,7 +203,7 @@ field-curve = Curva
 field-stop-target = Fermalo alla fine
 field-fade = Tempo di dissolvenza (0 taglia)
 file-change = Cambia il file…
-part-open = Parte, dissolvenze e loop…
+part-open = Configura…
 leave-note = Il passaggio in corso finisce, e il cue prosegue con ciò che segue il loop.
 field-go-to = Va a
 go-to-note = Il cue in standby diventa quello, senza un GO, e non suona nulla. Per andare oltre, sposta lo standby con le frecce.
@@ -221,6 +222,13 @@ at-minutes = Minuti
 at-seconds = Secondi
 at-note = Una volta al giorno, secondo l'orologio di questo computer e solo in Spettacolo. La fascia in basso mostra il prossimo, e lì si può annullare.
 field-group = Cue del gruppo
+group-how = Come li lancia GO
+group-at-once = Tutti insieme
+group-empty = È vuoto. Aggiungi qui un cue, o trascinalo nella lista tra quelli del gruppo.
+group-make = Raggruppa
+group-undo = Separa
+group-remove-all = Elimina il gruppo con i suoi cue
+group-out = Togli dal gruppo
 group-add = Aggiungi un cue al gruppo
 group-remove = Togli { $cue } dal gruppo
 group-note = GO li lancia tutti insieme, ognuno con la sua attesa. GO non li rilancia quando scende lungo la lista.
@@ -260,7 +268,12 @@ scene-remove = Elimina solo il titolo
 scene-remove-all = Elimina con tutti i suoi cue
 
 ## The part of a file
-part-title = Parte di { $cue }
+part-title = { $cue }
+part-close = Chiudi la finestra del cue
+tab-part = Parte, dissolvenze e loop
+tab-outputs = Livello e uscite
+tab-picture = Immagine
+tab-others = Che cosa fa agli altri
 part-wave = Forma d'onda
 part-reading = Lettura della forma d'onda…
 part-start = Inizio
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Livello uniformato, sotto il fondo scala (LUFS)
 set-peak = Distanza dei suoi picchi dal fondo scala
+set-match-new = Uniforma il livello degli audio aggiunti
 set-silence = Ciò che è a questa distanza dal fondo scala è silenzio
 set-margin = Silenzio lasciato a ogni lato
 settings-analysis = Taglio dei silenzi e livelli

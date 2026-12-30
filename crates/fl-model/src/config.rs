@@ -117,6 +117,8 @@ pub struct AnalysisConfig {
     pub loudness_db: u32,
     /// How far below full scale the true peak stays.
     pub peak_db: u32,
+    /// An audio that enters the show is brought to that loudness (R156).
+    pub match_new: bool,
 }
 
 impl Default for AnalysisConfig {
@@ -127,6 +129,7 @@ impl Default for AnalysisConfig {
             margin_ms: 20,
             loudness_db: 16,
             peak_db: 1,
+            match_new: true,
         }
     }
 }

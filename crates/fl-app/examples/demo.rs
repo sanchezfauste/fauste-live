@@ -231,9 +231,16 @@ fn main() {
     let mut cue = make(&show, 4);
     cue.wait_ms = 1500;
     let rain = push(&mut show, "2.3", cue);
+    let group = CueKind::Group(GroupCue::default());
+    let group = push(&mut show, "2.4", NewCue::new(words.names[2], group));
     let mut cue = make(&show, 5);
     words.notes.clone_into(&mut cue.notes);
-    push(&mut show, "2.4", cue);
+    "2.5".clone_into(&mut cue.number);
+    show.insert_into(group, usize::MAX, cue);
+    let mut cue = make(&show, 7);
+    cue.wait_ms = 4000;
+    "2.6".clone_into(&mut cue.number);
+    show.insert_into(group, usize::MAX, cue);
     let fade = FadeCue {
         target: rain,
         level: Some(Level::new(-18.0)),
@@ -244,14 +251,7 @@ fn main() {
     };
     let mut cue = NewCue::new(words.names[6], CueKind::Fade(fade));
     cue.colour = Some(Colour::Blue);
-    push(&mut show, "2.5", cue);
-    let cue = make(&show, 7);
-    let thunder = push(&mut show, "2.6", cue);
-    let group = CueKind::Group(GroupCue {
-        cues: vec![rain, thunder],
-        order: None,
-    });
-    push(&mut show, "2.7", NewCue::new(words.names[2], group));
+    push(&mut show, "2.7", cue);
     let stop = CueKind::Stop(StopCue {
         target: StopTarget::All,
         fade_ms: 2000,

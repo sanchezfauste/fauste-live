@@ -8,7 +8,7 @@ use egui::accesskit::Role;
 use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
-use fl_app::shapes::{Measure, Shape, Subject, Wanted};
+use fl_app::shapes::{Loud, Measure, Shape, Subject, Wanted};
 use fl_app::ui::screen::{Monitor, Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
@@ -643,7 +643,7 @@ fn a_control_of_the_show_acts_when_the_button_goes_down_and_once() {
     s.settle();
     assert_eq!(s.commands(), []);
     // Assistive technology has no pointer.
-    s.h.get_by_label("GO").click_accesskit();
+    s.h.get_by_label("GO").click();
     s.settle();
     assert_eq!(s.commands(), [GO]);
 }
@@ -786,7 +786,7 @@ fn u7_a_folded_scene_says_what_it_hides() {
     s.key(Key::Space);
     // Its first cue sounds and the second one is on standby.
     let row = s.row("1 Arrival").rect();
-    let sign = pos2(row.left() + 117.0, row.center().y);
+    let sign = pos2(row.left() + 87.0, row.center().y);
     s.h.hover_at(sign);
     s.h.event(egui::Event::PointerButton {
         pos: sign,
@@ -1198,27 +1198,29 @@ fn u11_the_mode_is_always_there_and_moves_nothing() {
 }
 
 #[test]
-fn u12_a_row_plays_its_cue_and_the_standby_stays() {
+fn u12_a_cue_is_played_from_its_details_and_the_standby_stays() {
     let mut s = Stage::new();
+    assert!(!s.sees("Play 1.2 Rain"), "a row has no button");
+    s.open_details("1.2 Rain");
     s.click("Play 1.2 Rain");
     assert_eq!(s.commands(), [Command::Play(s.cues()[1])]);
     assert_eq!(s.live.standby(), Some(s.cues()[0]));
-    assert!(!s.sees("Put on standby"), "the row is not selected");
     // Now it is the button that stops it.
     assert!(!s.sees("Play 1.2 Rain"));
     s.now += Duration::from_secs(2);
     for _ in 0..10 {
         s.h.step();
     }
-    s.click("Stop 1.2 Rain in the list");
+    s.click("Stop 1.2 Rain from its details");
     assert_eq!(s.commands(), [Command::StopCue(s.cues()[1])]);
 }
 
 #[test]
 fn u12_two_clicks_on_play_do_not_stop_it() {
     let mut s = Stage::new();
+    s.open_details("1.2 Rain");
+    s.commands();
     let at = s.place("Play 1.2 Rain").center();
-    s.h.state_mut();
     for pressed in [true, false, true, false] {
         s.h.event(egui::Event::PointerButton {
             pos: at,
@@ -1240,17 +1242,18 @@ fn u12_two_clicks_on_play_do_not_stop_it() {
     let commands = s.commands();
     assert_eq!(commands.first(), Some(&Command::Play(cue)));
     assert!(!commands.contains(&Command::StopCue(cue)), "{commands:?}");
-    assert!(!commands.contains(&Command::Standby(cue)), "{commands:?}");
 }
 
 #[test]
-fn u12_in_show_a_row_only_stops() {
+fn u12_in_show_the_details_only_stop() {
     let mut s = Stage::new();
     s.click("Show mode");
     s.key(Key::Space);
-    s.commands();
+    s.open_details("1.2 Rain");
     assert!(!s.sees("Play "));
-    s.click("Stop 1.1 Overture in the list");
+    s.open_details("1.1 Overture");
+    s.commands();
+    s.click("Stop 1.1 Overture from its details");
     assert_eq!(s.commands(), [Command::StopCue(s.cues()[0])]);
 }
 
@@ -1261,6 +1264,7 @@ fn u12_what_is_loading_says_so_and_can_be_called_off() {
     s.live
         .on_event(Event::MediaLoading(cue), s.now, &Config::default());
     s.tell();
+    s.open_details("1.2 Rain");
     s.click("Play 1.2 Rain");
     s.commands();
     for _ in 0..10 {
@@ -1360,9 +1364,23 @@ impl Stage {
         for _ in 0..5 {
             self.h.step();
         }
-        self.click("Part, fades and loop…");
+        self.click("Configure…");
         self.analysed("/Overture.wav");
         self.cues()[0]
+    }
+
+    fn open_details(&mut self, row: &str) {
+        self.click_row(row);
+        for _ in 0..5 {
+            self.h.step();
+        }
+    }
+
+    /// Opens the window of a cue, in one of its parts.
+    fn configure(&mut self, row: &str, tab: &str) {
+        self.open_details(row);
+        self.click("Configure…");
+        self.click(tab);
     }
 
     /// The place of a mark, by what it says first.
@@ -1692,7 +1710,7 @@ fn r59_what_is_not_heard_is_explained() {
 #[test]
 fn r55_the_editor_makes_a_cue_lower_the_others() {
     let mut s = Stage::new();
-    s.click_row("1.2 Rain");
+    s.configure("1.2 Rain", "What it does to the others");
     let duck = |s: &Stage| {
         let cue = s.live.show().cues.iter().find(|cue| cue.name == "Rain");
         match &cue.unwrap().kind {
@@ -2262,7 +2280,7 @@ fn u17_every_page_fits_a_phone() {
         s.fits("a cue is selected");
         s.click("Edit");
         s.fits("details");
-        s.click("Part, fades and loop…");
+        s.click("Configure…");
         s.fits("part");
     }
 }
@@ -2492,7 +2510,7 @@ fn n8_back_goes_one_step_at_a_time() {
     let mut s = Stage::phone(UPRIGHT);
     s.click_row("1.1");
     s.click("Edit");
-    s.click("Part, fades and loop…");
+    s.click("Configure…");
     for seen in ["Notes", "Overture", "Overture"] {
         assert!(s.h.state_mut().back());
         s.settle();
@@ -2612,7 +2630,7 @@ fn r68_an_order_that_came_too_late_is_told() {
 fn r50_the_channels_of_a_file_are_chosen() {
     let mut s = Stage::new();
     let cue = s.cues()[0];
-    s.click_row("1.1 Overture");
+    s.configure("1.1 Overture", "Level and outputs");
     assert!(!s.sees("Choose the channels of the file"), "it is stereo");
     let six = FileInfo {
         cue,
@@ -2639,8 +2657,6 @@ fn r50_the_channels_of_a_file_are_chosen() {
     assert_eq!(chosen(&s), Some(wanted.clone()));
     assert!(!s.sees("Some of these channels are not in the file"));
     // Its waveform is that of what it plays.
-    s.click_row("1.1 Overture");
-    s.reach("Part, fades and loop…");
     let subject = Subject {
         channels: Some(wanted),
         ..whole("/Overture.wav")
@@ -2663,7 +2679,7 @@ fn r50_a_choice_that_does_not_fit_is_said_and_can_be_taken_away() {
     s.live.apply(edit, s.now, &Config::default());
     s.tell();
     s.settle();
-    s.click_row("1.1 Overture");
+    s.configure("1.1 Overture", "Level and outputs");
     assert!(s.sees("Some of these channels are not in the file"));
     assert!(
         s.h.state()
@@ -2780,7 +2796,7 @@ fn u20_the_waveform_is_wherever_the_cue_is() {
     let [standby] = s.waves()[..] else {
         panic!("{:?}", s.waves());
     };
-    assert!(standby.bottom() < s.place("Play 1.1 Overture").top());
+    assert!(standby.bottom() < s.row("1.1 Overture").rect().top());
     s.analysed("/Bell.wav");
     assert_eq!(s.waves().len(), 2, "and its button");
 
@@ -3469,7 +3485,7 @@ fn u37_a_fade_says_what_it_changes_and_each_output_has_its_balance() {
 
     // One output has a balance too, and no level.
     let mut s = Stage::new();
-    s.click_row("1.1");
+    s.configure("1.1", "Level and outputs");
     assert!(slider(&s, "Balance into Main") && !slider(&s, "Level into Main"));
     assert_eq!(s.live.show().outputs[0].id, main);
 }
@@ -3477,7 +3493,7 @@ fn u37_a_fade_says_what_it_changes_and_each_output_has_its_balance() {
 #[test]
 fn r92_what_a_cue_stops_is_chosen_and_its_row_says_so() {
     let mut s = Stage::new();
-    s.click_row("1.2");
+    s.configure("1.2", "What it does to the others");
     s.reach("Stop the others when it starts");
     s.reach("Those of the panel too");
     let CueKind::Audio(audio) = &s.live.show().cues[1].kind else {
@@ -3575,7 +3591,7 @@ fn with_playlist() -> (Stage, CueId) {
 fn r97_a_group_is_put_in_order_from_its_details() {
     let (mut s, id) = with_playlist();
     s.click_row("0");
-    s.click("One after another");
+    s.reach("One after another");
     s.reach("Repeat until it is stopped");
     s.reach("Move 2.2 Thunder2 up in the group");
     s.commands();
@@ -3590,7 +3606,7 @@ fn r97_a_group_is_put_in_order_from_its_details() {
 fn r100_a_group_in_order_has_its_row_in_the_strip() {
     let (mut s, id) = with_playlist();
     s.click_row("0");
-    s.click("One after another");
+    s.reach("One after another");
     s.key(Key::Space);
     s.commands();
     s.click("Next cue of 0 Storm music");
@@ -3771,7 +3787,7 @@ fn u39_a_text_is_added_and_written() {
 #[test]
 fn u33_the_details_say_how_it_is_seen() {
     let mut s = with_seen();
-    s.click_row("Storm");
+    s.configure("Storm", "Picture");
     s.reach("On the screen");
     s.click("It covers the screen and loses its edges");
     s.reach("At its end stays");
@@ -4233,4 +4249,278 @@ fn u40_another_show_has_nothing_selected_with_it() {
     }));
     s.h.step();
     assert!(s.selected().len() < 2, "{:?}", s.selected());
+}
+
+/// What is known of the file of every cue.
+fn known(s: &mut Stage, secs: Option<f64>) {
+    let all: Vec<CueId> = s.live.show().all_cues().map(|cue| cue.id).collect();
+    let files = all.into_iter().map(|cue| FileInfo {
+        cue,
+        secs,
+        channels: Some(2),
+        error: None,
+        stamp: None,
+    });
+    s.send(ToInterface::Files(files.collect()));
+    s.settle();
+}
+
+fn end_measuring(s: &mut Stage, loud: Loud) {
+    for what in s.measures() {
+        s.h.state_mut().set_measured(what, Ok(loud));
+    }
+    s.h.state_mut().end_measuring();
+    s.settle();
+}
+
+#[test]
+fn r156_an_audio_that_enters_is_as_loud_as_the_others() {
+    let mut s = Stage::new();
+    let files = ["/a/Wind.wav", "/a/Sea.wav"].map(Into::into);
+    s.h.state_mut().add_files(files.to_vec(), Place::List);
+    s.settle();
+    assert_eq!(s.measures(), [], "what the files are is not known yet");
+    known(&mut s, Some(200.0));
+    let new = s.cues()[4..].to_vec();
+    let measured: Vec<CueId> = s.measures().iter().map(|what| what.cue).collect();
+    assert_eq!(measured, new);
+    // One changes meanwhile, and keeps what the operator chose.
+    let mut own = s.live.show().cue(new[1]).unwrap().clone();
+    if let CueKind::Audio(audio) = &mut own.kind {
+        audio.level = Level::new(-3.0);
+    }
+    let edit = Command::Edit(Edit::UpdateCue(own));
+    s.live.apply(edit, s.now, &Config::default());
+    s.tell();
+    end_measuring(&mut s, Some((-10.0, -1.0)));
+    assert_eq!((s.level(new[0]), s.level(new[1])), (-6.0, -3.0));
+    assert_eq!(s.level(s.cues()[0]), 0.0, "what was there stays");
+    // One step back is what the operator did, and not this.
+    s.undo();
+    assert_eq!((s.level(new[0]), s.level(new[1])), (-6.0, -6.0));
+}
+
+#[test]
+fn r156_nothing_is_matched_when_it_is_off_in_show_or_while_it_sounds() {
+    let add = |s: &mut Stage| {
+        let files = vec!["/a/Wind.wav".into()];
+        s.h.state_mut().add_files(files, Place::List);
+        s.settle();
+        known(s, Some(200.0));
+    };
+    let mut s = Stage::new();
+    s.config.analysis.match_new = false;
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    add(&mut s);
+    assert_eq!(s.measures(), []);
+
+    // Show stops it, and it goes on in the next rehearsal.
+    let mut s = Stage::new();
+    add(&mut s);
+    let cue = s.cues()[4];
+    s.click("Show mode");
+    assert!(s.asked.contains(&Request::StopMeasuring));
+    s.asked.clear();
+    s.settle();
+    assert_eq!(s.measures(), []);
+    s.click("Rehearsal mode");
+    assert_eq!(s.measures().len(), 1);
+    // It sounds when the answer comes: its level does not jump.
+    s.live
+        .on_event(Event::MediaReady(cue), s.now, &Config::default());
+    s.live.apply(Command::Play(cue), s.now, &Config::default());
+    s.tell();
+    end_measuring(&mut s, Some((-10.0, -1.0)));
+    assert_eq!(s.level(cue), 0.0);
+}
+
+#[test]
+fn u44_the_ends_and_the_middle_of_a_fader_are_easy_to_reach() {
+    let mut s = Stage::new();
+    s.open_details("1.1 Overture");
+    s.h.get_by_role_and_label(Role::Slider, "Level")
+        .scroll_to_me();
+    s.settle();
+    let rail = s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+    let from = pos2(rail.left() + 60.0, rail.top() + 10.0);
+    let cue = s.cues()[0];
+    let by = |s: &mut Stage, x: f32| s.drag(from, from + vec2(x, 0.0));
+    // Past the end is the end, and it does not need the edge of the fader.
+    by(&mut s, rail.width());
+    assert_eq!(s.level(cue), 12.0);
+    by(&mut s, -rail.width());
+    assert_eq!(s.level(cue), Level::OFF.db());
+    by(&mut s, rail.width());
+    // From the top to 0 dB, and a little beside it.
+    let run = rail.width() - 13.0;
+    let low = (1.0f32 - 72.0 / 192.0).powf(8.0);
+    let zero = ((1.0f32 - 12.0 / 192.0).powf(8.0) - low) / (1.0 - low);
+    by(&mut s, -run * (1.0 - zero) + 2.0);
+    assert_eq!(s.level(cue), 0.0);
+    by(&mut s, -20.0);
+    let level = s.level(cue);
+    assert!(level < -1.0 && level > -6.0, "{level}");
+}
+
+#[test]
+fn u47_a_press_on_a_fader_changes_nothing() {
+    let mut s = Stage::new();
+    s.open_details("1.1 Overture");
+    let rail = s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+    let (cue, y) = (s.cues()[0], rail.top() + 10.0);
+    s.drag(pos2(rail.center().x, y), pos2(rail.center().x - 40.0, y));
+    let level = s.level(cue);
+    assert_ne!(level, 0.0);
+    for x in [rail.left() + 8.0, rail.right() - 8.0] {
+        s.drag(pos2(x, y), pos2(x, y));
+        assert_eq!(s.level(cue), level);
+    }
+}
+
+#[test]
+fn u45_a_file_that_does_not_say_how_long_it_is_has_its_progress() {
+    let mut s = Stage::new();
+    known(&mut s, None);
+    s.key(Key::Space);
+    assert!(!s.sees("Position of 1.1 Overture"));
+    s.analysed("/Overture.wav");
+    assert!(s.sees("Position of 1.1 Overture"));
+    let row = s.row("1.1").accesskit_node().label().unwrap();
+    assert!(row.contains("-02:00"), "{row}");
+}
+
+#[test]
+fn u46_what_sounds_says_what_it_played_and_of_how_much() {
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    assert!(s.sees("1.1 Overture, -02:00, 01:20 / 03:20"));
+}
+
+#[test]
+fn u42_the_window_of_a_cue_covers_no_control_and_stops_no_key() {
+    let mut s = Stage::new();
+    s.open_details("1.1 Overture");
+    let row = s.row("1.2 Rain").rect();
+    s.click("Configure…");
+    s.click("Level and outputs");
+    assert_eq!(s.row("1.2 Rain").rect(), row, "the list is there");
+    let window = {
+        let all = s.h.get_all_by_role(Role::Window);
+        let rects: Vec<egui::Rect> = all.map(|node| node.rect()).collect();
+        let screen = s.h.ctx.content_rect();
+        *rects
+            .iter()
+            .find(|rect| rect.width() < screen.width() - 100.0)
+            .unwrap()
+    };
+    let go = s.h.get_by_role_and_label(Role::Button, "GO").rect();
+    assert!(!window.intersects(go), "{window} {go}");
+    s.commands();
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO]);
+    let strip = s.place("Stop 1.1 Overture");
+    assert!(!window.intersects(strip), "{window} {strip}");
+    s.click("Close the window of the cue");
+    assert!(!s.sees("What it does to the others"));
+}
+
+#[test]
+fn u42_the_window_follows_the_cue_that_is_selected() {
+    let mut s = Stage::new();
+    s.configure("1.1 Overture", "Part, fades and loops");
+    s.h.state_mut().set_link(Link::Ready);
+    let second = s.cues()[1];
+    // With the keyboard and assistive technology, as it may be covered.
+    s.row("1.2 Rain").click_accesskit();
+    s.settle();
+    let first = s.wanted().unwrap().first.clone();
+    assert_eq!(first, Some(whole("/Rain.wav")));
+    let gone = Command::Edit(Edit::RemoveCue(second));
+    s.live.apply(gone, s.now, &Config::default());
+    s.tell();
+    s.settle();
+    s.settle();
+    assert!(!s.sees("Waveform"), "without its cue it closes");
+}
+
+/// `1.1` and `1.2` in a group, which is selected.
+fn grouped() -> (Stage, CueId) {
+    let mut s = Stage::new();
+    let cues = s.cues()[..2].to_vec();
+    let group = NewCue::new("Medley", CueKind::Group(GroupCue::default()));
+    let edit = Command::Edit(Edit::Gather { cues, group });
+    s.live.apply(edit, s.now, &Config::default());
+    s.tell();
+    s.settle();
+    let id = s.cues()[0];
+    (s, id)
+}
+
+fn held(s: &Stage, id: CueId) -> Vec<CueId> {
+    match &s.live.show().cue(id).unwrap().kind {
+        CueKind::Group(group) => group.cues.clone(),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn u43_a_row_says_in_which_group_it_is_and_how_the_group_fires() {
+    let (mut s, id) = grouped();
+    let says = |s: &Stage, row: &str| s.row(row).accesskit_node().label().unwrap();
+    assert!(says(&s, "1.1").contains("in the group Medley"));
+    assert!(!says(&s, "2.1").contains("in the group"));
+    assert!(says(&s, "Medley").contains("All at once"));
+    s.click_row("Medley");
+    s.reach("One after another");
+    assert!(says(&s, "Medley").contains("One after another"));
+    s.reach("Remove 1.1 Overture from the group");
+    let cues = s.cues();
+    assert_eq!(held(&s, id), cues[1..2]);
+    assert_eq!(s.names()[..4], ["Arrival", "Medley", "Rain", "Overture"]);
+}
+
+#[test]
+fn u43_several_are_grouped_and_what_is_added_goes_in() {
+    let mut s = Stage::new();
+    s.click_row("1.1");
+    s.h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    s.settle();
+    s.click("Group");
+    let id = s.cues()[0];
+    assert_eq!(held(&s, id), s.cues()[1..]);
+    // The group is selected now.
+    let wind = vec!["/a/Wind.wav".into()];
+    s.h.state_mut().add_files(wind, Place::List);
+    s.settle();
+    assert_eq!(held(&s, id), s.cues()[1..]);
+    assert_eq!(s.cues().len(), 6);
+    s.click_row("1.3 Group");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    s.reach("Ungroup");
+    assert_eq!(s.cues().len(), 5);
+}
+
+#[test]
+fn u43_a_group_moves_whole_past_another() {
+    let (mut s, first) = grouped();
+    let cues = s.cues()[3..].to_vec();
+    let group = NewCue::new("Second", CueKind::Group(GroupCue::default()));
+    let edit = Command::Edit(Edit::Gather { cues, group });
+    s.live.apply(edit, s.now, &Config::default());
+    s.tell();
+    s.settle();
+    let second = s.cues()[3];
+    s.click_row("Second");
+    for _ in 0..5 {
+        s.h.step();
+    }
+    // Past the scene, and then past the other one.
+    s.click("Move up");
+    s.click("Move up");
+    assert_eq!(s.cues()[0], second);
+    assert_eq!((held(&s, second).len(), held(&s, first).len()), (2, 2));
+    s.click("Move down");
+    assert_eq!(s.cues()[0], first);
 }

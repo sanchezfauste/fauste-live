@@ -10,8 +10,9 @@ use fl_model::{
 use crate::shapes::Subject;
 
 use super::controls::named;
-use super::editor::{level_slider_to, time_field};
-use super::screen::{Page, Screen};
+use super::editor::time_field;
+use super::fader;
+use super::screen::{Page, Screen, Selected};
 use super::view::full_name;
 use super::{theme, widgets};
 
@@ -19,6 +20,10 @@ const HEIGHT: f32 = 190.0;
 /// The strips where the marks are taken: those of the part above, and those of
 /// the loop below, so that they never cover each other.
 const STRIP: f32 = 18.0;
+/// What the window of a cue leaves to its details, and how wide it is.
+const DETAILS: f32 = 364.0;
+const NARROWEST: f32 = 560.0;
+const WIDEST: f32 = 960.0;
 /// The shortest time that fills the whole width, in seconds.
 const CLOSEST: f64 = 0.25;
 
@@ -125,9 +130,107 @@ fn level_at(rect: Rect, y: f32) -> Level {
     }
 }
 
+/// What is configured of an audio cue, in parts (U42).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Tab {
+    /// What it plays of its file.
+    Part,
+    Outputs,
+    Picture,
+    /// What it does to the others.
+    Others,
+}
+
 impl Screen {
     pub(super) fn open_part(&mut self, cue: CueId) {
         self.page = Page::Part(cue);
+    }
+
+    /// Over the list, and never over the controls, the notices or what
+    /// sounds, which are out of `free`. It stops nothing: GO is there.
+    pub(super) fn part_window(&mut self, ctx: &egui::Context, free: Rect) {
+        let Page::Part(id) = self.page else { return };
+        // It is of the cue that is selected, whichever it is now.
+        let id = match self.selected {
+            Some(Selected::Cue(cue)) if self.several().is_none() => cue,
+            _ => id,
+        };
+        let is_audio = |cue: &fl_model::Cue| cue.file().is_some();
+        if !self.view.show.cue(id).is_some_and(is_audio) {
+            self.page = Page::List;
+            return;
+        }
+        self.page = Page::Part(id);
+        let free = free.shrink2(vec2(12.0, 10.0));
+        let frame = egui::Frame::new()
+            .fill(theme::SURFACE)
+            .stroke(Stroke::new(1.0, theme::ACCENT_300))
+            .inner_margin(14.0);
+        let around = frame.total_margin().sum();
+        // The details stay in view, at its right.
+        let wide = (free.width() - DETAILS).clamp(NARROWEST, WIDEST);
+        let size = vec2(wide.min(free.width()), free.height()) - around;
+        egui::Window::new("cue-window")
+            .title_bar(false)
+            .collapsible(false)
+            .frame(frame)
+            .default_pos(free.min)
+            .default_size(size)
+            .min_width(NARROWEST.min(free.width()) - around.x)
+            .max_size(free.size() - around)
+            .constrain_to(free)
+            .show(ctx, |ui| {
+                self.part_title(ui, id);
+                egui::ScrollArea::vertical()
+                    .id_salt("part")
+                    .auto_shrink(false)
+                    .show(ui, |ui| self.part_page(ui, id));
+            });
+    }
+
+    fn part_title(&mut self, ui: &mut Ui, id: CueId) {
+        let name = self.view.show.cue(id).map(full_name).unwrap_or_default();
+        let title = self.tr.ta("part-title", &[("cue", &name)]);
+        ui.horizontal(|ui| {
+            let right = egui::Layout::right_to_left(egui::Align::Center);
+            ui.with_layout(right, |ui| {
+                let close = ui.button(icon::X);
+                named(&close, &self.tr.t("part-close"));
+                if close.clicked() {
+                    self.page = Page::List;
+                }
+                let left = egui::Layout::left_to_right(egui::Align::Center);
+                ui.with_layout(left, |ui| {
+                    let title = egui::RichText::new(title).font(theme::semibold(16.0));
+                    ui.add(egui::Label::new(title).truncate());
+                });
+            });
+        });
+        ui.add_space(4.0);
+    }
+
+    fn part_tabs(&mut self, ui: &mut Ui, is_video: bool) {
+        let tabs = [
+            (Tab::Part, "tab-part"),
+            (Tab::Outputs, "tab-outputs"),
+            (Tab::Picture, "tab-picture"),
+            (Tab::Others, "tab-others"),
+        ];
+        if self.tab == Tab::Picture && !is_video {
+            self.tab = Tab::Part;
+        }
+        ui.horizontal_wrapped(|ui| {
+            for (tab, key) in tabs {
+                if tab == Tab::Picture && !is_video {
+                    continue;
+                }
+                let text = self.tr.t(key);
+                if ui.selectable_label(self.tab == tab, text).clicked() {
+                    self.tab = tab;
+                }
+            }
+        });
+        ui.add_space(8.0);
     }
 
     pub(super) fn part_page(&mut self, ui: &mut Ui, id: CueId) {
@@ -146,8 +249,24 @@ impl Screen {
                 ..Seen::default()
             };
         }
-        let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
-        self.page_title(ui, &title);
+        if !self.shows_list() {
+            let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
+            self.page_title(ui, &title);
+        }
+        let is_video = audio.picture.is_some() || fl_video::is_video(&audio.file);
+        self.part_tabs(ui, is_video);
+        if self.tab != Tab::Part {
+            self.when_open(ui, |s, ui| {
+                // A level is not easier to take on a longer line.
+                ui.set_max_width(560.0);
+                match s.tab {
+                    Tab::Outputs => s.outputs_editor(ui, id, audio),
+                    Tab::Picture => s.picture_editor(ui, id, audio),
+                    _ => s.others_editor(ui, id, audio),
+                }
+            });
+            return;
+        }
         let known = match self.shape_of(id) {
             Some(Ok(shape)) => Some(shape.secs),
             _ => self.view.length(id),
@@ -585,7 +704,8 @@ impl Screen {
                 });
                 ui.vertical(|ui| {
                     ui.set_width(320.0_f32.min(ui.available_width() - 60.0));
-                    if let Some(level) = level_slider_to(ui, &name("point-level"), point.level, 0.0)
+                    if let Some(level) =
+                        fader::level_up_to(ui, &name("point-level"), point.level, 0.0)
                     {
                         point.level = level;
                     }

@@ -15,8 +15,10 @@ pub const ACCENT_900: Color32 = Color32::from_rgb(0x2c, 0x28, 0x4a);
 
 pub const NEUTRAL_100: Color32 = Color32::from_rgb(0xf3, 0xf5, 0xfe);
 pub const NEUTRAL_200: Color32 = Color32::from_rgb(0xe4, 0xe7, 0xf5);
+pub const NEUTRAL_300: Color32 = Color32::from_rgb(0xcf, 0xd3, 0xe5);
 pub const NEUTRAL_400: Color32 = Color32::from_rgb(0xb2, 0xb6, 0xca);
 pub const NEUTRAL_500: Color32 = Color32::from_rgb(0x93, 0x97, 0xab);
+pub const NEUTRAL_600: Color32 = Color32::from_rgb(0x75, 0x79, 0x8c);
 pub const NEUTRAL_700: Color32 = Color32::from_rgb(0x59, 0x5d, 0x6c);
 pub const NEUTRAL_800: Color32 = Color32::from_rgb(0x3f, 0x42, 0x4d);
 pub const NEUTRAL_900: Color32 = Color32::from_rgb(0x29, 0x2b, 0x31);

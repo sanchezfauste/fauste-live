@@ -281,7 +281,9 @@ Each rule has at least one test with its number.
 - **R72** In Show, no file is read for this while something sounds. The disk and the processor are then for the sound.
 - **R73** **Trim silences** moves the start and the end of a cue to where its file sounds: from the first to the last moment that reaches `analysis.silence_db` (60) below full scale, with `analysis.margin_ms` (20) more at each side. It only makes the part shorter, it never cuts a loop, and a file that never sounds is left as it is.
 - **R74** **Match levels** gives a cue the level at which the part that it plays reaches `analysis.loudness_db` (16) below full scale (LUFS, ITU-R BS.1770), never with a true peak over `analysis.peak_db` (1) below. What is too short to be measured (0.4 s), or silent, is left as it is.
-- **R75** Both are done when the operator asks, for a cue, a scene or the whole show, as one step of undo. Nothing changes a level or a part by itself. They are edits, so Show refuses them (R51).
+- **R75** Both are done when the operator asks, for a cue, a scene or the whole show, as one step of undo. They are edits, so Show refuses them (R51). Only R156 changes a level without being asked, and nothing changes a part.
+- **R156** The level of an audio that enters the show, in the list or the panel, or as the new file of a cue, is matched (R74) without asking, in Rehearsal and while the cue does not sound; what could not be measured then is measured later. `analysis.match_new` turns it off. The cues of a show that is opened are never touched: **Match levels** is there for them.
+- **R157** It only changes a cue that is still at 0 dB, the level with which it entered: what the operator chose stays. It is no step of undo, as if the cue had entered with that level, so to undo takes back what the operator did.
 
 ### 4.20 Levels and proof of the outputs (Phase 7)
 
@@ -357,9 +359,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U9** Each cue that sounds has its own meter, after its level and its fades and before its sends, besides those of the outputs.
 - **U10** Choosing audio files starts in the folder of the last time, if it is still there. It is kept on the computer, not in the show.
 - **U11** The mode is always seen in the bar and changes with one click. Going from one mode to the other moves no control.
-- **U12** Each row has one small button at its left, apart from where the row is selected: stop on a cue that sounds, in both modes, and play on the others, only in Rehearsal. The press that follows a play does not stop it by accident.
+- **U12** A cue is played from its details or from the menu of its row, only in Rehearsal, and the same button of the details stops it, in both modes. The rows have no button: a press by mistake would be a sound. The press that follows a play does not stop it by accident.
 - **U13** In Rehearsal a click on the progress of a sounding cue takes it there (R34); a drag does nothing. In Show the progress only informs.
-- **U14** The waveform of a cue has a page that takes the place of the list, with the marks of its start, end and loop to be dragged, its fades, and the same values as numbers. In Rehearsal a click takes there the cue, if it sounds. The waveform is drawn by the interface, away from the engine; until it is ready the numbers work.
+- **U14** The waveform of a cue has a page in its window (U42), with the marks of its start, end and loop to be dragged, its fades, and the same values as numbers. In Rehearsal a click takes there the cue, if it sounds. The waveform is drawn by the interface, away from the engine; until it is ready the numbers work.
 - **U15** What waits (R41) is in the strip of what sounds, with the time that is left. The rows of a chain are joined by a sign.
 - **U16** The panel is opened beside or in place of the list and covers no control. Its buttons act when they are pressed.
 - **U17** (Phase 5) On a small screen, less than 900 points wide or 560 tall, the parts are arranged for it, upright or on its side. GO, the stops, the standby and the notices are always there and in the same place; only the keyboard, while the operator writes, covers them.
@@ -370,6 +372,11 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U22** The meter of each output has a scale, holds its last peak for `interface.peak_hold_ms` (2000), and says the highest one since it was last cleared. One that goes over full scale leaves a sign that stays until the operator clears it. This is how the sum of several cues is seen.
 - **U23** Audio files that are dropped go to where they are dropped: the panel, on the page that is seen, or the list. When the system does not say where, they go to the list if it is seen.
 - **U24** The border between the list and the panel can be moved, and stays there. Neither gets narrower than it can be used.
+- **U42** **Configure…** opens the window of an audio cue, with what it plays of its file, its level and outputs, its picture if it has one, and what it does to the others. It can be moved and resized, but never covers GO, the stops, the standby, the notices or what sounds, and no key of the show stops working. It follows the cue that is selected. The details keep what is changed most. On a small screen it takes the place of the list.
+- **U44** The ends of a fader and its middle (0 dB, or the centre) hold it when the pointer is near, so that they are easy to reach. The keys and the figure go to any value.
+- **U45** A file that does not say how long it is, as some MP3, is as long as it was when it was read whole (R71). From then on it has its progress and its time, except on a device that controls another computer.
+- **U46** The row of a cue that sounds says what it played and of how much, besides what is left. Where there is little room, only what is left.
+- **U47** The faders are those of a mixing desk, as in the rest of the family: a cap over a slot with its marks, finer near the top than near silence. The cap goes with the pointer from where it was, so a press changes nothing and no sound jumps. Two clicks on the cap bring it to where nothing changes, and Ctrl (⌘ on macOS) or Shift make it ten times finer. The wheel scrolls and never moves one.
 - **U25** Every page can be used on a phone in every language: a long text takes more lines, and its control stays on the screen.
 
 ## 8. Latency of GO
@@ -467,6 +474,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 4. Groups in order (R97 to R100).
 5. Times of the day (R101 to R106, U28).
 6. Several cues at once (R150, R151, U40, U41).
+7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R157, U42 to U46).
 
 ### Plans of Phase 7
 

@@ -51,6 +51,10 @@ impl Shown {
 impl Screen {
     /// A file was analysed, or cannot be.
     pub fn set_shape(&mut self, subject: Subject, shape: Result<Arc<Shape>, String>) {
+        if let Ok(shape) = &shape {
+            let file = subject.file.clone();
+            self.view.hear(file, subject.stamp, shape.secs);
+        }
         self.shapes.known.insert(subject, shape);
         self.shapes.drawn.clear();
     }

@@ -98,8 +98,9 @@ row-at-go = powtarza się do GO
 row-at = o { $time }
 row-waits = czeka { $time }
 row-play = Odtwórz { $cue }
-row-stop = Zatrzymaj { $cue } na liście
+row-stop = Zatrzymaj { $cue } ze szczegółów
 row-loading = Ładowanie { $cue }, nie odtwarzaj
+row-in-group = w grupie { $group }
 scene-cues = { $n ->
     [one] { $n } cue
     [few] { $n } cue
@@ -205,7 +206,7 @@ field-curve = Krzywa
 field-stop-target = Zatrzymaj na końcu
 field-fade = Czas wyciszania (0 ucina)
 file-change = Zmień plik…
-part-open = Fragment, przejścia i pętla…
+part-open = Konfiguruj…
 leave-note = Bieżące przejście pętli dobiega końca, a cue gra dalej to, co jest po pętli.
 field-go-to = Przechodzi do
 go-to-note = Następny cue sam tam przechodzi, bez GO, i nic nie gra. Aby pójść dalej, przesuń następny cue strzałkami.
@@ -224,6 +225,13 @@ at-minutes = Minuty
 at-seconds = Sekundy
 at-note = Raz dziennie, według zegara tego komputera i tylko w trybie Spektakl. Pasek na dole pokazuje następny i tam można go anulować.
 field-group = Cue w grupie
+group-how = Jak uruchamia je GO
+group-at-once = Wszystkie naraz
+group-empty = Jest pusta. Dodaj tu cue albo przeciągnij go na liście między cue grupy.
+group-make = Zgrupuj
+group-undo = Rozgrupuj
+group-remove-all = Usuń grupę z jej cue
+group-out = Wyjmij z grupy
 group-add = Dodaj cue do grupy
 group-remove = Usuń { $cue } z grupy
 group-note = GO uruchamia wszystkie naraz, każdy z własnym czekaniem. GO nie uruchamia ich ponownie, idąc w dół listy.
@@ -263,7 +271,12 @@ scene-remove = Usuń tylko tytuł
 scene-remove-all = Usuń ze wszystkimi cue
 
 ## The part of a file
-part-title = Fragment { $cue }
+part-title = { $cue }
+part-close = Zamknij okno cue
+tab-part = Fragment, wyciszenia i pętle
+tab-outputs = Poziom i wyjścia
+tab-picture = Obraz
+tab-others = Co robi z innymi
 part-wave = Przebieg
 part-reading = Odczyt przebiegu…
 part-start = Początek
@@ -716,6 +729,7 @@ propose-left = { $n ->
 }
 set-loudness = Wyrównany poziom, poniżej pełnej skali (LUFS)
 set-peak = Odstęp szczytów od pełnej skali
+set-match-new = Wyrównuj poziom dodawanych plików audio
 set-silence = Ciszą jest to, co leży tak daleko od pełnej skali
 set-margin = Cisza zostawiana z każdej strony
 settings-analysis = Przycinanie i wyrównywanie

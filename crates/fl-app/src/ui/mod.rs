@@ -7,6 +7,7 @@ mod check;
 mod compact;
 mod controls;
 mod editor;
+mod fader;
 mod find;
 pub mod i18n;
 pub(crate) mod keys;

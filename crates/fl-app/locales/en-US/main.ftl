@@ -97,8 +97,9 @@ row-at-go = repeats until GO
 row-at = at { $time }
 row-waits = waits { $time }
 row-play = Play { $cue }
-row-stop = Stop { $cue } in the list
+row-stop = Stop { $cue } from its details
 row-loading = Loading { $cue }, do not play it
+row-in-group = in the group { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -202,7 +203,7 @@ field-curve = Curve
 field-stop-target = Stop it at the end
 field-fade = Fade time (0 cuts)
 file-change = Change the file…
-part-open = Part, fades and loop…
+part-open = Configure…
 leave-note = The pass that is sounding ends, and the cue goes on to what follows the loop.
 field-go-to = Goes to
 go-to-note = The standby goes there by itself, without a GO, and nothing sounds. To go past it, move the standby with the arrows.
@@ -221,6 +222,13 @@ at-minutes = Minutes
 at-seconds = Seconds
 at-note = Once a day, by the clock of this computer, and only in Show. The strip below shows the next one, where it can be cancelled.
 field-group = Cues of the group
+group-how = How GO fires them
+group-at-once = All at once
+group-empty = It is empty. Add a cue here, or drag it in the list between those of the group.
+group-make = Group
+group-undo = Ungroup
+group-remove-all = Delete the group with its cues
+group-out = Take out of the group
 group-add = Add a cue to the group
 group-remove = Remove { $cue } from the group
 group-note = GO fires all of them at once, each with its own wait. GO does not fire them again on its way down the list.
@@ -260,7 +268,12 @@ scene-remove = Delete the title only
 scene-remove-all = Delete it with all its cues
 
 ## The part of a file
-part-title = Part of { $cue }
+part-title = { $cue }
+part-close = Close the window of the cue
+tab-part = Part, fades and loops
+tab-outputs = Level and outputs
+tab-picture = Picture
+tab-others = What it does to the others
 part-wave = Waveform
 part-reading = Reading the waveform…
 part-start = Start
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Matched level, below full scale (LUFS)
 set-peak = Its peaks stay this far below full scale
+set-match-new = Match the level of the audios that are added
 set-silence = What is this far below full scale is silence
 set-margin = Silence that is left at each side
 settings-analysis = Trimming and matching

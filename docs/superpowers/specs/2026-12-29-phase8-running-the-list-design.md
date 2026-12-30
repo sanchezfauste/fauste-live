@@ -78,6 +78,11 @@ The rest are rules of `fl-model`, as the current ones. The interface could not k
 - **R99** One that is broken is left out with a notice. A round in which nothing could sound or last ends the group, whatever its repetitions say. The check warns of a member that never ends, because the ones after it would never sound.
 - **R100** In the strip of what sounds, a group in order can go to its next cue, with its crossfade, or be stopped. Stopping the member that sounds, also by R92, stops the group. What follows a group follows its last cue.
 
+- **R152** The cues of a group that are right under it in the list are its **block**: they are seen inside it. What is put between two of them is of the group too, and they go in the order in which they are seen. A group can also hold cues that are elsewhere, as those of the panel, which stay where they are.
+- **R153** A cue enters a group, or leaves it, as it is moved in the list, and with **Take out of the group**. A group moves, is copied and is deleted with its block when the operator asks for it. A jump (R110) or, in a group in order, another one in order (R97) is never put inside: it goes after the block.
+- **R154** **Group** puts the cues that are selected in a new group, in the place of the first one. **Ungroup** deletes the group and leaves its cues in their rows; if it was inside another one, they are of that one. Each is one step of undo.
+- **R155** If the standby is on a cue that is put in a group, it goes to the group, which is what GO fires then.
+
 ### 3.6 At a time of the day
 
 - **R101** A cue of the list may have a time of the day, to the second, by the clock of the computer. It is fired then, with all that its chain fires, once a day and **only in Show**.
@@ -122,6 +127,7 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 - **U30** Ctrl+D duplicates and Ctrl+F finds (⌘ on macOS). Copying and pasting settings are in the menu of the cue and of the scene.
 - **U40** Ctrl and a click (⌘ on macOS) adds a cue to what is selected or takes it out, Shift and a click selects all those between, and Ctrl+A all. **Select several**, in the menu of a row and in the bar of a small screen, does it with single presses. What a folded scene hides is not selected, so nothing unseen is deleted. The details say how many there are, with what can be done to all.
 - **U41** A row says its loops with their passes before the cue sounds, and its notes as far as they fit, or a sign if they do not.
+- **U43** A line at the left joins what a group holds. Its row has the sign of how it fires, all at once or one after another, with its passes. The details offer both as two choices. What is added while a group, or a cue of it, is selected goes in it.
 
 All of it is also in the layout for small screens (U17 to U19).
 

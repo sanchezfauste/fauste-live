@@ -97,8 +97,9 @@ row-at-go = repítese ata GO
 row-at = ás { $time }
 row-waits = espera { $time }
 row-play = Reproducir { $cue }
-row-stop = Parar { $cue } na lista
+row-stop = Parar { $cue } desde os seus detalles
 row-loading = Cargando { $cue }, non o reproduzas
+row-in-group = no grupo { $group }
 scene-cues = { $n ->
     [one] { $n } cue
    *[other] { $n } cues
@@ -202,7 +203,7 @@ field-curve = Curva
 field-stop-target = Paralo ao final
 field-fade = Tempo do fundido (0 corta)
 file-change = Cambiar o ficheiro…
-part-open = Parte, fundidos e bucle…
+part-open = Configurar…
 leave-note = A pasada que soa remata, e o cue segue co que vai despois do bucle.
 field-go-to = Vai a
 go-to-note = O cue preparado pasa a ser ese, sen gastar un GO, e non soa nada. Para seguir máis alá, move o preparado coas frechas.
@@ -221,6 +222,13 @@ at-minutes = Minutos
 at-seconds = Segundos
 at-note = Unha vez ao día, polo reloxo deste ordenador e só en Función. A franxa de abaixo mostra o próximo, e aí pódese cancelar.
 field-group = Cues do grupo
+group-how = Como os dispara GO
+group-at-once = Todos á vez
+group-empty = Está baleiro. Engade aquí un cue, ou arrástrao na lista entre os do grupo.
+group-make = Agrupar
+group-undo = Desagrupar
+group-remove-all = Eliminar o grupo cos seus cues
+group-out = Sacar do grupo
 group-add = Engadir un cue ao grupo
 group-remove = Quitar { $cue } do grupo
 group-note = GO dispáraos todos á vez, cada un coa súa espera. GO non os volve disparar ao baixar pola lista.
@@ -260,7 +268,12 @@ scene-remove = Eliminar só o título
 scene-remove-all = Eliminar con todos os seus cues
 
 ## The part of a file
-part-title = Parte de { $cue }
+part-title = { $cue }
+part-close = Pechar a xanela do cue
+tab-part = Fragmento, fundidos e bucles
+tab-outputs = Nivel e saídas
+tab-picture = Imaxe
+tab-others = Que fai cos demais
 part-wave = Forma de onda
 part-reading = Lendo a forma de onda…
 part-start = Inicio
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Nivel ao igualar, por baixo do máximo dixital (LUFS)
 set-peak = Distancia dos seus picos ao máximo dixital
+set-match-new = Igualar o nivel dos audios que se engaden
 set-silence = O que está a esta distancia do máximo dixital é silencio
 set-margin = Silencio que se deixa a cada lado
 settings-analysis = Recortar e igualar

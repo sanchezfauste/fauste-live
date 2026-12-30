@@ -1820,12 +1820,25 @@ impl Live {
             _ => None,
         };
         let turned = turned.map(|cue| cue.id);
+        // To undo what came before does not undo it (R157).
+        let entered = match &edit {
+            Edit::MatchNew(_) => Some(edit.clone()),
+            _ => None,
+        };
         let mut new = self.show.clone();
         edit.apply(&mut new);
         if new.same_content(&self.show) {
             return Vec::new();
         }
         match self.replace(new) {
+            Ok((_, actions)) if entered.is_some() => {
+                if let Some(edit) = entered {
+                    for show in self.undo.iter_mut().chain(&mut self.redo) {
+                        edit.clone().apply(show);
+                    }
+                }
+                actions
+            }
             Ok((old, actions)) => {
                 let merge = Duration::from_millis(config.edit.merge_ms.into());
                 let same_turn = self
@@ -1911,10 +1924,18 @@ impl Live {
         self.waiting = self.waiting.filter(as_it_was).filter(is_on);
         self.asked = self.asked.filter(as_it_was).filter(is_on);
         self.standby = match self.standby {
-            Some(id) => still_there(id, &old, &self.show).and_then(|id| self.show.rest_at(id)),
+            Some(id) => still_there(id, &old, &self.show)
+                .map(|now| match (now == id, old.holder(id)) {
+                    // It was just put in a group, which GO fires now (R155).
+                    (true, None) => self.show.outermost(now),
+                    _ => now,
+                })
+                .and_then(|id| self.show.rest_at(id)),
             None if old.cues.is_empty() => self.show.first_rest(),
             None => None,
         };
+        // What was waited for is in a group now: GO fires the group.
+        self.waiting = self.waiting.filter(|id| self.standby == Some(*id));
         let mut actions = self.update_voices(&old);
         if let Some(entering) = self.entering {
             if self.standby != Some(entering.cue) {

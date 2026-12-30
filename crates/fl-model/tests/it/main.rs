@@ -10,6 +10,7 @@ mod clock;
 mod duck;
 mod editing;
 mod go;
+mod groups;
 mod in_order;
 mod invariants;
 mod jumps;

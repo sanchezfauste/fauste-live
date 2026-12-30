@@ -226,6 +226,8 @@ pub struct Screen {
     pub(super) size: Size,
     /// Where the list and the pages were in the last frame.
     pub(super) middle_seen: egui::Rect,
+    /// What is seen of how a cue is configured (U42).
+    pub(super) tab: super::part::Tab,
     /// Whether the details take the place of the list, on a small screen.
     pub(super) details: bool,
     /// The time of the window library, in seconds.
@@ -291,6 +293,7 @@ impl Screen {
             other: super::remote::Other::default(),
             size: Size::Wide,
             middle_seen: egui::Rect::NOTHING,
+            tab: super::part::Tab::Part,
             details: false,
             now: 0.0,
         }
@@ -323,6 +326,7 @@ impl Screen {
         // The same ids are of other cues there.
         if matches!(&message, ToInterface::Show(show) if show.id != self.view.id) {
             self.marked = super::several::Marked::default();
+            self.proposing.forget();
         }
         // Another one was opened: it is what the operator wants to see.
         if let ToInterface::Show(show) = &message
@@ -339,6 +343,7 @@ impl Screen {
             if self.adding {
                 self.select_new(&before);
             }
+            self.proposing.entered(&before, &self.view.show);
             let show = &self.view.show;
             self.selected = self.selected.filter(|selected| match selected {
                 Selected::Cue(cue) => show.cue(*cue).is_some(),
@@ -574,11 +579,43 @@ impl Screen {
         row.map_or_else(|| show.rows().count(), |row| row + 1)
     }
 
+    /// The group where what is added goes: the one that is selected, or that
+    /// of the cue that is (U43).
+    fn group_place(&self) -> Option<CueId> {
+        let Some(Selected::Cue(cue)) = self.selected else {
+            return None;
+        };
+        let show = &self.view.show;
+        show.cue_row(cue)?;
+        match show.cue(cue)?.kind {
+            CueKind::Group(_) => Some(cue),
+            _ => show.holder(cue),
+        }
+    }
+
+    /// The row where it goes in that group: after the cue that is selected,
+    /// or at its end.
+    fn place_in(&self, group: CueId, show: &fl_model::Show) -> usize {
+        match self.selected {
+            Some(Selected::Cue(cue)) if cue != group => self.place(),
+            _ => show.cue_end(group).unwrap_or(usize::MAX),
+        }
+    }
+
     /// Adds a cue for each file.
     pub fn add_files(&mut self, files: Vec<PathBuf>, place: Place) {
         let mut show = fl_model::Show::clone(&self.view.show);
         self.adding = !files.is_empty();
-        for (index, file) in (self.place()..).zip(files) {
+        let group = self.group_place();
+        let start = match group {
+            Some(group) => self.place_in(group, &show),
+            None => self.place(),
+        };
+        let matches = self.view.config.analysis.match_new;
+        for (index, file) in (start..).zip(files) {
+            if matches && !fl_video::is_picture(&file) {
+                self.proposing.enter(file.clone());
+            }
             let name = file.file_stem().map(|stem| stem.to_string_lossy());
             let kind = kind_of(file.clone(), &show);
             let mut cue = NewCue::new(&name.unwrap_or_default(), kind);
@@ -593,12 +630,21 @@ impl Screen {
             }
             cue.number = show.next_cue_number(index);
             // The next number counts this one.
-            show.insert(index, cue.clone());
-            self.edit(Edit::AddCue { index, cue });
+            match group {
+                Some(group) => {
+                    show.insert_into(group, index, cue.clone());
+                    self.edit(Edit::AddInto { group, index, cue });
+                }
+                None => {
+                    show.insert(index, cue.clone());
+                    self.edit(Edit::AddCue { index, cue });
+                }
+            }
         }
     }
 
     pub fn set_file(&mut self, cue: CueId, file: PathBuf) {
+        self.proposing.renew(cue);
         self.change_cue(cue, |cue| {
             let of_file = cue.source().and_then(|file| file.file_stem());
             // A name that was that of the file follows it.
@@ -611,7 +657,13 @@ impl Screen {
     }
 
     pub(super) fn add_cue(&mut self, name: &str, kind: CueKind, place: Place) {
-        let index = self.place();
+        // The standby goes to a jump, which is of no group (R110).
+        let jumps = matches!(kind, CueKind::GoTo(_));
+        let group = self.group_place().filter(|_| !jumps);
+        let index = match group {
+            Some(group) => self.place_in(group, &self.view.show),
+            None => self.place(),
+        };
         let mut cue = NewCue::new(name, kind);
         if place == Place::Panel {
             self.adding = true;
@@ -625,7 +677,10 @@ impl Screen {
         }
         cue.number = self.view.show.next_cue_number(index);
         self.adding = true;
-        self.edit(Edit::AddCue { index, cue });
+        self.edit(match group {
+            Some(group) => Edit::AddInto { group, index, cue },
+            None => Edit::AddCue { index, cue },
+        });
     }
 
     /// `inside`: as a part of the scene where it goes.
@@ -820,6 +875,7 @@ impl Screen {
         self.typing = ctx.text_edit_focused();
         self.learn(&ctx, now);
         self.want_shapes();
+        self.match_new();
         self.follow_proposing(&ctx);
     }
 
@@ -874,7 +930,8 @@ impl Screen {
             .frame(plain(12, 10))
             .show(ui, |ui| self.sounding(ui));
         let boxed = Frame::new().fill(theme::PANEL).stroke(line);
-        if self.page == Page::List && self.selected.is_some() && self.now >= self.opens {
+        let free = ui.available_rect_before_wrap();
+        if self.shows_list() && self.selected.is_some() && self.now >= self.opens {
             Panel::right("editor")
                 .exact_size(352.0)
                 .resizable(false)
@@ -888,7 +945,7 @@ impl Screen {
         }
         let middle = self.middle(ui.available_width() - 24.0);
         let mut border = None;
-        if let (Page::List, Middle::Both(width)) = (self.page, middle) {
+        if let (true, Middle::Both(width)) = (self.shows_list(), middle) {
             let panel = Panel::right("panel")
                 .exact_size(width)
                 .resizable(false)
@@ -910,12 +967,12 @@ impl Screen {
         };
         let middle = boxed.outer_margin(around);
         egui::CentralPanel::default()
-            .frame(match self.page {
-                Page::List => middle,
-                _ => middle.inner_margin(18),
+            .frame(match self.shows_list() {
+                true => middle,
+                false => middle.inner_margin(18),
             })
-            .show(ui, |ui| match self.page {
-                Page::List if only_panel => {
+            .show(ui, |ui| match self.shows_list() {
+                true if only_panel => {
                     self.find_bar(ui);
                     self.panel(ui);
                 }
@@ -924,6 +981,7 @@ impl Screen {
         if let Some(rect) = border {
             self.panel_border(ui, rect);
         }
+        self.part_window(ui.ctx(), free);
     }
 
     /// Files go where they were dropped (U23). The systems say it only when
@@ -957,11 +1015,18 @@ impl Screen {
         }
     }
 
+    /// The window of a cue is over the list, where there is room for both.
+    pub(super) fn shows_list(&self) -> bool {
+        let is_over = self.size == Size::Wide && matches!(self.page, Page::Part(_));
+        self.page == Page::List || is_over
+    }
+
     /// What is in the middle: the list, or what takes its place.
     pub(super) fn page(&mut self, ui: &mut egui::Ui) {
         self.middle_seen = ui.max_rect();
         match self.page {
-            Page::List => self.list(ui),
+            _ if self.shows_list() => self.list(ui),
+            Page::List => {}
             Page::Part(cue) => {
                 egui::ScrollArea::vertical()
                     .id_salt("part")

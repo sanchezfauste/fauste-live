@@ -97,8 +97,9 @@ row-at-go = GO arte errepikatzen da
 row-at = { $time }
 row-waits = { $time } itxaroten du
 row-play = Jo { $cue }
-row-stop = Gelditu { $cue } zerrendan
+row-stop = Gelditu { $cue } bere xehetasunetatik
 row-loading = { $cue } kargatzen, ez jo
+row-in-group = { $group } taldean
 scene-cues = { $n ->
     [one] cue { $n }
    *[other] { $n } cue
@@ -202,7 +203,7 @@ field-curve = Kurba
 field-stop-target = Gelditu amaieran
 field-fade = Itzaltze-denbora (0 moztu)
 file-change = Aldatu fitxategia…
-part-open = Zatia, itzaltzeak eta begizta…
+part-open = Konfiguratu…
 leave-note = Jotzen ari den itzulia amaitzen da, eta cueak begiztaren ondorengoarekin jarraitzen du.
 field-go-to = Nora doan
 go-to-note = Hurrengo cuea hara doa bere kabuz, GOrik gabe, eta ez du ezerk jotzen. Aurrera jarraitzeko, mugitu hurrengoa geziekin.
@@ -221,6 +222,13 @@ at-minutes = Minutuak
 at-seconds = Segundoak
 at-note = Egunean behin, ordenagailu honen erlojuaren arabera eta Emanaldian bakarrik. Beheko zerrendak hurrengoa erakusten du, eta han bertan behera utz daiteke.
 field-group = Taldeko cueak
+group-how = GOk nola jaurtitzen dituen
+group-at-once = Guztiak batera
+group-empty = Hutsik dago. Gehitu cue bat hemen, edo arrastatu zerrendan taldekoen artera.
+group-make = Taldekatu
+group-undo = Banandu taldea
+group-remove-all = Ezabatu taldea bere cueekin
+group-out = Atera taldetik
 group-add = Gehitu cue bat taldera
 group-remove = Kendu { $cue } taldetik
 group-note = GOk guztiak batera jaurtitzen ditu, bakoitza bere itxaronaldiarekin. GOk ez ditu berriro jaurtitzen zerrendan behera doanean.
@@ -260,7 +268,12 @@ scene-remove = Ezabatu titulua soilik
 scene-remove-all = Ezabatu bere cue guztiekin
 
 ## The part of a file
-part-title = { $cue }: zatia
+part-title = { $cue }
+part-close = Itxi cuearen leihoa
+tab-part = Zatia, itzaltzeak eta begiztak
+tab-outputs = Maila eta irteerak
+tab-picture = Irudia
+tab-others = Besteekin zer egiten duen
 part-wave = Uhin-forma
 part-reading = Uhin-forma irakurtzen…
 part-start = Hasiera
@@ -693,6 +706,7 @@ propose-left = { $n ->
 }
 set-loudness = Berdindutako maila, eskala osoaren azpitik (LUFS)
 set-peak = Bere gailurren eta eskala osoaren arteko tartea
+set-match-new = Berdindu gehitzen diren audioen maila
 set-silence = Eskala osotik hain urrun dagoena isiltasuna da
 set-margin = Alde bakoitzean uzten den isiltasuna
 settings-analysis = Moztea eta berdintzea

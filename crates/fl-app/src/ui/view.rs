@@ -7,7 +7,7 @@ use std::sync::Arc;
 use fl_control::Status;
 use fl_engine::director::{EngineNotice, State, TimerState, VoiceState};
 use fl_link::{
-    Device, FileInfo, LinkNotice, ProjectionStatus, RemoteStatus, ShowView, ToInterface,
+    Device, FileInfo, LinkNotice, ProjectionStatus, RemoteStatus, ShowView, Stamp, ToInterface,
 };
 use fl_model::{
     Config, Cue, CueId, CueKind, Media, Mode, Notice, Patch, Problem, Row, SceneId, Seen, Show,
@@ -58,6 +58,8 @@ pub struct View {
     pub path: Option<PathBuf>,
     pub state: Arc<State>,
     pub files: HashMap<CueId, FileInfo>,
+    /// How long the files that were read whole are, as each one was then.
+    heard: HashMap<PathBuf, (Option<Stamp>, f64)>,
     /// Why each file failed when it was going to sound.
     pub failures: HashMap<CueId, String>,
     pub devices: Vec<Device>,
@@ -118,6 +120,7 @@ impl Default for View {
             path: None,
             state: Arc::default(),
             files: HashMap::new(),
+            heard: HashMap::new(),
             failures: HashMap::new(),
             devices: Vec::new(),
             control: Status::default(),
@@ -415,7 +418,19 @@ impl View {
     }
 
     pub fn length(&self, cue: CueId) -> Option<f64> {
-        self.files.get(&cue)?.secs
+        let file = self.files.get(&cue)?;
+        file.secs.or_else(|| {
+            let (stamp, secs) = self.heard.get(self.show.cue(cue)?.source()?)?;
+            (*stamp == file.stamp).then_some(*secs)
+        })
+    }
+
+    /// How long a file is, as it was read whole: some do not say it (U45).
+    pub fn hear(&mut self, file: PathBuf, stamp: Option<Stamp>, secs: f64) {
+        let heard = Some((stamp, secs));
+        if self.heard.insert(file, (stamp, secs)) != heard {
+            self.examine();
+        }
     }
 
     /// Where in its file it starts and ends, in seconds.
