@@ -2,8 +2,9 @@
 
 use std::collections::HashMap;
 
-use egui::{Align2, Rect, Response, ScrollArea, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, Rect, Response, ScrollArea, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use egui_phosphor::regular as icon;
+use fl_model::OutputId;
 
 use super::compact::Size;
 use super::screen::Screen;
@@ -19,6 +20,14 @@ const FLOOR: f32 = -60.0;
 const FALL: f32 = 30.0;
 /// The marks of the scale.
 const MARKS: [f32; 4] = [-40.0, -30.0, -20.0, -10.0];
+
+/// The room for the figures beside an upright one.
+const SCALE: f32 = 20.0;
+const ZONES: [(f32, f32, Color32); 3] = [
+    (FLOOR, -18.0, theme::METER_NORMAL),
+    (-18.0, -6.0, theme::METER_WARNING),
+    (-6.0, 0.0, theme::METER_DANGER),
+];
 
 /// What the meter of an output shows, in decibels.
 #[derive(Debug, Clone, PartialEq)]
@@ -62,9 +71,10 @@ impl Levels {
 }
 
 struct Meter {
-    output: fl_model::OutputId,
+    output: OutputId,
     name: String,
     lost: bool,
+    muted: bool,
     levels: Levels,
 }
 
@@ -87,6 +97,7 @@ impl Screen {
                     output: state.output,
                     name: names.get(&state.output).cloned().unwrap_or_default(),
                     lost: state.lost,
+                    muted: self.view.patch.is_muted(state.output),
                     levels: Levels::after(before, &state.peaks, dt, self.now, hold),
                 }
             })
@@ -122,6 +133,13 @@ impl Screen {
             let lost = self.tr.t("output-lost");
             (
                 format!("{} {name}: {lost}", icon::WARNING),
+                theme::AMBER_TEXT,
+            )
+        } else if meter.muted {
+            // Nobody has to look for why there is no sound (R162).
+            let muted = self.tr.t("output-muted");
+            (
+                format!("{} {name}: {muted}", icon::SPEAKER_SLASH),
                 theme::AMBER_TEXT,
             )
         } else {
@@ -161,23 +179,23 @@ impl Screen {
                 painter.vline(place(bars, *held), bar, line);
             }
         }
-        self.highest(ui, meter);
+        let size = vec2(38.0, ui.available_height().max(14.0));
+        self.highest(ui, meter.output, &meter.name, size);
         ui.add_space(18.0);
     }
 
     /// The highest peak. Touching it starts again.
-    fn highest(&mut self, ui: &mut Ui, meter: &Meter) {
-        let size = vec2(38.0, ui.available_height().max(14.0));
-        let highest = meter.levels.highest;
-        if highest <= FLOOR {
+    pub(super) fn highest(&mut self, ui: &mut Ui, output: OutputId, name: &str, size: Vec2) {
+        let levels = self.meters.get(&output);
+        let Some(levels) = levels.filter(|levels| levels.highest > FLOOR) else {
             ui.allocate_exact_size(size, Sense::hover());
             return;
-        }
+        };
+        let (highest, is_over) = (levels.highest, levels.is_over());
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
         let figure = rect.with_max_y(rect.top() + 14.0);
-        let is_over = meter.levels.is_over();
         let level = format!("{highest:+.1}");
-        let arguments = [("output", &*meter.name), ("level", &*level)];
+        let arguments = [("output", name), ("level", &*level)];
         let key = if is_over {
             "meter-over"
         } else {
@@ -198,11 +216,61 @@ impl Screen {
                 .rect_stroke(figure, 0.0, line, egui::StrokeKind::Outside);
         }
         if response.clicked()
-            && let Some(levels) = self.meters.get_mut(&meter.output)
+            && let Some(levels) = self.meters.get_mut(&output)
         {
             levels.highest = FLOOR;
         }
     }
+}
+
+/// Upright, with a bar for each channel and its scale at the right (U57).
+pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Levels>) {
+    let response = ui.allocate_rect(rect, Sense::hover());
+    let silent = [FLOOR; 2];
+    let now = levels.map_or(&silent[..], |levels| &levels.now);
+    speak(&response, name, now);
+    let bars = rect.with_max_x(rect.right() - SCALE);
+    let y = |db: f32| bars.bottom() - bars.height() * ((db - FLOOR) / -FLOOR).clamp(0.0, 1.0);
+    let painter = ui.painter();
+    let width = bars.width() / now.len().max(1) as f32;
+    for (channel, level) in now.iter().enumerate() {
+        let left = bars.left() + channel as f32 * width;
+        let bar = bars.with_min_x(left).with_max_x(left + width - 1.0);
+        painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
+        for (from, to, colour) in ZONES {
+            if *level > from {
+                let part = bar.with_max_y(y(from)).with_min_y(y(level.min(to)));
+                painter.rect_filled(part, 0.0, colour);
+            }
+        }
+        let held = levels.and_then(|levels| levels.held.get(channel));
+        if let Some((held, _)) = held.filter(|(held, _)| *held > FLOOR) {
+            painter.hline(bar.x_range(), y(*held), Stroke::new(2.0, theme::TEXT));
+        }
+    }
+    for mark in MARKS.into_iter().chain([-50.0, 0.0]) {
+        let at = y(mark);
+        painter.hline(bars.x_range(), at, Stroke::new(1.0, theme::PANEL));
+        let place = Rect::from_min_max(
+            pos2(bars.right() + 2.0, at - 6.0),
+            pos2(rect.right(), at + 6.0),
+        );
+        let (corner, font) = (Align2::LEFT_CENTER, theme::font(9.5));
+        widgets::line(
+            painter,
+            place,
+            corner,
+            &format!("{mark:.0}"),
+            font,
+            theme::NEUTRAL_500,
+        );
+    }
+}
+
+fn speak(response: &Response, name: &str, levels: &[f32]) {
+    let loudest = levels.iter().copied().fold(FLOOR, f32::max);
+    let spoken = format!("{name}: {loudest:.0} dB");
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Meter, true, &spoken));
 }
 
 fn decibels(peak: f32) -> f32 {
@@ -225,20 +293,14 @@ fn place(bar: Rect, db: f32) -> f32 {
 
 /// A bar for each channel.
 pub(super) fn level_bars(ui: &Ui, rect: Rect, response: &Response, name: &str, levels: &[f32]) {
-    let loudest = levels.iter().copied().fold(FLOOR, f32::max);
-    let spoken = format!("{name}: {loudest:.0} dB");
-    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Meter, true, &spoken));
+    speak(response, name, levels);
     let height = rect.height() / levels.len().max(1) as f32;
     for (channel, level) in levels.iter().enumerate() {
         let top = rect.top() + channel as f32 * height;
         let size = vec2(rect.width(), (height - 1.0).max(1.0));
         let bar = Rect::from_min_size(pos2(rect.left(), top), size);
         ui.painter().rect_filled(bar, 0.0, theme::NEUTRAL_800);
-        for (from, to, colour) in [
-            (FLOOR, -18.0, theme::METER_NORMAL),
-            (-18.0, -6.0, theme::METER_WARNING),
-            (-6.0, 0.0, theme::METER_DANGER),
-        ] {
+        for (from, to, colour) in ZONES {
             if *level > from {
                 let (from, to) = (place(bar, from), place(bar, level.min(to)));
                 let part = bar.with_min_x(from).with_max_x(to);

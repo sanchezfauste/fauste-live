@@ -24,6 +24,7 @@ pub struct Route {
 struct Entry {
     route: Option<Route>,
     level: Level,
+    muted: bool,
 }
 
 /// How it is in the file: a route as in the patches of before there were
@@ -36,6 +37,8 @@ struct Stored {
     channels: Vec<u16>,
     #[serde(default)]
     level: Level,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    muted: bool,
 }
 
 impl From<Stored> for Entry {
@@ -44,10 +47,12 @@ impl From<Stored> for Entry {
             device,
             channels,
             level,
+            muted,
         } = stored;
         Self {
             route: device.map(|device| Route { device, channels }),
             level,
+            muted,
         }
     }
 }
@@ -62,6 +67,7 @@ impl From<Entry> for Stored {
             device,
             channels,
             level: entry.level,
+            muted: entry.muted,
         }
     }
 }
@@ -92,6 +98,23 @@ impl Patch {
 
     pub fn set_level(&mut self, output: OutputId, level: Level) {
         self.change(output, |entry| entry.level = level);
+    }
+
+    /// It is silent and keeps its level (R162).
+    pub fn is_muted(&self, output: OutputId) -> bool {
+        self.0.get(&output).is_some_and(|entry| entry.muted)
+    }
+
+    pub fn set_muted(&mut self, output: OutputId, muted: bool) {
+        self.change(output, |entry| entry.muted = muted);
+    }
+
+    /// What the samples of an output are multiplied by.
+    pub fn gain(&self, output: OutputId) -> f32 {
+        match self.is_muted(output) {
+            true => 0.0,
+            false => self.level(output).gain(),
+        }
     }
 
     fn change(&mut self, output: OutputId, change: impl FnOnce(&mut Entry)) {

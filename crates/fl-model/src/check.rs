@@ -45,6 +45,8 @@ pub enum Problem {
     /// A group in order with a cue that never ends, or with another group in
     /// order: something of it would never sound (R99).
     Blocked(CueId),
+    /// The output is muted on this computer (R162).
+    Muted(OutputId),
     /// It has no output to sound through.
     NoOutput(CueId),
     /// Its file does not have the channels that were chosen (R50).
@@ -87,6 +89,8 @@ pub fn check(show: &Show, patch: &Patch, seen: &Seen) -> Vec<Problem> {
         .filter(|output| seen.lost.contains(output))
         .map(Problem::Lost)
         .collect();
+    let muted = outputs().filter(|output| patch.is_muted(*output));
+    found.extend(muted.map(Problem::Muted));
     let unassigned = outputs().filter(|output| patch.route(*output).is_none());
     found.extend(unassigned.map(Problem::Unassigned));
     let on = || show.all_cues().filter(|cue| !cue.off && cue.is_seen());

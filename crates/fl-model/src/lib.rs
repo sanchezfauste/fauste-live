@@ -22,6 +22,7 @@ mod patch;
 mod scene;
 mod screen;
 mod show;
+mod strip;
 
 pub use balance::Balance;
 pub use chain::Waiting;
@@ -55,3 +56,4 @@ pub use show::{
     GroupCue, InOrder, Layout, LeaveCue, NewCue, Output, OutputId, Send, Show, StopCue, StopTarget,
     Then, WaitCue,
 };
+pub use strip::{Desk, Pickup, Strip};

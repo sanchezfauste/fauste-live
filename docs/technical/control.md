@@ -18,6 +18,15 @@ the moment when it arrived (`command_of` in `fl-app/src/host.rs`). An order olde
 second is discarded, unless it stops (R64). From there it is a command of the operator, with all the rules
 of the model.
 
+## The faders of the outputs
+
+`Order::Output` has the place of an output and a `Strip`: a level, a mute or the travel of a
+controller. A controller that is taught as a fader is told at each message, and not as a press
+(`moved` in `worker`), except while a message is to be learnt. The host finds the output, and
+`Director::set_strip` changes the patch. There, `Pickup` of `fl-model` holds a controller until it
+passes by the level (R164): only the director knows the level at that moment. A level that comes
+late is still set, because it says how it must be; a mute that turns is not.
+
 ## Learning
 
 The window sends `ToEngine::Learn(true)`, and the next press comes back as

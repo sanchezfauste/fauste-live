@@ -31,6 +31,10 @@ pub enum ControlAction {
     Previous,
     /// The button of the panel in this place, from 1.
     Panel(u32),
+    /// The fader of the output in this place, from 1 (R164).
+    Level(u32),
+    /// Its mute (R162).
+    Mute(u32),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

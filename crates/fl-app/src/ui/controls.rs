@@ -68,6 +68,9 @@ impl Screen {
                 if own && ui.button(self.tr.t("bar-outputs")).clicked() {
                     self.toggle(Page::Outputs);
                 }
+                if own && ui.button(self.tr.t("bar-mixer")).clicked() {
+                    self.toggle(Page::Mixer);
+                }
                 if own {
                     self.check_button(ui);
                     ui.add_space(14.0);

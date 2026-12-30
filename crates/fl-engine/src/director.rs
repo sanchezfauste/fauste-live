@@ -12,7 +12,7 @@ use fc_dsp::ramp::Curve as Shape;
 use fl_model::{
     Action, Command, Config, CueId, CueKind, Curve, DeviceRef, Entering, Event, Going, Layout,
     Level, Live, MOST_LOOPS, Media, Mode, NextTime, Notice, Outgoing, Output, OutputId, Patch,
-    Send, Show, Unsent, VoiceId, Wall,
+    Pickup, Send, Show, Strip, Unsent, VoiceId, Wall,
 };
 use serde::{Deserialize, Serialize};
 
@@ -586,6 +586,8 @@ pub struct Director {
     /// Decided once: the sound never follows a change of the system's
     /// default device by itself (R25).
     default_device: DeviceRef,
+    /// Where the faders of the controllers are (R164).
+    pickups: HashMap<OutputId, Pickup>,
     pub(crate) buses: Vec<Bus>,
     readers: Readers,
     clock: Clock,
@@ -643,6 +645,7 @@ impl Director {
             patch: setup.patch,
             config: setup.config,
             backends: setup.backends,
+            pickups: HashMap::new(),
             default_device: setup.default_device.unwrap_or_else(|| DeviceRef {
                 backend: String::new(),
                 device: String::new(),
@@ -734,6 +737,26 @@ impl Director {
         self.patch = patch;
         self.outputs_changed(now);
         self.prepare_next(now);
+    }
+
+    /// A change in the strip of an output (R162, R164).
+    pub fn set_strip(&mut self, output: OutputId, change: Strip, now: Instant) {
+        let mut patch = self.patch.clone();
+        match change {
+            Strip::Level(level) => patch.set_level(output, level),
+            Strip::Muted(muted) => patch.set_muted(output, muted),
+            Strip::TurnMute => patch.set_muted(output, !patch.is_muted(output)),
+            Strip::Travel(to) => {
+                let pickup = self.pickups.entry(output).or_default();
+                let Some(level) = pickup.moved(to, patch.level(output)) else {
+                    return;
+                };
+                patch.set_level(output, level);
+            }
+        }
+        if patch != self.patch {
+            self.set_patch(patch, now);
+        }
     }
 
     /// The button of a lost device (R25). `channels`: those of `to`.
@@ -1527,7 +1550,7 @@ impl Director {
             }
             let rows = output.layout.matrix();
             // Its level on this computer is over that of every cue (R76).
-            let gain = self.patch.level(output.id).gain();
+            let gain = self.patch.gain(output.id);
             let [own_left, own_right] = match output.layout {
                 Layout::Mono => [gains.level; 2],
                 Layout::Stereo => gains.sides,

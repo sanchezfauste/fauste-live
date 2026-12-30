@@ -44,9 +44,26 @@ Each output has a **level on this computer**, over that of every cue. Lower the 
 show, or only the effects, without touching a cue: it is not in the show, so another
 theatre has its own. It can be changed in Show too, while it sounds.
 
+It is the same level as that of the mixer.
+
 **Try it** plays a tone in that output, on the left and then on the right: that is how you
 know that each loudspeaker is where it should be. It works in Rehearsal, and any of the
 stops ends it. Its level and its length are in **Settings**.
+
+## The mixer
+
+**Mixer**, in the bar, opens a strip for each output, side by side as in a mixing desk:
+
+- its **fader**, with the scale in decibels. Drag it, press twice on it to go back to 0 dB,
+  or type the figure under it;
+- its **meter**, and over it the highest peak so far. Press that figure to start again;
+- **Mute**, which silences the output and keeps its level. While it is muted, the bottom of the
+  window says so, and **Check** too.
+
+It is a window that you can move, and GO and the keys go on working. It can be used in Show.
+The levels and the mutes are of this computer, stay when you close, and are not in the show.
+
+The faders and the mutes can also be [moved from a MIDI controller or by OSC](control.md#the-mixer).
 
 ## The meters
 

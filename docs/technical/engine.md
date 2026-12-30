@@ -51,6 +51,10 @@ of each voice, so a change is a ramp of the pan, with no other clip. `tone` play
 clip made in memory, as a voice that `Live` does not know, through the same gains (R77).
 It does not follow its output to another device.
 
+The window and the controllers may move different outputs at once, so each one sends only its
+change (`Message::Strip`), and never a whole patch that would undo the other. A muted output has
+no gain and keeps its level (R162).
+
 ## Preparing cues
 
 - The standby cue, the `preload.cues` audio cues that follow and the selected

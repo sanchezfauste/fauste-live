@@ -18,6 +18,7 @@ mod list;
 pub mod media;
 mod messages;
 mod meters;
+mod mixer;
 mod notices;
 mod outputs;
 mod pages;

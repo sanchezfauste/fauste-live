@@ -116,6 +116,7 @@ impl Screen {
             Problem::NoScreen => return self.of_projection(ui, "check-no-screen"),
             Problem::NoVideo => return self.of_projection(ui, "check-no-video"),
             Problem::Lost(output) => return self.of_output(ui, "check-lost", output),
+            Problem::Muted(output) => return self.of_output(ui, "check-muted", output),
             Problem::Unassigned(output) => return self.of_output(ui, "check-unassigned", output),
             Problem::Broken(cue)
             | Problem::Damaged(cue)
@@ -152,9 +153,11 @@ impl Screen {
             Problem::Unsent(_, fault) => self.fault_text(fault),
             Problem::Idle(_) => self.tr.t("check-idle"),
             Problem::Off(_) => self.tr.t("check-off"),
-            Problem::Lost(_) | Problem::Unassigned(_) | Problem::NoScreen | Problem::NoVideo => {
-                String::new()
-            }
+            Problem::Lost(_)
+            | Problem::Muted(_)
+            | Problem::Unassigned(_)
+            | Problem::NoScreen
+            | Problem::NoVideo => String::new(),
         };
         let shown = self.view.show.cue(cue);
         let name = shown.map(full_name).unwrap_or_default();
@@ -192,10 +195,14 @@ impl Screen {
             .unwrap_or_default();
         let what = match key {
             "check-lost" => self.tr.t("check-lost"),
+            "check-muted" => self.tr.t("check-muted"),
             _ => self.tr.t("check-unassigned"),
         };
-        if line(ui, key == "check-lost", &name, &what, None) {
-            self.page = Page::Outputs;
+        if line(ui, key != "check-unassigned", &name, &what, None) {
+            self.page = match key {
+                "check-muted" => Page::Mixer,
+                _ => Page::Outputs,
+            };
         }
     }
 }

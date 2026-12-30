@@ -20,8 +20,8 @@ use fl_engine::reader::Readers;
 use fl_link::remote::RemoteEvent;
 use fl_link::{Kind, LinkNotice, Server, ServerEvent, ShowView, ToEngine, ToInterface, asked};
 use fl_model::{
-    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Outgoing, Patch,
-    Place, Show, Wall,
+    Command, Config, ControlAction, DeviceRef, KeptTimes, Live, Mode, Notice, Outgoing, OutputId,
+    Patch, Place, Show, Strip, Wall,
 };
 use fl_store::{
     OpenError, Opened, Paths, Reporter, SaveEvent, Saver, Session, ShowDoc, load_config,
@@ -242,9 +242,24 @@ pub(crate) fn is_active(state: &State) -> bool {
     !state.voices.is_empty() || !state.timers.is_empty()
 }
 
+/// The output that an order of the mixer is for, and what changes in it.
+fn strip_of(order: &Order, show: &Show) -> Option<(OutputId, Strip)> {
+    let (place, change) = match order {
+        Order::Output { place, change } => (*place, *change),
+        Order::Do(ControlAction::Mute(place)) => (*place, Strip::TurnMute),
+        _ => return None,
+    };
+    let index = usize::try_from(place).ok()?.checked_sub(1)?;
+    Some((show.outputs.get(index)?.id, change))
+}
+
 /// What an order means in this show.
 fn command_of(order: &Order, show: &Show) -> Option<Command> {
     Some(match order {
+        // Of the mixer: `strip_of`.
+        Order::Output { .. } | Order::Do(ControlAction::Level(_) | ControlAction::Mute(_)) => {
+            return None;
+        }
         Order::Standby(number) => {
             let mut cues = show.cues.iter();
             Command::Standby(cues.find(|cue| cue.number == *number)?.id)
@@ -510,6 +525,14 @@ impl Host {
             Heard::Order { order, at } => {
                 let waited = at.elapsed();
                 let show = self.open.as_ref().map(|open| &open.seen.show);
+                if let Some((output, change)) = show.and_then(|show| strip_of(&order, show)) {
+                    // A level says how it must be. A turn that comes late would
+                    // leave it as nobody expects.
+                    if change != Strip::TurnMute || waited <= STALE {
+                        self.engine(Message::Strip(output, change));
+                    }
+                    return;
+                }
                 match show.and_then(|show| command_of(&order, show)) {
                     Some(command) if is_late(&command, waited) => {
                         tracing::warn!(?order, ?waited, "an order came too late");
@@ -711,6 +734,7 @@ impl Host {
             ToEngine::RenewCode => self.remotes.renew(),
             ToEngine::Select(cue) => self.engine(Message::Select(cue)),
             ToEngine::Tone(output) => self.engine(Message::Tone(output)),
+            ToEngine::Strip(output, change) => self.engine(Message::Strip(output, change)),
             ToEngine::SetPatch(patch) => self.engine(Message::SetPatch(patch)),
             // The default device goes on through what the system chose now.
             ToEngine::SendElsewhere { lost, to, .. } if lost == to => {
@@ -1226,6 +1250,21 @@ mod tests {
         let standby = Command::Standby(show.cues[1].id);
         assert_eq!(of(Order::Standby("2".into())), Some(standby));
         assert_eq!(of(Order::Standby("3".into())), None);
+    }
+
+    #[test]
+    fn r163_an_order_finds_the_output_in_its_place() {
+        let show = show();
+        let main = show.outputs[0].id;
+        let of = |place| strip_of(&Order::Do(ControlAction::Mute(place)), &show);
+        assert_eq!(of(1), Some((main, Strip::TurnMute)));
+        for place in [0, 2, u32::MAX] {
+            assert_eq!(of(place), None);
+        }
+        let change = Strip::Level(fl_model::Level::OFF);
+        let order = Order::Output { place: 1, change };
+        assert_eq!(strip_of(&order, &show), Some((main, change)));
+        assert_eq!(command_of(&order, &show), None);
     }
 
     #[test]

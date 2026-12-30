@@ -28,4 +28,5 @@ mod scenes;
 mod screen;
 mod show;
 mod stops;
+mod strip;
 mod support;

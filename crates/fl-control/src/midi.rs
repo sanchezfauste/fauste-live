@@ -7,6 +7,19 @@ use fl_model::Trigger;
 /// Where a controller goes from released to pressed.
 const MIDDLE: u8 = 64;
 
+/// Where a controller is, from 0 to 1, if the message says so (R164).
+pub fn travel(message: &[u8]) -> Option<(Trigger, f32)> {
+    let [status @ 0xB0..=0xBF, controller @ 0..=127, value @ 0..=127] = *message else {
+        return None;
+    };
+    let channel = status & 0x0F;
+    let trigger = Trigger::Controller {
+        channel,
+        controller,
+    };
+    Some((trigger, f32::from(value) / 127.0))
+}
+
 /// The values that the controllers had.
 #[derive(Debug, Default)]
 pub struct Presses(HashMap<(u8, u8), u8>);
