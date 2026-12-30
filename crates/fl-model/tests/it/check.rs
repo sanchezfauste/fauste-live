@@ -3,8 +3,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use fl_model::{
-    Action, Command, Config, CueId, CueKind, DeviceRef, Edit, GroupCue, Live, Mode, NewCue, Notice,
-    Patch, Picture, Problem, Route, Seen, Show, StillCue, StopTarget, check,
+    Action, Command, Config, CueId, CueKind, DeviceRef, Edit, GroupCue, InOrder, Live, Mode,
+    NewCue, Notice, Patch, Picture, Problem, Route, Seen, Show, StillCue, StopTarget, Then,
+    WaitCue, check,
 };
 
 use crate::support::{NOWHERE, Stage, audio, fade, notice, show, stop};
@@ -84,6 +85,26 @@ fn r52_a_good_show_has_no_problems() {
     good.push(fade(a, -10.0, false));
     good.push(stop(StopTarget::All, 0));
     assert_eq!(problems(&good), []);
+}
+
+#[test]
+fn r159_a_wait_with_nothing_after_it_is_said() {
+    let wait = |then| {
+        let mut cue = NewCue::new("", CueKind::Wait(WaitCue { duration_ms: 5000 }));
+        cue.then = then;
+        cue
+    };
+    let mut show = show(vec![audio("a"), wait(Then::Nothing)]);
+    let idle = show.cues[1].id;
+    show.push(wait(Then::Follow { after_ms: 0 }));
+    // One after another, it is a pause between two.
+    let between = show.push(wait(Then::Nothing));
+    let last = show.push(audio("b"));
+    let order = Some(InOrder::default());
+    let cues = vec![between, last];
+    show.push(NewCue::new("", CueKind::Group(GroupCue { cues, order })));
+    assert_eq!(problems(&show), [Problem::Idle(idle)]);
+    assert!(!Problem::Idle(idle).fails());
 }
 
 #[test]

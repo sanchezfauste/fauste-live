@@ -538,6 +538,7 @@ impl Screen {
         if let Some(Some(target)) = self.target_choice(ui, &label, Some(fade.target), false) {
             new.target = target;
         }
+        let names = [fade.target, new.target].map(|id| self.acting_name("fade-named", id));
         let mut on = fade.level.is_some();
         if ui.checkbox(&mut on, self.tr.t("fade-level")).changed() {
             new.level = on.then_some(Level::OFF);
@@ -583,8 +584,19 @@ impl Screen {
         let _ = choice.response.labelled_by(label);
         ui.checkbox(&mut new.stop_target, self.tr.t("field-stop-target"));
         if new != *fade {
-            self.change_cue(id, |cue| cue.kind = CueKind::Fade(new));
+            self.change_acting(id, CueKind::Fade(new), names);
         }
+    }
+
+    /// What it acts on may be another one, and a name that said on which, as it
+    /// was given when it was added, follows it.
+    fn change_acting(&mut self, id: CueId, kind: CueKind, [old, new]: [String; 2]) {
+        self.change_cue(id, |cue| {
+            cue.kind = kind;
+            if cue.name == old {
+                cue.name = new;
+            }
+        });
     }
 
     fn stop_editor(&mut self, ui: &mut Ui, id: CueId, stop: StopCue) {
@@ -602,14 +614,19 @@ impl Screen {
             new.fade_ms = ms;
         }
         if new != stop {
-            self.change_cue(id, |cue| cue.kind = CueKind::Stop(new));
+            let names = [stop.target, new.target].map(|target| self.stop_name(target));
+            self.change_acting(id, CueKind::Stop(new), names);
         }
     }
 
     fn leave_editor(&mut self, ui: &mut Ui, id: CueId, leave: LeaveCue) {
         let label = self.tr.t("field-target");
         if let Some(Some(target)) = self.target_choice(ui, &label, Some(leave.target), false) {
-            self.change_cue(id, |cue| cue.kind = CueKind::Leave(LeaveCue { target }));
+            let names = [leave.target, target].map(|id| self.acting_name("leave-named", id));
+            self.change_acting(id, CueKind::Leave(LeaveCue { target }), names);
+        }
+        if self.view.show.cue(leave.target).is_some() && !self.has_loop(leave.target) {
+            self.warning(ui, &self.tr.t("leave-no-loop"));
         }
         widgets::note(ui, &self.tr.t("leave-note"));
     }
@@ -618,14 +635,8 @@ impl Screen {
         let label = self.tr.t("field-go-to");
         let cues = self.landings();
         if let Some(Some(target)) = self.choice_of(ui, &label, &cues, Some(jump.target), false) {
-            let (old, new) = (self.jump_name(jump.target), self.jump_name(target));
-            self.change_cue(id, |cue| {
-                cue.kind = CueKind::GoTo(GoToCue { target });
-                // A name that said where it went follows it.
-                if cue.name == old {
-                    cue.name = new;
-                }
-            });
+            let names = [jump.target, target].map(|id| self.jump_name(id));
+            self.change_acting(id, CueKind::GoTo(GoToCue { target }), names);
         }
         widgets::note(ui, &self.tr.t("go-to-note"));
     }
@@ -674,6 +685,17 @@ impl Screen {
             if let Some(ms) = seconds(ui, &label, *after_ms) {
                 *after_ms = ms;
             }
+        }
+        if new != Then::Nothing && self.view.show.holder(cue.id).is_some() {
+            widgets::note(ui, &self.tr.t("then-in-group"));
+        } else if matches!(new, Then::Continue { .. } | Then::Follow { .. }) {
+            let next = self.view.show.following(cue.id);
+            let next = next.and_then(|id| self.view.show.cue(id)).map(full_name);
+            let says = match next {
+                Some(next) => self.tr.ta("then-next", &[("cue", &next)]),
+                None => self.tr.t("then-none"),
+            };
+            widgets::note(ui, &says);
         }
         if new == Then::AtGo {
             widgets::note(ui, &self.tr.t("at-go-note"));
@@ -837,7 +859,8 @@ impl Screen {
         now: Option<CueId>,
         all: bool,
     ) -> Option<Option<CueId>> {
-        self.choice_of(ui, label, &self.audio_cues(), now, all)
+        // A stop also takes away what is only seen.
+        self.choice_of(ui, label, &self.targets(all), now, all)
     }
 
     fn choice_of(

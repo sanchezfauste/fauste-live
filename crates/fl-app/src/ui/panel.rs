@@ -210,8 +210,7 @@ impl Screen {
     /// list. It is there also when nothing does, so that nothing moves.
     fn stop_panel(&mut self, ui: &mut Ui) {
         let cues = self.view.show.panel.iter().map(|button| button.cue.id);
-        let goes = |cue: &CueId| self.view.voice(*cue).is_some() || self.view.timer(*cue).is_some();
-        let going: Vec<CueId> = cues.filter(goes).collect();
+        let going: Vec<CueId> = cues.filter(|cue| self.view.goes(*cue)).collect();
         let text = match going.len() {
             0 => icon::STOP.to_owned(),
             n => format!("{} {n}", icon::STOP),

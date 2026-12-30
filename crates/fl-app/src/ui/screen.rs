@@ -9,7 +9,7 @@ use fl_engine::director::EngineNotice;
 use fl_link::{LinkNotice, ToEngine, ToInterface};
 use fl_model::{
     Command, Config, ControlAction, Cue, CueId, CueKind, Edit, Message, MidiMessage, NewCue,
-    NewScene, Notice, OutputId, Patch, Row, SceneId, ScreenRef, StillCue, VoiceId,
+    NewScene, Notice, OutputId, Patch, Row, SceneId, ScreenRef, StillCue, Then, VoiceId,
 };
 
 use crate::shapes::{Measure, Wanted};
@@ -660,14 +660,30 @@ impl Screen {
     }
 
     pub(super) fn add_cue(&mut self, name: &str, kind: CueKind, place: Place) {
-        // The standby goes to a jump, which is of no group (R110).
-        let jumps = matches!(kind, CueKind::GoTo(_));
-        let group = self.group_place().filter(|_| !jumps);
-        let index = match group {
-            Some(group) => self.place_in(group, &self.view.show),
-            None => self.place(),
+        let show = &self.view.show;
+        let around = self.group_place();
+        let in_order = around.is_some_and(|group| show.order(group).is_some());
+        let is_apart = match kind {
+            // The standby goes to a jump, which is of no group (R110). What
+            // acts on another cue would do it as that one starts, or once it
+            // has ended.
+            CueKind::GoTo(_) | CueKind::Fade(_) | CueKind::Stop(_) | CueKind::Leave(_) => true,
+            // Only one after another is there something to delay.
+            CueKind::Wait(_) => !in_order,
+            _ => false,
         };
+        let group = around.filter(|_| !is_apart);
+        let index = match (group, around) {
+            (Some(group), _) => self.place_in(group, show),
+            (None, Some(around)) => show.cue_end(show.outermost(around)).unwrap_or(usize::MAX),
+            (None, None) => self.place(),
+        };
+        let waits = matches!(kind, CueKind::Wait(_));
         let mut cue = NewCue::new(name, kind);
+        // By itself it would do nothing (R159).
+        if waits && group.is_none() {
+            cue.then = Then::Follow { after_ms: 0 };
+        }
         if place == Place::Panel {
             self.adding = true;
             let index = usize::MAX;

@@ -35,6 +35,14 @@ Press **Add**:
 | **Message to another device** | Tells the [lights or another program](messages.md) what to do |
 | **Go to** | Takes the standby to another cue of the list |
 
+A new fade, stop or loop exit acts on the cue that you have selected, and goes right after it,
+or after its group. **Acts on**, in its details, changes it; a group can be chosen too, and then
+it reaches all its cues. With no cue selected, a stop silences everything. In the row, a press on
+the name at the right goes to that cue.
+
+A **wait** delays the cue after it: GO, five seconds, and the next one enters. To delay a
+single cue, its own **Wait before it** is simpler.
+
 Select a cue to see its details: number, name, notes, colour, level, and how much
 of it goes to each [output](outputs.md). The notes of the cue on standby are seen
 beside GO: write there when to press it.

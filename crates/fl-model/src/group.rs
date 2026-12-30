@@ -211,7 +211,7 @@ impl Show {
     }
 
     /// The outer group in whose block a cue is, or itself.
-    pub(crate) fn outermost(&self, mut id: CueId) -> CueId {
+    pub fn outermost(&self, mut id: CueId) -> CueId {
         while let Some(holder) = self.holder(id) {
             id = holder;
         }

@@ -26,8 +26,8 @@ use fl_model::{
     Action, Address, Again, AtEnd, AudioCue, Channels, Command, Config, ControlAction, CueId,
     CueKind, Destination, DeviceRef, Duck, Edit, Event, Fault, Fit, GoToCue, GroupCue, Layout,
     Level, Live, Media, Message, MessageCue, Mode, NewCue, NewScene, Notice, OutputId, Patch,
-    Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Send, Show, StillCue, Then,
-    Trigger, Unsent, VoiceId, Wall,
+    Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Send, Show, StillCue, StopCue,
+    StopTarget, Then, Trigger, Unsent, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -4487,6 +4487,101 @@ fn held(s: &Stage, id: CueId) -> Vec<CueId> {
         CueKind::Group(group) => group.cues.clone(),
         other => panic!("{other:?}"),
     }
+}
+
+/// The cue that was just added.
+fn added(s: &mut Stage, kind: &str) -> (CueId, fl_model::Cue) {
+    let before = s.cues();
+    s.choose_in("Add", kind);
+    let id = *s.cues().iter().find(|id| !before.contains(id)).unwrap();
+    (id, s.live.show().cue(id).unwrap().clone())
+}
+
+#[test]
+fn u50_what_acts_on_a_cue_takes_the_one_that_is_selected() {
+    for (kind, name) in [
+        ("Fade", "Fade out Overture"),
+        ("Stop", "Stop Overture"),
+        ("Loop exit", "Overture: leave the loop"),
+    ] {
+        let mut s = Stage::new();
+        let ids = s.cues();
+        s.click_row("1.1 Overture");
+        let (id, cue) = added(&mut s, kind);
+        let target = match cue.kind {
+            CueKind::Fade(ref fade) => fade.target,
+            CueKind::Leave(leave) => leave.target,
+            CueKind::Stop(StopCue {
+                target: StopTarget::Cue(target),
+                ..
+            }) => target,
+            ref other => panic!("{other:?}"),
+        };
+        assert_eq!((target, cue.name.as_str()), (ids[0], name));
+        assert_eq!(s.cues()[1], id, "right after it");
+        // Another one, and the name says it.
+        s.h.get_by_label("Acts on").scroll_to_me();
+        s.settle();
+        s.h.get_by_role_and_label(Role::ComboBox, "Acts on").click();
+        s.settle();
+        s.h.get_by_role_and_label(Role::Button, "1.2 Rain").click();
+        s.settle();
+        let now = s.live.show().cue(id).unwrap().name.clone();
+        assert_eq!(now, name.replace("Overture", "Rain"));
+    }
+}
+
+#[test]
+fn u50_without_a_cue_a_stop_is_of_everything() {
+    let mut s = Stage::new();
+    let (_, cue) = added(&mut s, "Stop");
+    assert_eq!(cue.name, "Silence");
+    assert!(matches!(
+        cue.kind,
+        CueKind::Stop(StopCue {
+            target: StopTarget::All,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn u50_what_acts_on_a_group_goes_after_it() {
+    for row in ["Medley", "1.1 Overture"] {
+        let (mut s, group) = grouped();
+        let first = held(&s, group)[0];
+        s.click_row(row);
+        let (id, cue) = added(&mut s, "Fade");
+        let CueKind::Fade(fade) = cue.kind else {
+            panic!("not a fade")
+        };
+        let expected = if row == "Medley" { group } else { first };
+        assert_eq!(fade.target, expected);
+        assert_eq!(s.cues()[3], id);
+        assert_eq!(held(&s, group).len(), 2);
+    }
+}
+
+#[test]
+fn r159_a_wait_that_is_added_fires_the_next_one() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    let (_, cue) = added(&mut s, "Wait");
+    assert_eq!(cue.then, Then::Follow { after_ms: 0 });
+    s.h.get_by_label_contains("Then it fires").scroll_to_me();
+    s.settle();
+    assert!(s.sees("Then it fires 1.2 Rain."));
+}
+
+#[test]
+fn u29_a_press_on_what_a_cue_acts_on_goes_there() {
+    let mut s = Stage::new();
+    s.click_row("1.1 Overture");
+    let (_, cue) = added(&mut s, "Fade");
+    let row = s.row(&cue.number).rect();
+    let at = pos2(row.right() - 100.0, row.center().y);
+    s.drag(at, at);
+    assert_eq!(s.field("Name").value().as_deref(), Some("Overture"));
 }
 
 #[test]

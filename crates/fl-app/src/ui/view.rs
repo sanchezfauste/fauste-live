@@ -402,6 +402,12 @@ impl View {
         Some((end - voice.position_secs).max(0.0))
     }
 
+    /// Whether it sounds or is about to, or something of it if it is a group.
+    pub fn goes(&self, cue: CueId) -> bool {
+        let is_on = |cue| self.voice(cue).is_some() || self.timer(cue).is_some();
+        is_on(cue) || self.show.members(cue).iter().any(|(cue, _)| is_on(*cue))
+    }
+
     pub fn timer(&self, cue: CueId) -> Option<&TimerState> {
         self.state.timers.iter().find(|timer| timer.cue == cue)
     }
@@ -411,7 +417,6 @@ impl View {
         self.link == Link::Ready && self.state.mode == Mode::Rehearsal
     }
 
-    /// How long its file is, when it is known.
     /// How many channels its file has.
     pub fn channels(&self, cue: CueId) -> Option<u16> {
         self.files.get(&cue)?.channels

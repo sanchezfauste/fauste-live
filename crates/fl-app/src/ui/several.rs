@@ -170,17 +170,20 @@ impl Screen {
                     self.move_all_before(cues, before);
                 }
             }
-            ToAll::Gather => {
-                let row = cues.iter().filter_map(|id| self.view.show.cue_row(*id));
-                let row = row.min().unwrap_or(usize::MAX);
-                let kind = CueKind::Group(GroupCue::default());
-                let mut group = NewCue::new(&self.tr.t("group-named"), kind);
-                group.number = self.view.show.next_cue_number(row);
-                self.adding = true;
-                self.edit(Edit::Gather { cues, group });
-            }
+            ToAll::Gather => self.gather(cues),
             ToAll::Remove => self.edit(Edit::RemoveCues(cues)),
         }
+    }
+
+    /// In a new group, in the place of the first one (R154).
+    pub(super) fn gather(&mut self, cues: Vec<CueId>) {
+        let row = cues.iter().filter_map(|id| self.view.show.cue_row(*id));
+        let row = row.min().unwrap_or(usize::MAX);
+        let kind = CueKind::Group(GroupCue::default());
+        let mut group = NewCue::new(&self.tr.t("group-named"), kind);
+        group.number = self.view.show.next_cue_number(row);
+        self.adding = true;
+        self.edit(Edit::Gather { cues, group });
     }
 
     /// Together, before the row that is now in `before`.

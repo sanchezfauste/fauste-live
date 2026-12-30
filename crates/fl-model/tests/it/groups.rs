@@ -2,12 +2,13 @@
 //! level of what enters (R157).
 
 use fl_model::{
-    Command, CueId, CueKind, Edit, GoToCue, GroupCue, InOrder, Level, NewCue, NewScene,
+    Action, Again, Command, CueId, CueKind, Edit, GoToCue, GroupCue, InOrder, Level, NewCue,
+    NewScene, Notice, StopTarget,
 };
 
 use proptest::prelude::*;
 
-use crate::support::{Stage, audio, started_voice};
+use crate::support::{Stage, audio, fade, notice, started, started_voice, stop};
 
 fn group(cues: Vec<CueId>, order: Option<InOrder>) -> NewCue {
     NewCue::new("G", CueKind::Group(GroupCue { cues, order }))
@@ -219,6 +220,112 @@ fn r155_the_standby_goes_to_the_group_that_takes_its_cue() {
     s.go();
     assert_eq!(s.live.voices().len(), 2);
     assert_eq!(s.live.standby(), Some(ids[2]));
+}
+
+#[test]
+fn r158_a_stop_of_a_group_reaches_all_that_it_fired() {
+    let (mut s, id) = stage();
+    let ids = s.ids();
+    let (first, second) = (ids[2], ids[3]);
+    s.update(second, |cue| cue.wait_ms = 60_000);
+    // What is fired apart goes on.
+    let end = s.ids().len();
+    s.edit(Edit::AddCue {
+        index: end,
+        cue: stop(StopTarget::Cue(id), 500),
+    });
+    let stops = *s.ids().last().unwrap();
+    s.apply(Command::Play(ids[0]));
+    s.apply(Command::Standby(id));
+    assert_eq!(started(&s.go()), [first]);
+    s.wait(1000);
+    s.apply(Command::Standby(stops));
+    let done = s.go();
+    let stopped = |action: &&Action| matches!(action, Action::Stop { fade_ms: 500, .. });
+    assert_eq!(done.iter().filter(stopped).count(), 1, "{done:?}");
+    assert_eq!(started(&s.pass(70_000)), [], "the one that waited, neither");
+}
+
+#[test]
+fn r158_a_fade_of_a_group_that_ends_it_lets_nothing_start() {
+    for order in [None, Some(InOrder::default())] {
+        let (mut s, id) = stage();
+        let ids = s.ids();
+        s.update(id, |cue| cue.kind = group(vec![ids[2], ids[3]], order).kind);
+        s.update(ids[3], |cue| cue.wait_ms = 60_000);
+        let end = s.ids().len();
+        s.edit(Edit::AddCue {
+            index: end,
+            cue: fade(id, -60.0, true),
+        });
+        let fades = *s.ids().last().unwrap();
+        s.apply(Command::Standby(id));
+        assert_eq!(started(&s.go()), [ids[2]]);
+        s.wait(1000);
+        s.apply(Command::Standby(fades));
+        let done = s.go();
+        let fading = |action: &&Action| matches!(action, Action::Fade { stop: true, .. });
+        assert_eq!(done.iter().filter(fading).count(), 1, "{done:?}");
+        assert_eq!(started(&s.pass(70_000)), []);
+        assert_eq!(s.live.timers(), []);
+    }
+}
+
+#[test]
+fn r158_a_group_of_which_nothing_goes_is_said() {
+    let (mut s, id) = stage();
+    let end = s.ids().len();
+    s.edit(Edit::AddCue {
+        index: end,
+        cue: fade(id, -60.0, true),
+    });
+    let fades = *s.ids().last().unwrap();
+    s.apply(Command::Standby(fades));
+    assert_eq!(s.go(), notice(Notice::NothingSounding(fades)));
+}
+
+#[test]
+fn r158_the_operator_stops_a_group_as_a_cue() {
+    let (mut s, id) = stage();
+    let ids = s.ids();
+    s.update(ids[3], |cue| cue.wait_ms = 60_000);
+    s.apply(Command::Standby(id));
+    s.go();
+    let stops = |done: &[Action], fade: u32| {
+        let is = |a: &&Action| matches!(a, Action::Stop { fade_ms, .. } if *fade_ms == fade);
+        done.iter().filter(is).count()
+    };
+    let done = s.apply(Command::StopCue(id));
+    assert_eq!(stops(&done, 2000), 1, "{done:?}");
+    // Used again while it fades, it cuts it (R31).
+    s.wait(500);
+    let done = s.apply(Command::StopCue(id));
+    assert_eq!(stops(&done, 0), 1, "{done:?}");
+    assert_eq!(started(&s.pass(70_000)), []);
+}
+
+#[test]
+fn r158_a_group_of_the_panel_stops_when_it_is_pressed_again() {
+    let mut s = Stage::with(2);
+    let ids = s.ids();
+    s.edit(Edit::AddButton {
+        index: 0,
+        cue: group(ids.clone(), None),
+        page: String::new(),
+    });
+    let button = s.live.show().panel[0].cue.id;
+    s.edit(Edit::UpdateButton {
+        cue: button,
+        key: String::new(),
+        again: Again::Stop,
+        page: String::new(),
+    });
+    assert_eq!(started(&s.apply(Command::Press(button))), ids);
+    s.wait(1000);
+    let done = s.apply(Command::Press(button));
+    assert_eq!(started(&done), []);
+    let stops = |action: &&Action| matches!(action, Action::Stop { .. });
+    assert_eq!(done.iter().filter(stops).count(), 2, "{done:?}");
 }
 
 #[test]

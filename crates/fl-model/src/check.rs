@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::{ControlConfig, Cue, CueId, CueKind, Fault, OutputId, Patch, Show, StopTarget};
+use crate::{ControlConfig, Cue, CueId, CueKind, Fault, OutputId, Patch, Show, StopTarget, Then};
 
 /// What the check needs to know from outside the show.
 #[derive(Clone, Copy)]
@@ -59,6 +59,8 @@ pub enum Problem {
     Circle(CueId),
     /// Its message would not arrive (R136).
     Unsent(CueId, Fault),
+    /// A wait that delays nothing (R159).
+    Idle(CueId),
     /// It was turned off (R96).
     Off(CueId),
 }
@@ -69,7 +71,11 @@ impl Problem {
     pub fn fails(self) -> bool {
         !matches!(
             self,
-            Self::Unassigned(_) | Self::PartIgnored(_) | Self::Outside(_) | Self::Off(_)
+            Self::Unassigned(_)
+                | Self::PartIgnored(_)
+                | Self::Outside(_)
+                | Self::Off(_)
+                | Self::Idle(_)
         )
     }
 }
@@ -161,7 +167,19 @@ fn of_cue(show: &Show, cue: &Cue, seen: &Seen, found: &mut Vec<Problem>) {
             }
             true
         }
-        CueKind::Wait(_) => true,
+        CueKind::Wait(_) => {
+            let mut groups = show.all_cues();
+            // One after another, it is a pause between two of them.
+            let is_between = groups.any(|cue| match &cue.kind {
+                CueKind::Group(group) => group.order.is_some() && group.cues.contains(&id),
+                _ => false,
+            });
+            let goes_on = cue.then != Then::Nothing && show.following(id).is_some();
+            if !goes_on && !is_between {
+                found.push(Problem::Idle(id));
+            }
+            true
+        }
         CueKind::Group(group) => {
             if show.members(id).is_empty() {
                 found.push(Problem::EmptyGroup(id));

@@ -49,7 +49,7 @@ struct Line {
     asked: bool,
     /// It was turned off (R94).
     off: bool,
-    /// The cue where a jump leads (U29).
+    /// The cue on which it acts, or where a jump leads (U29).
     leads: Option<CueId>,
     /// What it waits, and what comes after it (U15).
     chain: Option<(String, String)>,
@@ -356,6 +356,12 @@ impl Screen {
             off: cue.off,
             leads: match cue.kind {
                 CueKind::GoTo(jump) => Some(jump.target),
+                CueKind::Fade(ref fade) => Some(fade.target),
+                CueKind::Leave(leave) => Some(leave.target),
+                CueKind::Stop(stop) => match stop.target {
+                    StopTarget::Cue(target) => Some(target),
+                    StopTarget::All => None,
+                },
                 _ => None,
             },
             chain: self.chain_text(cue),
@@ -687,7 +693,7 @@ impl Screen {
             let target = Columns::of(rect).target;
             let on_target = pointer.is_some_and(|at| target.contains(at));
             let leads = line.leads.filter(|_| on_target);
-            let leads = leads.filter(|cue| self.view.show.position(*cue).is_some());
+            let leads = leads.filter(|cue| self.view.show.cue(*cue).is_some());
             if let Some(cue) = leads {
                 self.bring(ui, Selected::Cue(cue));
                 return;
@@ -704,7 +710,10 @@ impl Screen {
             return;
         };
         let (sounds, asked) = (
-            self.view.voice(id).is_some(),
+            match cue.kind {
+                CueKind::Group(_) => self.view.goes(id),
+                _ => self.view.voice(id).is_some(),
+            },
             self.view.state.asked == Some(id),
         );
         let (sign, says) = if sounds {
@@ -737,7 +746,8 @@ impl Screen {
     }
 
     fn can_play(&self, cue: &Cue) -> bool {
-        let jumps = matches!(cue.kind, CueKind::GoTo(_));
+        // Alone, neither of them does anything.
+        let jumps = matches!(cue.kind, CueKind::GoTo(_) | CueKind::Wait(_));
         self.view.rehearses() && self.view.broken(cue.id).is_none() && !cue.off && !jumps
     }
 
@@ -754,7 +764,11 @@ impl Screen {
         };
         if let Selected::Cue(cue) = line.selected
             && !line.off
-            && line.leads.is_none()
+            && self
+                .view
+                .show
+                .cue(cue)
+                .is_some_and(|cue| !matches!(cue.kind, CueKind::GoTo(_)))
         {
             item("cue-to-standby", MenuItem::Standby(cue));
             let plays = self.view.show.cue(cue).is_some_and(|c| self.can_play(c));
@@ -1008,8 +1022,7 @@ impl Screen {
         if fade.clicked()
             && let Some(target) = target
         {
-            let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
-            let name = self.tr.ta("fade-named", &[("cue", &cue)]);
+            let name = self.acting_name("fade-named", target);
             self.add_cue(
                 &name,
                 CueKind::Fade(FadeCue {
@@ -1024,17 +1037,19 @@ impl Screen {
             );
         }
         if ui.button(self.tr.t("add-stop")).clicked() {
-            let name = self.tr.t("stop-named");
+            // The one that is selected, as a fade. Without one, everything.
+            let target = self.selected_target(true);
+            let target = target.map_or(StopTarget::All, StopTarget::Cue);
+            let name = self.stop_name(target);
             let fade_ms = self.view.config.stop.fade_ms;
-            let target = StopTarget::All;
             self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }), place);
         }
+        let target = self.loop_target().or(target);
         let leave = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-leave")));
         if leave.clicked()
             && let Some(target) = target
         {
-            let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
-            let name = self.tr.ta("leave-named", &[("cue", &cue)]);
+            let name = self.acting_name("leave-named", target);
             self.add_cue(&name, CueKind::Leave(LeaveCue { target }), place);
         }
         // Nothing follows a cue of the panel, so a wait is of no use there.
@@ -1067,34 +1082,96 @@ impl Screen {
         }
         self.add_message(ui, place);
         if ui.button(self.tr.t("add-group")).clicked() {
+            // Those that are selected are what it is for.
+            if place == Place::List
+                && let Some(cues) = self.several()
+            {
+                self.gather(cues);
+                return;
+            }
             let name = self.tr.t("group-named");
             self.add_cue(&name, CueKind::Group(GroupCue::default()), place);
         }
     }
 
-    /// The audio cue that is selected, or the last one before the place where
-    /// the fade goes.
+    /// Whether a fade, a stop or a loop exit can act on it: it sounds, or it is
+    /// a group with something that does (R158).
+    fn is_heard(&self, cue: &Cue) -> bool {
+        let show = &self.view.show;
+        let mut members = show.members(cue.id).into_iter();
+        cue.file().is_some()
+            || members.any(|(id, _)| show.cue(id).is_some_and(|cue| cue.file().is_some()))
+    }
+
+    /// The cue that is selected, of the list or of the panel, if it can be acted
+    /// on. `seen`: also what is only seen.
+    fn selected_target(&self, seen: bool) -> Option<CueId> {
+        let Some(Selected::Cue(id)) = self.selected else {
+            return None;
+        };
+        let cue = self.view.show.cue(id)?;
+        (self.is_heard(cue) || (seen && cue.is_seen())).then_some(id)
+    }
+
+    /// The one that is selected, or the last one that sounds before the place
+    /// where the new cue goes.
     fn default_target(&self) -> Option<CueId> {
+        if let Some(cue) = self.selected_target(false) {
+            return Some(cue);
+        }
+        let is_audio = |cue: &&std::sync::Arc<Cue>| cue.file().is_some();
+        let found = self.before_place().iter().rev().find(is_audio);
+        found
+            .or_else(|| self.view.show.cues.iter().find(is_audio))
+            .map(|cue| cue.id)
+    }
+
+    fn before_place(&self) -> &[std::sync::Arc<Cue>] {
         let cues = &self.view.show.cues;
         let until = match self.selected {
             Some(Selected::Cue(cue)) => self.view.show.position(cue).map(|at| at + 1),
             _ => None,
         };
-        let is_audio = |cue: &&std::sync::Arc<Cue>| cue.file().is_some();
-        if let Some(Selected::Cue(cue)) = self.selected
-            && self
-                .view
-                .show
-                .button(cue)
-                .is_some_and(|b| is_audio(&&b.cue))
-        {
-            return Some(cue);
+        cues.get(..until.unwrap_or(cues.len())).unwrap_or_default()
+    }
+
+    /// The one that is selected if it goes round, or the last one that does
+    /// before the place where the new cue goes.
+    fn loop_target(&self) -> Option<CueId> {
+        let selected = self.selected_target(false);
+        if let Some(id) = selected.filter(|id| self.has_loop(*id)) {
+            return Some(id);
         }
-        let before = cues.get(..until.unwrap_or(cues.len())).unwrap_or_default();
-        let found = before.iter().rev().find(is_audio);
-        found
-            .or_else(|| cues.iter().find(is_audio))
+        let mut before = self.before_place().iter().rev();
+        before
+            .find(|cue| cue.file().is_some() && self.has_loop(cue.id))
             .map(|cue| cue.id)
+    }
+
+    /// Whether it, or something of it, goes round until it is left.
+    pub(super) fn has_loop(&self, id: CueId) -> bool {
+        let show = &self.view.show;
+        let members = show.members(id).into_iter().map(|(cue, _)| cue);
+        let mut all = std::iter::once(id)
+            .chain(members)
+            .filter_map(|id| show.cue(id));
+        all.any(|cue| match &cue.kind {
+            CueKind::Audio(audio) => !audio.part.loops.is_empty() || cue.then == Then::AtGo,
+            _ => false,
+        })
+    }
+
+    /// The name of what acts on a cue, which says on which.
+    pub(super) fn acting_name(&self, key: &str, target: CueId) -> String {
+        let cue = self.view.show.cue(target).map(name_of).unwrap_or_default();
+        self.tr.ta(key, &[("cue", &cue)])
+    }
+
+    pub(super) fn stop_name(&self, target: StopTarget) -> String {
+        match target {
+            StopTarget::Cue(cue) => self.acting_name("voice-stop-cue", cue),
+            StopTarget::All => self.tr.t("stop-named"),
+        }
     }
 
     /// The first cue of the scene where a jump goes, which is what is most
@@ -1126,10 +1203,11 @@ impl Screen {
         real.map(|cue| (cue.id, full_name(cue))).collect()
     }
 
-    /// The cues that sound, to choose one.
-    pub(super) fn audio_cues(&self) -> Vec<(CueId, String)> {
-        let audio = self.view.show.all_cues().filter(|cue| cue.file().is_some());
-        audio.map(|cue| (cue.id, full_name(cue))).collect()
+    /// What can be acted on, to choose one. `seen`: also what is only seen.
+    pub(super) fn targets(&self, seen: bool) -> Vec<(CueId, String)> {
+        let all = self.view.show.all_cues();
+        let some = all.filter(|cue| self.is_heard(cue) || (seen && cue.is_seen()));
+        some.map(|cue| (cue.id, full_name(cue))).collect()
     }
 }
 
