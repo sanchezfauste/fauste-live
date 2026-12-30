@@ -23,6 +23,8 @@ cues of the same list, with the same standby, waits, chains, groups and
 The screen is of each computer, and does not travel with the show. Nothing is projected
 until you choose one. It covers all of that screen, with no pointer and no notices.
 
+![The settings of the projection](../images/guide/projection.png)
+
 ## Adding them
 
 **Add**, **Pictures and videos…**, or drop the files on the list.
@@ -44,6 +46,8 @@ Each one has in its details:
   edges.
 - **Fade of the picture:** how long it takes to come in over what was there. With 0 it cuts.
 - **At its end stays**, in a video: black, or its last image.
+
+![The details of a picture](../images/guide/picture.png)
 
 ### Texts
 
@@ -70,7 +74,7 @@ An example: a picture while the audience comes in, a video for the storm, and bl
 
 ## During the show
 
-What is projected is always written below, beside what sounds, with the button **Black**.
+What is projected is always written with what sounds, with the button **Black**.
 Black does not stop the sound.
 
 **Fade and stop all** and **STOP NOW** leave the screen in black too. To end only the music,

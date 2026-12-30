@@ -4,6 +4,8 @@ In the details of an audio cue, **Configure…** opens its window, with its wave
 Drag the marks or type the times. The wheel brings the waveform near, and **See it
 whole** takes it back.
 
+![The window of an audio cue: a loop over the waveform, and the line of its level](../images/guide/cue-window.png)
+
 ## Start, end and fades
 
 - **Start** and **End** choose what is heard of the file. The file never changes.
@@ -66,6 +68,8 @@ them at 0 dB, turn it off in **Settings**.
 It is a starting point: a thunder and a whisper should not be as loud. Match them, and
 then lower by ear the ones that belong behind. How loud, and what counts as silence, are
 in **Settings**.
+
+![The settings of what is trimmed and matched](../images/guide/matching.png)
 
 ## The faders
 

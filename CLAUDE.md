@@ -67,6 +67,7 @@ cargo test --release -p fl-engine --test it eight_hours -- --ignored  # after ch
 python3 -m unittest discover -s scripts/tests   # script tests
 scripts/site/build.sh [out]                     # the website: landing page + mdBook guide (default target/site)
 scripts/site/check-links.sh <out>               # dead links in the built site
+scripts/site/screenshots.sh [--lang <locale>] [--out <dir>]  # the pictures of the guide, from the real window
 scripts/site/check-translations.sh [out]        # the guide of docs/i18n mirrors docs/user; site/locales match en.toml
 python3 scripts/site/landing.py hash            # the [source-hash] of the landing page's English texts
 python3 scripts/site/guide.py changed [lang]    # English guide pages changed since each translation

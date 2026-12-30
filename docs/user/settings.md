@@ -2,6 +2,8 @@
 
 Every change applies at once unless it says otherwise. Each computer keeps its own.
 
+![The window of the settings](../images/guide/settings.png)
+
 - **Language:** that of the system, or one of eleven. English is the original, and the
   others are translated with AI.
 - **Ignore a second GO within:** the protection against a double press.

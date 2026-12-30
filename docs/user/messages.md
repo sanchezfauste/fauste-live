@@ -19,6 +19,8 @@ In **Settings**, under **Messages to other devices**:
 Give each one a name, such as *Lights*. The show only keeps the name, so on another computer
 you say once where *Lights* is and every cue is right.
 
+![A destination in the settings](../images/guide/destinations.png)
+
 ## Add a message
 
 Press **Add**, **Message to another device**. In its details choose:
@@ -27,6 +29,8 @@ Press **Add**, **Message to another device**. In its details choose:
   arguments. By MIDI, a note, a control change, a program change, or a whole message in
   hexadecimal, which is how show control is written.
 - **Destination:** one of yours.
+
+![The details of a message cue](../images/guide/message.png)
 
 **Send now** tries it without touching the list. It is only there in Rehearsal.
 

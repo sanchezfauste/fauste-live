@@ -8,6 +8,8 @@ Press **Panel** to show or hide it, and **+** to add sounds. Each one is a butto
 which acts when it is pressed. The square at the top stops all that sounds of the panel, on
 every page, and leaves the list alone.
 
+![The panel, with two pages](../images/guide/panel.png)
+
 A right click on a button opens its menu: stop it, configure it, give it a **colour**, copy
 it or move it. With a colour for each kind of sound, you find them at a glance. While a button
 sounds, its colour fills it from the left as far as it has played. A button without a colour
@@ -19,6 +21,8 @@ The pencil opens its details, with what is only of the panel:
   one of GO, cannot be used.
 - **If it is pressed while it sounds:** it starts again, it stops with a fade, or
   another one sounds over it.
+
+![The details of a button, with its key and its page](../images/guide/panel-button.png)
 
 ## Pages
 

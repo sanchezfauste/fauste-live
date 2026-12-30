@@ -19,3 +19,5 @@ On macOS, ⌘ takes the place of Ctrl. While you type in a field, the keys write
 it: Escape leaves the field first. GO, the stops, the pause, the arrows and
 the pages can be changed in **Settings**. If a button of the panel already had the P, it keeps
 it, and a notice asks for another key for the pause.
+
+![The keys, in the settings](../images/guide/keys.png)
