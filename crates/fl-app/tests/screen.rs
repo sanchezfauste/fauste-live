@@ -330,6 +330,17 @@ impl Stage {
         }
     }
 
+    /// Opens the settings on one of their sections.
+    fn settings(&mut self, section: &str) {
+        self.click("Settings");
+        self.h
+            .get_by_role_and_label(Role::Button, section)
+            .scroll_to_me();
+        self.settle();
+        self.h.get_by_role_and_label(Role::Button, section).click();
+        self.settle();
+    }
+
     fn click_row(&mut self, starts: &str) {
         self.row(starts).click();
         self.settle();
@@ -436,7 +447,7 @@ fn u1_space_never_presses_the_button_that_has_the_focus() {
 #[test]
 fn u1_the_keys_can_be_changed_and_none_does_two_things() {
     let mut s = Stage::new();
-    s.click("Settings");
+    s.settings("Keys");
     s.click("GO: Space");
     s.commands();
     s.key(Key::Escape);
@@ -451,7 +462,7 @@ fn u1_the_keys_can_be_changed_and_none_does_two_things() {
 #[test]
 fn u1_a_key_is_chosen_only_while_the_settings_are_seen() {
     let mut s = Stage::new();
-    s.click("Settings");
+    s.settings("Keys");
     s.click("GO: Space");
     s.send(ToInterface::ConfirmClose);
     s.settle();
@@ -464,7 +475,7 @@ fn u1_a_key_is_chosen_only_while_the_settings_are_seen() {
 #[test]
 fn r62_a_controller_is_taught_and_forgotten() {
     let mut s = Stage::new();
-    s.click("Settings");
+    s.settings("Control from outside");
     assert!(!s.config.control.midi, "it is off");
     s.reach("Listen to MIDI controllers: pedals, pads, keyboards");
     assert!(s.config.control.midi);
@@ -506,13 +517,13 @@ fn r62_what_nobody_presses_is_no_longer_waited_for() {
     s.config.control.midi = true;
     s.send(ToInterface::Config(Box::new(s.config.clone())));
     s.settle();
-    s.click("Settings");
+    s.settings("Control from outside");
     let learn = |on| Request::Engine(ToEngine::Learn(on));
     // Another page.
     s.reach("GO: Nothing");
-    s.reach("Back to the list");
+    s.click("Close the window");
     assert_eq!(s.asked.last(), Some(&learn(false)));
-    s.click("Settings");
+    s.settings("Control from outside");
     // Time.
     s.reach("GO: Nothing");
     assert_eq!(s.asked.last(), Some(&learn(true)));
@@ -530,7 +541,7 @@ fn r62_an_engine_that_goes_does_not_wait_for_the_press_any_more() {
     s.config.control.midi = true;
     s.send(ToInterface::Config(Box::new(s.config.clone())));
     s.settle();
-    s.click("Settings");
+    s.settings("Control from outside");
     s.reach("GO: Nothing");
     assert!(s.sees("Press it on the controller…"));
     s.h.state_mut().set_link(Link::Lost);
@@ -566,7 +577,7 @@ fn delete_removes_only_what_is_seen() {
     s.commands();
     s.key(Key::Delete);
     assert_eq!(s.commands(), []);
-    s.click("Back to the list");
+    s.click("Close the window");
     s.key(Key::Delete);
     assert!(matches!(
         s.commands()[..],
@@ -728,8 +739,23 @@ fn u5_every_control_has_a_name() {
     check(&s, "list");
     s.click_row("1 Arrival");
     check(&s, "scene");
-    for page in ["Outputs", "Settings"] {
-        s.click(page);
+    for page in [
+        "Outputs",
+        "General",
+        "GO and times",
+        "Sound",
+        "Meters and warnings",
+        "Trimming and matching",
+        "Projection",
+        "Keys",
+        "Control from outside",
+        "Control from another device",
+        "Files",
+    ] {
+        s.h.get_by_role_and_label(Role::Button, page).scroll_to_me();
+        s.settle();
+        s.h.get_by_role_and_label(Role::Button, page).click();
+        s.settle();
         check(&s, page);
     }
 }
@@ -2599,7 +2625,7 @@ fn r69_a_lost_computer_is_told_until_it_is_back() {
 #[test]
 fn r66_the_settings_show_how_to_enter() {
     let mut s = Stage::new();
-    s.click("Settings");
+    s.settings("Control from another device");
     s.reach("Let a phone or another computer control this show");
     assert!(s.config.remote.on);
     let code: Code = "ABCD-EFGH-JKMN-PQRS".parse().unwrap();
@@ -3568,7 +3594,7 @@ fn u27_a_button_that_had_the_key_keeps_it() {
     s.key(Key::P);
     assert_eq!(s.commands(), [Command::Press(bell)]);
     assert!(s.sees("P is of a button of the panel, so Pause all has no key"));
-    s.click("Settings");
+    s.settings("Keys");
     s.click("Pause all, or resume: P");
     s.key(Key::K);
     s.commands();
@@ -3828,7 +3854,7 @@ fn r122_the_place_of_the_projection_is_chosen_among_the_screens() {
         is_own,
     };
     s.h.state_mut().monitors = vec![monitor("A", 0, true), monitor("B", 1920, false)];
-    s.click("Settings");
+    s.settings("Projection");
     s.reach("Pictures and videos are seen on");
     assert!(s.sees("A (1920×1080) · this window is there"));
     s.click("B (1920×1080)");
@@ -3925,7 +3951,7 @@ fn message_of(s: &Stage, name: &str) -> MessageCue {
 #[test]
 fn u35_a_destination_is_added_renamed_and_removed() {
     let mut s = with_message();
-    s.click("Settings");
+    s.settings("Control from outside");
     s.reach("Add an OSC destination");
     let destinations = |s: &Stage| s.config.control.destinations.clone();
     assert_eq!(destinations(&s)[0].name, "Destination 1");
@@ -3954,7 +3980,7 @@ fn u35_the_cues_follow_the_new_name_of_their_destination() {
     s.config.control.destinations = vec![Destination { name, address }];
     s.send(ToInterface::Config(Box::new(s.config.clone())));
     s.settle();
-    s.click("Settings");
+    s.settings("Control from outside");
     let name = "Name of the destination";
     s.h.get_by_label(name).scroll_to_me();
     s.settle();
@@ -4420,7 +4446,7 @@ fn u42_the_window_of_a_cue_covers_no_control_and_stops_no_key() {
     assert_eq!(s.commands(), [GO]);
     let strip = s.place("Stop 1.1 Overture");
     assert!(!window.intersects(strip), "{window} {strip}");
-    s.click("Close the window of the cue");
+    s.click("Close the window");
     assert!(!s.sees("What it does to the others"));
 }
 
@@ -4461,6 +4487,59 @@ fn held(s: &Stage, id: CueId) -> Vec<CueId> {
         CueKind::Group(group) => group.cues.clone(),
         other => panic!("{other:?}"),
     }
+}
+
+#[test]
+fn u48_the_settings_are_a_window_over_the_list() {
+    let mut s = Stage::new();
+    let row = s.row("1.2 Rain").rect();
+    s.click("Settings");
+    assert_eq!(s.row("1.2 Rain").rect(), row, "the list is there");
+    assert!(s.sees("Language"));
+    // The outputs are one of its sections, and the button goes to them.
+    s.click("Outputs");
+    assert!(s.sees("Level on this computer") && !s.sees("Language"));
+    s.commands();
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO]);
+    s.click("Close the window");
+    assert!(!s.sees("Level on this computer"));
+}
+
+#[test]
+fn u48_a_window_is_moved_and_never_covers_a_control() {
+    let mut s = Stage::new();
+    s.click("Settings");
+    let place = |s: &Stage| s.rect_of("Close the window");
+    let before = place(&s);
+    let title = before.left_center() - vec2(60.0, 0.0);
+    s.drag(title, title + vec2(-40.0, 0.0));
+    assert!(place(&s).left() < before.left());
+    // As far up as it goes, it is under GO and the notices.
+    s.drag(title - vec2(40.0, 0.0), pos2(title.x, 0.0));
+    let go = s.h.get_by_role_and_label(Role::Button, "GO").rect();
+    assert!(place(&s).top() > go.bottom());
+}
+
+#[test]
+fn u49_the_panel_is_stopped_and_the_list_goes_on() {
+    let mut show = show(2);
+    let audio = AudioCue::new("/bell.wav".into(), &show);
+    let bell = NewCue::new("Bell", CueKind::Audio(audio));
+    let bell = show.insert_button(0, bell, String::new());
+    let mut s = Stage::with(show);
+    s.click("Stop the panel");
+    assert_eq!(s.commands(), [], "nothing sounds");
+    s.key(Key::Space);
+    s.live
+        .on_event(Event::MediaReady(bell), s.now, &Config::default());
+    s.live
+        .apply(Command::Press(bell), s.now, &Config::default());
+    s.tell();
+    s.settle();
+    s.commands();
+    s.click("Stop the panel: 1");
+    assert_eq!(s.commands(), [Command::StopCue(bell)]);
 }
 
 #[test]

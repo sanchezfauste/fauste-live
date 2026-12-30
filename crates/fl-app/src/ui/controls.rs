@@ -60,7 +60,7 @@ impl Screen {
                 named(&panel, &self.tr.t("panel-toggle"));
                 if panel.clicked() {
                     // From another page it is brought into view.
-                    let seen = self.shows_list() && self.panel_is_open();
+                    let seen = self.acts_on_list() && self.panel_is_open();
                     self.panel = Some(!seen);
                     self.page = Page::List;
                     self.capturing = None;

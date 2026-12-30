@@ -246,8 +246,10 @@ colour-red = Rouge
 colour-orange = Orange
 colour-yellow = Jaune
 colour-green = Vert
+colour-teal = Turquoise
 colour-blue = Bleu
 colour-violet = Violet
+colour-pink = Rose
 colour-grey = Gris
 cue-to-standby = Mettre en attente de GO
 cue-remove = Supprimer
@@ -269,7 +271,7 @@ scene-remove-all = Supprimer avec tous ses cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Fermer la fenêtre du cue
+window-close = Fermer la fenêtre
 tab-part = Extrait, fondus et boucles
 tab-outputs = Niveau et sorties
 tab-picture = Image
@@ -302,6 +304,7 @@ part-help = Faites glisser les marques, ou saisissez les temps. La molette rappr
 
 ## The panel
 panel-title = Panneau
+panel-stop = Arrêter le panneau
 panel-toggle = Afficher ou masquer le panneau
 panel-close = Fermer le panneau
 panel-add = Ajouter au panneau
@@ -435,9 +438,11 @@ channel-right = Droite
 
 ## Settings
 settings-title = Paramètres
+settings-general = Général
+settings-meters = Vumètres et alertes
 set-language = Langue
 language-system = Celle du système
-settings-keys = TOUCHES
+settings-keys = Touches
 settings-keys-more = Appuyez sur une touche de la liste pour la changer.
 key-go = GO
 key-stop = Fondu et arrêt général (deux fois : arrêt immédiat)
@@ -445,7 +450,7 @@ key-next = Cue suivant prêt
 key-previous = Cue précédent prêt
 key-pause = Tout mettre en pause, ou reprendre
 key-press = Appuyez sur une touche…
-settings-show = SPECTACLE
+settings-show = GO et durées
 set-go-interval = Ignorer un second GO avant
 set-stop-fade = Fondu des arrêts
 set-pause-fade = Fondu de la pause
@@ -453,12 +458,12 @@ set-early-fade = Fondu de ce qui se répète quand un second GO fait entrer le s
 set-clock-guard = Durée pendant laquelle GO est ignoré après que l'horloge a lancé le cue suivant
 set-clock-late = Retard admis quand l'horloge lance un cue qui n'était pas prêt
 set-undo = Étapes que l'on peut annuler
-settings-files = FICHIERS
+settings-files = Fichiers
 set-preload = Cues gardés prêts
 set-panel = Cues du panneau gardés prêts
 set-memory = Mémoire pour eux
 set-backups = Versions antérieures du spectacle à garder
-settings-sound = SON
+settings-sound = Son
 settings-sound-more = Prend effet au prochain démarrage de l'application.
 set-rate = Fréquence d'échantillonnage
 set-buffer = Tampon, en échantillons

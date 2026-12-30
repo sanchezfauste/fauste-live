@@ -249,8 +249,10 @@ colour-red = Czerwony
 colour-orange = Pomarańczowy
 colour-yellow = Żółty
 colour-green = Zielony
+colour-teal = Turkusowy
 colour-blue = Niebieski
 colour-violet = Fioletowy
+colour-pink = Różowy
 colour-grey = Szary
 cue-to-standby = Ustaw jako następny
 cue-remove = Usuń
@@ -272,7 +274,7 @@ scene-remove-all = Usuń ze wszystkimi cue
 
 ## The part of a file
 part-title = { $cue }
-part-close = Zamknij okno cue
+window-close = Zamknij okno
 tab-part = Fragment, wyciszenia i pętle
 tab-outputs = Poziom i wyjścia
 tab-picture = Obraz
@@ -305,6 +307,7 @@ part-help = Przeciągnij znaczniki albo wpisz czasy. Kółko przybliża. To, co 
 
 ## The panel
 panel-title = Panel
+panel-stop = Zatrzymaj panel
 panel-toggle = Pokaż lub ukryj panel
 panel-close = Zamknij panel
 panel-add = Dodaj do panelu
@@ -444,9 +447,11 @@ channel-right = Prawy
 
 ## Settings
 settings-title = Ustawienia
+settings-general = Ogólne
+settings-meters = Mierniki i ostrzeżenia
 set-language = Język
 language-system = Język systemu
-settings-keys = KLAWISZE
+settings-keys = Klawisze
 settings-keys-more = Naciśnij klawisz na liście, aby go zmienić.
 key-go = GO
 key-stop = Wycisz i zatrzymaj wszystko (dwa razy: zatrzymaj teraz)
@@ -454,7 +459,7 @@ key-next = Przejdź o jeden cue dalej
 key-previous = Przejdź o jeden cue wstecz
 key-pause = Wstrzymaj wszystko albo wznów
 key-press = Naciśnij klawisz…
-settings-show = SPEKTAKL
+settings-show = GO i czasy
 set-go-interval = Ignoruj drugie GO w ciągu
 set-stop-fade = Wyciszanie przy zatrzymaniu
 set-pause-fade = Wyciszenie przy wstrzymaniu
@@ -462,12 +467,12 @@ set-early-fade = Wyciszenie powtarzanego cue, gdy drugie GO wprowadza następny
 set-clock-guard = Jak długo GO jest ignorowane, gdy zegar uruchomi następny cue
 set-clock-late = Z jakim opóźnieniem zegar może uruchomić cue, który nie był gotowy
 set-undo = Kroki, które można cofnąć
-settings-files = PLIKI
+settings-files = Pliki
 set-preload = Cue trzymane w gotowości
 set-panel = Cue panelu trzymane w gotowości
 set-memory = Pamięć na nie
 set-backups = Zachowywane wcześniejsze wersje spektaklu
-settings-sound = DŹWIĘK
+settings-sound = Dźwięk
 settings-sound-more = Zadziała przy następnym uruchomieniu aplikacji.
 set-rate = Częstotliwość próbkowania
 set-buffer = Bufor, w próbkach

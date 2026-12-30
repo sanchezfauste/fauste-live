@@ -8,12 +8,12 @@ The switch in the bar changes the mode with one click, and interrupts nothing.
 |---|---|---|
 | GO, the stops, the panel | yes | yes |
 | Cues at a time of the day | no | yes |
-| Play any cue from its row | yes | no |
+| Play any cue | yes | no |
 | Move inside what sounds | yes | no |
 | Edit, undo, open another show | yes | no |
 | Outputs and settings | yes | yes |
 
-In Rehearsal, playing a cue from its row leaves the standby where it is, so the
+In Rehearsal, playing a cue from its details, or from the menu of its row, leaves the standby where it is, so the
 next GO is still the one that was due. If something must be corrected during the
 show, go to Rehearsal, correct it and come back.
 

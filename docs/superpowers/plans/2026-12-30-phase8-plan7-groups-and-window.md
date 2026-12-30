@@ -2,7 +2,7 @@
 
 **Goal:** a group shows what it holds, an audio enters at the level of the others, and a cue is configured in a window.
 
-**Spec:** [running the list](../specs/2026-12-29-phase8-running-the-list-design.md) (R152 to R155, U43) and [the application](../specs/2026-12-24-fauste-live-design.md) (R156, R157, U12, U42, U44 to U46).
+**Spec:** [running the list](../specs/2026-12-29-phase8-running-the-list-design.md) (R152 to R155, U43) and [the application](../specs/2026-12-24-fauste-live-design.md) (R156, R157, U12, U42, U44 to U49).
 
 ## Tasks
 
@@ -12,6 +12,7 @@
 - [x] `fl-app`: the window of a cue (`part.rs`), without the button of each row.
 - [x] `fl-app`: the stops of the faders, the length of a file that does not say it, what was played and of how much.
 - [x] `fl-app`: `fader.rs`, the fader of the family (U47).
+- [x] `fl-app`: `floating.rs`, the settings and the other pages as windows (U48); the panel in the colours of its cues, with its stop (U49).
 - [x] Guide, technical documents, README; eleven languages.
 - [x] Whole suite and a review by the author.
 
@@ -23,4 +24,6 @@
 - Ruling: a cue whose file is changed is matched only if it is at 0 dB — a level that was chosen is not lost — if wrong, one condition.
 - Ruling: a press on the slot of a fader does not take the cap there — a sound that jumps in the show is worse than one more drag — if wrong, one condition.
 - Ruling: `fader.rs` stays in this application — Fauste Core has no crate with an interface yet, and the ones of the family differ — if wrong, it moves there.
+- Ruling: the buttons of the panel keep their order without empty places — a grid of fixed places would need another format — if wrong, a size for each page.
+- Ruling: the windows are not kept between two starts — each one opens where it covers least — if wrong, their places go to the configuration.
 - Ruling: the window is not modal — GO must work — if wrong, nothing.

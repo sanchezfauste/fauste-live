@@ -377,6 +377,8 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U45** A file that does not say how long it is, as some MP3, is as long as it was when it was read whole (R71). From then on it has its progress and its time, except on a device that controls another computer.
 - **U46** The row of a cue that sounds says what it played and of how much, besides what is left. Where there is little room, only what is left.
 - **U47** The faders are those of a mixing desk, as in the rest of the family: a cap over a slot with its marks, finer near the top than near silence. The cap goes with the pointer from where it was, so a press changes nothing and no sound jumps. Two clicks on the cap bring it to where nothing changes, and Ctrl (⌘ on macOS) or Shift make it ten times finer. The wheel scrolls and never moves one.
+- **U48** Where there is room, the settings, the outputs, the check and whatever else is opened are windows over the list, as that of a cue (U42): they are moved and resized, stay between the notices and what sounds, and stop neither GO nor the keys. While one other than that of a cue is open, the keys that change the list do nothing. The settings have their sections at the left, and the outputs are the first. On a small screen they take the place of the list, and so does the question of closing (P5).
+- **U49** A button of the panel is painted in the colour of its cue: its line, a veil and its waveform. While it sounds, that colour fills it from the left as far as it has played, with a line at the edge; red, if it has none. It also has a sign, because no state depends on colour alone (U5), and others for a loop and for stopping the rest. The buttons grow when there is room. The colour is also chosen in the menu of a button. The panel has its own stop, which says how much sounds on all its pages and never reaches the list.
 - **U25** Every page can be used on a phone in every language: a long text takes more lines, and its control stays on the screen.
 
 ## 8. Latency of GO
@@ -474,7 +476,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 4. Groups in order (R97 to R100).
 5. Times of the day (R101 to R106, U28).
 6. Several cues at once (R150, R151, U40, U41).
-7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R157, U42 to U46).
+7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R157, U42 to U49).
 
 ### Plans of Phase 7
 

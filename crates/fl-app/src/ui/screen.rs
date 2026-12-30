@@ -228,6 +228,8 @@ pub struct Screen {
     pub(super) middle_seen: egui::Rect,
     /// What is seen of how a cue is configured (U42).
     pub(super) tab: super::part::Tab,
+    /// Of the window of the settings.
+    pub(super) section: super::settings::Section,
     /// Whether the details take the place of the list, on a small screen.
     pub(super) details: bool,
     /// The time of the window library, in seconds.
@@ -294,6 +296,7 @@ impl Screen {
             size: Size::Wide,
             middle_seen: egui::Rect::NOTHING,
             tab: super::part::Tab::Part,
+            section: super::settings::Section::default(),
             details: false,
             now: 0.0,
         }
@@ -976,12 +979,12 @@ impl Screen {
                     self.find_bar(ui);
                     self.panel(ui);
                 }
-                _ => self.page(ui),
+                _ => self.in_middle(ui),
             });
         if let Some(rect) = border {
             self.panel_border(ui, rect);
         }
-        self.part_window(ui.ctx(), free);
+        self.page_window(ui.ctx(), free);
     }
 
     /// Files go where they were dropped (U23). The systems say it only when
@@ -1015,17 +1018,31 @@ impl Screen {
         }
     }
 
-    /// The window of a cue is over the list, where there is room for both.
+    /// Where there is room, what is open is a window over the list (U48).
     pub(super) fn shows_list(&self) -> bool {
-        let is_over = self.size == Size::Wide && matches!(self.page, Page::Part(_));
-        self.page == Page::List || is_over
+        self.page == Page::List || self.is_window()
+    }
+
+    pub(super) fn is_window(&self) -> bool {
+        self.size == Size::Wide && !matches!(self.page, Page::List | Page::Closing)
+    }
+
+    /// Whether its keys act: what is open over it may not let see what they do.
+    pub(super) fn acts_on_list(&self) -> bool {
+        self.shows_list() && matches!(self.page, Page::List | Page::Part(_))
     }
 
     /// What is in the middle: the list, or what takes its place.
-    pub(super) fn page(&mut self, ui: &mut egui::Ui) {
+    pub(super) fn in_middle(&mut self, ui: &mut egui::Ui) {
         self.middle_seen = ui.max_rect();
+        match self.shows_list() {
+            true => self.list(ui),
+            false => self.page(ui),
+        }
+    }
+
+    pub(super) fn page(&mut self, ui: &mut egui::Ui) {
         match self.page {
-            _ if self.shows_list() => self.list(ui),
             Page::List => {}
             Page::Part(cue) => {
                 egui::ScrollArea::vertical()
@@ -1053,6 +1070,10 @@ impl Screen {
 
     /// The title of a page and the way back to the list.
     pub(super) fn page_title(&mut self, ui: &mut egui::Ui, title: &str) {
+        // A window has its own.
+        if self.is_window() {
+            return;
+        }
         ui.horizontal(|ui| {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button(self.tr.t("page-back")).clicked() {

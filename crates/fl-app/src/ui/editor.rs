@@ -13,13 +13,15 @@ use super::screen::{Field, Request, Screen, Selected};
 use super::view::full_name;
 use super::{fader, theme, widgets};
 
-const COLOURS: [(Colour, &str); 7] = [
+const COLOURS: [(Colour, &str); 9] = [
     (Colour::Red, "colour-red"),
     (Colour::Orange, "colour-orange"),
     (Colour::Yellow, "colour-yellow"),
     (Colour::Green, "colour-green"),
+    (Colour::Teal, "colour-teal"),
     (Colour::Blue, "colour-blue"),
     (Colour::Violet, "colour-violet"),
+    (Colour::Pink, "colour-pink"),
     (Colour::Grey, "colour-grey"),
 ];
 

@@ -290,8 +290,10 @@ impl Screen {
         // What it played, of how much. Its place does not depend on the time.
         let mut bar = bar;
         if let Some(played) = voice.played.as_deref().filter(|_| !is_narrow) {
+            // The light behind a time that ends goes over its edge.
+            let right = time.left() - 12.0;
             let place =
-                Rect::from_min_max(pos2(time.left() - PLAYED, row.top()), time.left_bottom());
+                Rect::from_min_max(pos2(right - PLAYED, row.top()), pos2(right, time.bottom()));
             let (align, font) = (Align2::RIGHT_CENTER, theme::font(14.0));
             widgets::line(ui.painter(), place, align, played, font, theme::NEUTRAL_200);
             bar.max.x = place.left() - 6.0;

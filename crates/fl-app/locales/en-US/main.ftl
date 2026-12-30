@@ -246,8 +246,10 @@ colour-red = Red
 colour-orange = Orange
 colour-yellow = Yellow
 colour-green = Green
+colour-teal = Teal
 colour-blue = Blue
 colour-violet = Violet
+colour-pink = Pink
 colour-grey = Grey
 cue-to-standby = Put on standby
 cue-remove = Delete
@@ -269,7 +271,7 @@ scene-remove-all = Delete it with all its cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Close the window of the cue
+window-close = Close the window
 tab-part = Part, fades and loops
 tab-outputs = Level and outputs
 tab-picture = Picture
@@ -302,6 +304,7 @@ part-help = Drag the marks, or type the times. The wheel brings it near. What so
 
 ## The panel
 panel-title = Panel
+panel-stop = Stop the panel
 panel-toggle = Show or hide the panel
 panel-close = Close the panel
 panel-add = Add to the panel
@@ -435,9 +438,11 @@ channel-right = Right
 
 ## Settings
 settings-title = Settings
+settings-general = General
+settings-meters = Meters and warnings
 set-language = Language
 language-system = That of the system
-settings-keys = KEYS
+settings-keys = Keys
 settings-keys-more = Press a key of the list to change it.
 key-go = GO
 key-stop = Fade and stop all (twice: stop now)
@@ -445,7 +450,7 @@ key-next = Next cue on standby
 key-previous = Previous cue on standby
 key-pause = Pause all, or resume
 key-press = Press a key…
-settings-show = SHOW
+settings-show = GO and times
 set-go-interval = Ignore a second GO within
 set-stop-fade = Fade of the stops
 set-pause-fade = Fade of the pause
@@ -453,12 +458,12 @@ set-early-fade = Fade of what repeats when a second GO brings in the next cue
 set-clock-guard = How long GO is ignored after the clock fired the standby cue
 set-clock-late = How late the clock may fire a cue that is not ready
 set-undo = Steps that can be undone
-settings-files = FILES
+settings-files = Files
 set-preload = Cues that are kept ready
 set-panel = Cues of the panel kept ready
 set-memory = Memory for them
 set-backups = Earlier versions of the show to keep
-settings-sound = SOUND
+settings-sound = Sound
 settings-sound-more = It takes effect the next time that the application starts.
 set-rate = Sample rate
 set-buffer = Buffer, in samples

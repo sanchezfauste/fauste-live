@@ -206,10 +206,10 @@ impl Screen {
         let open = taken(Modifiers::COMMAND, Key::O);
         let new = taken(Modifiers::COMMAND, Key::N);
         let find = taken(Modifiers::COMMAND, Key::F);
-        let duplicate = self.shows_list() && taken(Modifiers::COMMAND, Key::D);
-        let all = self.shows_list() && taken(Modifiers::COMMAND, Key::A);
+        let duplicate = self.acts_on_list() && taken(Modifiers::COMMAND, Key::D);
+        let all = self.acts_on_list() && taken(Modifiers::COMMAND, Key::A);
         // What is deleted must be seen.
-        let delete = self.shows_list() && taken(Modifiers::NONE, Key::Delete);
+        let delete = self.acts_on_list() && taken(Modifiers::NONE, Key::Delete);
         if redo {
             self.command(Command::Redo);
         }

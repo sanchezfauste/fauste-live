@@ -246,8 +246,10 @@ colour-red = Gorria
 colour-orange = Laranja
 colour-yellow = Horia
 colour-green = Berdea
+colour-teal = Turkesa
 colour-blue = Urdina
 colour-violet = Bioleta
+colour-pink = Arrosa
 colour-grey = Grisa
 cue-to-standby = Jarri prest
 cue-remove = Ezabatu
@@ -269,7 +271,7 @@ scene-remove-all = Ezabatu bere cue guztiekin
 
 ## The part of a file
 part-title = { $cue }
-part-close = Itxi cuearen leihoa
+window-close = Itxi leihoa
 tab-part = Zatia, itzaltzeak eta begiztak
 tab-outputs = Maila eta irteerak
 tab-picture = Irudia
@@ -302,6 +304,7 @@ part-help = Arrastatu markak, edo idatzi denborak. Gurpilak hurbiltzen du. Dagoe
 
 ## The panel
 panel-title = Panela
+panel-stop = Gelditu panela
 panel-toggle = Erakutsi edo ezkutatu panela
 panel-close = Itxi panela
 panel-add = Gehitu panelera
@@ -435,9 +438,11 @@ channel-right = Eskuina
 
 ## Settings
 settings-title = Ezarpenak
+settings-general = Orokorra
+settings-meters = Neurgailuak eta abisuak
 set-language = Hizkuntza
 language-system = Sistemarena
-settings-keys = TEKLAK
+settings-keys = Teklak
 settings-keys-more = Sakatu zerrendako tekla bat aldatzeko.
 key-go = GO
 key-stop = Itzali eta gelditu dena (bi aldiz: gelditu orain)
@@ -445,7 +450,7 @@ key-next = Jarri prest hurrengo cuea
 key-previous = Jarri prest aurreko cuea
 key-pause = Pausatu dena, edo jarraitu
 key-press = Sakatu tekla bat…
-settings-show = IKUSKIZUNA
+settings-show = GO eta denborak
 set-go-interval = Ez ikusi egin bigarren GO bati denbora honetan
 set-stop-fade = Gelditzeen itzaltzea
 set-pause-fade = Pausaren itzaltzea
@@ -453,12 +458,12 @@ set-early-fade = Errepikatzen denaren itzaltzea bigarren GO batek hurrengoa sart
 set-clock-guard = Zenbat denboran ez den GO kontuan hartzen erlojuak prest dagoen cuea jaurti ondoren
 set-clock-late = Zenbateko atzerapenarekin jaurti dezakeen erlojuak prest ez zegoen cue bat
 set-undo = Desegin daitezkeen urratsak
-settings-files = FITXATEGIAK
+settings-files = Fitxategiak
 set-preload = Prest edukitzen diren cueak
 set-panel = Prest edukitzen diren panelaren cueak
 set-memory = Haientzako memoria
 set-backups = Gordetzen diren ikuskizunaren aurreko bertsioak
-settings-sound = SOINUA
+settings-sound = Soinua
 settings-sound-more = Aplikazioa hurrengoan abiaraztean hartzen du eragina.
 set-rate = Laginketa-maiztasuna
 set-buffer = Bufferra, laginetan

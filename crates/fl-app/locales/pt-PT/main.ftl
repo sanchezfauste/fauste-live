@@ -246,8 +246,10 @@ colour-red = Vermelho
 colour-orange = Laranja
 colour-yellow = Amarelo
 colour-green = Verde
+colour-teal = Turquesa
 colour-blue = Azul
 colour-violet = Violeta
+colour-pink = Rosa
 colour-grey = Cinzento
 cue-to-standby = Pôr como próximo
 cue-remove = Eliminar
@@ -269,7 +271,7 @@ scene-remove-all = Eliminar com todos os seus cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Fechar a janela do cue
+window-close = Fechar a janela
 tab-part = Excerto, fades e ciclos
 tab-outputs = Nível e saídas
 tab-picture = Imagem
@@ -302,6 +304,7 @@ part-help = Arraste as marcas, ou escreva os tempos. A roda aproxima. O que já 
 
 ## The panel
 panel-title = Painel
+panel-stop = Parar o painel
 panel-toggle = Mostrar ou ocultar o painel
 panel-close = Fechar o painel
 panel-add = Adicionar ao painel
@@ -435,9 +438,11 @@ channel-right = Direito
 
 ## Settings
 settings-title = Definições
+settings-general = Geral
+settings-meters = Medidores e avisos
 set-language = Idioma
 language-system = O do sistema
-settings-keys = TECLAS
+settings-keys = Teclas
 settings-keys-more = Prima uma tecla da lista para a mudar.
 key-go = GO
 key-stop = Fade e parar tudo (duas vezes: parar já)
@@ -445,7 +450,7 @@ key-next = Avançar o próximo cue
 key-previous = Recuar o próximo cue
 key-pause = Pausar tudo, ou retomar
 key-press = Prima uma tecla…
-settings-show = ESPETÁCULO
+settings-show = GO e tempos
 set-go-interval = Ignorar um segundo GO dentro de
 set-stop-fade = Fade das paragens
 set-pause-fade = Fade da pausa
@@ -453,12 +458,12 @@ set-early-fade = Fade do que se repete quando um segundo GO faz entrar o seguint
 set-clock-guard = Quanto tempo o GO é ignorado depois de o relógio lançar o próximo cue
 set-clock-late = Com quanto atraso o relógio pode lançar um cue que não estava pronto
 set-undo = Passos que se podem anular
-settings-files = FICHEIROS
+settings-files = Ficheiros
 set-preload = Cues mantidos prontos
 set-panel = Cues do painel mantidos prontos
 set-memory = Memória para eles
 set-backups = Versões anteriores do espetáculo a guardar
-settings-sound = SOM
+settings-sound = Som
 settings-sound-more = Tem efeito da próxima vez que a aplicação iniciar.
 set-rate = Frequência de amostragem
 set-buffer = Buffer, em amostras

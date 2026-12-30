@@ -9,6 +9,7 @@ mod controls;
 mod editor;
 mod fader;
 mod find;
+mod floating;
 pub mod i18n;
 pub(crate) mod keys;
 mod list;

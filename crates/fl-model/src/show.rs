@@ -51,8 +51,10 @@ pub enum Colour {
     Orange,
     Yellow,
     Green,
+    Teal,
     Blue,
     Violet,
+    Pink,
     Grey,
 }
 

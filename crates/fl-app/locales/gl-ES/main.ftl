@@ -246,8 +246,10 @@ colour-red = Vermello
 colour-orange = Laranxa
 colour-yellow = Amarelo
 colour-green = Verde
+colour-teal = Turquesa
 colour-blue = Azul
 colour-violet = Violeta
+colour-pink = Rosa
 colour-grey = Gris
 cue-to-standby = Preparar
 cue-remove = Eliminar
@@ -269,7 +271,7 @@ scene-remove-all = Eliminar con todos os seus cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Pechar a xanela do cue
+window-close = Pechar a xanela
 tab-part = Fragmento, fundidos e bucles
 tab-outputs = Nivel e saídas
 tab-picture = Imaxe
@@ -302,6 +304,7 @@ part-help = Arrastra as marcas ou escribe os tempos. A roda achega. O que xa soa
 
 ## The panel
 panel-title = Panel
+panel-stop = Parar o panel
 panel-toggle = Mostrar ou agochar o panel
 panel-close = Pechar o panel
 panel-add = Engadir ao panel
@@ -435,9 +438,11 @@ channel-right = Dereita
 
 ## Settings
 settings-title = Configuración
+settings-general = Xeral
+settings-meters = Medidores e avisos
 set-language = Idioma
 language-system = O do sistema
-settings-keys = TECLAS
+settings-keys = Teclas
 settings-keys-more = Preme unha tecla da lista para cambiala.
 key-go = GO
 key-stop = Fundido e parar todo (dúas veces: parar xa)
@@ -445,7 +450,7 @@ key-next = Preparar o cue seguinte
 key-previous = Preparar o cue anterior
 key-pause = Pausar todo, ou retomar
 key-press = Preme unha tecla…
-settings-show = ESPECTÁCULO
+settings-show = GO e tempos
 set-go-interval = Ignorar un segundo GO antes de
 set-stop-fade = Fundido das paradas
 set-pause-fade = Fundido da pausa
@@ -453,12 +458,12 @@ set-early-fade = Fundido do que se repite cando un segundo GO fai entrar o segui
 set-clock-guard = Canto se ignora GO despois de que o reloxo dispare o cue preparado
 set-clock-late = Con canto atraso pode disparar o reloxo un cue que non estaba listo
 set-undo = Pasos que se poden desfacer
-settings-files = FICHEIROS
+settings-files = Ficheiros
 set-preload = Cues que se manteñen listos
 set-panel = Cues do panel que se manteñen listos
 set-memory = Memoria para eles
 set-backups = Versións anteriores do espectáculo que se gardan
-settings-sound = SON
+settings-sound = Son
 settings-sound-more = Ten efecto a próxima vez que se inicie a aplicación.
 set-rate = Frecuencia de mostraxe
 set-buffer = Búfer, en mostras

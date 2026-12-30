@@ -246,8 +246,10 @@ colour-red = Rood
 colour-orange = Oranje
 colour-yellow = Geel
 colour-green = Groen
+colour-teal = Turquoise
 colour-blue = Blauw
 colour-violet = Violet
+colour-pink = Roze
 colour-grey = Grijs
 cue-to-standby = Stand-by zetten
 cue-remove = Verwijderen
@@ -269,7 +271,7 @@ scene-remove-all = Verwijderen met al zijn cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Venster van de cue sluiten
+window-close = Venster sluiten
 tab-part = Deel, fades en lussen
 tab-outputs = Niveau en uitgangen
 tab-picture = Beeld
@@ -302,6 +304,7 @@ part-help = Sleep de markeringen, of typ de tijden. Het wiel zoomt in. Wat al kl
 
 ## The panel
 panel-title = Paneel
+panel-stop = Paneel stoppen
 panel-toggle = Paneel tonen of verbergen
 panel-close = Paneel sluiten
 panel-add = Aan het paneel toevoegen
@@ -435,9 +438,11 @@ channel-right = Rechts
 
 ## Settings
 settings-title = Instellingen
+settings-general = Algemeen
+settings-meters = Meters en waarschuwingen
 set-language = Taal
 language-system = Die van het systeem
-settings-keys = TOETSEN
+settings-keys = Toetsen
 settings-keys-more = Druk op een toets van de lijst om hem te wijzigen.
 key-go = GO
 key-stop = Uitfaden en alles stoppen (tweemaal: nu stoppen)
@@ -445,7 +450,7 @@ key-next = Volgende cue stand-by
 key-previous = Vorige cue stand-by
 key-pause = Alles pauzeren, of hervatten
 key-press = Druk op een toets…
-settings-show = SHOW
+settings-show = GO en tijden
 set-go-interval = Een tweede GO negeren binnen
 set-stop-fade = Fade van de stops
 set-pause-fade = Fade van de pauze
@@ -453,12 +458,12 @@ set-early-fade = Fade van wat herhaalt als een tweede GO de volgende cue laat be
 set-clock-guard = Hoe lang GO wordt genegeerd nadat de klok de stand-bycue heeft gestart
 set-clock-late = Hoe laat de klok een cue die niet klaar was nog mag starten
 set-undo = Stappen die ongedaan te maken zijn
-settings-files = BESTANDEN
+settings-files = Bestanden
 set-preload = Cues die klaar worden gehouden
 set-panel = Cues van het paneel die klaar worden gehouden
 set-memory = Geheugen daarvoor
 set-backups = Eerdere versies van de show om te bewaren
-settings-sound = GELUID
+settings-sound = Geluid
 settings-sound-more = Werkt de volgende keer dat de toepassing start.
 set-rate = Samplefrequentie
 set-buffer = Buffer, in samples

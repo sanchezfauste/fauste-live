@@ -62,7 +62,7 @@ The user guide is in English, with AI translations into ten more languages.
   you give it.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or
   at its end, and groups that fire several at once or one after another, with a
-  crossfade. All that is to come is on screen and can be cancelled.
+  crossfade, seen in the list with what they hold. All that is to come is on screen and can be cancelled.
 - **Music that waits for the stage:** a cue repeats until GO, and the next one enters
   when the pass ends, with no gap. Pause one cue, or everything, and go on from there.
 - **At a time of the day:** the bell of the interval, fired by the clock in the show,
@@ -75,7 +75,7 @@ The user guide is in English, with AI translations into ten more languages.
   goes on.
 - **A panel of effects:** cues fired at any moment with a button or a key, apart
   from the list and with no effect on it.
-- **Rehearsal and Show modes:** in rehearsal, play any cue from its row and jump
+- **Rehearsal and Show modes:** in rehearsal, play any cue and jump
   to any moment of it. In the show only GO and the panel start a sound, and nothing
   can be edited by mistake.
 - **A check before the show:** what would fail, with the way to mend it, and the
@@ -264,7 +264,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
 | 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
-| 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find, several cues at once | done; to be tried in rehearsals |
+| 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups that are seen, times of the day, jumps, duplicate, copy settings, find, several cues at once | done; to be tried in rehearsals |
 | 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
 | 10. Messages | Cues that send MIDI and OSC to lights and other devices | done; to be tried with real desks |
 | 11. The shape of a sound | The list on paper, sounds that move between outputs, the level drawn on the waveform, texts on the screen, several loops | done |

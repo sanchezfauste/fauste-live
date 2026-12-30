@@ -12,6 +12,7 @@ use crate::shapes::Subject;
 use super::controls::named;
 use super::editor::time_field;
 use super::fader;
+use super::floating::Room;
 use super::screen::{Page, Screen, Selected};
 use super::view::full_name;
 use super::{theme, widgets};
@@ -161,52 +162,19 @@ impl Screen {
             return;
         }
         self.page = Page::Part(id);
-        let free = free.shrink2(vec2(12.0, 10.0));
-        let frame = egui::Frame::new()
-            .fill(theme::SURFACE)
-            .stroke(Stroke::new(1.0, theme::ACCENT_300))
-            .inner_margin(14.0);
-        let around = frame.total_margin().sum();
-        // The details stay in view, at its right.
-        let wide = (free.width() - DETAILS).clamp(NARROWEST, WIDEST);
-        let size = vec2(wide.min(free.width()), free.height()) - around;
-        egui::Window::new("cue-window")
-            .title_bar(false)
-            .collapsible(false)
-            .frame(frame)
-            .default_pos(free.min)
-            .default_size(size)
-            .min_width(NARROWEST.min(free.width()) - around.x)
-            .max_size(free.size() - around)
-            .constrain_to(free)
-            .show(ctx, |ui| {
-                self.part_title(ui, id);
-                egui::ScrollArea::vertical()
-                    .id_salt("part")
-                    .auto_shrink(false)
-                    .show(ui, |ui| self.part_page(ui, id));
-            });
-    }
-
-    fn part_title(&mut self, ui: &mut Ui, id: CueId) {
         let name = self.view.show.cue(id).map(full_name).unwrap_or_default();
         let title = self.tr.ta("part-title", &[("cue", &name)]);
-        ui.horizontal(|ui| {
-            let right = egui::Layout::right_to_left(egui::Align::Center);
-            ui.with_layout(right, |ui| {
-                let close = ui.button(icon::X);
-                named(&close, &self.tr.t("part-close"));
-                if close.clicked() {
-                    self.page = Page::List;
-                }
-                let left = egui::Layout::left_to_right(egui::Align::Center);
-                ui.with_layout(left, |ui| {
-                    let title = egui::RichText::new(title).font(theme::semibold(16.0));
-                    ui.add(egui::Label::new(title).truncate());
-                });
-            });
-        });
-        ui.add_space(4.0);
+        let room = Room {
+            free,
+            // The details stay in view, at its right.
+            size: vec2(
+                (free.width() - 24.0 - DETAILS).clamp(NARROWEST, WIDEST),
+                free.height(),
+            ),
+            least: vec2(NARROWEST, 200.0),
+            is_centred: false,
+        };
+        self.floating(ctx, "cue-window", &title, &room, Self::page);
     }
 
     fn part_tabs(&mut self, ui: &mut Ui, is_video: bool) {
@@ -249,7 +217,7 @@ impl Screen {
                 ..Seen::default()
             };
         }
-        if !self.shows_list() {
+        if !self.is_window() {
             let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
             self.page_title(ui, &title);
         }

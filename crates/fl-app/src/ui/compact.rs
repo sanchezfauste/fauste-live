@@ -118,7 +118,7 @@ impl Screen {
                     self.find_bar(ui);
                     self.panel(ui);
                 }
-                _ => self.page(ui),
+                _ => self.in_middle(ui),
             });
     }
 

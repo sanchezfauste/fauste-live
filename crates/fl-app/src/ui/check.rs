@@ -10,6 +10,7 @@ use fl_link::ToEngine;
 use fl_model::{OutputId, Problem};
 
 use super::screen::{Page, Request, Screen, Selected};
+use super::settings::Section;
 use super::view::{Damage, full_name};
 use super::{theme, widgets};
 
@@ -177,7 +178,7 @@ impl Screen {
     fn of_projection(&mut self, ui: &mut Ui, key: &str) {
         let name = self.tr.t("settings-projection");
         if line(ui, true, &name, &self.tr.t(key), None) {
-            self.page = Page::Settings;
+            self.open_section(Section::Projection);
         }
     }
 

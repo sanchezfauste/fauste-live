@@ -16,15 +16,16 @@ and sends what the operator does. It decides nothing about the show.
 | `several` | The cues that are selected together, and what is done with all of them (R150, U40) |
 | `find` | What is looked for in the list and the panel (R113) |
 | `settings_of` | Copying the settings of a cue to others (R112) |
-| `part` | The page of the waveform |
+| `part`, `floating` | The window of a cue with its waveform, and what all the windows share (U42, U48) |
+| `fader` | The fader of a desk, and its law (U44, U47) |
 | `shape` | The waveforms of the panel, of what sounds and of the standby cue, and the list of files whose analysis is wanted |
-| `propose` | Trimming the silences and matching the levels: what is asked, what came, and one edit for all (R73 to R75) |
+| `propose` | Trimming the silences and matching the levels: what is asked, what came, and one edit for all (R73 to R75), and what enters (R156) |
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `meters` | The levels of the outputs, with their peaks (U22) |
 | `pages` | The pages of the panel (R80, R81) |
 | `panel` | The buttons of the panel, beside the list. Where both do not fit, the one that is being edited is seen |
-| `outputs`, `settings`, `about` | The pages that take the place of the list |
+| `outputs`, `settings`, `about` | What is in the windows, or takes the place of the list |
 | `keys`, `i18n`, `theme`, `widgets`, `media` | Keys, texts, look, shared controls, kinds of file |
 
 ## What protects the show
@@ -33,15 +34,15 @@ and sends what the operator does. It decides nothing about the show.
 - The keys of the show are read before any control sees them. A held key counts
   once. In a text field they type, and Escape leaves the field first; with a
   menu open, Escape closes it first.
-- Nothing covers GO or the stops: pages take the place of the list, and menus
+- Nothing covers GO or the stops: what is opened is a window over the list (U48), or on a small
+  screen takes its place, and menus
   open over the text of the standby cue (U3).
 - Notices have their own strip. Nothing moves when one arrives (U6).
 - The details open once a double click is no longer possible, so the second
   click never lands on them. A double click puts the cue on standby.
 - Without an engine, what the operator does is dropped, never kept for later: an
   old GO never sounds.
-- The buttons of the rows (U12) act on their own part of the row. A stop acts
-  when it is pressed, a play when it is released. The second click of two on
+- The rows have no button (U12). In the details of a cue, the second click of two on
   play does not stop what it started; the stop of the strip below always acts.
 - In Show the interface offers neither play nor the seek bar, and the engine
   refuses them anyway (R35).

@@ -246,8 +246,10 @@ colour-red = Vermell
 colour-orange = Taronja
 colour-yellow = Groc
 colour-green = Verd
+colour-teal = Verd blavós
 colour-blue = Blau
 colour-violet = Violeta
+colour-pink = Rosa
 colour-grey = Gris
 cue-to-standby = Prepara'l
 cue-remove = Suprimeix
@@ -269,7 +271,7 @@ scene-remove-all = Suprimeix-la amb tots els seus cues
 
 ## The part of a file
 part-title = { $cue }
-part-close = Tanca la finestra del cue
+window-close = Tanca la finestra
 tab-part = Fragment, foses i bucles
 tab-outputs = Nivell i sortides
 tab-picture = Imatge
@@ -302,6 +304,7 @@ part-help = Arrossega les marques o escriu els temps. La roda l'acosta. El que j
 
 ## The panel
 panel-title = Panell
+panel-stop = Atura el panell
 panel-toggle = Mostra o amaga el panell
 panel-close = Tanca el panell
 panel-add = Afegeix al panell
@@ -435,9 +438,11 @@ channel-right = Dret
 
 ## Settings
 settings-title = Configuració
+settings-general = General
+settings-meters = Mesuradors i avisos
 set-language = Idioma
 language-system = El del sistema
-settings-keys = TECLES
+settings-keys = Tecles
 settings-keys-more = Prem una tecla de la llista per canviar-la.
 key-go = GO
 key-stop = Fos i atura-ho tot (dos cops: atura ara)
@@ -445,7 +450,7 @@ key-next = Prepara el cue següent
 key-previous = Prepara el cue anterior
 key-pause = Pausa-ho tot, o reprèn
 key-press = Prem una tecla…
-settings-show = ESPECTACLE
+settings-show = GO i temps
 set-go-interval = Ignora un segon GO abans de
 set-stop-fade = Fos de les aturades
 set-pause-fade = Fos de la pausa
@@ -453,12 +458,12 @@ set-early-fade = Fos del que es repeteix quan un segon GO fa entrar el següent
 set-clock-guard = Quant de temps s'ignora GO després que el rellotge llanci el cue preparat
 set-clock-late = Amb quant de retard pot llançar el rellotge un cue que no estava llest
 set-undo = Passos que es poden desfer
-settings-files = FITXERS
+settings-files = Fitxers
 set-preload = Cues que es mantenen a punt
 set-panel = Cues del panell que es mantenen a punt
 set-memory = Memòria per a ells
 set-backups = Versions anteriors de l'espectacle que es guarden
-settings-sound = SO
+settings-sound = So
 settings-sound-more = Té efecte la propera vegada que s'iniciï l'aplicació.
 set-rate = Freqüència de mostreig
 set-buffer = Memòria intermèdia, en mostres

@@ -246,8 +246,10 @@ colour-red = Rot
 colour-orange = Orange
 colour-yellow = Gelb
 colour-green = Grün
+colour-teal = Türkis
 colour-blue = Blau
 colour-violet = Violett
+colour-pink = Rosa
 colour-grey = Grau
 cue-to-standby = Auf Standby setzen
 cue-remove = Löschen
@@ -269,7 +271,7 @@ scene-remove-all = Mit allen Cues löschen
 
 ## The part of a file
 part-title = { $cue }
-part-close = Fenster des Cues schließen
+window-close = Fenster schließen
 tab-part = Ausschnitt, Blenden und Schleifen
 tab-outputs = Pegel und Ausgänge
 tab-picture = Bild
@@ -302,6 +304,7 @@ part-help = Die Marken ziehen oder die Zeiten eingeben. Das Mausrad vergrößert
 
 ## The panel
 panel-title = Panel
+panel-stop = Panel stoppen
 panel-toggle = Panel zeigen oder verbergen
 panel-close = Panel schließen
 panel-add = Zum Panel hinzufügen
@@ -435,9 +438,11 @@ channel-right = Rechts
 
 ## Settings
 settings-title = Einstellungen
+settings-general = Allgemein
+settings-meters = Pegelanzeigen und Warnungen
 set-language = Sprache
 language-system = Die des Systems
-settings-keys = TASTEN
+settings-keys = Tasten
 settings-keys-more = Eine Taste der Liste drücken, um sie zu ändern.
 key-go = GO
 key-stop = Ausblenden und alles stoppen (zweimal: jetzt stoppen)
@@ -445,7 +450,7 @@ key-next = Nächster Cue auf Standby
 key-previous = Voriger Cue auf Standby
 key-pause = Alles anhalten oder fortsetzen
 key-press = Taste drücken…
-settings-show = SHOW
+settings-show = GO und Zeiten
 set-go-interval = Zweites GO ignorieren innerhalb von
 set-stop-fade = Blende der Stopps
 set-pause-fade = Blende beim Anhalten
@@ -453,12 +458,12 @@ set-early-fade = Ausblenden der Wiederholung, wenn ein zweites GO den nächsten 
 set-clock-guard = Wie lange GO ignoriert wird, nachdem die Uhr den Standby-Cue gestartet hat
 set-clock-late = Wie verspätet die Uhr einen Cue starten darf, der nicht bereit war
 set-undo = Schritte zum Rückgängigmachen
-settings-files = DATEIEN
+settings-files = Dateien
 set-preload = Bereitgehaltene Cues
 set-panel = Bereitgehaltene Cues des Panels
 set-memory = Speicher dafür
 set-backups = Aufbewahrte frühere Versionen der Show
-settings-sound = TON
+settings-sound = Ton
 settings-sound-more = Wirkt beim nächsten Start der Anwendung.
 set-rate = Abtastrate
 set-buffer = Puffer, in Samples
