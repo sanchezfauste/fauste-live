@@ -138,13 +138,13 @@ impl Screen {
             let x = row.right() - button.x * n - 6.0 * (n - 1.0);
             Rect::from_min_size(pos2(x, row.top()), button)
         };
-        let (stop, again, pause) = (place(1.0), place(2.0), place(3.0));
+        let (stop, pause, again) = (place(1.0), place(2.0), place(3.0));
         if !voice.stopping {
-            self.pause_voice(ui, pause, voice);
             self.repeat_voice(ui, again, voice);
+            self.pause_voice(ui, pause, voice);
         }
         self.stop_voice(ui, stop, voice);
-        let mut free = row.with_max_x(pause.left() - 10.0);
+        let mut free = row.with_max_x(again.left() - 10.0);
         if voice.looping != Looping::No && !voice.stopping {
             let leave = free.with_min_x(free.right() - 38.0);
             self.leave_loop(ui, leave, icon::SIGN_OUT, voice);

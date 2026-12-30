@@ -4877,6 +4877,21 @@ fn u29_a_press_on_what_a_cue_acts_on_goes_there() {
 }
 
 #[test]
+fn u51_the_buttons_are_once_more_pause_and_stop() {
+    for size in [vec2(1440.0, 860.0), vec2(1200.0, 820.0), vec2(390.0, 844.0)] {
+        let mut s = Stage::on(show(12), size, size.x < 500.0);
+        s.live.apply(GO, s.now, &s.config);
+        s.tell();
+        s.settle();
+        let again = s.place("Repeat 1.1 Overture once when it ends");
+        let pause = s.place("Pause 1.1 Overture");
+        let stop = s.place("Stop 1.1 Overture");
+        assert!(again.right() < pause.left(), "{size:?}");
+        assert!(pause.right() < stop.left(), "{size:?}");
+    }
+}
+
+#[test]
 fn u51_what_sounds_is_repeated_once_more() {
     let mut s = Stage::new();
     let cue = s.cues()[0];
