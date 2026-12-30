@@ -43,6 +43,21 @@ fn r10_with_nothing_sounding_it_says_so_and_moves_on() {
     assert_eq!(s.live.standby(), Some(ids[2]));
 }
 
+/// The operator faded it out: it must not come in later.
+#[test]
+fn r10_a_fade_that_stops_discards_a_cue_that_waits() {
+    let mut s = stage(|a| vec![fade(a, -20.0, false), fade(a, -100.0, true)]);
+    let ids = s.ids();
+    s.update(ids[0], |cue| cue.wait_ms = 30_000);
+    s.go();
+    // One that does not stop it says that there is nothing to fade.
+    assert_eq!(s.go(), notice(Notice::NothingSounding(ids[1])));
+    assert_eq!(s.live.timers().len(), 1);
+    assert_eq!(s.go(), []);
+    assert_eq!(s.live.timers(), []);
+    assert_eq!(s.pass(30_000), []);
+}
+
 #[test]
 fn r10_a_fade_replaces_a_fade() {
     let mut s = stage(|a| vec![fade(a, -100.0, true), fade(a, 0.0, false)]);
