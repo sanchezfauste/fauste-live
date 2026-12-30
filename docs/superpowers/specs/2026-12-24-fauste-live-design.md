@@ -476,7 +476,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 4. Groups in order (R97 to R100).
 5. Times of the day (R101 to R106, U28).
 6. Several cues at once (R150, R151, U40, U41).
-7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R159, U42 to U50).
+7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R161, U42 to U52).
 
 ### Plans of Phase 7
 

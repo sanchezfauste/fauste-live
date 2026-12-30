@@ -90,6 +90,13 @@ turns the time that has sounded into the place in the file, loop after loop: `Sh
 says when each one was left, and the director plans the same end for every device. Each
 loop keeps its file open, so a cue plays up to `MOST_LOOPS`.
 
+What is heard once more (R160, `repeat.rs`) goes on in the same voice. The director reads the
+start of the cue again as soon as it is asked for and sends it as `Mix::Again`; `Mix::Repeat`
+turns it on or off. The mixer changes the clip in the sample after the last one, and with it
+`Shared`, so that the account of the new pass starts at 0: the director knows that it began when
+that `Shared` says that it started. If the end came first, the voice goes to its start as with
+any move, a moment late.
+
 A seek (R34) prepares the clip of the new moment on every device while the
 voice goes on. When all are ready, `Mix::Release` ends the old part with a
 de-click and frees its identity, and the new part rises in the same block with

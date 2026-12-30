@@ -432,10 +432,20 @@ fn r124_nothing_is_projected_on_another_screen() {
         ..order(1, Some(thing(&white, What::Picture)))
     };
     projection.send(&away);
-    projection.tells(|told| match told {
-        Told::Alive(status) => status.lost.then_some(()),
-        _ => None,
-    });
+    // Not even for an instant, while its window opens.
+    let mut is_lost = false;
+    let until = Instant::now() + LONG;
+    let mut after = None;
+    while after.is_none_or(|end| Instant::now() < end) {
+        assert!(!is_like(screen.at(160, 90), WHITE));
+        assert!(Instant::now() < until, "it says nothing");
+        while let Ok(told) = projection.told.try_recv() {
+            is_lost |= matches!(told, Told::Alive(status) if status.lost);
+        }
+        if is_lost && after.is_none() {
+            after = Some(Instant::now() + Duration::from_millis(500));
+        }
+    }
     // It goes on telling, so it would see the screen come back.
     for _ in 0..3 {
         projection.tells(|told| matches!(told, Told::Alive(_)).then_some(()));

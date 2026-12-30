@@ -4,8 +4,8 @@ use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, 
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{
-    Command, Cue, CueId, CueKind, Edit, FadeCue, GoToCue, GroupCue, LeaveCue, Level, Row, Scene,
-    ScreenText, StillCue, StopCue, StopTarget, Then, WaitCue,
+    Colour, Command, Cue, CueId, CueKind, Edit, FadeCue, GoToCue, GroupCue, LeaveCue, Level, Row,
+    Scene, ScreenText, StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
 use super::screen::{Place, Request, Screen, Selected};
@@ -776,6 +776,15 @@ impl Screen {
                 item("part-play", MenuItem::Play(cue));
             }
         }
+        if let Selected::Cue(cue) = line.selected
+            && let Some(voice) = self.view.voice(cue).filter(|voice| !voice.stopping)
+        {
+            item("voice-stop", MenuItem::Stop(cue));
+            match voice.repeats {
+                true => item("voice-repeat-off", MenuItem::Repeat(cue, false)),
+                false => item("voice-repeat", MenuItem::Repeat(cue, true)),
+            }
+        }
         if self.view.is_locked() {
             widgets::note(ui, &self.tr.t("locked"));
             return;
@@ -797,7 +806,9 @@ impl Screen {
             return;
         }
         let mut item = |key: &str, what: MenuItem| {
-            if ui.button(self.tr.t(key)).clicked() {
+            if matches!(what, MenuItem::Line) {
+                ui.separator();
+            } else if ui.button(self.tr.t(key)).clicked() {
                 asked.push(what);
             }
         };
@@ -810,6 +821,19 @@ impl Screen {
                 if is_audio && self.view.controls.is_none() {
                     item("part-open", MenuItem::Configure(cue));
                 }
+                let own = self.view.show.cue(cue);
+                item("", MenuItem::Line);
+                if own.is_some_and(|cue| self.is_heard(cue)) {
+                    item("add-fade-below", MenuItem::Add(cue, Below::Fade));
+                }
+                if own.is_some_and(|cue| self.is_heard(cue) || cue.is_seen()) {
+                    item("add-stop-below", MenuItem::Add(cue, Below::Stop));
+                }
+                if self.has_loop(cue) {
+                    item("add-leave-below", MenuItem::Add(cue, Below::Leave));
+                }
+                item("add-wait-below", MenuItem::Add(cue, Below::Wait));
+                item("", MenuItem::Line);
                 item("cue-mark", MenuItem::Mark(cue));
                 item("cue-duplicate", MenuItem::Duplicate(cue));
                 let turn = if line.off {
@@ -821,6 +845,12 @@ impl Screen {
                 item("settings-copy", MenuItem::Copy(cue));
                 item("move-up", MenuItem::Move(line.selected, true));
                 item("move-down", MenuItem::Move(line.selected, false));
+                if !self.view.show.elsewhere(cue).is_empty() {
+                    item("group-bring", MenuItem::Bring(cue));
+                }
+                if own.is_some_and(|cue| !matches!(cue.kind, CueKind::GoTo(_))) {
+                    item("group-make", MenuItem::Gather(cue));
+                }
                 if self.view.show.holder(cue).is_some() {
                     item("group-out", MenuItem::TakeOut(cue));
                 }
@@ -829,6 +859,12 @@ impl Screen {
                     item("group-remove-all", MenuItem::Remove(line.selected, true));
                 } else {
                     item("cue-remove", MenuItem::Remove(line.selected, false));
+                }
+                if let Some(now) = own.map(|cue| cue.colour)
+                    && let Some(colour) = self.colours(ui, Some(now))
+                {
+                    asked.push(MenuItem::Colour(cue, colour));
+                    ui.close();
                 }
             }
             Selected::Scene(_) => {
@@ -849,6 +885,11 @@ impl Screen {
                     self.do_to_all(cues, what);
                 }
             }
+            MenuItem::Line => {}
+            MenuItem::Add(cue, what) => self.add_below(ui, cue, what),
+            MenuItem::Stop(cue) => self.command(Command::StopCue(cue)),
+            MenuItem::Repeat(cue, on) => self.command(Command::Repeat { cue, on }),
+            MenuItem::Colour(cue, colour) => self.change_cue(cue, |cue| cue.colour = colour),
             MenuItem::Standby(cue) => self.command(Command::Standby(cue)),
             MenuItem::Duplicate(cue) => self.duplicate(cue),
             MenuItem::Turn(cue) => self.change_cue(cue, |cue| cue.off = !cue.off),
@@ -863,6 +904,11 @@ impl Screen {
             MenuItem::Configure(cue) => {
                 self.select(ui, Selected::Cue(cue));
                 self.open_part(cue);
+            }
+            MenuItem::Gather(cue) => self.gather(vec![cue]),
+            MenuItem::Bring(group) => {
+                let cues = self.view.show.to_bring(group);
+                self.edit(Edit::PutInto { group, cues });
             }
             MenuItem::TakeOut(cue) => self.edit(Edit::TakeOut(vec![cue])),
             MenuItem::Remove(Selected::Cue(cue), true) => {
@@ -1007,6 +1053,47 @@ impl Screen {
         }
     }
 
+    fn add_fade(&mut self, target: CueId, place: Place) {
+        let name = self.acting_name("fade-named", target);
+        let fade = FadeCue {
+            target,
+            level: Some(Level::OFF),
+            sends: Vec::new(),
+            duration_ms: 3000,
+            curve: fl_model::Curve::EqualPower,
+            stop_target: true,
+        };
+        self.add_cue(&name, CueKind::Fade(fade), place);
+    }
+
+    fn add_stop(&mut self, target: StopTarget, place: Place) {
+        let name = self.stop_name(target);
+        let fade_ms = self.view.config.stop.fade_ms;
+        self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }), place);
+    }
+
+    fn add_leave(&mut self, target: CueId, place: Place) {
+        let name = self.acting_name("leave-named", target);
+        self.add_cue(&name, CueKind::Leave(LeaveCue { target }), place);
+    }
+
+    fn add_wait(&mut self, place: Place) {
+        let name = self.tr.t("wait-named");
+        let duration_ms = 5000;
+        self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }), place);
+    }
+
+    /// What acts on a cue goes right under it (U52).
+    fn add_below(&mut self, ui: &Ui, cue: CueId, what: Below) {
+        self.select(ui, Selected::Cue(cue));
+        match what {
+            Below::Fade => self.add_fade(cue, Place::List),
+            Below::Stop => self.add_stop(StopTarget::Cue(cue), Place::List),
+            Below::Leave => self.add_leave(cue, Place::List),
+            Below::Wait => self.add_wait(Place::List),
+        }
+    }
+
     /// The kinds of cue, to add one.
     pub(super) fn add_kinds(&mut self, ui: &mut Ui, place: Place) {
         if ui.button(self.tr.t("add-audio")).clicked() {
@@ -1022,41 +1109,23 @@ impl Screen {
         if fade.clicked()
             && let Some(target) = target
         {
-            let name = self.acting_name("fade-named", target);
-            self.add_cue(
-                &name,
-                CueKind::Fade(FadeCue {
-                    target,
-                    level: Some(Level::OFF),
-                    sends: Vec::new(),
-                    duration_ms: 3000,
-                    curve: fl_model::Curve::EqualPower,
-                    stop_target: true,
-                }),
-                place,
-            );
+            self.add_fade(target, place);
         }
         if ui.button(self.tr.t("add-stop")).clicked() {
             // The one that is selected, as a fade. Without one, everything.
             let target = self.selected_target(true);
-            let target = target.map_or(StopTarget::All, StopTarget::Cue);
-            let name = self.stop_name(target);
-            let fade_ms = self.view.config.stop.fade_ms;
-            self.add_cue(&name, CueKind::Stop(StopCue { target, fade_ms }), place);
+            self.add_stop(target.map_or(StopTarget::All, StopTarget::Cue), place);
         }
         let target = self.loop_target().or(target);
         let leave = ui.add_enabled(target.is_some(), egui::Button::new(self.tr.t("add-leave")));
         if leave.clicked()
             && let Some(target) = target
         {
-            let name = self.acting_name("leave-named", target);
-            self.add_cue(&name, CueKind::Leave(LeaveCue { target }), place);
+            self.add_leave(target, place);
         }
         // Nothing follows a cue of the panel, so a wait is of no use there.
         if place == Place::List && ui.button(self.tr.t("add-wait")).clicked() {
-            let name = self.tr.t("wait-named");
-            let duration_ms = 5000;
-            self.add_cue(&name, CueKind::Wait(WaitCue { duration_ms }), place);
+            self.add_wait(place);
         }
         // Nor does the standby go to the panel.
         let first = self.jump_target();
@@ -1211,9 +1280,24 @@ impl Screen {
     }
 }
 
+/// What is added under a cue, from its menu.
+#[derive(Debug, Clone, Copy)]
+enum Below {
+    Fade,
+    Stop,
+    Leave,
+    Wait,
+}
+
 /// What was chosen in the menu of a row.
 #[derive(Debug, Clone, Copy)]
 enum MenuItem {
+    /// Between two parts of the menu.
+    Line,
+    Add(CueId, Below),
+    Stop(CueId),
+    Repeat(CueId, bool),
+    Colour(CueId, Option<Colour>),
     /// The first of several.
     Mark(CueId),
     /// To those that are selected.
@@ -1223,6 +1307,10 @@ enum MenuItem {
     Play(CueId),
     /// In its window.
     Configure(CueId),
+    /// In a new group.
+    Gather(CueId),
+    /// Those of a group that are elsewhere (R161).
+    Bring(CueId),
     /// Of its group.
     TakeOut(CueId),
     Duplicate(CueId),

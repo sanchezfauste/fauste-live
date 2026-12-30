@@ -40,6 +40,7 @@ struct Stage {
     lost: bool,
     delay_ms: Option<u32>,
     looping: Looping,
+    repeats: bool,
     /// Where each cue that sounds is.
     position: f64,
     /// Of each output.
@@ -120,6 +121,7 @@ impl Stage {
             lost: false,
             delay_ms: None,
             looping: Looping::No,
+            repeats: false,
             position: 80.0,
             peaks: vec![0.0, 0.0],
             tone: None,
@@ -224,6 +226,7 @@ impl Stage {
                     stopping: voice.stops_at.is_some(),
                     paused: voice.paused,
                     looping: self.looping,
+                    repeats: self.repeats,
                     peaks: [0.5, 0.25],
                 })
                 .collect(),
@@ -4582,6 +4585,71 @@ fn u29_a_press_on_what_a_cue_acts_on_goes_there() {
     let at = pos2(row.right() - 100.0, row.center().y);
     s.drag(at, at);
     assert_eq!(s.field("Name").value().as_deref(), Some("Overture"));
+}
+
+#[test]
+fn u51_what_sounds_is_repeated_once_more() {
+    let mut s = Stage::new();
+    let cue = s.cues()[0];
+    s.key(Key::Space);
+    s.commands();
+    let stop = s.place("Stop 1.1 Overture");
+    s.click("Repeat 1.1 Overture once when it ends");
+    let asked = |on| [Command::Repeat { cue, on }];
+    assert_eq!(s.commands(), asked(true));
+    s.repeats = true;
+    s.tell();
+    s.settle();
+    assert_eq!(s.place("Stop 1.1 Overture"), stop);
+    s.click("1.1 Overture will be repeated once: do not repeat it");
+    assert_eq!(s.commands(), asked(false));
+}
+
+#[test]
+fn u51_what_the_next_go_ends_is_not_repeated() {
+    let mut s = Stage::new();
+    s.change(0, |cue| cue.then = Then::AtGo);
+    s.key(Key::Space);
+    s.commands();
+    s.looping = Looping::Yes;
+    s.tell();
+    s.settle();
+    s.click("Repeat 1.1 Overture once when it ends");
+    assert_eq!(s.commands(), []);
+}
+
+#[test]
+fn u52_the_menu_of_a_cue_adds_a_fade_right_under_it() {
+    let mut s = Stage::new();
+    let ids = s.cues();
+    s.row("1.1 Overture").click_secondary();
+    s.settle();
+    assert!(!s.sees("Add its loop exit below"), "it has none");
+    s.click("Add a fade of it below");
+    let id = s.cues()[1];
+    assert!(!ids.contains(&id));
+    let cue = s.live.show().cue(id).unwrap().clone();
+    assert!(matches!(cue.kind, CueKind::Fade(ref fade) if fade.target == ids[0]));
+    assert_eq!(cue.name, "Fade out Overture");
+}
+
+#[test]
+fn r161_a_group_brings_its_cues_inside() {
+    let mut s = Stage::new();
+    let ids = s.cues();
+    s.change(1, |cue| {
+        cue.kind = CueKind::Group(fl_model::GroupCue {
+            cues: vec![ids[2], ids[0]],
+            order: None,
+        });
+    });
+    s.click_row("1.2");
+    s.h.get_by_label("Bring its cues inside").scroll_to_me();
+    s.settle();
+    s.click("Bring its cues inside");
+    assert_eq!(s.cues()[..3], [ids[1], ids[2], ids[0]]);
+    assert_eq!(held(&s, ids[1]), [ids[2], ids[0]]);
+    assert!(!s.sees("Bring its cues inside"));
 }
 
 #[test]

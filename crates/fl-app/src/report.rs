@@ -223,6 +223,14 @@ fn in_words(tr: &I18n, what: &Happened) -> Option<(String, Option<CueId>)> {
             Command::ResumeAll => (tr.t("resume-all"), None),
             Command::NextIn(cue) => (tr.t("report-next-in"), Some(*cue)),
             Command::LeaveLoop(cue) => (tr.t("report-leave"), Some(*cue)),
+            Command::Repeat { cue, on } => {
+                let what = if *on {
+                    "report-repeat"
+                } else {
+                    "report-repeat-off"
+                };
+                (tr.t(what), Some(*cue))
+            }
             Command::AcceptTimes => (tr.t("times-accept"), None),
             Command::CancelTime(cue) => (tr.t("report-cancel-time"), Some(*cue)),
             Command::RestoreTime(cue) => (tr.t("report-restore-time"), Some(*cue)),

@@ -55,6 +55,12 @@ pub enum Command {
     SetMode(Mode),
     /// The loop of a cue that sounds ends with the pass in progress (R38).
     LeaveLoop(CueId),
+    /// A cue that sounds is heard once more when it reaches its end, or not
+    /// (R160).
+    Repeat {
+        cue: CueId,
+        on: bool,
+    },
     /// It waits where it is (R88).
     PauseCue(CueId),
     ResumeCue(CueId),
@@ -83,6 +89,8 @@ pub enum Event {
     MediaLoading(CueId),
     MediaBroken(CueId),
     VoiceEnded(VoiceId),
+    /// It reached its end and is at its start again (R160).
+    Repeated(VoiceId),
     /// What [`Live::crosses`] said is this near its end (R98).
     Crosses {
         voice: VoiceId,
@@ -143,6 +151,12 @@ pub enum Action {
     LeaveLoop {
         voice: VoiceId,
         all: bool,
+    },
+    /// At its end it goes on from its start, once, with the level and the
+    /// fades that it has (R160).
+    Repeat {
+        voice: VoiceId,
+        on: bool,
     },
     /// It waits where it is, with its fades.
     Pause {
@@ -225,6 +239,8 @@ pub struct Voice {
     pub(crate) holds: bool,
     /// It waits where it is, in silence (R88).
     pub paused: bool,
+    /// It is heard once more when it ends (R160).
+    pub repeats: bool,
 }
 
 /// A group in order that is going (R100).
@@ -578,7 +594,7 @@ impl Live {
     /// (R98).
     pub fn crosses(&self, voice: VoiceId) -> Option<(CueId, u32)> {
         let round = self.chains.round_of(voice)?;
-        let of_it = |v: &&Voice| v.id == voice && v.stops_at.is_none() && !v.paused;
+        let of_it = |v: &&Voice| v.id == voice && v.stops_at.is_none() && !v.paused && !v.repeats;
         let cue = self.voices.iter().find(of_it)?.cue;
         self.crossing(round, cue)
     }
@@ -820,6 +836,7 @@ impl Live {
             }
             // Nothing enters after it (R87).
             Command::LeaveLoop(id) => self.leave_loop(id),
+            Command::Repeat { cue, on } => self.repeat(cue, on),
             Command::PauseCue(id) => self.pause(|voice| voice.cue == id, config),
             Command::ResumeCue(id) => self.resume_voices(|voice| voice.cue == id, config),
             Command::NextIn(id) => self.next_in(id, now, config),
@@ -879,6 +896,12 @@ impl Live {
                     Some(entering) => self.enter(entering, now, config),
                     None => Vec::new(),
                 };
+            }
+            Event::Repeated(voice) => {
+                for voice in self.voices.iter_mut().filter(|v| v.id == voice) {
+                    voice.repeats = false;
+                }
+                return Vec::new();
             }
             Event::Crosses { voice, fade_ms } => {
                 return self.cross(voice, fade_ms, now);
@@ -1592,6 +1615,7 @@ impl Live {
             chain: link.chain,
             holds: false,
             paused: false,
+            repeats: false,
         });
         // After another one of its group (R98).
         let round = self.chains.round(link.group);
@@ -1810,6 +1834,23 @@ impl Live {
             next.is_some_and(|next| members.iter().any(|(cue, _)| *cue == next.cue))
         });
         rounds || waited
+    }
+
+    fn repeat(&mut self, id: CueId, on: bool) -> Vec<Action> {
+        // The end of this one is for the cue that enters (R83).
+        let ends = self.entering.map(|entering| entering.after);
+        let can = |voice: &&mut Voice| {
+            let is_on = voice.stops_at.is_none() && !voice.holds;
+            voice.cue == id && is_on && Some(voice.id) != ends && voice.repeats != on
+        };
+        let turn = |voice: &mut Voice| {
+            voice.repeats = on;
+            Action::Repeat {
+                voice: voice.id,
+                on,
+            }
+        };
+        self.voices.iter_mut().filter(can).map(turn).collect()
     }
 
     /// Nothing when the cue does not sound.

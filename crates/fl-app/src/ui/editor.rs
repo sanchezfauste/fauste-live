@@ -773,6 +773,13 @@ impl Screen {
         }
         let mut edit = None;
         let show = self.view.show.clone();
+        if !show.elsewhere(id).is_empty() {
+            self.warning(ui, &self.tr.t("group-elsewhere"));
+            if ui.button(self.tr.t("group-bring")).clicked() {
+                let cues = show.to_bring(id);
+                edit = Some(Edit::PutInto { group: id, cues });
+            }
+        }
         let is_seen = |cue: CueId| show.holder(cue) == Some(id);
         for (place, cue) in group.cues.iter().enumerate() {
             ui.horizontal(|ui| {

@@ -110,6 +110,7 @@ fn step() -> impl Strategy<Value = Step> {
         2 => (cue(), any::<bool>()).prop_map(|(id, stays)| Step::Seen(id, stays)),
         1 => Just(Step::Do(Command::PauseAll)),
         1 => Just(Step::Do(Command::ResumeAll)),
+        1 => (cue(), any::<bool>()).prop_map(|(cue, on)| Step::Do(Command::Repeat { cue, on })),
         1 => cue().prop_map(|id| Step::Do(Command::PauseCue(id))),
         1 => cue().prop_map(|id| Step::Do(Command::ResumeCue(id))),
         3 => edit.prop_map(|edit| Step::Do(Command::Edit(edit))),

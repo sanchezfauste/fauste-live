@@ -347,6 +347,38 @@ fn r155_two_halves_that_meet_go_in_the_order_that_is_seen() {
 }
 
 #[test]
+fn r161_the_cues_of_a_group_are_brought_inside_in_their_order() {
+    let mut s = Stage::with(4);
+    let ids = s.ids();
+    s.edit(Edit::AddCue {
+        index: 1,
+        cue: group(vec![ids[3], ids[0], ids[1]], Some(InOrder::default())),
+    });
+    let id = s.ids()[1];
+    let show = s.live.show();
+    // The third one is right under it: it is inside already.
+    assert_eq!(show.elsewhere(id), [ids[3], ids[0]]);
+    let cues = show.to_bring(id);
+    s.edit(Edit::PutInto { group: id, cues });
+    assert_eq!(rows(&s), "G .a3 .a0 .a1 a2");
+    assert_eq!(held(&s, id), ["a3", "a0", "a1"], "as they were fired");
+    assert_eq!(s.live.show().elsewhere(id), []);
+}
+
+#[test]
+fn r161_what_another_group_shows_stays_there() {
+    let (mut s, id) = stage();
+    let inside = s.ids()[2];
+    s.edit(Edit::AddCue {
+        index: 0,
+        cue: group(vec![inside], None),
+    });
+    let other = s.ids()[0];
+    assert_ne!(other, id);
+    assert_eq!(s.live.show().elsewhere(other), []);
+}
+
+#[test]
 fn r157_the_level_of_what_enters_is_no_step_of_undo() {
     let mut s = Stage::with(1);
     s.edit(Edit::AddCue {

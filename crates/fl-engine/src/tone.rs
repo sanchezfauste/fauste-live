@@ -5,7 +5,7 @@ use std::f32::consts::TAU;
 use fl_model::{DeviceRef, Layout, Level, Mode, Notice, OutputId, Send, VoiceId};
 
 use crate::clip::Clip;
-use crate::director::{Director, EngineNotice, Gains, Part};
+use crate::director::{Director, EngineNotice, Gains, NextPass, Part};
 use crate::mixer::{Mix, Pan, Voice};
 
 /// Next to that of the headphones, and far from those of the show.
@@ -66,6 +66,7 @@ impl Director {
             loops_over: 0,
             starved: 0,
             replaced: false,
+            again: NextPass::NotAsked,
         };
         self.tone.now = Some((id, part));
     }

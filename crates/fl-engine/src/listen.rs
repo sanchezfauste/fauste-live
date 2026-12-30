@@ -7,7 +7,7 @@ use fl_model::{CueId, CueKind, DeviceRef, Route, VoiceId};
 use serde::{Deserialize, Serialize};
 
 use crate::clip::Clip;
-use crate::director::{Director, EngineNotice, Fade, Part, Pending, Purpose, Sounding};
+use crate::director::{Director, EngineNotice, Fade, NextPass, Part, Pending, Purpose, Sounding};
 use crate::mixer::{Mix, Pan, Voice};
 use crate::reader::{Job, PREPARERS};
 
@@ -217,6 +217,7 @@ impl Director {
             loops_over: 0,
             starved: 0,
             replaced: false,
+            again: NextPass::NotAsked,
         };
         if let Some(listening) = &mut self.listen.now {
             listening.sounding = Some(Sounding {

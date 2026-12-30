@@ -22,6 +22,7 @@ mod patch;
 mod pause;
 mod preparing;
 mod rehearsal;
+mod repeat;
 mod route;
 mod scenes;
 mod screen;

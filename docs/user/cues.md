@@ -40,6 +40,8 @@ or after its group. **Acts on**, in its details, changes it; a group can be chos
 it reaches all its cues. With no cue selected, a stop silences everything. In the row, a press on
 the name at the right goes to that cue.
 
+The menu of a cue, with the right button, adds these cues right under it.
+
 A **wait** delays the cue after it: GO, five seconds, and the next one enters. To delay a
 single cue, its own **Wait before it** is simpler.
 
@@ -116,6 +118,10 @@ the list as it enters. The panel is not touched unless you mark it.
 same button makes it go on. Each cue that sounds has its own pause in its row. While
 something is paused a notice says so, and GO still fires the next cue. Nothing goes on by
 itself.
+
+If the scene lasts longer than the music, press **once more** in the row of what sounds: when
+it reaches its end it begins again, without a gap, and the button goes back by itself. Press it
+again before the end if it is not needed any more.
 
 ## Not tonight
 
