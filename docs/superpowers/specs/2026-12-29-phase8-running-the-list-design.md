@@ -136,6 +136,7 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 - **U50** A new fade, stop or loop exit acts on the cue that is selected, of the list or of the panel. With none that sounds, a stop is of everything, and the others take the last one that sounds before it; a loop exit, the last one with a loop. It goes after the group of that cue, because inside it would act as the cue starts, and so does a wait if the group is not in order. Its name says on what it acts, and follows it while it was not changed by hand. The details of a chain say which cue comes next.
 - **U51** The row of what sounds has three buttons with signs, always in the same places: pause, once more and stop. The one of once more stays pressed until it begins again, and meanwhile its end is not announced (U21).
 - **U52** The menu of a cue adds right under it a fade, a stop or a wait of it, and its loop exit if it has a loop. It also makes a group with it, changes its colour and, while it sounds, stops it or repeats it once.
+- **U56** A group folds, as a scene does (U7), with the arrow of its row or from its menu. Folded, it says how many cues it holds and whether one sounds; GO fires the same. What is put in it, found or on standby unfolds it. **Fold every scene and group** is in the menu of the show.
 
 All of it is also in the layout for small screens (U17 to U19).
 

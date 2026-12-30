@@ -3181,6 +3181,58 @@ fn u54_the_pages_are_turned_with_keys_and_deleted_whole() {
     assert!(s.live.show().button(bell).is_some(), "one step");
 }
 
+#[test]
+fn u56_a_group_folds_and_says_what_it_hides() {
+    let mut s = Stage::with(show(3));
+    let cues = s.cues();
+    let ids = vec![cues[2], cues[3]];
+    s.live.apply(
+        Command::Edit(Edit::Gather {
+            cues: ids,
+            group: NewCue::new("Storm", CueKind::Group(GroupCue::default())),
+        }),
+        s.now,
+        &s.config,
+    );
+    s.tell();
+    s.settle();
+    let rows = |s: &Stage, name: &str| s.sees(name);
+    assert!(rows(&s, "Thunder1") && rows(&s, "Thunder2"));
+    // The arrow is where the kind of the others is.
+    let group = s.live.show().cues[2].id;
+    let number = s.live.show().cues[2].number.clone();
+    let start = format!("{number} Storm");
+    let start = start.trim();
+    let arrow = s.row(start).rect().left_center() + vec2(113.0, 0.0);
+    s.h.hover_at(arrow);
+    for pressed in [true, false] {
+        s.h.event(egui::Event::PointerButton {
+            pos: arrow,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        });
+    }
+    s.settle();
+    assert!(!s.sees("Thunder1") && !s.sees("Thunder2"));
+    assert!(s.sees("folded") && s.sees("Thunder3"));
+    // GO fires the same, and the row says that something in it sounds.
+    s.live.apply(Command::Standby(group), s.now, &s.config);
+    s.live.apply(GO, s.now, &s.config);
+    s.tell();
+    s.settle();
+    let row = s.row(start).accesskit_node().label().unwrap();
+    assert!(row.contains("sounding"), "{row}");
+    // What is added in it is seen.
+    s.click_row(start);
+    s.h.state_mut()
+        .add_files(vec!["/Wind.wav".into()], Place::List);
+    s.settle();
+    assert!(s.sees("Wind") && s.sees("Thunder1"));
+    let wind = s.live.show().cues.iter().find(|cue| cue.name == "Wind");
+    assert_eq!(s.live.show().holder(wind.unwrap().id), Some(group));
+}
+
 /// A window with room for the column.
 fn large(panel: bool) -> Stage {
     let mut s = Stage::on(show(12), vec2(1440.0, 860.0), false);

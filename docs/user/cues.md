@@ -84,6 +84,8 @@ To make one, [select several cues](#scenes) and press **Group**. Then:
 - Drag a cue between those of the group and it is in; drag it out and it is not. **Take out
   of the group** does the same.
 - With the group selected, what you add goes in it.
+- The arrow of its row folds it, to see a long list at a glance. Folded, it says how many cues
+  it holds and whether one of them sounds.
 - **Ungroup** leaves the cues in the list. **Delete the group with its cues** does not.
 
 In its details, choose how GO fires them. The row of the group has the sign of each way:

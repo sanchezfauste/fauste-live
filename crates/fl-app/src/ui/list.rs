@@ -11,7 +11,7 @@ use fl_model::{
 use super::clocks::Clocks;
 use super::screen::{Place, Request, Screen, Selected};
 use super::several::ToAll;
-use super::view::{Folded, full_name, name_of, shown};
+use super::view::{Folded, Folds, full_name, name_of, shown};
 use super::{theme, widgets};
 
 const ROW: f32 = 34.0;
@@ -63,6 +63,8 @@ struct Line {
     notes: String,
     /// Of a scene: whether it is folded, and what it hides.
     scene: Option<Option<Folded>>,
+    /// The same of a group with cues under it.
+    group: Option<Option<Folded>>,
 }
 
 /// What surrounds a cue.
@@ -249,6 +251,13 @@ impl Screen {
         if self.touch { TOUCH_ROW } else { ROW }
     }
 
+    pub(super) fn folds(&self) -> Folds {
+        Folds {
+            scenes: self.folded.clone(),
+            groups: self.folded_groups.clone(),
+        }
+    }
+
     pub(super) fn list(&mut self, ui: &mut Ui) {
         self.rows_seen = Some(ui.max_rect());
         let height = self.row_height();
@@ -262,7 +271,7 @@ impl Screen {
         }
         let area = ui.available_rect_before_wrap();
 
-        let folded = self.folded.clone();
+        let folded = self.folds();
         let (show, state) = (self.view.show.clone(), self.view.state.clone());
         let shown = shown(&show, &state, &folded);
         let blocks = show.blocks();
@@ -317,7 +326,11 @@ impl Screen {
                 lines.push(match row.row {
                     Row::Cue(cue) => {
                         let inside = blocks.get(row.index).copied().unwrap_or_default();
-                        self.cue_line(cue, row.depth, inside)
+                        let mut line = self.cue_line(cue, row.depth, inside);
+                        let next = blocks.get(row.index + 1).map_or(0, |(held, _)| *held);
+                        line.group =
+                            (next > inside.0 || row.folded.is_some()).then_some(row.folded);
+                        line
                     }
                     Row::Scene(scene) => scene_line(scene, row.folded),
                 });
@@ -418,6 +431,7 @@ impl Screen {
             sign: Self::kind_sign(&cue.kind),
             notes: cue.notes.split_whitespace().collect::<Vec<_>>().join(" "),
             scene: None,
+            group: None,
         }
     }
 
@@ -512,6 +526,17 @@ impl Screen {
                 parts.push(self.tr.tn("scene-cues", folded.cues));
             }
         }
+        if let Some(Some(folded)) = line.group {
+            parts.push(self.tr.t("row-folded"));
+            for (is, key) in [
+                (folded.standby, "row-standby"),
+                (folded.sounding, "row-sounding"),
+            ] {
+                if is {
+                    parts.push(self.tr.t(key));
+                }
+            }
+        }
         parts.extend([line.kind.clone(), line.time.clone(), line.target.0.clone()]);
         if let Some(chain) = &line.chain {
             parts.push(chain.words.clone());
@@ -594,6 +619,8 @@ impl Screen {
             None if line.sounding => icon::SPEAKER_HIGH,
             None if line.asked => icon::HOURGLASS,
             None if line.shown => icon::PROJECTOR_SCREEN,
+            // Where there is no column for the kind.
+            None if rect.width() < NARROW => fold_sign(line).unwrap_or(""),
             None => "",
         };
         // It keeps its place, but it does not count.
@@ -678,7 +705,7 @@ impl Screen {
                 widgets::line(painter, notes, left, &line.notes, small, colour);
             }
         }
-        if let Some(Some(folded)) = line.scene {
+        if let Some(Some(folded)) = line.scene.or(line.group) {
             name.min.x += width + 14.0;
             self.draw_folded(ui, name, folded);
         }
@@ -696,7 +723,8 @@ impl Screen {
             };
             let place = columns.kind;
             let font = theme::font(16.0);
-            widgets::line(painter, place, center, line.sign, font, quiet);
+            let sign = fold_sign(line).unwrap_or(line.sign);
+            widgets::line(painter, place, center, sign, font, quiet);
         }
         let (clocks, is_wide) = (&line.clocks, rect.width() >= ROOMY);
         for (cell, place) in [
@@ -774,6 +802,12 @@ impl Screen {
             if !self.folded.remove(&scene) {
                 self.folded.insert(scene);
             }
+        } else if response.clicked()
+            && line.group.is_some()
+            && pointer.is_some_and(|at| fold_place(rect).contains(at))
+            && let Selected::Cue(group) = line.selected
+        {
+            self.turn_fold(group);
         } else if response.double_clicked()
             && let Selected::Cue(cue) = line.selected
         {
@@ -790,6 +824,12 @@ impl Screen {
             self.select(ui, line.selected);
         }
         Popup::context_menu(response).show(|ui| self.row_menu(ui, line, asked));
+    }
+
+    fn turn_fold(&mut self, group: CueId) {
+        if !self.folded_groups.remove(&group) {
+            self.folded_groups.insert(group);
+        }
     }
 
     /// Plays the cue that is selected, or stops it (U12). It is with its
@@ -864,6 +904,13 @@ impl Screen {
             if plays && !line.sounding && !line.asked {
                 item("part-play", MenuItem::Play(cue));
             }
+        }
+        if let (Selected::Cue(cue), Some(folded)) = (line.selected, line.group) {
+            let says = match folded {
+                Some(_) => "group-unfold",
+                None => "group-fold",
+            };
+            item(says, MenuItem::Fold(cue));
         }
         if let Selected::Cue(cue) = line.selected
             && let Some(voice) = self.view.voice(cue).filter(|voice| !voice.stopping)
@@ -994,6 +1041,7 @@ impl Screen {
                 self.select(ui, Selected::Cue(cue));
                 self.open_part(cue);
             }
+            MenuItem::Fold(group) => self.turn_fold(group),
             MenuItem::Gather(cue) => self.gather(vec![cue]),
             MenuItem::Bring(group) => {
                 let cues = self.view.show.to_bring(group);
@@ -1398,6 +1446,8 @@ enum MenuItem {
     Configure(CueId),
     /// In a new group.
     Gather(CueId),
+    /// It folds a group, or unfolds it.
+    Fold(CueId),
     /// Those of a group that are elsewhere (R161).
     Bring(CueId),
     /// Of its group.
@@ -1412,6 +1462,24 @@ enum MenuItem {
     Renumber(Selected),
     /// `true`: with all that a scene or a group holds.
     Remove(Selected, bool),
+}
+
+/// The arrow of a group with cues under it.
+fn fold_sign(line: &Line) -> Option<&'static str> {
+    line.group.map(|folded| match folded {
+        Some(_) => icon::CARET_RIGHT,
+        None => icon::CARET_DOWN,
+    })
+}
+
+/// Where that arrow is.
+fn fold_place(row: Rect) -> Rect {
+    let columns = Columns::of(row);
+    let place = match row.width() < NARROW {
+        true => columns.sign,
+        false => columns.kind,
+    };
+    place.expand2(vec2(3.0, 0.0))
 }
 
 fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
@@ -1439,5 +1507,6 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         sign: "",
         notes: String::new(),
         scene: Some(folded),
+        group: None,
     }
 }

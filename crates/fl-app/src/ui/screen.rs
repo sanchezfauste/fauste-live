@@ -173,6 +173,7 @@ pub struct Screen {
     /// the second of two clicks finds the same row.
     opens: f64,
     pub(super) folded: HashSet<SceneId>,
+    pub(super) folded_groups: HashSet<CueId>,
     draft: Option<Draft>,
     /// Whether a text field had the focus in the last frame.
     pub(super) typing: bool,
@@ -266,6 +267,7 @@ impl Screen {
             marked: super::several::Marked::default(),
             opens: 0.0,
             folded: HashSet::new(),
+            folded_groups: HashSet::new(),
             draft: None,
             typing: false,
             capturing: None,
@@ -386,6 +388,9 @@ impl Screen {
         let new = new.or(button.map(Selected::Cue));
         if new.is_some() {
             self.adding = false;
+            if let Some(Selected::Cue(cue)) = new {
+                self.unfold_to(cue);
+            }
             self.selected = new;
             self.reveal = new;
             // Several at once are all selected, to be moved together.
@@ -556,12 +561,36 @@ impl Screen {
         self.folded.insert(scene);
     }
 
+    /// Every scene and every group.
+    pub(super) fn fold_all(&mut self, fold: bool) {
+        self.folded.clear();
+        self.folded_groups.clear();
+        if fold {
+            let show = &self.view.show;
+            self.folded.extend(show.scenes.iter().map(|scene| scene.id));
+            let groups = show.cues.iter();
+            let groups = groups.filter(|cue| matches!(cue.kind, CueKind::Group(_)));
+            self.folded_groups.extend(groups.map(|cue| cue.id));
+        }
+    }
+
+    /// Opens the scenes and the groups that hide a cue.
+    pub(super) fn unfold_to(&mut self, cue: CueId) {
+        let show = &self.view.show;
+        let holders = show.holders(cue);
+        self.folded.retain(|scene| !holders.contains(scene));
+        let mut inside = show.holder(cue);
+        while let Some(group) = inside {
+            self.folded_groups.remove(&group);
+            inside = show.holder(group);
+        }
+    }
+
     /// Selects a row and brings it into view, wherever it is.
     pub(super) fn bring(&mut self, ui: &egui::Ui, selected: Selected) {
         self.page = Page::List;
         if let Selected::Cue(cue) = selected {
-            let holders = self.view.show.holders(cue);
-            self.folded.retain(|scene| !holders.contains(scene));
+            self.unfold_to(cue);
         }
         self.select(ui, selected);
         self.reveal = Some(selected);

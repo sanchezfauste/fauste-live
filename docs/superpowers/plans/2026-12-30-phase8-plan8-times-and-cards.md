@@ -10,6 +10,7 @@
 - [x] `fl-model`, `fl-engine`: what waits says what it comes after; `fl-app`: `clocks.rs` and the columns (U53).
 - [x] `fl-app`: `cards.rs`, the column of what sounds, the strip of the outputs and the window of the details (U55).
 - [x] `fl-app`: the pages always seen, their keys and their deletion (U54).
+- [x] `fl-app`: groups that fold (U56).
 - [x] Guide, technical documents; eleven languages.
 - [x] Whole suite and a review by the author.
 
