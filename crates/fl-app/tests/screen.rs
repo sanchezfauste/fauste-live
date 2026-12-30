@@ -3341,6 +3341,18 @@ fn u55_what_sounds_is_at_the_right_and_nothing_moves() {
 }
 
 #[test]
+fn u55_the_cards_do_not_cover_one_another() {
+    let mut s = large(false);
+    s.key(Key::Space);
+    s.now += Duration::from_secs(2);
+    s.key(Key::Space);
+    let stop = |name: &str| s.h.get_by_label(name).rect().top();
+    let (first, second) = (stop("Stop 1.1 Overture"), stop("Stop 1.2 Rain"));
+    // A whole card is 114 points high, and 6 apart from the next one.
+    assert_eq!((second - first).abs(), 120.0);
+}
+
+#[test]
 fn u55_the_details_have_room_or_a_window() {
     // Beside the list, without the panel.
     let mut s = large(false);
