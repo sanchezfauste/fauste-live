@@ -13,6 +13,13 @@ GO est fait pour ne pas surprendre :
   Un avis dit pourquoi. Pour continuer, passez au suivant avec la flèche bas.
 - Si le cue se charge encore, il sonne dès qu'il est prêt.
 
+## Ce que dit une ligne {#what-a-row-says}
+
+À côté du nom de chaque cue se trouvent ses notes, dans la limite de la place, ou seulement le
+signe d'une feuille s'il n'y en a pas. Viennent ensuite les signes de ce qu'il fait : son
+attente, ses [boucles](sound.md#loops) avec leurs passages (∞ jusqu'à ce que vous en sortiez)
+et ce qui vient après.
+
 ## Les types de cue {#the-kinds-of-cue}
 
 Appuyez sur **Ajouter** :
@@ -113,6 +120,13 @@ car ils peuvent être dans votre conduite. **Renuméroter** les change quand vou
 
 ## Moins d'étapes {#fewer-steps}
 
+- **Plusieurs cues à la fois :** Ctrl+clic (⌘ sur macOS) ajoute un cue à la sélection, Maj+clic
+  ajoute tous ceux qui vont jusqu'à lui et Ctrl+A sélectionne tous ceux que l'on voit. Vous
+  pouvez ensuite les déplacer, les dupliquer, les désactiver, les colorer ou les supprimer
+  ensemble, rogner et égaliser leurs sons ou coller des réglages sur tous. Chaque action
+  s'annule en une seule étape. Si l'un d'eux joue, aucun n'est supprimé. Dans la copie d'un son
+  et de son fondu, le nouveau fondu agit sur le nouveau son. **En sélectionner plusieurs**,
+  dans le menu d'une ligne, le fait sans le clavier.
 - **Dupliquer**, ou Ctrl+D, place une copie après le cue sélectionné. La copie n'a pas d'heure.
 - **Copier ses réglages** garde ceux d'un cue. Dans les détails d'un autre cue, ou d'une scène pour tous les siens,
   choisissez lesquels coller, comme le niveau ou les fondus.

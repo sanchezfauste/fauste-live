@@ -12,6 +12,12 @@ GO is gemaakt om niet te verrassen:
   stand-by omlaag om verder te gaan.
 - Als de cue nog laadt, klinkt hij zodra hij klaar is.
 
+## Wat een rij zegt {#what-a-row-says}
+
+Naast de naam van elke cue staan zijn notities, voor zover ze passen, of alleen het teken van
+een blad als er geen plaats is. Daarna komen de tekens van wat hij doet: zijn wachttijd, zijn
+[loops](sound.md#loops) met hun herhalingen (∞ tot je hem verlaat) en wat erna komt.
+
 ## De soorten cues {#the-kinds-of-cue}
 
 Druk op **Toevoegen**:
@@ -104,6 +110,13 @@ Een nieuwe cue krijgt het volgende nummer van zijn scène. Bestaande nummers ver
 
 ## Minder stappen {#fewer-steps}
 
+- **Meerdere cues tegelijk:** Ctrl+klik (⌘ op macOS) voegt een cue toe aan de selectie,
+  Shift+klik alle cues tot daar, en Ctrl+A selecteert alles wat zichtbaar is. Daarna kun je ze
+  samen verplaatsen, dupliceren, uitschakelen, kleuren of verwijderen, hun geluiden bijsnijden
+  en gelijkmaken of instellingen op allemaal plakken. Elke actie is één stap om ongedaan te
+  maken. Als een ervan klinkt, wordt er geen verwijderd. In een kopie van een geluid met zijn
+  fade werkt de nieuwe fade op het nieuwe geluid. **Meerdere selecteren**, in het menu van een
+  rij, doet het zonder toetsenbord.
 - **Dupliceren**, of Ctrl+D, zet een kopie na de geselecteerde cue. De kopie heeft geen tijdstip.
 - **Zijn instellingen kopiëren** onthoudt die van een cue. Kies in de details van een andere cue, of van een scène voor al haar cues, welke je plakt, zoals het
   niveau of de fades.

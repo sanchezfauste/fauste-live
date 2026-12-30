@@ -12,6 +12,12 @@ GO ist so gemacht, dass es nicht überrascht:
   Um weiterzumachen, den Standby nach unten bewegen.
 - Lädt der Cue noch, erklingt er, sobald er bereit ist.
 
+## Was eine Zeile sagt {#what-a-row-says}
+
+Neben dem Namen jedes Cues stehen seine Notizen, soweit sie passen, oder nur das Zeichen eines
+Blatts, wenn kein Platz ist. Danach kommen die Zeichen für das, was er tut: seine Wartezeit,
+seine [Loops](sound.md#loops) mit ihren Durchgängen (∞ bis zum Verlassen) und was danach kommt.
+
 ## Die Arten von Cues {#the-kinds-of-cue}
 
 **Hinzufügen** drücken:
@@ -110,6 +116,13 @@ Regiebuch stehen. **Neu nummerieren** ändert sie, wenn Sie es verlangen.
 
 ## Weniger Schritte {#fewer-steps}
 
+- **Mehrere Cues zugleich:** Strg+Klick (⌘ unter macOS) nimmt einen Cue zur Auswahl hinzu,
+  Umschalt+Klick alle bis zu ihm, und Strg+A wählt alle sichtbaren aus. Dann lassen sie sich
+  gemeinsam verschieben, duplizieren, ausschalten, färben oder löschen, ihre Klänge kürzen und
+  angleichen oder Einstellungen bei allen einfügen. Jede Aktion ist ein einziger Schritt zum
+  Rückgängigmachen. Wenn einer davon klingt, wird keiner gelöscht. In der Kopie eines Klangs
+  mit seiner Blende wirkt die neue Blende auf den neuen Klang. **Mehrere auswählen** im Menü
+  einer Zeile macht es ohne Tastatur.
 - **Duplizieren**, oder Strg+D, legt eine Kopie hinter den ausgewählten Cue. Die Kopie hat keine Uhrzeit.
 - **Seine Einstellungen kopieren** merkt sich die eines Cues. In den Details eines anderen Cues, oder einer Szene für alle ihre Cues, wählen Sie,
   welche eingefügt werden, etwa der Pegel oder die Blenden.

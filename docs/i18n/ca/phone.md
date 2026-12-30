@@ -10,6 +10,8 @@ posterior.
 - Toca una fila per seleccionar-la. A sota de la llista, **Edita** n'obre els detalls i
   **Prepara'l** el prepara.
 - Els tres botons de dalt són el menú, el que es pot afegir i el panell.
+- Per canviar uns quants cues alhora, selecciona'n un, prem el botó amb una marca i toca els
+  altres.
 - De costat, els controls són a l'esquerra i la llista a la dreta.
 
 ## Els teus espectacles {#your-shows}

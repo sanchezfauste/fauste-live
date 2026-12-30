@@ -9,6 +9,8 @@ mesmo GO, os mesmos ficheiros de espetáculo. Precisa do Android 10 ou posterior
 - Toque numa linha para a selecionar. Por baixo da lista, **Editar** abre os seus detalhes e
   **Pôr como próximo** prepara-a.
 - Os três botões de cima são o menu, o que se pode adicionar e o painel.
+- Para alterar vários cues ao mesmo tempo, selecione um, prima o botão com um visto e toque nos
+  outros.
 - De lado, os controlos ficam à esquerda e a lista à direita.
 
 ## Os seus espetáculos {#your-shows}

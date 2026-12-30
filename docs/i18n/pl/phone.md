@@ -7,6 +7,8 @@ Fauste Live na Androida to ten sam program, ułożony na mały ekran: te same cu
 - **GO** i oba zatrzymania są zawsze w tym samym miejscu i działają od razu po dotknięciu.
 - Dotknij wiersza, aby go zaznaczyć. Pod listą **Edytuj** otwiera jego szczegóły, a **Ustaw jako następny** go przygotowuje.
 - Trzy przyciski u góry to menu, to, co można dodać, i panel.
+- Aby zmienić kilka cue naraz, zaznacz jedno, naciśnij przycisk ze znacznikiem i dotknij
+  pozostałych.
 - W poziomie sterowanie jest po lewej, a lista po prawej.
 
 ## Twoje spektakle {#your-shows}

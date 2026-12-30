@@ -9,6 +9,8 @@ fichiers de spectacle. Il demande Android 10 ou ultérieur.
 - Touchez une ligne pour la sélectionner. Sous la liste, **Modifier** ouvre ses détails et
   **Mettre en attente de GO** la prépare.
 - Les trois boutons du haut sont le menu, ce que l'on peut ajouter, et le panneau.
+- Pour modifier plusieurs cues à la fois, sélectionnez-en un, appuyez sur le bouton avec une
+  coche et touchez les autres.
 - À l'horizontale, les commandes sont à gauche et la liste à droite.
 
 ## Vos spectacles {#your-shows}

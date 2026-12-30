@@ -8,6 +8,8 @@
 | ↑ ↓ | Cambia o cue preparado |
 | Ctrl+F | Buscar un cue |
 | Ctrl+D | Duplicar o que está seleccionado |
+| Ctrl+clic, Maiús+clic | Engadir un cue á selección, ou todos os que hai ata el |
+| Ctrl+A | Seleccionar todos os cues que se ven |
 | Ctrl+Z, Ctrl+Maiús+Z | Desfacer, refacer |
 | Ctrl+O, Ctrl+N | Abrir un espectáculo, espectáculo novo |
 | Supr | Elimina o que está seleccionado |

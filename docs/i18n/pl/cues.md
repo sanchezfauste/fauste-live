@@ -12,6 +12,12 @@ GO jest zrobione tak, by nie zaskakiwać:
   przejdź strzałką w dół.
 - Jeśli cue jeszcze się ładuje, zabrzmi, gdy tylko będzie gotowy.
 
+## Co mówi wiersz {#what-a-row-says}
+
+Obok nazwy każdego cue są jego notatki, o ile się mieszczą, albo tylko znak kartki, gdy nie ma
+miejsca. Dalej są znaki tego, co robi: jego oczekiwanie, jego [pętle](sound.md#loops) z liczbą
+powtórzeń (∞ do opuszczenia) i to, co następuje po nim.
+
 ## Rodzaje cue {#the-kinds-of-cue}
 
 Naciśnij **Dodaj**:
@@ -102,6 +108,12 @@ dopiero polecenie **Przenumeruj**.
 
 ## Mniej kroków {#fewer-steps}
 
+- **Kilka cue naraz:** Ctrl+kliknięcie (⌘ w macOS) dodaje cue do zaznaczenia, Shift+kliknięcie
+  wszystkie aż do niego, a Ctrl+A zaznacza wszystkie widoczne. Potem można je razem przenieść,
+  zduplikować, wyłączyć, pokolorować lub usunąć, przyciąć i wyrównać ich dźwięki albo wkleić
+  ustawienia do wszystkich. Każde działanie cofa się jednym krokiem. Jeśli któreś z nich gra,
+  żadne nie zostanie usunięte. W kopii dźwięku z jego przejściem nowe przejście działa na nowy
+  dźwięk. **Zaznacz kilka** w menu wiersza robi to bez klawiatury.
 - **Duplikuj** albo Ctrl+D umieszcza kopię za zaznaczonym cue. Kopia nie ma godziny.
 - **Kopiuj jego ustawienia** zapamiętuje ustawienia cue. W szczegółach innego cue, albo sceny dla wszystkich jej cue, wybierz, które wkleić, na przykład poziom lub
   przejścia.

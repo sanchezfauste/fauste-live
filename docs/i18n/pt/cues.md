@@ -13,6 +13,12 @@ O GO é feito para não dar surpresas:
   diz porquê. Para continuar, avance com a seta para baixo.
 - Se o cue ainda está a carregar, soa assim que estiver pronto.
 
+## O que diz uma linha {#what-a-row-says}
+
+Ao lado do nome de cada cue estão as suas notas, até onde couberem, ou só o sinal de uma folha
+se não houver espaço. Depois vêm os sinais do que faz: a sua espera, os seus
+[loops](sound.md#loops) com as suas passagens (∞ até sair dele) e o que vem depois.
+
 ## Os tipos de cue {#the-kinds-of-cue}
 
 Prima **Adicionar**:
@@ -115,6 +121,12 @@ sozinhos, porque podem estar no seu guião. **Renumerar** muda-os quando o pede.
 
 ## Menos passos {#fewer-steps}
 
+- **Vários cues ao mesmo tempo:** Ctrl+clique (⌘ no macOS) junta um cue à seleção, Shift+clique
+  junta todos os que há até ele e Ctrl+A seleciona todos os que se veem. Depois pode movê-los,
+  duplicá-los, desativá-los, dar-lhes cor ou eliminá-los juntos, aparar e igualar os seus sons
+  ou colar definições em todos. Cada ação anula-se num só passo. Se um deles estiver a tocar,
+  nenhum é eliminado. Ao copiar um som com o seu fade, o novo fade atua sobre o novo som.
+  **Selecionar vários**, no menu de uma linha, faz o mesmo sem o teclado.
 - **Duplicar**, ou Ctrl+D, põe uma cópia depois do cue selecionado. A cópia não tem hora do dia.
 - **Copiar as suas definições** guarda as de um cue. Nos detalhes de outro cue, ou de uma cena para todos
   os seus, escolha quais colar, como o nível ou os fades.

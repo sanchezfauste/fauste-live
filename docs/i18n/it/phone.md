@@ -9,6 +9,8 @@ stesso GO, gli stessi file di spettacolo. Richiede Android 10 o successivo.
 - Tocca una riga per selezionarla. Sotto la lista, **Modifica** apre i suoi dettagli e
   **Metti in standby** la prepara.
 - I tre pulsanti in alto sono il menu, ciò che si può aggiungere e il pannello.
+- Per cambiare più cue insieme, selezionane uno, premi il pulsante con il segno di spunta e
+  tocca gli altri.
 - In orizzontale, i controlli sono a sinistra e la lista a destra.
 
 ## I tuoi spettacoli {#your-shows}

@@ -8,6 +8,8 @@ Android 10 oder neuer.
 - **GO** und die beiden Stopps sind immer an derselben Stelle und wirken beim Berühren.
 - Eine Zeile berühren, um sie auszuwählen. Unter der Liste öffnet **Bearbeiten** ihre Details, und **Auf Standby setzen** bereitet sie vor.
 - Die drei Schaltflächen oben sind das Menü, was sich hinzufügen lässt, und das Panel.
+- Um mehrere Cues zugleich zu ändern, einen auswählen, die Schaltfläche mit dem Häkchen drücken
+  und die anderen berühren.
 - Im Querformat ist die Bedienung links und die Liste rechts.
 
 ## Ihre Shows {#your-shows}

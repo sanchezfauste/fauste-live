@@ -8,6 +8,8 @@
 | ↑ ↓ | Spostano lo standby |
 | Ctrl+F | Cerca un cue |
 | Ctrl+D | Duplica ciò che è selezionato |
+| Ctrl+clic, Maiusc+clic | Aggiunge un cue alla selezione, o tutti quelli fino a esso |
+| Ctrl+A | Seleziona tutti i cue che si vedono |
 | Ctrl+Z, Ctrl+Maiusc+Z | Annulla, ripeti |
 | Ctrl+O, Ctrl+N | Apri uno spettacolo, nuovo spettacolo |
 | Canc | Elimina ciò che è selezionato |

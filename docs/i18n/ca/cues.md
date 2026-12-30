@@ -13,6 +13,12 @@ GO està fet per no donar sorpreses:
   premis. Un avís diu per què. Per continuar, prepara el següent amb la fletxa avall.
 - Si el cue encara es carrega, sona tan bon punt està a punt.
 
+## El que diu una fila {#what-a-row-says}
+
+Al costat del nom de cada cue hi ha les seves notes, fins on hi caben, o només el signe d'un
+full si no hi ha lloc. Després van els signes del que fa: la seva espera, els seus
+[bucles](sound.md#loops) amb les seves passades (∞ fins que en surtis) i el que ve després.
+
 ## Els tipus de cue {#the-kinds-of-cue}
 
 Prem **Afegeix**:
@@ -117,6 +123,12 @@ canvien mai sols, perquè poden ser al teu guió. **Renumera** els canvia quan h
 
 ## Menys passos {#fewer-steps}
 
+- **Uns quants cues alhora:** Ctrl+clic (⌘ a macOS) afegeix un cue a la selecció, Maj+clic
+  afegeix tots els que hi ha fins a ell i Ctrl+A selecciona tots els que es veuen. Després els
+  pots moure, duplicar, desactivar, donar-los color o suprimir-los junts, retallar i igualar
+  els seus sons o enganxar ajustos a tots. Cada acció es desfà en un sol pas. Si un d'ells
+  sona, no se'n suprimeix cap. En copiar un so amb el seu fos, el fos nou actua sobre el so
+  nou. **Selecciona'n uns quants**, al menú d'una fila, ho fa sense el teclat.
 - **Duplicar**, o Ctrl+D, posa una còpia després del cue seleccionat. La còpia no té hora del dia.
 - **Copiar els seus ajustos** guarda els d'un cue. Als detalls d'un altre cue, o d'una escena per a
   tots els seus, tria quins vols enganxar, com el nivell o els fosos.

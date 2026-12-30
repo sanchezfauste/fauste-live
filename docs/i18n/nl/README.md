@@ -1,6 +1,6 @@
 # Fauste Live — Gebruikershandleiding
 
-<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.2.0-17-ga48468c, commit a48468c) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
+<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.2.0-34-gb65af24, commit b65af24) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
 
 Fauste Live start de geluidscues van een live show, en de beelden en video's van de projector. Je bereidt een lijst met cues voor en drukt op **GO** om de volgende
 af te spelen.
