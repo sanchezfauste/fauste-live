@@ -383,11 +383,15 @@ impl Screen {
                 self.select(ui, Selected::Cue(id));
             }
         }
+        // With the pencil over it, the button has no pointer of its own: the
+        // place comes from the pointer that presses.
         let on_edit = edits
-            && response
-                .interact_pointer_pos()
-                .or(response.hover_pos())
-                .is_some_and(|at| corner.contains(at));
+            && ui.input(|i| {
+                let pointer = &i.pointer;
+                let acts = pointer.primary_pressed() || pointer.primary_released();
+                let at = pointer.interact_pos().filter(|_| acts);
+                at.is_some_and(|at| corner.contains(at))
+            });
         if self.used(ui, &response) && !on_edit {
             self.command(Command::Press(id));
         }

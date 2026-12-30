@@ -3353,6 +3353,30 @@ fn u55_the_cards_do_not_cover_one_another() {
 }
 
 #[test]
+fn u54_the_pencil_of_a_button_does_not_fire_it() {
+    for touch in [false, true] {
+        let mut s = Stage::on(show(2), vec2(1440.0, 860.0), touch);
+        s.button("Horn");
+        s.settle();
+        s.commands();
+        let pencil = s.h.get_by_label("Details of Horn").rect().center();
+        s.h.hover_at(pencil);
+        s.settle();
+        for pressed in [true, false] {
+            s.h.event(egui::Event::PointerButton {
+                pos: pencil,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            s.h.step();
+        }
+        s.settle();
+        assert_eq!(s.commands(), [], "touch: {touch}");
+    }
+}
+
+#[test]
 fn u55_the_details_have_room_or_a_window() {
     // Beside the list, without the panel.
     let mut s = large(false);
