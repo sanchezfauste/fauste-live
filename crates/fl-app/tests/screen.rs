@@ -9,6 +9,7 @@ use egui::{Key, Modifiers, PointerButton, pos2, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use fl_app::shapes::{Loud, Measure, Shape, Subject, Wanted};
+use fl_app::ui::i18n::LOCALES;
 use fl_app::ui::screen::{Monitor, Place, Request, Screen};
 use fl_app::ui::theme;
 use fl_app::ui::view::Link;
@@ -3374,6 +3375,47 @@ fn u54_the_pencil_of_a_button_does_not_fire_it() {
         s.settle();
         assert_eq!(s.commands(), [], "touch: {touch}");
     }
+}
+
+/// The words of the last picture that a line cuts in two.
+fn cut_words(shape: &egui::Shape, found: &mut Vec<String>) {
+    match shape {
+        egui::Shape::Vec(all) => all.iter().for_each(|one| cut_words(one, found)),
+        egui::Shape::Text(text) => {
+            let rows = &text.galley.rows;
+            let cut = rows.iter().rev().skip(1).any(|row| {
+                let last = row.glyphs.last().map_or(' ', |glyph| glyph.chr);
+                !row.ends_with_newline && last.is_alphanumeric()
+            });
+            if cut {
+                found.push(text.galley.text().to_owned());
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn u5_no_word_is_cut_in_two() {
+    let of = |tag: &'static str| {
+        let mut found = Vec::new();
+        for size in [vec2(1440.0, 860.0), vec2(1200.0, 820.0), vec2(390.0, 844.0)] {
+            let mut s = Stage::on(show(12), size, size.x < 500.0);
+            s.config.interface.language = tag.into();
+            s.send(ToInterface::Config(Box::new(s.config.clone())));
+            s.settle();
+            for shape in &s.h.output().shapes {
+                cut_words(&shape.shape, &mut found);
+            }
+        }
+        found
+    };
+    std::thread::scope(|threads| {
+        let all = LOCALES.iter().map(|locale| locale.tag);
+        let all: Vec<_> = all.map(|tag| threads.spawn(move || of(tag))).collect();
+        let found = all.into_iter().flat_map(|one| one.join().unwrap());
+        assert_eq!(found.collect::<Vec<_>>(), Vec::<String>::new());
+    });
 }
 
 #[test]

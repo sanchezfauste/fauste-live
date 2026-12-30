@@ -125,7 +125,8 @@ pub fn big_button(
     };
     painter.rect_stroke(rect, 0.0, border, StrokeKind::Inside);
     let inside = rect.shrink2(egui::vec2(6.0, 12.0));
-    let mut job = LayoutJob::simple(title.0.to_owned(), title.1, look.text, inside.width());
+    let font = whole_words(painter, title.0, title.1, inside.width());
+    let mut job = LayoutJob::simple(title.0.to_owned(), font, look.text, inside.width());
     job.halign = egui::Align::Center;
     let title = painter.layout_job(job);
     let small = painter.layout_no_wrap(caption.to_owned(), theme::font(13.0), look.text);
@@ -139,6 +140,24 @@ pub fn big_button(
     let left = rect.center().x - small.size().x / 2.0;
     painter.galley(pos2(left, below), small, look.text);
     response
+}
+
+/// `font`, or a smaller one if the longest word of `text` does not fit in
+/// `width`: a word cut in two is hard to read.
+fn whole_words(painter: &Painter, text: &str, font: FontId, width: f32) -> FontId {
+    let wide = |word: &str| {
+        let word = painter.layout_no_wrap(word.to_owned(), font.clone(), Color32::WHITE);
+        word.size().x
+    };
+    let widest = text.split_whitespace().map(wide).fold(0.0, f32::max);
+    // A little less, as the sizes of the letters are rounded.
+    let fits = (font.size * width / widest.max(1.0) * 0.98).floor();
+    let size = if widest > width {
+        fits.max(8.0)
+    } else {
+        font.size
+    };
+    FontId { size, ..font }
 }
 
 /// Says a text that is painted, for assistive technology (U5). `part` names it
