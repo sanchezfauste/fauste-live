@@ -2,7 +2,7 @@
 
 use std::fmt;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -13,7 +13,7 @@ use interprocess::local_socket::prelude::*;
 
 use crate::endpoint::Endpoint;
 use crate::frame;
-use crate::message::{Kind, Refusal, ToEngine, ToInterface, VERSION};
+use crate::message::{Kind, Refusal, ShowFile, ToEngine, ToInterface, VERSION};
 
 /// Messages read ahead of the interface. When it does not take them, the
 /// engine notices and keeps only the last ones.
@@ -62,6 +62,18 @@ impl Client {
         kind: Kind,
         wake: impl Fn() + Send + 'static,
     ) -> Result<Self, ConnectError> {
+        Self::connect_with(folder, limit, kind, None, wake)
+    }
+
+    /// The same, with a show that is to be opened. If another interface is
+    /// already there, this one is refused and that one sees the show.
+    pub fn connect_with(
+        folder: &Path,
+        limit: Duration,
+        kind: Kind,
+        opens: Option<PathBuf>,
+        wake: impl Fn() + Send + 'static,
+    ) -> Result<Self, ConnectError> {
         let endpoint = Endpoint::load(folder).map_err(|_| ConnectError::NotRunning)?;
         let name = endpoint.name().map_err(ConnectError::Io)?;
         let stream = Stream::connect(name).map_err(|_| ConnectError::NotRunning)?;
@@ -70,6 +82,7 @@ impl Client {
             version: VERSION.to_owned(),
             token: endpoint.token,
             kind,
+            opens: opens.map(ShowFile),
         };
         frame::write(&*stream, &hello).map_err(|_| ConnectError::NotRunning)?;
 

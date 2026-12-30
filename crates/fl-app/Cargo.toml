@@ -79,6 +79,7 @@ recommends = "pipewire-pulse | pulseaudio, libwayland-egl1, libxkbcommon-x11-0, 
 assets = [
     ["target/release/fauste-live", "usr/bin/", "755"],
     ["../../packaging/linux/com.sanchezfauste.FausteLive.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/linux/com.sanchezfauste.FausteLive.mime.xml", "usr/share/mime/packages/com.sanchezfauste.FausteLive.xml", "644"],
     ["../../dist/staging/com.sanchezfauste.FausteLive.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../packaging/icons/fauste-live.svg", "usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteLive.svg", "644"],
     ["../../packaging/icons/fauste-live-16.png", "usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteLive.png", "644"],
@@ -104,6 +105,7 @@ url = "https://github.com/sanchezfauste/fauste-live"
 assets = [
     { source = "target/release/fauste-live", dest = "/usr/bin/fauste-live", mode = "755" },
     { source = "../../packaging/linux/com.sanchezfauste.FausteLive.desktop", dest = "/usr/share/applications/com.sanchezfauste.FausteLive.desktop", mode = "644" },
+    { source = "../../packaging/linux/com.sanchezfauste.FausteLive.mime.xml", dest = "/usr/share/mime/packages/com.sanchezfauste.FausteLive.xml", mode = "644" },
     { source = "../../dist/staging/com.sanchezfauste.FausteLive.metainfo.xml", dest = "/usr/share/metainfo/com.sanchezfauste.FausteLive.metainfo.xml", mode = "644" },
     { source = "../../packaging/icons/fauste-live.svg", dest = "/usr/share/icons/hicolor/scalable/apps/com.sanchezfauste.FausteLive.svg", mode = "644" },
     { source = "../../packaging/icons/fauste-live-16.png", dest = "/usr/share/icons/hicolor/16x16/apps/com.sanchezfauste.FausteLive.png", mode = "644" },

@@ -6,9 +6,10 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
+use crate::paths::is_show;
 use crate::paths::new_id;
 use crate::portable::free_name;
-use crate::{EXTENSION, Paths, load_show};
+use crate::{Paths, load_show};
 
 /// A show that can be opened.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +24,7 @@ fn show_in(folder: &Path) -> Option<PathBuf> {
     let files = fs::read_dir(folder).ok()?.filter_map(Result::ok);
     let mut shows: Vec<PathBuf> = files
         .map(|entry| entry.path())
-        .filter(|path| path.extension().is_some_and(|e| e == EXTENSION) && path.is_file())
+        .filter(|path| is_show(path) && path.is_file())
         .collect();
     shows.sort();
     shows.into_iter().next()

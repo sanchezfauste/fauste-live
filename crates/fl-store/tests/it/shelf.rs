@@ -3,7 +3,8 @@ use std::path::Path;
 
 use fl_model::{AudioCue, CueKind, NewCue, Show};
 use fl_store::{
-    Paths, ShowDoc, adopt_show, delete_show, keep_media, load_show, save_portable, save_show, shelf,
+    Paths, ShowDoc, adopt_show, delete_show, is_show, keep_media, load_show, save_portable,
+    save_show, shelf,
 };
 
 fn paths(dir: &Path) -> Paths {
@@ -33,6 +34,23 @@ fn n5_each_show_has_a_folder_of_its_own() {
     names.sort_unstable();
     assert_eq!(names, ["Summer", "Winter"]);
     assert!(shows.iter().any(|show| show.path == winter));
+}
+
+#[test]
+fn s8_the_shows_of_earlier_versions_are_where_they_were() {
+    let dir = tempfile::tempdir().unwrap();
+    for paths in [paths(dir.path()), Paths::under(dir.path())] {
+        let new = put(&paths, "Winter");
+        assert!(new.extension().unwrap() == "fshow" && is_show(&new));
+        let doc = ShowDoc::new(Show::new("Summer"));
+        let file = paths.draft_file(&doc.id).unwrap();
+        let old = file.with_extension("fauste-live");
+        save_show(&old, &doc, 0).unwrap();
+        assert!(is_show(&old));
+        assert_eq!(paths.draft_file(&doc.id).unwrap(), old);
+    }
+    assert_eq!(shelf(&paths(dir.path())).len(), 2);
+    assert!(!is_show(Path::new("a.json")) && !is_show(Path::new("fshow")));
 }
 
 #[test]
@@ -87,12 +105,12 @@ fn n5_only_a_show_of_the_shelf_is_deleted() {
     let paths = paths(dir.path());
     let winter = put(&paths, "Winter");
     let summer = put(&paths, "Summer");
-    let outside = dir.path().join("mine/show.fauste-live");
+    let outside = dir.path().join("mine/show.fshow");
     fs::create_dir(dir.path().join("mine")).unwrap();
     fs::write(&outside, "x").unwrap();
     assert!(delete_show(&outside, &paths).is_err());
-    assert!(delete_show(&paths.shows().join("x.fauste-live"), &paths).is_err());
-    let sly = paths.shows().join("../mine/show.fauste-live");
+    assert!(delete_show(&paths.shows().join("x.fshow"), &paths).is_err());
+    let sly = paths.shows().join("../mine/show.fshow");
     assert!(delete_show(&sly, &paths).is_err());
     assert!(outside.exists());
     delete_show(&winter, &paths).unwrap();

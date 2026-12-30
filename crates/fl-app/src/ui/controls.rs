@@ -224,10 +224,10 @@ impl Screen {
         ui.separator();
         self.find_item(ui);
         if ui.button(self.tr.t("menu-fold")).clicked() {
-            self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();
+            self.fold_all(true);
         }
         if ui.button(self.tr.t("menu-unfold")).clicked() {
-            self.folded.clear();
+            self.fold_all(false);
         }
         ui.separator();
         // On a small screen it is with the pages, at the top.
@@ -327,7 +327,7 @@ impl Screen {
             },
         };
         let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
-        let key = match self.touch || self.pause_key_is_taken() {
+        let key = match self.touch || self.key_is_taken(super::keys::Action::Pause) {
             true => String::new(),
             false => self.key_name(&self.view.config.interface.keys.pause),
         };

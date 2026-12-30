@@ -3,7 +3,9 @@
 //! it. [`window`] joins it to the engine and to the window library.
 
 pub mod about;
+mod cards;
 mod check;
+mod clocks;
 mod compact;
 mod controls;
 mod editor;

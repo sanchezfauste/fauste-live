@@ -113,6 +113,7 @@ pub fn run_with(
     let report = Report::new(Reporter::spawn(paths.reports()).map_err(text)?);
     let (done, results) = unbounded();
     let host = Host {
+        loads: 0,
         paths: paths.clone(),
         config,
         backends,
@@ -154,6 +155,8 @@ enum Done {
 }
 
 struct Loaded {
+    /// Which one it was among those that were asked for.
+    turn: u64,
     wanted: Wanted,
     result: Result<Opened, OpenError>,
     patch: Patch,
@@ -196,6 +199,8 @@ impl Open {
 }
 
 struct Host {
+    /// How many shows were going to be opened.
+    loads: u64,
     paths: Paths,
     config: Config,
     backends: Vec<Arc<dyn AudioBackend>>,
@@ -771,6 +776,8 @@ impl Host {
             self.notice(LinkNotice::StillSounding);
             return;
         }
+        self.loads += 1;
+        let turn = self.loads;
         let (paths, backups) = (self.paths.clone(), self.config.store.backups);
         let (backends, done) = (self.backends.clone(), self.done.clone());
         // It may be the show that is open, with edits to be written.
@@ -792,6 +799,7 @@ impl Host {
                 Err(_) => Patch::default(),
             };
             let loaded = Loaded {
+                turn,
                 wanted,
                 result,
                 patch,
@@ -803,11 +811,16 @@ impl Host {
 
     fn loaded(&mut self, loaded: Loaded) {
         let Loaded {
+            turn,
             wanted,
             result,
             patch,
             default_device,
         } = loaded;
+        // Another one was asked for after it, and may have come before.
+        if turn != self.loads {
+            return;
+        }
         // A GO may have come meanwhile.
         if self.sounds() {
             self.notice(LinkNotice::StillSounding);

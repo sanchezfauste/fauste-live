@@ -156,10 +156,10 @@ impl Screen {
             ui.separator();
         }
         if ui.button(self.tr.t("menu-fold")).clicked() {
-            self.folded = self.view.show.scenes.iter().map(|s| s.id).collect();
+            self.fold_all(true);
         }
         if ui.button(self.tr.t("menu-unfold")).clicked() {
-            self.folded.clear();
+            self.fold_all(false);
         }
         ui.separator();
         self.play_here_button(ui);

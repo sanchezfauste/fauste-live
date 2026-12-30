@@ -169,6 +169,9 @@ pub struct TimerState {
     pub paused: bool,
     /// Its time came, and it waits for its file (R44).
     pub loading: bool,
+    /// What it comes after, while that counts (U53).
+    #[serde(default)]
+    pub after: Option<CueId>,
 }
 
 /// What must be on the screen now (R114).
@@ -945,6 +948,7 @@ impl Director {
             left_secs: waiting.left(time).as_secs_f64(),
             paused: waiting.paused.is_some(),
             loading: waiting.loading,
+            after: waiting.after,
         });
         let show = self.live.show();
         State {

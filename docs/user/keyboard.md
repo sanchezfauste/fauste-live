@@ -6,6 +6,7 @@
 | Escape | Fade and stop all; twice, stop now |
 | P | Pause all, or go on |
 | ↑ ↓ | Move the standby |
+| Page down, Page up | Next and previous page of the panel |
 | Ctrl+F | Find a cue |
 | Ctrl+D | Duplicate what is selected |
 | Ctrl+click, Shift+click | Add a cue to what is selected, or all those up to it |
@@ -15,6 +16,6 @@
 | Delete | Delete what is selected |
 
 On macOS, ⌘ takes the place of Ctrl. While you type in a field, the keys write in
-it: Escape leaves the field first. GO, the stops, the pause and the arrows can be
-changed in **Settings**. If a button of the panel already had the P, it keeps it, and a
-notice asks for another key for the pause.
+it: Escape leaves the field first. GO, the stops, the pause, the arrows and
+the pages can be changed in **Settings**. If a button of the panel already had the P, it keeps
+it, and a notice asks for another key for the pause.

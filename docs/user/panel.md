@@ -22,10 +22,13 @@ The pencil opens its details, with what is only of the panel:
 
 ## Pages
 
-A panel with many sounds is easier with pages, such as one for each act. **New page**, in
-the menu of **+**, makes one, and what you add goes to the page that you see. In the details
-of a button you choose its page, and the pencil next to the pages changes the name of
-the one that is seen. A page goes away with its last button.
+A panel with many sounds is easier with pages, such as one for each act. Their names are over
+the buttons. The **+** beside them makes a page and asks for its name, and what you add goes to
+the page that you see. The pencil changes its name, and the bin deletes it with its buttons;
+Undo brings them back. In the details of a button you choose its page. A page also goes away with
+its last button.
+
+**Page down** and **Page up** turn the pages. You can change these keys in **Settings**.
 
 The keys work whatever page is seen, and a page where something sounds says so with a
 loudspeaker.

@@ -165,7 +165,7 @@ impl Screen {
                 None,
             );
         }
-        if self.pause_key_is_taken() && !self.pause_key_closed {
+        if self.key_is_taken(super::keys::Action::Pause) && !self.pause_key_closed {
             let key = self.key_name(&self.view.config.interface.keys.pause);
             add(
                 Gravity::Later,

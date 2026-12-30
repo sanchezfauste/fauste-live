@@ -82,7 +82,7 @@ impl Screen {
         if cue.off {
             around.push(self.tr.t("row-off"));
         }
-        if let Some((_, words)) = self.chain_text(cue) {
+        if let Some(words) = self.chain_text(cue).map(|chain| chain.words) {
             around.push(words);
         }
         if let Then::Continue { after_ms } | Then::Follow { after_ms } = cue.then

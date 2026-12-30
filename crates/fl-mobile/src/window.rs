@@ -252,7 +252,7 @@ fn android_main(app: AndroidApp) {
         android_app: Some(app),
         ..Default::default()
     };
-    if let Err(error) = window::run_on(&paths, phone.clone(), options, notices, false) {
+    if let Err(error) = window::run_on(&paths, phone.clone(), options, notices, false, None) {
         tracing::error!(error, "the window ends");
     }
     phone.leave();

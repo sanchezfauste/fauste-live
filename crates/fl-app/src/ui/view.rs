@@ -95,7 +95,7 @@ pub struct Shown<'a> {
     pub row: Row<'a>,
     /// How many scenes hold it.
     pub depth: u8,
-    /// Of a folded scene.
+    /// Of a folded scene or group.
     pub folded: Option<Folded>,
 }
 
@@ -488,21 +488,41 @@ impl View {
     }
 }
 
+/// What the operator folded.
+#[derive(Debug, Clone, Default)]
+pub struct Folds {
+    pub scenes: HashSet<SceneId>,
+    pub groups: HashSet<CueId>,
+}
+
 /// The rows to draw, and what the folded scenes hide.
-pub fn shown<'a>(show: &'a Show, state: &State, folded: &HashSet<SceneId>) -> Vec<Shown<'a>> {
+pub fn shown<'a>(show: &'a Show, state: &State, folded: &Folds) -> Vec<Shown<'a>> {
     let mut shown: Vec<Shown<'a>> = Vec::new();
     let sounding: HashSet<CueId> = state.voices.iter().map(|v| v.cue).collect();
     // The place in `shown` and the level of the folded scene that holds
     // the row.
     let mut hiding: Option<(usize, u8)> = None;
+    // The same of a group, with how many hold what it has inside.
+    let mut inside: Option<(usize, usize)> = None;
+    let blocks = match folded.groups.is_empty() {
+        true => Vec::new(),
+        false => show.blocks(),
+    };
     let mut depth = 0;
     for (index, row) in show.rows().enumerate() {
+        let held = blocks.get(index).map_or(0, |(held, _)| *held);
+        if inside.is_some_and(|(_, level)| held <= level) {
+            inside = None;
+        }
         if let Row::Scene(scene) = row
             && hiding.is_some_and(|(_, level)| scene.depth <= level)
         {
             hiding = None;
         }
-        if let Some((title, _)) = hiding {
+        if let Some(title) = hiding
+            .map(|(title, _)| title)
+            .or(inside.map(|(title, _)| title))
+        {
             let hides = shown.get_mut(title).and_then(|row| row.folded.as_mut());
             if let (Some(hides), Row::Cue(cue)) = (hides, row) {
                 hides.cues += 1;
@@ -515,13 +535,20 @@ pub fn shown<'a>(show: &'a Show, state: &State, folded: &HashSet<SceneId>) -> Ve
         let own = match row {
             Row::Scene(scene) => {
                 depth = scene.depth.saturating_add(1);
-                if folded.contains(&scene.id) {
+                if folded.scenes.contains(&scene.id) {
                     hiding = Some((shown.len(), scene.depth));
                     hides = Some(Folded::default());
                 }
                 scene.depth
             }
-            Row::Cue(_) => depth,
+            Row::Cue(cue) => {
+                let next = blocks.get(index + 1).map_or(0, |(held, _)| *held);
+                if next > held && folded.groups.contains(&cue.id) {
+                    inside = Some((shown.len(), held));
+                    hides = Some(Folded::default());
+                }
+                depth
+            }
         };
         shown.push(Shown {
             index,

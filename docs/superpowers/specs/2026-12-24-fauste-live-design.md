@@ -297,7 +297,7 @@ Each rule has at least one test with its number.
 
 ### 4.22 Pages of the panel (Phase 7)
 
-- **R80** Each button is on a page, by its name. The pages are in the order of their first buttons. A panel with one page shows no pages.
+- **R80** Each button is on a page, by its name. The pages are in the order of their first buttons. Deleting a page deletes its buttons, in one step of undo, and is refused while one of them sounds.
 - **R81** The keys of the buttons work whatever page is seen, and a page on which something sounds says so.
 
 ## 5. Playing without delay
@@ -319,6 +319,7 @@ Each rule has at least one test with its number.
 - **S4** If the file cannot be written, the show goes on, the screen warns, and a copy goes to the data folder.
 - **S5** Unknown or damaged values fall back to their defaults with a log line; a damaged file opens the newest good backup and says so.
 - **S7** (Phase 3) **Save with its media** writes the show and a copy of every file that it uses to a new folder, with relative paths, so that the folder works on any computer. It runs away from the engine, shows its progress and can be stopped. The show that is open does not change. A file that is missing is said, and the rest is copied.
+- **S8** A show is an `.fshow` file. Those of earlier versions, `.fauste-live`, open and are saved where they are. On Windows and Linux the system opens a show with the application: if a window is there, that one opens it, with the same limits as from its menu (not in Show, not while something sounds).
 - **S6** `FAUSTE_LIVE_HOME` moves every file of the application to one folder, for tests and portable use.
 
 ## 7. Interface
@@ -379,6 +380,9 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U47** The faders are those of a mixing desk, as in the rest of the family: a cap over a slot with its marks, finer near the top than near silence. The cap goes with the pointer from where it was, so a press changes nothing and no sound jumps. Two clicks on the cap bring it to where nothing changes, and Ctrl (⌘ on macOS) or Shift make it ten times finer. The wheel scrolls and never moves one.
 - **U48** Where there is room, the settings, the outputs, the check and whatever else is opened are windows over the list, as that of a cue (U42): they are moved and resized, stay between the notices and what sounds, and stop neither GO nor the keys. While one other than that of a cue is open, the keys that change the list do nothing. The settings have their sections at the left, and the outputs are the first. On a small screen they take the place of the list, and so does the question of closing (P5).
 - **U49** A button of the panel is painted in the colour of its cue: its line, a veil and its waveform. While it sounds, that colour fills it from the left as far as it has played, with a line at the edge; red, if it has none. It also has a sign, because no state depends on colour alone (U5), and others for a loop and for stopping the rest. The buttons grow when there is room. The colour is also chosen in the menu of a button. The panel has its own stop, which says how much sounds on all its pages and never reaches the list.
+- **U53** The list has a column for each time of a cue: **before** it, how long it lasts, and **after** it, with the sign of continue or follow. The one that runs is a bar that fills, with what has passed inside. The kind of a cue is a sign beside its number, with its name in words when the pointer is over it. In a narrow list the outputs have no column, and on a small screen the times go back to signs beside the name.
+- **U54** The names of the pages are always seen in the panel, with the buttons that make one, rename it and delete it. Page down and Page up, which can be changed, turn them; after the last comes the first. A button that already had one of those keys keeps it.
+- **U55** Where the window is at least 1260 points wide, what sounds is a column of cards at the right, with the waveform, what was played and of how much, what is left, the level and the three buttons (U51); the outputs are in a strip under everything. It is always there, also in silence, so nothing moves. With the panel open the details of a cue, which would not fit, are a window over the panel, or over the list if the cue is of the panel. In a narrower window what sounds stays under the list.
 - **U25** Every page can be used on a phone in every language: a long text takes more lines, and its control stays on the screen.
 
 ## 8. Latency of GO

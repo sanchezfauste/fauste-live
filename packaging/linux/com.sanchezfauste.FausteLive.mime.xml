@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-fauste-live-show">
+    <comment>Fauste Live show</comment>
+    <comment xml:lang="es">Espectáculo de Fauste Live</comment>
+    <sub-class-of type="application/json"/>
+    <icon name="com.sanchezfauste.FausteLive"/>
+    <glob pattern="*.fshow"/>
+    <glob pattern="*.fauste-live"/>
+  </mime-type>
+</mime-info>

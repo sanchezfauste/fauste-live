@@ -20,7 +20,7 @@ fn change(path: &Path, change: impl FnOnce(&mut Value)) {
 #[test]
 fn a_show_comes_back_as_it_was() {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("new folder/show.fauste-live");
+    let path = dir.path().join("new folder/show.fshow");
     let doc = doc(&[
         &dir.path().join("new folder/a.wav"),
         &dir.path().join("other/ñ.wav"),

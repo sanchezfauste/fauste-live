@@ -2,6 +2,7 @@
 
 use std::fmt;
 use std::io;
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -42,17 +43,24 @@ impl fmt::Display for Failure {
 }
 
 /// Connects to the engine of this user, and starts one if none runs (P1).
-/// `None`: the application was closed.
+/// `None`: the application was closed. `opens`: a show to be opened (S8).
 pub fn connect(
     paths: &Paths,
     missing: Missing,
     kind: Kind,
+    opens: Option<&Path>,
     wake: impl Fn() + Clone + Send + 'static,
 ) -> Result<Option<Client>, Failure> {
     let until = Instant::now() + START;
     let mut engine: Option<Child> = None;
     loop {
-        match Client::connect(&paths.data, ANSWER, kind, wake.clone()) {
+        match Client::connect_with(
+            &paths.data,
+            ANSWER,
+            kind,
+            opens.map(Path::to_owned),
+            wake.clone(),
+        ) {
             Ok(client) => return Ok(Some(client)),
             // The token is that of the engine before: the new one is about to
             // write its own.

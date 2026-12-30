@@ -104,6 +104,7 @@ impl Raw {
             version: fl_link::VERSION.into(),
             token,
             kind: Kind::Text,
+            opens: None,
         });
         assert_eq!(raw.read(), Some(ToInterface::Welcome));
         raw
@@ -180,6 +181,7 @@ fn p8_another_version_is_refused() {
         version: "0.0.0-other".into(),
         token,
         kind: Kind::Text,
+        opens: None,
     });
     let version = Refusal::Version(fl_link::VERSION.into());
     assert_eq!(raw.read(), Some(ToInterface::Refused(version)));
@@ -196,6 +198,7 @@ fn p8_a_wrong_token_is_refused() {
         version: fl_link::VERSION.into(),
         token: String::new(),
         kind: Kind::Text,
+        opens: None,
     });
     assert_eq!(raw.read(), Some(ToInterface::Refused(Refusal::Token)));
     // And nobody commands before the greeting.
@@ -285,6 +288,25 @@ fn p2_the_state_waits_for_the_show() {
     server.send(ToInterface::Show(view.clone()));
     let all = receive(&mut client, |all| all.len() == 2);
     assert_eq!(all, vec![ToInterface::Show(view), state(1)]);
+}
+
+#[test]
+fn s8_a_show_that_starts_the_application_is_opened_also_in_the_one_that_is_there() {
+    let dir = tempfile::tempdir().unwrap();
+    let server = server(dir.path(), 20_000);
+    let enter = |show: &str| {
+        let (folder, show) = (dir.path().to_owned(), show.into());
+        let enter = move || Client::connect_with(&folder, LONG, Kind::Text, Some(show), || {});
+        std::thread::spawn(enter)
+    };
+    let open = |show: &str| ServerEvent::Message(Box::new(ToEngine::Open(show.into())));
+    let mut first = enter("/a.fshow").join().unwrap().unwrap();
+    assert_eq!(event(&server), ServerEvent::Connected(Kind::Text));
+    assert_eq!(event(&server), open("/a.fshow"));
+    let second = enter("/b.fshow");
+    receive(&mut first, |all| all.contains(&ToInterface::Raise));
+    assert!(second.join().unwrap().is_err());
+    assert_eq!(event(&server), open("/b.fshow"));
 }
 
 #[test]

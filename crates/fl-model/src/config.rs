@@ -178,6 +178,9 @@ pub struct KeysConfig {
     pub previous: String,
     /// Pauses everything, and makes it go on (U27).
     pub pause: String,
+    /// They turn the pages of the panel (U54).
+    pub page_next: String,
+    pub page_previous: String,
 }
 
 impl Default for KeysConfig {
@@ -188,6 +191,8 @@ impl Default for KeysConfig {
             next: "Down".to_owned(),
             previous: "Up".to_owned(),
             pause: "P".to_owned(),
+            page_next: "PageDown".to_owned(),
+            page_previous: "PageUp".to_owned(),
         }
     }
 }

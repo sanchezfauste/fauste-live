@@ -21,7 +21,7 @@
 ## Rulings during the work
 
 - Ruling: the block of a group is not saved, but follows from the order of the list — the format of the show does not change and old shows open as they were — if wrong, a field in the group.
-- Ruling: groups do not fold — a scene does — if wrong, `folded` keeps cues too.
+- Ruling: groups do not fold — a scene does — if wrong, `folded` keeps cues too. Changed in plan 8 (U56).
 - Ruling: the cues of a show that is opened keep their levels — somebody may have chosen 0 dB by ear — if wrong, one press matches all.
 - Ruling: a cue whose file is changed is matched only if it is at 0 dB — a level that was chosen is not lost — if wrong, one condition.
 - Ruling: a press on the slot of a fader does not take the cap there — a sound that jumps in the show is worse than one more drag — if wrong, one condition.

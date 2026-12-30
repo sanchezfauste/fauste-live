@@ -48,6 +48,34 @@ impl Screen {
         pages.into_iter().next().unwrap_or_default()
     }
 
+    /// There is a page to go to, and it would be seen.
+    pub(super) fn turns_pages(&self) -> bool {
+        self.panel_is_open() && self.all_pages().len() > 1
+    }
+
+    /// Goes on by so many pages. After the last one comes the first.
+    pub(super) fn turn_page(&mut self, by: isize) {
+        let (pages, seen) = (self.all_pages(), self.page_seen());
+        let at = pages.iter().position(|page| *page == seen).unwrap_or(0);
+        let to = (at as isize + by).rem_euclid(pages.len().max(1) as isize);
+        if let Some(page) = pages.get(to as usize) {
+            self.pages.see(page);
+        }
+    }
+
+    /// Those of its buttons, in one step of undo. What sounds stays (R15).
+    fn remove_page(&mut self, page: &str) {
+        let on_it = self.view.show.panel.iter().filter(|b| b.page == page);
+        let cues: Vec<CueId> = on_it.map(|button| button.cue.id).collect();
+        if self.pages.made.as_deref() == Some(page) {
+            self.pages.made = None;
+        }
+        if !cues.is_empty() {
+            self.edit(Edit::RemoveCues(cues));
+        }
+        self.pages.renaming = false;
+    }
+
     pub(super) fn is_on_page(&self, button: &Button) -> bool {
         button.page == self.page_seen()
     }
@@ -91,7 +119,7 @@ impl Screen {
         }
     }
 
-    /// Their names, when there is more than one.
+    /// Their names, always, with what makes another one (U54).
     pub(super) fn page_tabs(&mut self, ui: &mut Ui) {
         // Once it has buttons it is as the others, and goes with the last one.
         let made = self.pages.made.as_deref();
@@ -111,9 +139,6 @@ impl Screen {
             }
         }
         let pages = self.all_pages();
-        if pages.len() < 2 {
-            return;
-        }
         let seen = self.page_seen();
         ui.horizontal_wrapped(|ui| {
             for page in &pages {
@@ -137,10 +162,25 @@ impl Screen {
                 }
             }
             if self.view.rehearses() && !self.view.is_locked() {
+                let new = ui.button(icon::PLUS);
+                super::controls::named(&new, &self.tr.t("page-new"));
+                if new.clicked() {
+                    self.new_page();
+                    // Its name is the first thing that it needs.
+                    self.pages.renaming = true;
+                }
                 let rename = ui.button(icon::PENCIL_SIMPLE);
                 super::controls::named(&rename, &self.tr.t("page-rename"));
                 if rename.clicked() {
                     self.pages.renaming = !self.pages.renaming;
+                }
+                let mut on_it = self.view.show.panel.iter().filter(|b| b.page == seen);
+                let sounds = on_it.any(|button| self.view.goes(button.cue.id));
+                let remove = egui::Button::new(icon::TRASH);
+                let remove = ui.add_enabled(!sounds && pages.len() > 1, remove);
+                super::controls::named(&remove, &self.tr.t("page-remove"));
+                if remove.clicked() {
+                    self.remove_page(&seen);
                 }
             }
         });

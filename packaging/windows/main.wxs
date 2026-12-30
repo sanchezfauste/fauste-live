@@ -49,6 +49,19 @@
                             DiskId='1'
                             Source='$(var.CargoTargetBinDir)\fauste-live.exe'
                             KeyPath='yes'/>
+                        <!-- A show opens the application (S8). -->
+                        <ProgId Id='FausteLive.Show' Description='Fauste Live show' Icon='exe0' IconIndex='0'>
+                            <Extension Id='fshow' ContentType='application/x-fauste-live-show'>
+                                <Verb Id='open' Command='Open' TargetFile='exe0' Argument='&quot;%1&quot;'/>
+                            </Extension>
+                        </ProgId>
+                        <!-- Those of version 0.2.0 and earlier. Two extensions of
+                             one ProgId would write its command twice. -->
+                        <ProgId Id='FausteLive.OldShow' Description='Fauste Live show' Icon='exe0' IconIndex='0'>
+                            <Extension Id='fauste-live'>
+                                <Verb Id='open' Command='Open' TargetFile='exe0' Argument='&quot;%1&quot;'/>
+                            </Extension>
+                        </ProgId>
                     </Component>
                     <Directory Id='Licenses' Name='licenses'>
                         <!-- One file per component: WiX only generates the

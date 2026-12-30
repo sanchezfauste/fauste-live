@@ -124,7 +124,7 @@ impl Screen {
     }
 
     fn seen_rows(&self) -> Vec<Selected> {
-        let rows = shown(&self.view.show, &self.view.state, &self.folded);
+        let rows = shown(&self.view.show, &self.view.state, &self.folds());
         let rows = rows.into_iter().map(|row| match row.row {
             Row::Cue(cue) => Selected::Cue(cue.id),
             Row::Scene(scene) => Selected::Scene(scene.id),

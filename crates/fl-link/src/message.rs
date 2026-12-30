@@ -23,6 +23,10 @@ pub enum Kind {
     Text,
 }
 
+/// The file of a show.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ShowFile(#[serde(with = "fl_model::file_name")] pub PathBuf);
+
 /// From the interface.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +37,10 @@ pub enum ToEngine {
         token: String,
         #[serde(default)]
         kind: Kind,
+        /// The show with which the operator started the application (S8). It
+        /// is opened even if another interface is already there.
+        #[serde(default)]
+        opens: Option<ShowFile>,
     },
     Pong(u64),
     /// Goodbye: the interface leaves and the engine stays.

@@ -45,6 +45,20 @@ fn r41_a_cue_waits_and_the_standby_moves_at_once() {
     assert_eq!(s.pass(5000), [], "once");
 }
 
+/// The interface tells the time after a cue from the wait of the next one.
+#[test]
+fn r41_what_waits_says_what_it_comes_after() {
+    let mut first = audio("a");
+    first.then = Then::Continue { after_ms: 1000 };
+    let mut s = Stage::new(vec![first, waits(audio("b"), 500)]);
+    let ids = s.ids();
+    s.go();
+    let after = |s: &Stage| s.live.timers().first().map(|w| (w.cue, w.after));
+    assert_eq!(after(&s), Some((ids[1], Some(ids[0]))));
+    s.pass(1100);
+    assert_eq!(after(&s), Some((ids[1], None)));
+}
+
 #[test]
 fn r41_what_waits_is_stopped_alone() {
     let mut s = Stage::new(vec![waits(audio("a"), 500), waits(audio("b"), 500)]);
