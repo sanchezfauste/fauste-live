@@ -20,6 +20,8 @@ avec le même cue prêt, les mêmes attentes, chaînes, groupes et [panneau](pan
 L'écran est propre à chaque ordinateur, et ne voyage pas avec le spectacle. Rien n'est projeté tant que vous n'en avez pas
 choisi un. La projection le couvre entièrement, sans pointeur et sans avis.
 
+![Les paramètres de la projection](../../images/guide/projection.png)
+
 ## Les ajouter {#adding-them}
 
 **Ajouter**, **Images et vidéos…**, ou déposez les fichiers sur la liste.
@@ -40,6 +42,8 @@ Chacun a dans ses détails :
 - **À l'écran :** entière, avec du noir autour, ou couvrant l'écran en perdant ses bords.
 - **Fondu de l'image :** le temps qu'elle met à entrer par-dessus ce qui était là. Avec 0, elle coupe.
 - **À la fin il reste**, dans une vidéo : du noir, ou sa dernière image.
+
+![Les détails d'une image](../../images/guide/picture.png)
 
 ### Textes {#texts}
 
@@ -65,10 +69,11 @@ Un exemple : une image pendant l'entrée du public, une vidéo pour l'orage, et 
 
 ## Pendant le spectacle {#during-the-show}
 
-Ce qui est projeté est toujours écrit en bas, à côté de ce qui sonne, avec le bouton **Noir**. Le noir n'arrête pas le son.
+Ce qui est projeté est toujours écrit avec ce qui sonne, avec le bouton **Noir**. Le noir n'arrête
+pas le son.
 
-**Fondu et arrêt général** et l'arrêt immédiat laissent aussi l'écran noir. Pour ne finir que la musique, arrêtez son cue
-depuis sa ligne.
+**Fondu et arrêt général** et **ARRÊT IMMÉDIAT** laissent aussi l'écran noir. Pour ne finir que la
+musique, arrêtez son cue depuis ce qui sonne.
 
 Si quelque chose échoue, le son continue :
 

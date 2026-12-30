@@ -1,7 +1,10 @@
 # Het deel van een geluid
 
-In de details van een audiocue opent **Deel, fades en loop…** zijn golfvorm. Sleep de markeringen of typ de tijden. Het wiel brengt de golfvorm
-dichterbij, en **Geheel tonen** zet hem terug.
+In de details van een audiocue opent **Instellen…** zijn venster, met zijn golfvorm. Sleep de
+markeringen of typ de tijden. Het wiel brengt de golfvorm dichterbij, en **Geheel tonen** zet hem
+terug.
+
+![Het venster van een audiocue: een loop over de golfvorm, en de lijn van zijn niveau](../../images/guide/cue-window.png)
 
 ## Begin, einde en fades {#start-end-and-fades}
 
@@ -55,22 +58,37 @@ een loop. **Ongedaan maken** draait het terug, ook voor allemaal tegelijk.
 zoals zijn pieken meten. Wat telt is het deel dat de cue speelt. Geen piek gaat over volle schaal, dus een cue met hoge pieken kan zachter
 blijven. Een geluid korter dan 0,4 seconden, of stil, blijft zoals het is.
 
+De audio die je **toevoegt** wordt vanzelf gelijkgemaakt, in Repetitie, een moment nadat ze
+binnenkomt. Een niveau dat je al hebt gekozen wordt niet aangeraakt, en de cues van een show die
+je opent ook niet. Om ze op 0 dB toe te voegen, zet je dit uit in **Instellingen**.
+
 Het is een beginpunt: donder en gefluister horen niet even luid te zijn. Maak ze gelijk, en verlaag dan op het gehoor wat naar de achtergrond
 hoort. Hoe luid, en wat als stilte telt, staat in **Instellingen**.
 
+![De instellingen van wat er wordt bijgesneden en gelijkgemaakt](../../images/guide/matching.png)
+
+## De faders {#the-faders}
+
+Sleep de schuif, vanaf elke plek op de fader: hij beweegt met je mee vanaf waar hij stond, en
+alleen drukken verandert niets. Hij blijft staan aan de uiteinden en op 0 dB. **Ctrl** of
+**Shift** maken hem tien keer fijner, twee klikken op de schuif brengen hem terug naar 0 dB, en
+het cijfer ernaast kun je typen.
+
 ## Bestanden met meer dan twee kanalen {#files-with-more-than-two-channels}
 
-Een opname kan elk instrument in een eigen kanaal hebben. Vink in de details van de cue **Kanalen van het bestand kiezen** aan en geef aan welke naar
-**Links** en welke naar **Rechts** gaan. Om er een in het midden te horen, vink je hem aan beide kanten aan. Meerdere aan één
-kant tellen op, dus verlaag het niveau van de cue als het te veel is.
+Een opname kan elk instrument in een eigen kanaal hebben. Vink in het venster van de cue, onder
+**Niveau en uitgangen**, **Kanalen van het bestand kiezen** aan en geef aan welke naar **Links**
+en welke naar **Rechts** gaan. Om er een in het midden te horen, vink je hem aan beide kanten aan.
+Meerdere aan één kant tellen op, dus verlaag het niveau van de cue als het te veel is.
 
 Zonder keuze wordt het bestand teruggebracht tot stereo. Om elk kanaal naar zijn eigen uitgang te sturen, voeg je het bestand voor elk een keer
 toe, kies je in elke cue het kanaal en de uitgang, en start je ze samen met een groep.
 
 ## De andere verlagen {#lowering-the-others}
 
-Voor een stem over muziek open je de details van de cue die **spreekt** en vink je **De andere verlagen terwijl hij klinkt** aan. Geef aan hoeveel, hoe lang ze doen over
-het zakken en hoe lang over het terugkeren.
+Voor een stem over muziek open je het venster van de cue die **spreekt** en vink je **De andere
+verlagen terwijl hij klinkt** aan, onder **Wat hij met de andere doet**. Geef aan hoeveel, hoe
+lang ze doen over het zakken en hoe lang over het terugkeren.
 
 Het werkt op alles wat klinkt en alles wat intussen start, en eindigt als de cue eindigt of wordt gestopt. Twee cues die verlagen verlagen
 elkaar niet, en bij meerdere tegelijk telt de diepste. De fades van de muziek lopen eronder door.

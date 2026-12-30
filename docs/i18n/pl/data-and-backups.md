@@ -2,8 +2,12 @@
 
 ## Spektakl {#the-show}
 
-Spektakl to jeden plik `.fauste-live`. Nie zawiera dźwięku: wie, gdzie jest każdy plik. Pliki w folderze spektaklu lub wewnątrz niego zostają odnalezione, gdy przeniesie się cały folder.
-[Zapisz z jego mediami…](show.md#to-another-computer) zbiera je wszystkie.
+Spektakl to jeden plik `.fshow` (`.fauste-live` do wersji 0.2.0: te nadal się otwierają i są
+zapisywane tam, gdzie są). W systemie Windows, a w Linuksie z pakietem `.deb` lub `.rpm`,
+dwukrotne kliknięcie go otwiera aplikację z tym spektaklem. Otwiera się w trybie Próba i gdy nic
+nie brzmi, więc nigdy nie zatrzymuje przedstawienia. Nie zawiera dźwięku: wie, gdzie jest każdy
+plik. Pliki w folderze spektaklu lub wewnątrz niego zostają odnalezione, gdy przeniesie się cały
+folder. [Zapisz z jego mediami…](show.md#to-another-computer) zbiera je wszystkie.
 
 Zapisuje się sam sekundę po każdej zmianie. Dziesięć wcześniejszych wersji leży obok, od `.bak1` (najnowsza) do `.bak10`. Jeśli plik jest uszkodzony, otwiera się najnowsza dobra, a powiadomienie o tym mówi.
 

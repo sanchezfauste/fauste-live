@@ -11,6 +11,8 @@ muzyką i efektami na różnych kanałach, utwórz dwa wyjścia i przypisz je do
 
 Nieprzypisane wyjście brzmi na urządzeniu systemu, więc spektakl otwiera się wszędzie i nic nie ginie.
 
+![Wyjścia spektaklu](../../images/guide/outputs.png)
+
 ## Cue w kilku wyjściach {#a-cue-in-several-outputs}
 
 W szczegółach cue audio wybierz jego wyjścia. Każde ma:
@@ -18,6 +20,8 @@ W szczegółach cue audio wybierz jego wyjścia. Każde ma:
 - swój **poziom**, gdy spektakl ma więcej niż jedno;
 - swój **balans**, jeśli ma dwie strony: w jedną stronę druga cichnie. Dwa kliknięcia
   przywracają środek.
+
+![Poziom i wyjścia cue](../../images/guide/cue-outputs.png)
 
 ## Przenoszenie dźwięku {#moving-a-sound}
 
@@ -31,6 +35,8 @@ w scenografii.
 3. Odznacz **Zmień poziom cue**, jeśli zmieniają się tylko wyjścia, i **Zatrzymaj na końcu**,
    jeśli gra dalej.
 
+![Szczegóły przejścia](../../images/guide/fade.png)
+
 To, czego nie wybierzesz, zostaje bez zmian. Z **Stała moc** dźwięk jest po drodze tak samo
 silny jak na obu końcach.
 
@@ -39,13 +45,36 @@ silny jak na obu końcach.
 Każde wyjście ma **poziom na tym komputerze**, ponad poziomem każdego cue. Ścisz cały spektakl albo tylko efekty, nie dotykając cue: nie ma go w spektaklu, więc
 inny teatr ma własny. Można go też zmieniać w trakcie spektaklu, gdy brzmi.
 
+To ten sam poziom, co w mikserze.
+
 **Wypróbuj** odtwarza sygnał w tym wyjściu, najpierw z lewej, potem z prawej: tak wiesz, że każdy głośnik jest tam, gdzie powinien. Działa podczas próby, a
 kończy go każde z zatrzymań. Jego poziom i długość są w **Ustawienia**.
 
+## Mikser {#the-mixer}
+
+**Mikser**, na pasku, otwiera pasek kanału dla każdego wyjścia, jeden obok drugiego jak na stole
+mikserskim:
+
+- jego **suwak**, ze skalą w decybelach. Przeciągnij go, naciśnij dwa razy, aby wrócić do 0 dB,
+  albo wpisz liczbę pod nim;
+- jego **miernik**, a nad nim najwyższy dotychczasowy szczyt. Naciśnij tę liczbę, aby zacząć od
+  nowa;
+- **Wycisz**, które ucisza wyjście i zachowuje jego poziom. Dopóki jest wyciszone, mówi o tym dół
+  okna, a także **Sprawdź**.
+
+![Mikser z dwoma wyjściami](../../images/guide/mixer.png)
+
+To okno, które można przesuwać, a GO i klawisze nadal działają. Można go używać w trybie Spektakl.
+Poziomy i wyciszenia należą do tego komputera, pozostają po zamknięciu i nie są częścią spektaklu.
+
+Suwaki i wyciszenia można też [przesuwać z kontrolera MIDI lub przez OSC](control.md#the-mixer).
+
 ## Mierniki {#the-meters}
 
-Pod tym, co brzmi, każde wyjście ma swój poziom w decybelach poniżej pełnej skali. Biały znacznik trzyma ostatni szczyt, a liczba to najwyższy dotychczasowy.
-Jeśli zrobi się czerwona, suma cue przekroczyła pełną skalę i dźwięk został obcięty: ścisz to wyjście albo cue brzmiące razem, i naciśnij liczbę, aby zacząć od nowa.
+Na dole okna każde wyjście ma swój poziom w decybelach poniżej pełnej skali. Biały znacznik trzyma
+ostatni szczyt, a liczba to najwyższy dotychczasowy. Jeśli zrobi się czerwona, suma cue
+przekroczyła pełną skalę i dźwięk został obcięty: ścisz to wyjście albo cue brzmiące razem, i
+naciśnij liczbę, aby zacząć od nowa.
 
 ## Odsłuch w słuchawkach {#listening-in-your-headphones}
 

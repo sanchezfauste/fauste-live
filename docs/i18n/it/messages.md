@@ -19,6 +19,8 @@ In **Impostazioni**, sotto **Messaggi ad altri dispositivi**:
 Dai un nome a ciascuna, come *Luci*. Lo spettacolo conserva solo il nome, quindi su un altro
 computer dici una volta dove sono le *Luci* e tutti i cue sono a posto.
 
+![Una destinazione nelle impostazioni](../../images/guide/destinations.png)
+
 ## Aggiungere un messaggio {#add-a-message}
 
 Premi **Aggiungi**, **Messaggio a un altro dispositivo**. Nei suoi dettagli scegli:
@@ -27,6 +29,8 @@ Premi **Aggiungi**, **Messaggio a un altro dispositivo**. Nei suoi dettagli sceg
   argomenti. Via MIDI, una nota, un cambio di controllo, un cambio di programma, o un messaggio
   intero in esadecimale, che è il modo in cui si scrive il controllo degli spettacoli.
 - **Destinazione:** una delle tue.
+
+![I dettagli di un cue di messaggio](../../images/guide/message.png)
 
 **Invia ora** lo prova senza toccare la lista. C'è solo in Prova.
 

@@ -22,6 +22,8 @@ co mesmo cue preparado, as mesmas esperas, cadeas, grupos e [panel](panel.md).
 A pantalla é de cada ordenador, e non viaxa co espectáculo. Non se proxecta nada ata que escolles
 unha. A proxección cóbrea enteira, sen punteiro e sen avisos.
 
+![A configuración da proxección](../../images/guide/projection.png)
+
 ## Engadilos {#adding-them}
 
 **Engadir**, **Imaxes e vídeos…**, ou solta os ficheiros na lista.
@@ -42,6 +44,8 @@ Cada un ten nos seus detalles:
 - **Na pantalla:** enteira, con negro arredor, ou cubrindo a pantalla e perdendo os bordos.
 - **Fundido da imaxe:** canto tarda en entrar sobre o que había. Con 0, corta.
 - **Ao rematar queda**, nun vídeo: negro, ou a súa última imaxe.
+
+![Os detalles dunha imaxe](../../images/guide/picture.png)
 
 ### Textos {#texts}
 
@@ -67,11 +71,10 @@ Un exemplo: unha imaxe mentres entra o público, un vídeo para a tormenta, e ne
 
 ## Durante a función {#during-the-show}
 
-O que se proxecta está sempre escrito abaixo, ao lado do que soa, co botón **Negro**. O negro non para
-o son.
+O que se proxecta está sempre escrito co que soa, co botón **Negro**. O negro non para o son.
 
-**Fundido e parar todo** e a parada inmediata tamén deixan a pantalla en negro. Para rematar só a
-música, para o seu cue desde a súa fila.
+**Fundido e parar todo** e **PARAR XA** tamén deixan a pantalla en negro. Para rematar só a
+música, para o seu cue desde o que soa.
 
 Se algo falla, o son segue:
 

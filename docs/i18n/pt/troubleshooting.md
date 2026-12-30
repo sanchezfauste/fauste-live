@@ -22,7 +22,8 @@ Espetáculo.
 ## Sem som {#no-sound}
 
 1. Há algo em **A SOAR**, e o seu medidor mexe-se? Se não, veja o nível do cue.
-2. O medidor da saída mexe-se? Se não, o cue não vai para essa saída.
+2. O medidor da saída mexe-se? Se disser **silenciada**, abra o **Misturador** e prima
+   **Silenciar**. Se não, o cue não vai para essa saída, ou o seu fader está em baixo.
 3. Se se mexe, veja o dispositivo e os canais em **Saídas**, e depois o volume do sistema,
    o cabo e a mesa.
 

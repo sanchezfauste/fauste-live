@@ -8,13 +8,14 @@ Der Schalter in der Leiste wechselt den Modus mit einem Klick und unterbricht ni
 |---|---|---|
 | GO, die Stopps, das Panel | ja | ja |
 | Cues zu einer Uhrzeit | nein | ja |
-| Jeden Cue aus seiner Zeile abspielen | ja | nein |
+| Jeden Cue abspielen | ja | nein |
 | Sich in dem bewegen, was erklingt | ja | nein |
 | Bearbeiten, rückgängig machen, eine andere Show öffnen | ja | nein |
 | Ausgänge und Einstellungen | ja | ja |
 
-In der Probe lässt das Abspielen eines Cues aus seiner Zeile den Standby, wo er ist, sodass das nächste GO weiterhin das fällige ist. Muss während
-der Vorstellung etwas korrigiert werden, zur Probe wechseln, korrigieren und zurückkehren.
+In der Probe lässt das Abspielen eines Cues aus seinen Details oder aus dem Menü seiner Zeile den
+Standby, wo er ist, sodass das nächste GO weiterhin das fällige ist. Muss während der Vorstellung
+etwas korrigiert werden, zur Probe wechseln, korrigieren und zurückkehren.
 
 In der Vorstellung geht der Computer nicht von selbst in den Ruhezustand. Lässt das System das Programm es nicht verhindern, sagt es ein Hinweis.
 
@@ -28,6 +29,8 @@ Balken.
 
 **Prüfen** in der Leiste listet auf, was versagen würde: eine fehlende Datei, ein Cue, der auf einen gelöschten wirkt, ein Ausgang ohne Gerät, ein Bild ohne Leinwand. Jede
 Zeile führt an ihre Stelle. Beim Wechsel zur Vorstellung sagt ein Hinweis, ob etwas versagen würde, aber er hält Sie nie auf.
+
+![Die Prüfung, mit einem stummgeschalteten Ausgang](../../images/guide/check.png)
 
 **Jede Datei bis zum Ende lesen** findet auch beschädigte Dateien. Es dauert einige Minuten: Tun Sie es, bevor das Publikum kommt.
 

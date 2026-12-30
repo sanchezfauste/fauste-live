@@ -16,6 +16,8 @@ asígnalas a los canales 1–2 y 3–4 de la tarjeta.
 Una salida sin asignar suena por el dispositivo del sistema, así que un
 espectáculo se abre en cualquier sitio y no se pierde nada.
 
+![Las salidas de un espectáculo](../../images/guide/outputs.png)
+
 ## Un cue en varias salidas {#a-cue-in-several-outputs}
 
 En los detalles de un cue de audio, elige sus salidas. Cada una tiene:
@@ -23,6 +25,8 @@ En los detalles de un cue de audio, elige sus salidas. Cada una tiene:
 - su **nivel**, cuando el espectáculo tiene más de una;
 - su **balance**, si tiene dos lados: hacia un lado, el otro baja. Con dos clics vuelve al
   centro.
+
+![El nivel y las salidas de un cue](../../images/guide/cue-outputs.png)
 
 ## Mover un sonido {#moving-a-sound}
 
@@ -36,6 +40,8 @@ radio del decorado.
 3. Desmarca **Cambiar el nivel del cue** si solo cambian las salidas, y **Pararlo al terminar**
    si sigue sonando.
 
+![Los detalles de un fundido](../../images/guide/fade.png)
+
 Lo que no eliges se queda como está. Con **Potencia constante** el sonido es igual de fuerte
 por el camino que en los dos extremos.
 
@@ -45,13 +51,35 @@ Cada salida tiene un **nivel en este ordenador**, por encima del de cada cue. Ba
 espectáculo, o solo los efectos, sin tocar un cue: no está en el espectáculo, así que otro teatro
 tiene el suyo. También se puede cambiar durante la función, mientras suena.
 
+Es el mismo nivel que el del mezclador.
+
 **Probar** reproduce un tono en esa salida, primero a la izquierda y luego a la derecha: así sabes
 que cada altavoz está donde debe. Funciona en Ensayo, y cualquiera de las paradas lo termina. Su
 nivel y su duración están en **Ajustes**.
 
+## El mezclador {#the-mixer}
+
+**Mezclador**, en la barra, abre una tira por cada salida, una al lado de otra como en una mesa de
+mezclas:
+
+- su **fader**, con la escala en decibelios. Arrástralo, púlsalo dos veces para volver a 0 dB o
+  escribe la cifra que tiene debajo;
+- su **medidor**, y encima el pico más alto hasta ahora. Pulsa esa cifra para volver a empezar;
+- **Silenciar**, que calla la salida y conserva su nivel. Mientras está silenciada lo dice la
+  parte de abajo de la ventana, y también **Comprobar**.
+
+![El mezclador, con dos salidas](../../images/guide/mixer.png)
+
+Es una ventana que puedes mover, y GO y las teclas siguen funcionando. Se puede usar en Función.
+Los niveles y los silencios son de este ordenador, se conservan al cerrar y no están en el
+espectáculo.
+
+Los faders y los silencios también se pueden [mover desde un controlador MIDI o por
+OSC](control.md#the-mixer).
+
 ## Los medidores {#the-meters}
 
-Debajo de lo que suena, cada salida tiene su nivel, en decibelios por debajo de la escala completa.
+Abajo, en la ventana, cada salida tiene su nivel, en decibelios por debajo de la escala completa.
 La marca blanca mantiene el último pico, y el número es el más alto hasta ahora. Si se pone rojo,
 la suma de los cues pasó de la escala completa y el sonido se recortó: baja esa salida, o los cues
 que suenan juntos, y pulsa el número para volver a empezar.

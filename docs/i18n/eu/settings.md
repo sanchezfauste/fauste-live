@@ -2,6 +2,8 @@
 
 Aldaketa bakoitza berehala aplikatzen da, besterik esaten ez bada. Ordenagailu bakoitzak bereak gordetzen ditu.
 
+![Ezarpenen leihoa](../../images/guide/settings.png)
+
 - **Hizkuntza:** sistemarena, edo hamaiketako bat. Ingelesa da jatorrizkoa, eta besteak AA bidez itzulita daude.
 - **Ez ikusi egin bigarren GO bati denbora honetan:** sakatze bikoitz baten aurkako babesa.
 - **Gelditzeen itzaltzea:** zenbat irauten duen **Itzali eta gelditu dena** ekintzak.

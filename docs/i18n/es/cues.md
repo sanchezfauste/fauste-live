@@ -19,6 +19,8 @@ Junto al nombre de cada cue están sus notas, hasta donde caben, o solo el signo
 no hay sitio. Después van los signos de lo que hace: su espera, sus [bucles](sound.md#loops)
 con sus pasadas (∞ hasta que salgas de él) y lo que viene después.
 
+![La lista: el cue rojo suena, y el verde está preparado](../../images/guide/list.png)
+
 ## Los tipos de cue {#the-kinds-of-cue}
 
 Pulsa **Añadir**:
@@ -35,9 +37,28 @@ Pulsa **Añadir**:
 | **Mensaje a otro equipo** | Dice a las [luces o a otro programa](messages.md) qué hacer |
 | **Ir a** | Lleva el cue preparado a otro punto de la lista |
 
+Un fundido, una parada o una salida de bucle nuevos actúan sobre el cue que tienes seleccionado, y
+van justo detrás de él, o de su grupo. **Actúa sobre**, en sus detalles, lo cambia; también se
+puede elegir un grupo, y entonces llega a todos sus cues. Sin ningún cue seleccionado, una parada
+lo calla todo. En la fila, si pulsas el nombre de la derecha vas a ese cue.
+
+El menú de un cue, con el botón derecho, añade estos cues justo debajo de él.
+
+![El menú de un cue](../../images/guide/cue-menu.png)
+
+Una **espera** retrasa el cue que tiene detrás: GO, cinco segundos, y entra el siguiente. Para
+retrasar un solo cue es más sencilla su propia **Espera antes de empezar**.
+
 Selecciona un cue para ver sus detalles: número, nombre, notas, color, nivel, y cuánto
 va a cada [salida](outputs.md). Las notas del cue preparado se ven al lado de GO:
 escribe ahí cuándo hay que pulsarlo.
+
+![Los detalles de un cue](../../images/guide/details.png)
+
+**Configurar…** abre la ventana de un cue de audio: su [forma de onda](sound.md), su nivel y sus
+salidas, su imagen si es un vídeo, y qué hace con los demás. Muévela o hazla más grande: nunca
+tapa GO ni lo que suena, y las teclas siguen funcionando. Selecciona otro cue y la ventana muestra
+ese.
 
 ## Cues que lanzan cues {#cues-that-fire-cues}
 
@@ -48,20 +69,47 @@ En **Antes y después**, cada cue tiene:
   inicio de este; **Seguir**, contando desde su final; o, en un cue de audio, **Al GO**,
   que [lo repite hasta el GO](#music-that-waits).
 
-Un signo une las filas de una cadena. GO prepara el primer cue que nadie va a lanzar.
-Lo que está por venir se ve abajo, en **EN ESPERA**, con el tiempo que falta y un
-botón para cancelarlo. Si paras un cue, lo que iba detrás no se lanza.
+La lista tiene una columna para cada tiempo: **Antes**, **Duración** y **Después**. El que está
+corriendo se va llenando, con el tiempo que ha pasado dentro. La flecha de **Después** dice si el
+siguiente cue entra contando desde el inicio de este (↓) o desde su final (⤓).
+
+GO prepara el primer cue que nadie va a lanzar. Lo que está por venir se ve con lo que suena, con
+el tiempo que falta y un botón para cancelarlo. Si paras un cue, lo que iba detrás no se lanza.
+
+![Lo que suena: una imagen en la pantalla, la música y el cue que empezará solo](../../images/guide/sounding.png)
 
 Un cue de una cadena que no puede sonar se salta, con un aviso, y la cadena sigue.
 
-Un **grupo** lanza sus cues a la vez, cada uno con su espera. Al bajar por la lista, GO
-no los vuelve a lanzar.
+## Grupos {#groups}
 
-Marca **Uno detrás de otro** en los detalles del grupo y cada cue entra cuando acaba el
-anterior: la música de antes de abrir puertas. Puede tener un **fundido cruzado** entre dos
-sonidos, y repetirse un número de veces o hasta que lo pares. La flecha junto a cada cue cambia
-el orden. En lo que suena, el grupo tiene su propia fila, con un botón para pasar a su
-siguiente cue y otro para pararlo.
+Un **grupo** lanza varios cues con un solo GO. Sus cues son las filas que tiene debajo, unidas por
+una línea a la izquierda, y al bajar por la lista GO no los vuelve a lanzar.
+
+Para hacer uno, [selecciona varios cues](#scenes) y pulsa **Agrupar**. Después:
+
+- Arrastra un cue entre los del grupo y está dentro; arrástralo fuera y ya no lo está. **Sacar del
+  grupo** hace lo mismo.
+- Con el grupo seleccionado, lo que añades va dentro.
+- La flecha de su fila lo pliega, para ver una lista larga de un vistazo. Plegado, dice cuántos
+  cues contiene y si alguno suena.
+- **Desagrupar** deja los cues en la lista. **Borrar el grupo con sus cues** no.
+
+En sus detalles, elige cómo los lanza GO. La fila del grupo lleva el signo de cada manera:
+
+- **Todos a la vez:** cada uno con su espera. Para un trueno con su lluvia.
+- **Uno detrás de otro:** cada cue entra cuando acaba el anterior. Para la música de antes de
+  abrir puertas. Puede tener un **fundido cruzado** entre dos sonidos, y repetirse un número de
+  veces o hasta que lo pares. En lo que suena, el grupo tiene su propia fila, con un botón para
+  pasar a su siguiente cue y otro para pararlo.
+
+![Los detalles de un grupo](../../images/guide/group.png)
+
+En un espectáculo hecho con la versión 0.2.0 o anterior, los cues de un grupo pueden estar en otra
+parte de la lista. Los detalles del grupo lo dicen, y **Traer sus cues dentro** los pone debajo de
+él.
+
+**Añadir un cue al grupo**, en sus detalles, también admite los botones del panel, que se quedan
+allí.
 
 ## Música que espera {#music-that-waits}
 
@@ -79,14 +127,18 @@ entrada, pero no el final del bucle.
 
 ## Una música en lugar de otra {#one-music-in-place-of-another}
 
-**Parar los demás cuando empieza**, en los detalles de un cue de audio, funde el resto de la
-lista cuando entra. El panel no se toca, salvo que lo marques.
+**Parar los demás cuando empieza**, en la ventana de un cue de audio, funde el resto de la lista
+cuando entra. El panel no se toca, salvo que lo marques.
 
 ## Pausar {#pausing}
 
 **Pausar todo**, o la tecla P, deja todo donde está, también lo que espera para empezar. El
 mismo botón lo reanuda. Cada cue que suena tiene su propia pausa en su fila. Mientras haya algo
 en pausa, un aviso lo dice, y GO sigue lanzando el siguiente cue. Nada se reanuda solo.
+
+Si la escena dura más que la música, pulsa **una vez más** (las flechas con un 1) en lo que suena:
+al llegar al final vuelve a empezar, sin hueco, y el botón se desmarca solo. Púlsalo otra vez
+antes del final si ya no hace falta.
 
 ## Hoy no {#not-tonight}
 
@@ -105,7 +157,8 @@ continuar con el espectáculo.
 El reloj del ordenador puede lanzar un cue: marca **Lanzarlo a una hora del día** en sus
 detalles. Ocurre una vez al día y solo en **Función**.
 
-- El próximo se ve siempre abajo, con el tiempo que falta y un botón para cancelarlo ese día.
+- El próximo se ve siempre con lo que suena, con el tiempo que falta y un botón para cancelarlo
+  ese día.
 - Si es el cue preparado, se prepara el siguiente. Un GO en los dos segundos posteriores se
   ignora, porque ibas a pulsarlo tú.
 - Uno que GO ya lanzó ese día no se vuelve a lanzar.

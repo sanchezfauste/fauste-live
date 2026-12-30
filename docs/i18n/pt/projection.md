@@ -21,6 +21,8 @@ com o mesmo próximo cue, as mesmas esperas, cadeias, grupos e [painel](panel.md
 O ecrã é de cada computador, e não viaja com o espetáculo. Nada é projetado até escolher um. A projeção
 cobre-o todo, sem ponteiro e sem avisos.
 
+![As definições da projeção](../../images/guide/projection.png)
+
 ## Adicioná-los {#adding-them}
 
 **Adicionar**, **Imagens e vídeos…**, ou largue os ficheiros na lista.
@@ -41,6 +43,8 @@ Cada um tem nos seus detalhes:
 - **No ecrã:** inteira, com preto à volta, ou a cobrir o ecrã e a perder as margens.
 - **Fade da imagem:** quanto demora a entrar sobre o que lá estava. Com 0, corta.
 - **No fim fica**, num vídeo: preto, ou a sua última imagem.
+
+![Os detalhes de uma imagem](../../images/guide/picture.png)
 
 ### Textos {#texts}
 
@@ -66,11 +70,11 @@ Um exemplo: uma imagem enquanto o público entra, um vídeo para a tempestade, e
 
 ## Durante o espetáculo {#during-the-show}
 
-O que é projetado está sempre escrito em baixo, ao lado do que soa, com o botão **Preto**. O preto não para
-o som.
+O que é projetado está sempre escrito com o que soa, com o botão **Preto**. O preto não para o
+som.
 
-**Fade e parar tudo** e a paragem imediata também deixam o ecrã a preto. Para acabar só a música, pare o seu
-cue a partir da sua linha.
+**Fade e parar tudo** e **PARAR JÁ** também deixam o ecrã a preto. Para acabar só a música, pare o
+seu cue a partir do que soa.
 
 Se algo falhar, o som continua:
 

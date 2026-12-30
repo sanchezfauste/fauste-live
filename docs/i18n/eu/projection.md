@@ -17,6 +17,8 @@ Proiektore batekin, GO bakar batek soinua eta irudia dakartza. Irudiak, bideoak 
 
 Pantaila ordenagailu bakoitzarena da, eta ez du ikuskizunarekin bidaiatzen. Ez da ezer proiektatzen bat aukeratu arte. Proiekzioak osorik estaltzen du, erakuslerik eta abisurik gabe.
 
+![Proiekzioaren ezarpenak](../../images/guide/projection.png)
+
 ## Gehitzea {#adding-them}
 
 **Gehitu**, **Irudiak eta bideoak…**, edo jaregin fitxategiak zerrendan.
@@ -36,6 +38,8 @@ Bakoitzak bere xehetasunetan du:
 - **Pantailan:** osorik, inguruan beltza duela, edo pantaila estaliz eta ertzak galduz.
 - **Irudiaren itzaltzea:** zenbat behar duen zegoenaren gainean sartzeko. 0 balioarekin, moztu egiten du.
 - **Amaitzean gelditzen da**, bideo batean: beltza, edo haren azken irudia.
+
+![Irudi baten xehetasunak](../../images/guide/picture.png)
 
 ### Testuak {#texts}
 
@@ -61,9 +65,11 @@ Adibide bat: irudi bat publikoa sartzen den bitartean, bideo bat ekaitzerako, et
 
 ## Emanaldian zehar {#during-the-show}
 
-Proiektatzen dena beti dago behean idatzita, jotzen ari denaren ondoan, **Beltza** botoiarekin. Beltzak ez du soinua gelditzen.
+Proiektatzen dena beti dago idatzita jotzen ari denarekin batera, **Beltza** botoiarekin. Beltzak
+ez du soinua gelditzen.
 
-**Itzali eta gelditu dena** aukerak eta berehalako gelditzeak ere pantaila beltzean uzten dute. Musika bakarrik amaitzeko, gelditu haren cuea bere errenkadatik.
+**Itzali eta gelditu dena** eta **GELDITU ORAIN** aukerek ere pantaila beltzean uzten dute. Musika
+bakarrik amaitzeko, gelditu haren cuea jotzen ari denetik.
 
 Zerbaitek huts egiten badu, soinuak aurrera jarraitzen du:
 

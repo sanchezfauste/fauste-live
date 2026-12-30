@@ -22,7 +22,8 @@ auparavant.
 ## Pas de son {#no-sound}
 
 1. Y a-t-il quelque chose dans **EN COURS**, et son vumètre bouge-t-il ? Sinon, regardez le niveau du cue.
-2. Le vumètre de la sortie bouge-t-il ? Sinon, le cue ne va pas à cette sortie.
+2. Le vumètre de la sortie bouge-t-il ? S'il dit **coupée**, ouvrez le **Mixage** et appuyez sur
+   **Muet**. Sinon, le cue ne va pas à cette sortie, ou son fader est baissé.
 3. S'il bouge, regardez le périphérique et les canaux dans **Sorties**, puis le volume du système, le câble et la
    console.
 

@@ -22,6 +22,8 @@ lista, con lo stesso standby, le stesse attese, catene, gruppi e [pannello](pane
 Lo schermo è di ogni computer, e non viaggia con lo spettacolo. Non si proietta nulla finché non ne scegli uno.
 La proiezione lo copre tutto, senza puntatore e senza avvisi.
 
+![Le impostazioni della proiezione](../../images/guide/projection.png)
+
 ## Aggiungerli {#adding-them}
 
 **Aggiungi**, **Immagini e video…**, o trascina i file sulla lista.
@@ -42,6 +44,8 @@ Ognuno ha nei suoi dettagli:
 - **Sullo schermo:** tutta, con il nero attorno, o a coprire lo schermo perdendo i bordi.
 - **Dissolvenza dell'immagine:** quanto impiega a entrare su ciò che c'era. Con 0, stacca.
 - **Alla fine resta**, in un video: nero, o la sua ultima immagine.
+
+![I dettagli di un'immagine](../../images/guide/picture.png)
 
 ### Testi {#texts}
 
@@ -67,11 +71,11 @@ Un esempio: un'immagine mentre entra il pubblico, un video per il temporale, e n
 
 ## Durante lo spettacolo {#during-the-show}
 
-Ciò che si proietta è sempre scritto in basso, accanto a ciò che suona, con il pulsante **Nero**. Il nero non
+Ciò che si proietta è sempre scritto con ciò che suona, con il pulsante **Nero**. Il nero non
 ferma il suono.
 
-Anche **Sfuma e ferma tutto** e l'arresto immediato lasciano lo schermo nero. Per finire solo la musica, ferma il
-suo cue dalla sua riga.
+Anche **Sfuma e ferma tutto** e **FERMA ORA** lasciano lo schermo nero. Per finire solo la musica,
+ferma il suo cue da ciò che suona.
 
 Se qualcosa non funziona, il suono continua:
 

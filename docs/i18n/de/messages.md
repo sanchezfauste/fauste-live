@@ -19,6 +19,8 @@ In **Einstellungen**, unter **Nachrichten an andere Geräte**:
 Geben Sie jedem einen Namen, etwa *Licht*. Die Show speichert nur den Namen. Auf einem anderen
 Computer sagen Sie also einmal, wo *Licht* ist, und alle Cues stimmen.
 
+![Ein Ziel in den Einstellungen](../../images/guide/destinations.png)
+
 ## Eine Nachricht hinzufügen {#add-a-message}
 
 Drücken Sie **Hinzufügen**, **Nachricht an ein anderes Gerät**. Wählen Sie in den Details:
@@ -27,6 +29,8 @@ Drücken Sie **Hinzufügen**, **Nachricht an ein anderes Gerät**. Wählen Sie i
   Argumente. Über MIDI eine Note, ein Controllerwechsel, ein Programmwechsel oder eine ganze
   Nachricht in Hexadezimal, so wie Show-Steuerung geschrieben wird.
 - **Ziel:** eines von Ihren.
+
+![Die Details eines Nachrichten-Cues](../../images/guide/message.png)
 
 **Jetzt senden** probiert sie aus, ohne die Liste zu berühren. Das gibt es nur im Modus Probe.
 

@@ -8,14 +8,14 @@ L'interruptor de la barra canvia el mode amb un clic, i no interromp res.
 |---|---|---|
 | GO, les aturades, el panell | sí | sí |
 | Cues a una hora del dia | no | sí |
-| Reproduir qualsevol cue des de la seva fila | sí | no |
+| Reproduir qualsevol cue | sí | no |
 | Moure's dins del que sona | sí | no |
 | Editar, desfer, obrir un altre espectacle | sí | no |
 | Sortides i configuració | sí | sí |
 
-A l'assaig, reproduir un cue des de la seva fila deixa el cue preparat on és, així que el
-proper GO continua sent el que tocava. Si cal corregir alguna cosa durant la funció, passa
-a Assaig, corregeix-la i torna.
+A l'assaig, reproduir un cue des dels seus detalls, o des del menú de la seva fila, deixa el cue
+preparat on és, així que el proper GO continua sent el que tocava. Si cal corregir alguna cosa
+durant la funció, passa a Assaig, corregeix-la i torna.
 
 En mode Funció l'ordinador no s'adorm sol. Si el sistema no deixa que el programa ho
 impedeixi, un avís ho diu.
@@ -32,6 +32,8 @@ al so. Les que falten mostren una barra simple.
 sobre un altre que s'ha suprimit, una sortida sense dispositiu, una imatge sense
 pantalla. Cada línia porta al seu
 lloc. En passar a Funció, un avís diu si alguna cosa fallaria, però no t'atura mai.
+
+![La comprovació, amb una sortida que està silenciada](../../images/guide/check.png)
 
 **Llegeix tots els fitxers fins al final** també troba fitxers malmesos. Triga uns minuts: fes-ho abans que entri el
 públic.

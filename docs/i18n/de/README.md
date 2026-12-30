@@ -1,6 +1,6 @@
 # Fauste Live — Benutzerhandbuch
 
-<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.2.0-34-gb65af24, Commit b65af24) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
+<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.2.0-67-g3c89a53, Commit 3c89a53) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
 
 Fauste Live startet die Ton-Cues einer Live-Show und die Bilder und Videos ihres Projektors. Sie bereiten eine Liste von Cues vor und drücken **GO**, um den
 nächsten abzuspielen.
@@ -11,9 +11,10 @@ nächsten abzuspielen.
 
 ![Hauptfenster](../../images/main-screen.png)
 
-Von oben nach unten hat das Fenster die **Leiste** mit den Menüs und dem Modus, die **Bedienung** mit GO, die
-**Hinweise**, die **Liste** und das, was gerade **erklingt**. GO, die Stopps und die Hinweise bewegen sich nie, und nichts
-verdeckt sie.
+Von oben nach unten hat das Fenster die **Leiste** mit den Menüs und dem Modus, die **Bedienung**
+mit GO, die **Hinweise**, die **Liste** und den Pegel der **Ausgänge**. Was gerade **erklingt**,
+steht rechts; in einem kleinen Fenster unter der Liste. GO, die Stopps und die Hinweise bewegen
+sich nie, und nichts verdeckt sie.
 
 | Seite | Worum es geht |
 |---|---|
@@ -23,7 +24,7 @@ verdeckt sie.
 | [Bilder und Videos](projection.md) | Ein Projektor, der demselben GO folgt |
 | [Licht und andere Geräte](messages.md) | Nachrichten über MIDI und OSC, mit demselben GO |
 | [Das Panel](panel.md) | Effekte, die jederzeit gestartet werden |
-| [Die Ausgänge](outputs.md) | Welcher Klang über welchen Kanal geht |
+| [Die Ausgänge](outputs.md) | Welcher Klang über welchen Kanal geht, und das Mischpult |
 | [Pedale, Pads und andere Programme](control.md) | Steuerung über MIDI und OSC |
 | [Von einem anderen Gerät](remote.md) | Ein Telefon oder ein anderer Computer als Fernbedienung |
 | [Der Tag der Vorstellung](show.md) | Probe und Vorstellung, die Prüfung, der Umzug auf einen anderen Computer, der Bericht |

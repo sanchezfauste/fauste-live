@@ -2,9 +2,12 @@
 
 ## O espectáculo {#the-show}
 
-O espectáculo é un só ficheiro `.fauste-live`. Non contén o audio: sabe onde está cada
-ficheiro. Os ficheiros do cartafol do espectáculo, ou de dentro del, atópanse de novo cando se
-move todo o cartafol. [Gardar cos seus ficheiros…](show.md#to-another-computer) reúneos todos.
+O espectáculo é un só ficheiro `.fshow` (`.fauste-live` ata a versión 0.2.0: eses séguense abrindo
+e gárdanse onde están). En Windows, e en Linux co paquete `.deb` ou `.rpm`, un dobre clic sobre el
+abre a aplicación con ese espectáculo. Ábrese en Ensaio e mentres non soa nada, así que nunca
+detén unha función. Non contén o audio: sabe onde está cada ficheiro. Os ficheiros do cartafol do
+espectáculo, ou de dentro del, atópanse de novo cando se move todo o cartafol. [Gardar cos seus
+ficheiros…](show.md#to-another-computer) reúneos todos.
 
 Gárdase só un segundo despois de cada cambio. As dez versións anteriores están ao seu lado, de
 `.bak1` (a máis nova) a `.bak10`. Se o ficheiro está danado, ábrese a máis nova que estea ben

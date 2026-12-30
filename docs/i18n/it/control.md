@@ -28,11 +28,27 @@ Spunta **Ascolta l'OSC di altri programmi** e invia alla porta UDP che mostra:
 | `/fauste/next`, `/fauste/previous` | Spostano lo standby |
 | `/fauste/standby` con un numero, come `2.1` | Mette quel cue in standby |
 | `/fauste/panel/1` | Il primo pulsante del pannello, e così via |
+| `/fauste/output/1/level` con un numero, come `-6.0` | Livello della prima uscita, in decibel. -60 o meno è silenzio |
+| `/fauste/output/1/fader` con un numero da 0 a 1 | Lo stesso, come posizione del fader |
+| `/fauste/output/1/mute` con 1 o 0 | Silenzia la prima uscita, o smette di farlo. Senza numero, cambia |
 
-Un primo argomento di 0 è un pulsante che viene rilasciato, e non fa nulla.
+Un primo argomento di 0 è un pulsante che viene rilasciato, e non fa nulla. Per le uscite è un
+valore.
 
 Si ascoltano solo i programmi di questo computer. **Anche da altri dispositivi della rete** lo apre a tutti, senza
 password: usa una rete che controlli solo tu.
+
+## Il mixer {#the-mixer}
+
+Ogni uscita ha due righe in **Controllo dall'esterno**: il suo **livello**, per un fader o una
+manopola, e il suo **muto**, per un pulsante. Per insegnare un fader, premi il pulsante della sua
+riga e muovilo dal basso verso l'alto.
+
+Il fader del controller può non trovarsi dov'è il livello, perché l'hai mosso sullo schermo o hai
+aperto un altro spettacolo. Perché il suono non faccia un salto, non fa nulla finché non passa per
+il livello che c'è. Da lì in poi vanno insieme.
+
+## Verso altri dispositivi {#to-other-devices}
 
 Al contrario, un cue può [inviare messaggi](messages.md) ad altri dispositivi.
 

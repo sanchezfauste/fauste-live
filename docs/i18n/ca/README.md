@@ -1,6 +1,6 @@
 # Fauste Live — Guia d'usuari
 
-<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.2.0-34-gb65af24, commit b65af24) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
+<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.2.0-67-g3c89a53, commit 3c89a53) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
 
 Fauste Live llança els cues de so d'un espectacle en directe, i les imatges i vídeos del seu
 projector. Prepares una llista de
@@ -14,9 +14,10 @@ cues i prems **GO** perquè soni el següent.
 
 ![Pantalla principal](../../images/main-screen.png)
 
-De dalt a baix, la finestra té la **barra** amb els menús i el mode, els **controls** amb
-GO, els **avisos**, la **llista** i el que **sona** ara. GO, les aturades i els avisos no
-es mouen mai i res no els tapa.
+De dalt a baix, la finestra té la **barra** amb els menús i el mode, els **controls** amb GO, els
+**avisos**, la **llista** i el nivell de les **sortides**. El que **sona** ara és a la dreta; en
+una finestra petita, a sota de la llista. GO, les aturades i els avisos no es mouen mai i res no
+els tapa.
 
 | Pàgina | De què tracta |
 |---|---|
@@ -26,7 +27,7 @@ es mouen mai i res no els tapa.
 | [Imatges i vídeos](projection.md) | Un projector que segueix el mateix GO |
 | [Llums i altres equips](messages.md) | Missatges per MIDI i OSC, amb el mateix GO |
 | [El panell](panel.md) | Efectes que es llancen en qualsevol moment |
-| [Les sortides](outputs.md) | Quin so surt per quin canal |
+| [Les sortides](outputs.md) | Quin so surt per quin canal, i el mesclador |
 | [Pedals, pads i altres programes](control.md) | Control per MIDI i OSC |
 | [Des d'un altre dispositiu](remote.md) | Un mòbil o un altre ordinador com a comandament |
 | [El dia de la funció](show.md) | Assaig i Funció, la comprovació, portar-lo a un altre ordinador, l'informe |

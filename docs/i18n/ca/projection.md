@@ -23,6 +23,8 @@ la mateixa llista, amb el mateix cue preparat, les mateixes esperes, cadenes, gr
 La pantalla és de cada ordinador, i no viatja amb l'espectacle. No es projecta res fins que en tries
 una. La projecció la cobreix tota, sense punter i sense avisos.
 
+![La configuració de la projecció](../../images/guide/projection.png)
+
 ## Afegir-ne {#adding-them}
 
 **Afegeix**, **Imatges i vídeos…**, o deixa anar els fitxers a la llista.
@@ -43,6 +45,8 @@ Cadascun té als seus detalls:
 - **A la pantalla:** sencera, amb negre al voltant, o cobrint la pantalla i perdent-ne les vores.
 - **Fos de la imatge:** quant triga a entrar sobre el que hi havia. Amb 0, talla.
 - **En acabar hi queda**, en un vídeo: negre, o la seva última imatge.
+
+![Els detalls d'una imatge](../../images/guide/picture.png)
 
 ### Textos {#texts}
 
@@ -69,11 +73,11 @@ Un exemple: una imatge mentre entra el públic, un vídeo per a la tempesta, i n
 
 ## Durant la funció {#during-the-show}
 
-El que es projecta està sempre escrit a sota, al costat del que sona, amb el botó **Negre**. El negre
-no atura el so.
+El que es projecta està sempre escrit amb el que sona, amb el botó **Negre**. El negre no atura el
+so.
 
-**Fos i atura-ho tot** i l'aturada immediata també deixen la pantalla en negre. Per acabar només la
-música, atura el seu cue des de la fila.
+**Fos i atura-ho tot** i **ATURA ARA** també deixen la pantalla en negre. Per acabar només la
+música, atura el seu cue des del que sona.
 
 Si alguna cosa falla, el so continua:
 

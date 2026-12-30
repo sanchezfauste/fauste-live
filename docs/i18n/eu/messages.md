@@ -19,6 +19,8 @@ entzuteko. Haren eskuliburuak dio zein mezu onartzen dituen.
 Jarri izen bat bakoitzari, *Argiak* adibidez. Ikuskizunak izena bakarrik gordetzen du; beraz,
 beste ordenagailu batean behin esaten duzu non dagoen *Argiak*, eta cue guztiak ondo daude.
 
+![Helmuga bat ezarpenetan](../../images/guide/destinations.png)
+
 ## Gehitu mezu bat {#add-a-message}
 
 Sakatu **Gehitu**, **Mezua beste gailu bati**. Haren xehetasunetan aukeratu:
@@ -27,6 +29,8 @@ Sakatu **Gehitu**, **Mezua beste gailu bati**. Haren xehetasunetan aukeratu:
   haren argumentuak. MIDI bidez, nota bat, kontrol-aldaketa bat, programa-aldaketa bat, edo
   mezu oso bat hamaseitarrean, horrela idazten baita ikuskizunen kontrola.
 - **Helmuga:** zureetako bat.
+
+![Mezu-cue baten xehetasunak](../../images/guide/message.png)
 
 **Bidali orain** botoiak zerrenda ukitu gabe probatzen du. Entsegua moduan bakarrik dago.
 

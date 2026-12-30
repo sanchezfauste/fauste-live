@@ -22,7 +22,8 @@ Spettacolo.
 ## Nessun suono {#no-sound}
 
 1. C'è qualcosa in **IN RIPRODUZIONE**, e il suo indicatore si muove? Se no, guarda il livello del cue.
-2. L'indicatore dell'uscita si muove? Se no, il cue non va a quell'uscita.
+2. L'indicatore dell'uscita si muove? Se dice **silenziata**, apri il **Mixer** e premi **Muto**.
+   Se no, il cue non va a quell'uscita, o il suo fader è abbassato.
 3. Se si muove, guarda il dispositivo e i canali in **Uscite**, e poi il volume del sistema, il
    cavo e il mixer.
 

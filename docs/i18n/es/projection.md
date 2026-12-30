@@ -23,6 +23,8 @@ cues de la misma lista, con el mismo cue preparado, las mismas esperas, cadenas,
 La pantalla es de cada ordenador, y no viaja con el espectáculo. No se proyecta nada hasta que
 eliges una. La proyección la cubre entera, sin puntero y sin avisos.
 
+![Los ajustes de la proyección](../../images/guide/projection.png)
+
 ## Añadirlos {#adding-them}
 
 **Añadir**, **Imágenes y vídeos…**, o suelta los archivos en la lista.
@@ -43,6 +45,8 @@ Cada uno tiene en sus detalles:
 - **En la pantalla:** entera, con negro alrededor, o cubriendo la pantalla y perdiendo los bordes.
 - **Fundido de la imagen:** cuánto tarda en entrar sobre lo que había. Con 0, corta.
 - **Al acabar queda**, en un vídeo: negro, o su última imagen.
+
+![Los detalles de una imagen](../../images/guide/picture.png)
 
 ### Textos {#texts}
 
@@ -69,11 +73,11 @@ Un ejemplo: una imagen mientras entra el público, un vídeo para la tormenta, y
 
 ## Durante la función {#during-the-show}
 
-Lo que se proyecta está siempre escrito abajo, junto a lo que suena, con el botón **Negro**. El
-negro no para el sonido.
+Lo que se proyecta está siempre escrito con lo que suena, con el botón **Negro**. El negro no para
+el sonido.
 
-**Fundir y parar todo** y la parada inmediata también dejan la pantalla en negro. Para acabar solo
-la música, para su cue desde su fila.
+**Fundir y parar todo** y **PARAR YA** también dejan la pantalla en negro. Para acabar solo la
+música, para su cue desde lo que suena.
 
 Si algo falla, el sonido sigue:
 

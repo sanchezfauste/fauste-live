@@ -2,15 +2,34 @@
 
 Panelak edozein unetan jaurtitzen diren cueak ditu: txirrin bat, telefono bat, trumoi bat. Zerrendatik aparte daude. GO ez da inoiz haietara iristen, eta bat jaurtitzeak ez du inoiz prest dagoen cuea aldatzen.
 
-Sakatu **Panela** erakusteko edo ezkutatzeko, eta **+** soinuak gehitzeko. Bakoitza botoi bat da, sakatzean berehala jokatzen duena. Bere xehetasunetan:
+Sakatu **Panela** erakusteko edo ezkutatzeko, eta **+** soinuak gehitzeko. Bakoitza botoi bat da,
+sakatzean berehala jokatzen duena. Goiko laukiak paneletik jotzen ari den guztia gelditzen du,
+orri guztietan, eta ez du zerrenda ukitzen.
+
+![Panela, bi orrirekin](../../images/guide/panel.png)
+
+Botoi baten gainean eskuineko klik eginez haren menua irekitzen da: gelditu, konfiguratu,
+**kolore** bat eman, kopiatu edo mugitu. Soinu mota bakoitzerako kolore batekin, begirada batean
+aurkitzen dituzu. Botoi bat jotzen ari den bitartean, haren koloreak ezkerretik betetzen du, jo
+duen lekuraino. Kolorerik gabeko botoi bat gorriz betetzen da.
+
+Arkatzak haren xehetasunak irekitzen ditu, panelarena bakarrik denarekin:
 
 - **Tekla:** jaurtitzen duen teklatuko tekla. Ikuskizunaren teklak, GOrena adibidez, ezin dira erabili.
 - **Jotzen ari dela sakatzen bada:** berriro hasten da, itzaltzearekin gelditzen da, edo beste batek jotzen du gainean.
 
+![Botoi baten xehetasunak, bere teklarekin eta orriarekin](../../images/guide/panel-button.png)
+
 ## Orriak {#pages}
 
-Soinu asko dituen panel bat errazagoa da orriekin, adibidez ekitaldi bakoitzeko bat. **Orri berria** aukerak, **+** menuan, bat egiten du, eta gehitzen duzuna ikusten duzun orrira doa. Botoi baten xehetasunetan aukeratzen duzu
-haren orria, eta orrien ondoko arkatzak ikusten denaren izena aldatzen du. Orri bat bere azken botoiarekin desagertzen da.
+Soinu asko dituen panel bat errazagoa da orriekin, adibidez ekitaldi bakoitzeko bat. Haien izenak
+botoien gainean daude. Ondoko **+** botoiak orri bat egiten du eta izena eskatzen du, eta gehitzen
+duzuna ikusten duzun orrira doa. Arkatzak izena aldatzen dio, eta zakarrontziak bere botoiekin
+ezabatzen du; Desegin aukerak itzuli egiten ditu. Botoi baten xehetasunetan aukeratzen duzu haren
+orria. Orri bat bere azken botoiarekin ere desagertzen da.
+
+**Orri-behera** eta **Orri-gora** teklek orriak pasatzen dituzte. Tekla hauek **Ezarpenak**
+atalean alda ditzakezu.
 
 Teklek funtzionatzen dute edozein orri ikusita ere, eta zerbait jotzen ari den orri batek bozgorailu batekin adierazten du.
 
@@ -18,6 +37,7 @@ Teklek funtzionatzen dute edozein orri ikusita ere, eta zerbait jotzen ari den o
 
 Jaregin audio-fitxategiak panelean han gehitzeko, edo zerrendan ikuskizunaren parte izan daitezen. Arrastatu zerrendaren eta panelaren arteko ertza bietako bati leku gehiago emateko; ertzean bi klik eginda ohiko zabalera itzultzen da.
 
-Botoi bakoitzaren izenaren atzean jotzen duenaren uhin-forma dago, jo duen lekuraino argiztatuta.
+Botoi bakoitzaren izenaren atzean jotzen duenaren uhin-forma dago, eta azpian haren tekla eta
+zeinuak: begizta bat, edo esku bat besteak gelditzen baditu.
 
 Panelak Entseguan eta Emanaldian funtzionatzen du.

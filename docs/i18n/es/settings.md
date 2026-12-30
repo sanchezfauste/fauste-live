@@ -3,6 +3,8 @@
 Cada cambio se aplica al momento, salvo que se diga otra cosa. Cada ordenador tiene los
 suyos.
 
+![La ventana de los ajustes](../../images/guide/settings.png)
+
 - **Idioma:** el del sistema, o uno de once. El inglés es el original, y los demás están
   traducidos con IA.
 - **Ignorar un segundo GO antes de:** la protección contra una doble pulsación.

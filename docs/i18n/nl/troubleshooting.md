@@ -21,7 +21,8 @@ De enige uitzondering is een cue met een [tijdstip](cues.md#at-a-time-of-the-day
 ## Geen geluid {#no-sound}
 
 1. Staat er iets bij **KLINKT**, en beweegt zijn meter? Zo niet, kijk dan naar het niveau van de cue.
-2. Beweegt de meter van de uitgang? Zo niet, dan gaat de cue niet naar die uitgang.
+2. Beweegt de meter van de uitgang? Staat er **gedempt**, open dan de **Mixer** en druk op
+   **Dempen**. Zo niet, dan gaat de cue niet naar die uitgang, of staat zijn fader laag.
 3. Als hij beweegt, kijk dan naar het apparaat en de kanalen in **Uitgangen**, en daarna naar het volume van het systeem, de kabel en de mengtafel.
 
 ## Tikken of haperingen {#clicks-or-gaps}

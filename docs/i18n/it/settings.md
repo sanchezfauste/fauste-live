@@ -2,6 +2,8 @@
 
 Ogni modifica vale subito, salvo diversa indicazione. Ogni computer tiene le sue.
 
+![La finestra delle impostazioni](../../images/guide/settings.png)
+
 - **Lingua:** quella del sistema, o una di undici. L'inglese è l'originale, e le altre sono
   tradotte con l'IA.
 - **Ignora un secondo GO entro:** la protezione contro una doppia pressione.

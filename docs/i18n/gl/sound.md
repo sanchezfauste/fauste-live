@@ -1,7 +1,9 @@
 # A parte dun son
 
-Nos detalles dun cue de audio, **Parte, fundidos e bucle…** abre a súa forma de onda. Arrastra as marcas ou
-escribe os tempos. A roda achega a forma de onda, e **Vela enteira** devólvea.
+Nos detalles dun cue de audio, **Configurar…** abre a súa xanela, coa súa forma de onda. Arrastra
+as marcas ou escribe os tempos. A roda achega a forma de onda, e **Vela enteira** devólvea.
+
+![A xanela dun cue de audio: un bucle sobre a forma de onda, e a liña do seu nivel](../../images/guide/cue-window.png)
 
 ## Inicio, final e fundidos {#start-end-and-fades}
 
@@ -56,16 +58,28 @@ outros, tal como se oe a sonoridade e non como miden os seus picos. O que conta 
 o cue reproduce. Ningún pico pasa do máximo dixital, así que un cue con picos altos pode
 quedar máis baixo. Un son de menos de 0,4 segundos, ou en silencio, déixase como está.
 
+Os audios que **engades** iguálanse sós, en Ensaio, un momento despois de entrar. Non se toca un
+nivel que xa escolliches, nin os cues dun espectáculo que abres. Para engadilos a 0 dB, desactívao
+en **Configuración**.
+
 É un punto de partida: un trono e un murmurio non deberían soar igual de fortes. Iguálaos, e
 despois baixa de oído os que van detrás. Canto de forte, e que conta como silencio, está en
 **Configuración**.
 
+![A configuración do que se recorta e se iguala](../../images/guide/matching.png)
+
+## Os faders {#the-faders}
+
+Arrastra o mando, desde calquera punto do fader: móvese contigo desde onde estaba, e unha
+pulsación soa non cambia nada. Detense nos extremos e en 0 dB. **Ctrl** ou **Maiús** fano dez
+veces máis fino, dous clics no mando devólveno a 0 dB, e a cifra do lado pódese escribir.
+
 ## Ficheiros con máis de dúas canles {#files-with-more-than-two-channels}
 
-Unha gravación pode ter cada instrumento nunha canle propia. Nos detalles do cue, marca
-**Escoller as canles do ficheiro** e di cales van á **Esquerda** e cales á **Dereita**. Para
-oír unha no medio, márcaa nos dous lados. Varias nun lado súmanse, así que baixa o nivel do
-cue se é demasiado.
+Unha gravación pode ter cada instrumento nunha canle propia. Na xanela do cue, en **Nivel e
+saídas**, marca **Escoller as canles do ficheiro** e di cales van á **Esquerda** e cales á
+**Dereita**. Para oír unha no medio, márcaa nos dous lados. Varias nun lado súmanse, así que baixa
+o nivel do cue se é demasiado.
 
 Sen escoller nada, o ficheiro redúcese a estéreo. Para enviar cada canle á súa saída, engade o
 ficheiro unha vez por cada unha, escolle a canle e a saída de cada cue, e dispáraos xuntos cun
@@ -73,8 +87,8 @@ grupo.
 
 ## Baixar os outros {#lowering-the-others}
 
-Para unha voz sobre unha música, abre os detalles do cue que **fala** e marca
-**Baixar os outros mentres soa**. Di canto, canto tardan en baixar e canto en volver.
+Para unha voz sobre unha música, abre a xanela do cue que **fala** e marca **Baixar os outros
+mentres soa**, en **Que fai cos demais**. Di canto, canto tardan en baixar e canto en volver.
 
 Afecta a todo o que soa e a todo o que empece mentres tanto, e remata cando o cue acaba ou se
 para. Dous cues que baixan non se baixan un ao outro, e con varios á vez conta o que máis

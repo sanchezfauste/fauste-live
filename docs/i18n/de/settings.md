@@ -2,6 +2,8 @@
 
 Jede Änderung gilt sofort, wenn nichts anderes dabeisteht. Jeder Computer behält seine eigenen.
 
+![Das Fenster der Einstellungen](../../images/guide/settings.png)
+
 - **Sprache:** die des Systems oder eine von elf. Englisch ist das Original, die anderen sind mit KI übersetzt.
 - **Zweites GO ignorieren innerhalb von:** der Schutz gegen doppeltes Drücken.
 - **Blende der Stopps:** wie lange **Ausblenden und alles stoppen** dauert.

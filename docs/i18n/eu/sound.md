@@ -1,7 +1,10 @@
 # Soinu baten zatia
 
-Audio-cue baten xehetasunetan, **Zatia, itzaltzeak eta begizta…** aukerak haren uhin-forma irekitzen du. Arrastatu markak edo idatzi denborak. Gurpilak uhin-forma hurbiltzen du, eta **Ikusi osorik** aukerak lehengora
-itzultzen du.
+Audio-cue baten xehetasunetan, **Konfiguratu…** aukerak haren leihoa irekitzen du,
+uhin-formarekin. Arrastatu markak edo idatzi denborak. Gurpilak uhin-forma hurbiltzen du, eta
+**Ikusi osorik** aukerak lehengora itzultzen du.
+
+![Audio-cue baten leihoa: begizta bat uhin-formaren gainean, eta haren mailaren lerroa](../../images/guide/cue-window.png)
 
 ## Hasiera, amaiera eta itzaltzeak {#start-end-and-fades}
 
@@ -55,18 +58,35 @@ menuan guztientzat. Zatia laburtu besterik ez du egiten, eta ez du inoiz begizta
 **Berdindu maila** aukerak, leku berberetan, cue bakoitzari besteek bezain ozen jotzeko maila ematen dio, ozentasuna entzuten den bezala eta ez gailurrek neurtzen duten bezala. Cueak jotzen duen zatia da kontuan hartzen
 dena. Gailur bat ere ez da eskala osotik pasatzen; beraz, gailur altuko cue bat baxuago gera daiteke. 0,4 segundo baino laburragoa den soinu bat, edo isila, dagoen bezala uzten da.
 
+**Gehitzen** dituzun audioak bere kabuz berdintzen dira, Entseguan, sartu eta une batera. Lehendik
+aukeratu duzun maila ez da ukitzen, ezta irekitzen duzun ikuskizun bateko cueak ere. 0 dB-tan
+gehitzeko, desaktibatu **Ezarpenak** atalean.
+
 Abiapuntua da: trumoi batek eta xuxurla batek ez lukete berdin ozen jo behar. Berdindu, eta gero belarriz jaitsi atzean joan behar dutenak. Zein ozen, eta zer hartzen den isiltasuntzat, **Ezarpenak** atalean dago.
+
+![Mozten eta berdintzen denaren ezarpenak](../../images/guide/matching.png)
+
+## Faderrak {#the-faders}
+
+Arrastatu burua, faderraren edozein puntutatik: zurekin mugitzen da zegoen lekutik, eta sakatze
+hutsak ez du ezer aldatzen. Muturretan eta 0 dB-tan gelditzen da. **Ktrl** edo **Maius** teklek
+hamar aldiz finago egiten dute, buruan bi klik eginez 0 dB-ra itzultzen da, eta ondoko zenbakia
+idatz daiteke.
 
 ## Bi kanal baino gehiagoko fitxategiak {#files-with-more-than-two-channels}
 
-Grabazio batek tresna bakoitza bere kanalean eduki dezake. Cuearen xehetasunetan, markatu **Aukeratu fitxategiaren kanalak** eta esan zein doazen ezkerrera eta zein eskuinera. Bat erdian entzuteko, markatu bi aldeetan. Alde batean
-batzuk badaude batu egiten dira; beraz, jaitsi cuearen maila gehiegi bada.
+Grabazio batek tresna bakoitza bere kanalean eduki dezake. Cuearen leihoan, **Maila eta irteerak**
+atalean, markatu **Aukeratu fitxategiaren kanalak** eta esan zein doazen **Ezkerra** aldera eta
+zein **Eskuina** aldera. Bat erdian entzuteko, markatu bi aldeetan. Alde batean batzuk badaude
+batu egiten dira; beraz, jaitsi cuearen maila gehiegi bada.
 
 Aukerarik egin gabe, fitxategia estereora murrizten da. Kanal bakoitza bere irteerara bidaltzeko, gehitu fitxategia behin bakoitzeko, aukeratu cue bakoitzean kanala eta irteera, eta jaurti batera talde batekin.
 
 ## Besteak jaistea {#lowering-the-others}
 
-Musika baten gaineko ahots baterako, ireki **hitz egiten** duen cuearen xehetasunak eta markatu **Jaitsi besteak jotzen duen bitartean**. Esan zenbat, zenbat denbora behar duten jaisteko eta zenbat itzultzeko.
+Musika baten gaineko ahots baterako, ireki **hitz egiten** duen cuearen leihoa eta markatu
+**Jaitsi besteak jotzen duen bitartean**, **Besteekin zer egiten duen** atalean. Esan zenbat,
+zenbat denbora behar duten jaisteko eta zenbat itzultzeko.
 
 Jotzen ari den guztiari eta bitartean hasten den guztiari eragiten dio, eta cuea amaitzean edo gelditzean bukatzen da. Jaisten duten bi cuek ez dute elkar jaisten, eta batzuk batera badaude gehien jaisten duena hartzen da
 kontuan. Musikaren itzaltzeek azpitik jarraitzen dute.

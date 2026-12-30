@@ -21,7 +21,8 @@ Jedynym wyjątkiem jest cue z [godziną](cues.md#at-a-time-of-the-day), jeśli w
 ## Brak dźwięku {#no-sound}
 
 1. Czy coś jest w **BRZMI** i czy jego miernik się rusza? Jeśli nie, sprawdź poziom cue.
-2. Czy rusza się miernik wyjścia? Jeśli nie, cue nie trafia do tego wyjścia.
+2. Czy rusza się miernik wyjścia? Jeśli pokazuje **wyciszone**, otwórz **Mikser** i naciśnij
+   **Wycisz**. Jeśli nie, cue nie trafia do tego wyjścia albo jego suwak jest na dole.
 3. Jeśli się rusza, sprawdź urządzenie i kanały w **Wyjścia**, a potem głośność systemu, kabel i stół.
 
 ## Trzaski lub przerwy {#clicks-or-gaps}

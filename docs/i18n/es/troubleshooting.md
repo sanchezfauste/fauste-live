@@ -23,7 +23,8 @@ a Función.
 ## No hay sonido {#no-sound}
 
 1. ¿Hay algo en **SONANDO**, y se mueve su medidor? Si no, mira el nivel del cue.
-2. ¿Se mueve el medidor de la salida? Si no, el cue no va a esa salida.
+2. ¿Se mueve el medidor de la salida? Si dice **silenciada**, abre el **Mezclador** y pulsa
+   **Silenciar**. Si no, el cue no va a esa salida, o su fader está bajado.
 3. Si se mueve, mira el dispositivo y los canales en **Salidas**, y después el volumen
    del sistema, el cable y la mesa.
 

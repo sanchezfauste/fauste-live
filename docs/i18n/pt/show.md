@@ -8,14 +8,14 @@ O interruptor da barra muda o modo com um clique, e não interrompe nada.
 |---|---|---|
 | GO, as paragens, o painel | sim | sim |
 | Cues a uma hora do dia | não | sim |
-| Reproduzir qualquer cue a partir da sua linha | sim | não |
+| Reproduzir qualquer cue | sim | não |
 | Mover-se dentro do que soa | sim | não |
 | Editar, anular, abrir outro espetáculo | sim | não |
 | Saídas e definições | sim | sim |
 
-No ensaio, reproduzir um cue a partir da sua linha deixa o próximo cue onde está, por isso o GO
-seguinte continua a ser o que era devido. Se for preciso corrigir algo durante o espetáculo, passe
-a Ensaio, corrija e volte.
+No ensaio, reproduzir um cue a partir dos seus detalhes, ou do menu da sua linha, deixa o próximo
+cue onde está, por isso o GO seguinte continua a ser o que era devido. Se for preciso corrigir
+algo durante o espetáculo, passe a Ensaio, corrija e volte.
 
 Em modo Espetáculo o computador não se suspende sozinho. Se o sistema não deixar o programa
 impedi-lo, um aviso di-lo.
@@ -32,6 +32,8 @@ som. As que faltam mostram uma barra simples.
 outro que foi eliminado, uma saída sem dispositivo, uma imagem sem
 ecrã. Cada linha leva ao seu lugar. Ao passar a
 Espetáculo, um aviso diz se algo falharia, mas nunca o impede.
+
+![A verificação, com uma saída que está silenciada](../../images/guide/check.png)
 
 **Ler todos os ficheiros até ao fim** também encontra ficheiros danificados. Demora alguns minutos: faça-o antes de o
 público entrar.

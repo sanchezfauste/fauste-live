@@ -2,7 +2,11 @@
 
 ## De show {#the-show}
 
-De show is één `.fauste-live`-bestand. Het bevat de audio niet: het weet waar elk bestand is. Bestanden in de map van de show, of daarbinnen, worden teruggevonden als de hele map verhuist.
+De show is één `.fshow`-bestand (`.fauste-live` tot versie 0.2.0: die gaan nog steeds open en
+worden opgeslagen waar ze staan). Op Windows, en op Linux met het pakket `.deb` of `.rpm`, opent
+een dubbelklik erop de toepassing met die show. Hij opent in Repetitie en terwijl er niets klinkt,
+dus hij stopt nooit een voorstelling. Het bevat de audio niet: het weet waar elk bestand is.
+Bestanden in de map van de show, of daarbinnen, worden teruggevonden als de hele map verhuist.
 [Opslaan met zijn media…](show.md#to-another-computer) brengt ze allemaal bijeen.
 
 Hij wordt vanzelf opgeslagen, een seconde na elke wijziging. De tien versies ervoor staan ernaast, van `.bak1` (de nieuwste) tot `.bak10`. Als het bestand beschadigd is, opent de nieuwste goede en

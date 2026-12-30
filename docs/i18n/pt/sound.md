@@ -1,7 +1,10 @@
 # A parte de um som
 
-Nos detalhes de um cue de áudio, **Parte, fades e loop…** abre a sua forma de onda. Arraste as marcas ou
-escreva os tempos. A roda aproxima a forma de onda, e **Ver inteira** repõe-na.
+Nos detalhes de um cue de áudio, **Configurar…** abre a sua janela, com a sua forma de onda.
+Arraste as marcas ou escreva os tempos. A roda aproxima a forma de onda, e **Ver inteira**
+repõe-na.
+
+![A janela de um cue de áudio: um loop sobre a forma de onda, e a linha do seu nível](../../images/guide/cue-window.png)
 
 ## Início, fim e fades {#start-end-and-fades}
 
@@ -55,16 +58,29 @@ tal como se ouve o volume e não como medem os seus picos. O que conta é a part
 reproduz. Nenhum pico passa do máximo digital, por isso um cue com picos altos pode ficar mais
 baixo. Um som com menos de 0,4 segundos, ou em silêncio, fica como está.
 
+Os áudios que **adiciona** são igualados sozinhos, em Ensaio, um momento depois de entrarem. Um
+nível que já escolheu não é mudado, nem os cues de um espetáculo que abre. Para os adicionar a 0
+dB, desative-o em **Definições**.
+
 É um ponto de partida: um trovão e um sussurro não deviam soar igualmente alto. Iguale-os, e
 depois baixe de ouvido os que devem ficar atrás. Quão alto, e o que conta como silêncio, está em
 **Definições**.
 
+![As definições do que se apara e se iguala](../../images/guide/matching.png)
+
+## Os faders {#the-faders}
+
+Arraste o botão, a partir de qualquer ponto do fader: move-se consigo a partir de onde estava, e
+premir sem arrastar não muda nada. Para nos extremos e em 0 dB. **Ctrl** ou **Shift** tornam-no
+dez vezes mais fino, dois cliques no botão levam-no de volta a 0 dB, e o número ao lado pode ser
+escrito.
+
 ## Ficheiros com mais de dois canais {#files-with-more-than-two-channels}
 
-Uma gravação pode ter cada instrumento num canal próprio. Nos detalhes do cue, marque
-**Escolher os canais do ficheiro** e diga quais vão para o **Esquerdo** e quais para o
-**Direito**. Para ouvir um ao meio, marque-o dos dois lados. Vários num lado somam-se,
-por isso baixe o nível do cue se for demasiado.
+Uma gravação pode ter cada instrumento num canal próprio. Na janela do cue, em **Nível e saídas**,
+marque **Escolher os canais do ficheiro** e diga quais vão para o **Esquerdo** e quais para o
+**Direito**. Para ouvir um ao meio, marque-o dos dois lados. Vários num lado somam-se, por isso
+baixe o nível do cue se for demasiado.
 
 Sem escolha, o ficheiro é reduzido a estéreo. Para enviar cada canal para a sua saída, adicione
 o ficheiro uma vez por cada uma, escolha o canal e a saída em cada cue, e dispare-os juntos com
@@ -72,8 +88,9 @@ um grupo.
 
 ## Baixar os outros {#lowering-the-others}
 
-Para uma voz sobre uma música, abra os detalhes do cue que **fala** e marque **Baixar os outros enquanto soa**.
-Diga quanto, quanto demoram a baixar, e quanto a voltar.
+Para uma voz sobre uma música, abra a janela do cue que **fala** e marque **Baixar os outros
+enquanto soa**, em **O que faz aos outros**. Diga quanto, quanto demoram a baixar, e quanto a
+voltar.
 
 Afeta tudo o que soa e tudo o que começar entretanto, e acaba quando o cue acaba ou é parado.
 Dois cues que baixam não se baixam um ao outro, e com vários ao mesmo tempo conta o que baixa

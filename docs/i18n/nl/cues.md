@@ -18,6 +18,8 @@ Naast de naam van elke cue staan zijn notities, voor zover ze passen, of alleen 
 een blad als er geen plaats is. Daarna komen de tekens van wat hij doet: zijn wachttijd, zijn
 [loops](sound.md#loops) met hun herhalingen (∞ tot je hem verlaat) en wat erna komt.
 
+![De lijst: de rode cue klinkt, en de groene staat stand-by](../../images/guide/list.png)
+
 ## De soorten cues {#the-kinds-of-cue}
 
 Druk op **Toevoegen**:
@@ -34,8 +36,27 @@ Druk op **Toevoegen**:
 | **Bericht naar een ander apparaat** | Vertelt het [licht of een ander programma](messages.md) wat het moet doen |
 | **Ga naar** | Brengt de stand-by naar een andere cue van de lijst |
 
+Een nieuwe fade, stop of loop-uitgang werkt op de cue die je hebt geselecteerd, en komt er direct
+achter, of achter zijn groep. **Werkt op**, in de details, wijzigt dat; je kunt ook een groep
+kiezen, en dan bereikt hij al haar cues. Zonder geselecteerde cue legt een stop alles het zwijgen
+op. In de rij brengt een druk op de naam rechts je naar die cue.
+
+Het menu van een cue, met de rechtermuisknop, voegt deze cues er direct onder toe.
+
+![Het menu van een cue](../../images/guide/cue-menu.png)
+
+Een **wachttijd** vertraagt de cue erna: GO, vijf seconden, en de volgende komt binnen. Om één cue
+te vertragen is zijn eigen **Wachten ervoor** eenvoudiger.
+
 Selecteer een cue om zijn details te zien: nummer, naam, notities, kleur, niveau, en hoeveel ervan naar elke [uitgang](outputs.md)
 gaat. De notities van de cue die stand-by staat zie je naast GO: schrijf daar wanneer je moet drukken.
+
+![De details van een cue](../../images/guide/details.png)
+
+**Instellen…** opent het venster van een audiocue: zijn [golfvorm](sound.md), zijn niveau en
+uitgangen, zijn beeld als het een video is, en wat hij met de andere doet. Verplaats het of maak
+het groter: het bedekt nooit GO of wat er klinkt, en de toetsen blijven werken. Selecteer een
+andere cue en het venster toont die.
 
 ## Cues die cues starten {#cues-that-fire-cues}
 
@@ -45,16 +66,48 @@ In **Ervoor en erna** heeft elke cue:
 - **Erna:** niets; **Doorgaan**, dat de volgende cue start, geteld vanaf het begin van deze; **Volgen**, geteld vanaf zijn
   einde; of, bij een audiocue, **Bij GO**, dat [hem herhaalt tot GO](#music-that-waits).
 
-Een teken verbindt de rijen van een keten. GO zet de eerste cue stand-by die niemand anders zal starten. Wat nog komt zie je onderaan,
-bij **WACHT**, met de resterende tijd en een knop om het te annuleren. Als je een cue stopt, wordt wat erop volgde niet gestart.
+De lijst heeft een kolom voor elke tijd: **Vooraf**, **Duur** en **Daarna**. Die welke loopt vult
+zich gaandeweg, met de verstreken tijd erin. De pijl in **Daarna** zegt of de volgende cue
+binnenkomt geteld vanaf het begin van deze (↓) of vanaf zijn einde (⤓).
+
+GO zet de eerste cue stand-by die niemand anders zal starten. Wat nog komt zie je bij wat er
+klinkt, met de resterende tijd en een knop om het te annuleren. Als je een cue stopt, wordt wat
+erop volgde niet gestart.
+
+![Wat er klinkt: een beeld op het scherm, de muziek en de cue die vanzelf begint](../../images/guide/sounding.png)
 
 Een cue van een keten die niet kan klinken wordt weggelaten, met een melding, en de keten gaat door.
 
-Een **groep** start zijn cues tegelijk, elk met zijn eigen wachttijd. GO start ze niet nog eens op zijn weg door de lijst.
+## Groepen {#groups}
 
-Vink **Na elkaar** aan in de details van de groep en elke cue begint als de vorige eindigt: de muziek voordat de deuren opengaan. Er kan
-een **crossfade** tussen twee geluiden zitten, en de groep kan zich een aantal keer herhalen of tot je hem stopt. De pijl naast elke cue
-wijzigt de volgorde. In wat er klinkt heeft de groep een eigen rij, met een knop om naar zijn volgende cue te gaan en een om hem te stoppen.
+Een **groep** start meerdere cues met één GO. Haar cues zijn de rijen eronder, links verbonden
+door een lijn, en GO start ze niet nog eens op zijn weg door de lijst.
+
+Om er een te maken, [selecteer je meerdere cues](#scenes) en druk je op **Groeperen**. Daarna:
+
+- Sleep een cue tussen die van de groep en hij hoort erbij; sleep hem eruit en hij hoort er niet
+  meer bij. **Uit de groep halen** doet hetzelfde.
+- Als de groep geselecteerd is, komt wat je toevoegt erin.
+- De pijl van haar rij klapt haar in, om een lange lijst in één oogopslag te zien. Ingeklapt zegt
+  ze hoeveel cues ze bevat en of er een klinkt.
+- **Groep opheffen** laat de cues in de lijst. **Groep met zijn cues verwijderen** niet.
+
+Kies in de details hoe GO ze start. De rij van de groep heeft het teken van elke manier:
+
+- **Allemaal tegelijk:** elk met zijn eigen wachttijd. Voor donder met zijn regen.
+- **Na elkaar:** elke cue begint als de vorige eindigt. Voor de muziek voordat de deuren opengaan.
+  Er kan een **crossfade** tussen twee geluiden zitten, en de groep kan zich een aantal keer
+  herhalen of tot je haar stopt. In wat er klinkt heeft de groep een eigen rij, met een knop om
+  naar haar volgende cue te gaan en een om haar te stoppen.
+
+![De details van een groep](../../images/guide/group.png)
+
+In een show die met versie 0.2.0 of eerder is gemaakt, kunnen de cues van een groep ergens anders
+in de lijst staan. De details van de groep zeggen het, en **Zijn cues naar binnen halen** zet ze
+eronder.
+
+**Een cue aan de groep toevoegen**, in de details, neemt ook de knoppen van het paneel, die daar
+blijven.
 
 ## Muziek die wacht {#music-that-waits}
 
@@ -71,13 +124,17 @@ annuleert zijn begin, maar niet het einde van de loop.
 
 ## De ene muziek in plaats van de andere {#one-music-in-place-of-another}
 
-**De andere stoppen als hij begint**, in de details van een audiocue, fadet de rest van de lijst uit als hij begint. Het paneel blijft ongemoeid,
-tenzij je het aanvinkt.
+**De andere stoppen als hij begint**, in het venster van een audiocue, fadet de rest van de lijst
+uit als hij begint. Het paneel blijft ongemoeid, tenzij je het aanvinkt.
 
 ## Pauzeren {#pausing}
 
 **Alles pauzeren**, of de toets P, laat alles waar het is, ook wat nog moet beginnen. Dezelfde knop hervat het. Elke cue die klinkt heeft in zijn rij
 een eigen pauze. Zolang er iets gepauzeerd is zegt een melding dat, en GO start nog steeds de volgende cue. Niets gaat vanzelf verder.
+
+Duurt de scène langer dan de muziek, druk dan op **nog een keer** (de pijlen met een 1) in wat er
+klinkt: aan het einde begint hij opnieuw, zonder onderbreking, en de knop springt vanzelf terug.
+Druk er voor het einde nog eens op als het niet meer nodig is.
 
 ## Vanavond niet {#not-tonight}
 
@@ -94,7 +151,8 @@ pijl omlaag gaat eroverheen zonder hem te volgen, om verder te gaan met de show.
 De klok van de computer kan een cue starten: vink **Op een tijdstip starten** aan in zijn details. Het gebeurt één keer per dag en alleen in
 **Voorstelling**.
 
-- Wat er komt zie je altijd onderaan, met de resterende tijd en een knop om het voor die dag te annuleren.
+- Wat er komt zie je altijd bij wat er klinkt, met de resterende tijd en een knop om het voor die
+  dag te annuleren.
 - Is het de cue die stand-by staat, dan schuift de stand-by door. Een GO in de twee seconden erna wordt genegeerd, omdat je er net op wilde drukken.
 - Een cue die GO die dag al heeft gestart, wordt niet opnieuw gestart.
 - **Hij wordt nooit te laat gestart.** Was zijn bestand niet klaar, alles gepauzeerd of sliep de computer, dan zegt een melding dat, en beslis jij.

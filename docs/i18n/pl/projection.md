@@ -20,6 +20,8 @@ i [panelem](panel.md).
 Ekran należy do danego komputera i nie podróżuje ze spektaklem. Nic nie jest wyświetlane, dopóki go nie wybierzesz. Projekcja zakrywa go w całości, bez kursora i bez
 powiadomień.
 
+![Ustawienia projekcji](../../images/guide/projection.png)
+
 ## Dodawanie {#adding-them}
 
 **Dodaj**, **Obrazy i wideo…**, albo upuść pliki na listę.
@@ -39,6 +41,8 @@ Każdy ma w szczegółach:
 - **Na ekranie:** cały, z czernią wokół, albo zakrywający ekran i tracący brzegi.
 - **Przenikanie obrazu:** jak długo wchodzi na to, co było. Przy 0 to cięcie.
 - **Na końcu zostaje**, w wideo: czerń albo jego ostatni obraz.
+
+![Szczegóły obrazu](../../images/guide/picture.png)
 
 ### Teksty {#texts}
 
@@ -64,9 +68,11 @@ Przykład: obraz, gdy wchodzi publiczność, wideo na burzę i czerń.
 
 ## Podczas spektaklu {#during-the-show}
 
-To, co jest wyświetlane, zawsze widać na dole, obok tego, co brzmi, z przyciskiem **Czerń**. Czerń nie zatrzymuje dźwięku.
+To, co jest wyświetlane, zawsze widać razem z tym, co brzmi, z przyciskiem **Czerń**. Czerń nie
+zatrzymuje dźwięku.
 
-**Wycisz i zatrzymaj wszystko** oraz natychmiastowe zatrzymanie też zostawiają czarny ekran. Aby zakończyć tylko muzykę, zatrzymaj jej cue w jego wierszu.
+**Wycisz i zatrzymaj wszystko** oraz **ZATRZYMAJ TERAZ** też zostawiają czarny ekran. Aby
+zakończyć tylko muzykę, zatrzymaj jej cue w tym, co brzmi.
 
 Jeśli coś zawiedzie, dźwięk trwa:
 

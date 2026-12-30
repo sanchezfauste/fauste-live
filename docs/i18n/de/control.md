@@ -28,11 +28,27 @@ Wird ein Controller abgezogen, sagt es ein Hinweis. Wieder anstecken, und er fun
 | `/fauste/next`, `/fauste/previous` | Bewegen den Standby |
 | `/fauste/standby` mit einer Nummer, etwa `2.1` | Setzt diesen Cue auf Standby |
 | `/fauste/panel/1` | Die erste Schaltfläche des Panels, und so weiter |
+| `/fauste/output/1/level` mit einer Zahl wie `-6.0` | Pegel des ersten Ausgangs, in Dezibel. -60 oder weniger ist Stille |
+| `/fauste/output/1/fader` mit einer Zahl von 0 bis 1 | Dasselbe, als Stellung des Faders |
+| `/fauste/output/1/mute` mit 1 oder 0 | Schaltet den ersten Ausgang stumm oder wieder ein. Ohne Zahl wechselt es |
 
-Ein erstes Argument von 0 ist eine losgelassene Taste und tut nichts.
+Ein erstes Argument von 0 ist eine losgelassene Taste und tut nichts. Bei den Ausgängen ist es ein
+Wert.
 
 Gehört werden nur Programme auf diesem Computer. **Auch von anderen Geräten im Netzwerk** öffnet es für alle, ohne Passwort: Nutzen Sie ein Netzwerk, das nur
 Sie kontrollieren.
+
+## Das Mischpult {#the-mixer}
+
+Jeder Ausgang hat zwei Zeilen unter **Steuerung von außen**: seinen **Pegel**, für einen Fader
+oder Drehregler, und seine **Stummschaltung**, für eine Taste. Um einen Fader anzulernen, die
+Schaltfläche seiner Zeile drücken und ihn von unten nach oben bewegen.
+
+Der Fader des Controllers steht vielleicht nicht dort, wo der Pegel ist, weil Sie ihn auf dem
+Bildschirm bewegt oder eine andere Show geöffnet haben. Damit der Ton nicht springt, tut er
+nichts, bis er am vorhandenen Pegel vorbeikommt. Von da an gehen beide zusammen.
+
+## An andere Geräte {#to-other-devices}
 
 Umgekehrt kann ein Cue [Nachrichten](messages.md) an andere Geräte senden.
 

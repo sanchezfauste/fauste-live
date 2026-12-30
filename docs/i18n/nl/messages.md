@@ -19,6 +19,8 @@ In **Instellingen**, onder **Berichten naar andere apparaten**:
 Geef elke bestemming een naam, zoals *Licht*. De show bewaart alleen de naam, dus op een andere
 computer zeg je één keer waar *Licht* is en alle cues kloppen.
 
+![Een bestemming in de instellingen](../../images/guide/destinations.png)
+
 ## Een bericht toevoegen {#add-a-message}
 
 Druk op **Toevoegen**, **Bericht naar een ander apparaat**. Kies in de details:
@@ -27,6 +29,8 @@ Druk op **Toevoegen**, **Bericht naar een ander apparaat**. Kies in de details:
   heeft, de argumenten. Via MIDI een noot, een controllerwijziging, een programmawijziging, of
   een heel bericht in hexadecimaal, zoals showbesturing wordt geschreven.
 - **Bestemming:** een van die van jou.
+
+![De details van een berichtcue](../../images/guide/message.png)
 
 **Nu verzenden** probeert het uit zonder de lijst aan te raken. Dit is er alleen in Repetitie.
 

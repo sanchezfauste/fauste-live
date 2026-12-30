@@ -18,6 +18,8 @@ En **Configuración**, en **Mensaxes a outros equipos**:
 Ponlle un nome a cada un, como *Luces*. O espectáculo só garda o nome, así que noutro ordenador
 dis unha vez onde está *Luces* e todos os cues quedan ben.
 
+![Un destino na configuración](../../images/guide/destinations.png)
+
 ## Engadir unha mensaxe {#add-a-message}
 
 Preme **Engadir**, **Mensaxe a outro equipo**. Nos seus detalles escolle:
@@ -26,6 +28,8 @@ Preme **Engadir**, **Mensaxe a outro equipo**. Nos seus detalles escolle:
   argumentos. Por MIDI, unha nota, un cambio de control, un cambio de programa, ou unha mensaxe
   enteira en hexadecimal, que é como se escribe o control de espectáculos.
 - **Destino:** un dos teus.
+
+![Os detalles dun cue de mensaxe](../../images/guide/message.png)
 
 **Enviar agora** próbaa sen tocar a lista. Só está en Ensaio.
 

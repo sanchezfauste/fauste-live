@@ -1,6 +1,6 @@
 # Fauste Live — Guide de l'utilisateur
 
-<div class="ai-notice" role="note">Ce guide a été traduit par IA à partir du guide en anglais (v0.2.0-34-gb65af24, commit b65af24) et peut contenir des erreurs. En cas de différence, la version anglaise fait foi. <a href="../index.html" hreflang="en">Lire l'original en anglais</a></div>
+<div class="ai-notice" role="note">Ce guide a été traduit par IA à partir du guide en anglais (v0.2.0-67-g3c89a53, commit 3c89a53) et peut contenir des erreurs. En cas de différence, la version anglaise fait foi. <a href="../index.html" hreflang="en">Lire l'original en anglais</a></div>
 
 Fauste Live lance les cues sonores d'un spectacle vivant, et les images et vidéos de son
 projecteur. Vous préparez une liste de cues et
@@ -14,9 +14,10 @@ appuyez sur **GO** pour jouer le suivant.
 
 ![Écran principal](../../images/main-screen.png)
 
-De haut en bas, la fenêtre a la **barre** avec les menus et le mode, les **commandes** avec GO, les
-**avis**, la **liste** et ce qui **sonne** maintenant. GO, les arrêts et les avis ne bougent jamais et
-rien ne les couvre.
+De haut en bas, la fenêtre a la **barre** avec les menus et le mode, les **commandes** avec GO,
+les **avis**, la **liste** et le niveau des **sorties**. Ce qui **sonne** maintenant est à droite
+; dans une petite fenêtre, sous la liste. GO, les arrêts et les avis ne bougent jamais et rien ne
+les couvre.
 
 | Page | De quoi elle parle |
 |---|---|
@@ -26,7 +27,7 @@ rien ne les couvre.
 | [Images et vidéos](projection.md) | Un projecteur qui suit le même GO |
 | [Lumières et autres appareils](messages.md) | Des messages par MIDI et OSC, avec le même GO |
 | [Le panneau](panel.md) | Des effets lancés à tout moment |
-| [Les sorties](outputs.md) | Quel son part par quel canal |
+| [Les sorties](outputs.md) | Quel son part par quel canal, et le mixage |
 | [Pédales, pads et autres programmes](control.md) | Contrôle par MIDI et OSC |
 | [Depuis un autre appareil](remote.md) | Un téléphone ou un autre ordinateur comme télécommande |
 | [Le jour du spectacle](show.md) | Répétition et Spectacle, la vérification, l'emporter sur un autre ordinateur, le rapport |

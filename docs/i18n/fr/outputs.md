@@ -14,6 +14,8 @@ canaux différents, faites deux sorties et affectez-les aux canaux 1–2 et 3–
 Une sortie non affectée sonne sur le périphérique du système : un spectacle s'ouvre donc partout et rien ne se
 perd.
 
+![Les sorties d'un spectacle](../../images/guide/outputs.png)
+
 ## Un cue dans plusieurs sorties {#a-cue-in-several-outputs}
 
 Dans les détails d'un cue audio, choisissez ses sorties. Chacune a :
@@ -21,6 +23,8 @@ Dans les détails d'un cue audio, choisissez ses sorties. Chacune a :
 - son **niveau**, quand le spectacle en a plus d'une ;
 - sa **balance**, si elle a deux côtés : vers un côté, l'autre baisse. Deux clics la ramènent
   au centre.
+
+![Le niveau et les sorties d'un cue](../../images/guide/cue-outputs.png)
 
 ## Déplacer un son {#moving-a-sound}
 
@@ -34,6 +38,8 @@ niveau et sa balance : une voiture qui traverse la scène, ou une musique qui pa
 3. Décochez **Changer le niveau du cue** si seules les sorties changent, et **L'arrêter à la
    fin** s'il continue.
 
+![Les détails d'un fondu](../../images/guide/fade.png)
+
 Ce que vous ne choisissez pas reste comme il est. Avec **Puissance constante**, le son est
 aussi fort en chemin qu'aux deux extrémités.
 
@@ -43,16 +49,39 @@ Chaque sortie a un **niveau sur cet ordinateur**, au-dessus de celui de chaque c
 ou seulement les effets, sans toucher à un cue : il n'est pas dans le spectacle, donc un autre théâtre a le
 sien. On peut aussi le changer pendant le spectacle, pendant que ça sonne.
 
+C'est le même niveau que celui du mixage.
+
 **Essayer** joue une tonalité dans cette sortie, à gauche puis à droite : vous savez ainsi que chaque
 haut-parleur est où il doit être. Cela marche en répétition, et n'importe quel arrêt y met fin. Son niveau et
 sa durée sont dans **Paramètres**.
 
+## Le mixage {#the-mixer}
+
+**Mixage**, dans la barre, ouvre une tranche pour chaque sortie, côte à côte comme sur une console
+de mixage :
+
+- son **fader**, avec l'échelle en décibels. Faites-le glisser, appuyez deux fois dessus pour
+  revenir à 0 dB ou saisissez le chiffre au-dessous ;
+- son **vumètre**, et au-dessus la crête la plus haute jusqu'ici. Appuyez sur ce chiffre pour
+  recommencer ;
+- **Muet**, qui fait taire la sortie et garde son niveau. Tant qu'elle est coupée, le bas de la
+  fenêtre le dit, et **Vérifier** aussi.
+
+![Le mixage, avec deux sorties](../../images/guide/mixer.png)
+
+C'est une fenêtre que vous pouvez déplacer, et GO et les touches continuent de fonctionner. Elle
+peut servir en Spectacle. Les niveaux et les coupures sont ceux de cet ordinateur, restent quand
+vous fermez et ne sont pas dans le spectacle.
+
+Les faders et les coupures peuvent aussi être [commandés depuis un contrôleur MIDI ou par
+OSC](control.md#the-mixer).
+
 ## Les vumètres {#the-meters}
 
-Sous ce qui sonne, chaque sortie a son niveau, en décibels sous la pleine échelle. La marque blanche garde la
-dernière crête, et le chiffre est la plus haute jusqu'ici. S'il devient rouge, la somme des cues a dépassé la
-pleine échelle et le son a été écrêté : baissez cette sortie, ou les cues qui sonnent ensemble, et appuyez sur
-le chiffre pour recommencer.
+En bas de la fenêtre, chaque sortie a son niveau, en décibels sous la pleine échelle. La marque
+blanche garde la dernière crête, et le chiffre est la plus haute jusqu'ici. S'il devient rouge, la
+somme des cues a dépassé la pleine échelle et le son a été écrêté : baissez cette sortie, ou les
+cues qui sonnent ensemble, et appuyez sur le chiffre pour recommencer.
 
 ## Écouter au casque {#listening-in-your-headphones}
 

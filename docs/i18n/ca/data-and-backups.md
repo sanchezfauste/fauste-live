@@ -2,9 +2,12 @@
 
 ## L'espectacle {#the-show}
 
-L'espectacle és un sol fitxer `.fauste-live`. No conté l'àudio: sap on és cada fitxer. Els
-fitxers de la carpeta de l'espectacle, o de dins seu, es tornen a trobar quan es mou tota la
-carpeta. [Desa amb els seus fitxers…](show.md#to-another-computer) els reuneix tots.
+L'espectacle és un sol fitxer `.fshow` (`.fauste-live` fins a la versió 0.2.0: aquests es
+continuen obrint i es desen on són). A Windows, i a Linux amb el paquet `.deb` o `.rpm`, un doble
+clic al fitxer obre l'aplicació amb aquell espectacle. S'obre a Assaig i mentre no sona res, així
+que no atura mai una funció. No conté l'àudio: sap on és cada fitxer. Els fitxers de la carpeta de
+l'espectacle, o de dins seu, es tornen a trobar quan es mou tota la carpeta. [Desa amb els seus
+fitxers…](show.md#to-another-computer) els reuneix tots.
 
 Es desa sol un segon després de cada canvi. Les deu versions anteriors són al seu costat, de
 `.bak1` (la més nova) a `.bak10`. Si el fitxer està malmès, s'obre la més nova que estigui

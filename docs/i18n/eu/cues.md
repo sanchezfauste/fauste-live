@@ -19,6 +19,8 @@ ikurra bakarrik, lekurik ez badago. Gero, egiten duenaren ikurrak datoz: haren i
 haren [begiztak](sound.md#loops) beren itzuliekin (∞ bertatik irten arte) eta ondoren
 datorrena.
 
+![Zerrenda: cue gorria jotzen ari da, eta berdea prest dago](../../images/guide/list.png)
+
 ## Cue motak {#the-kinds-of-cue}
 
 Sakatu **Gehitu**:
@@ -35,8 +37,28 @@ Sakatu **Gehitu**:
 | **Mezua beste gailu bati** | [Argiei edo beste programa bati](messages.md) zer egin esaten die |
 | **Joan hona** | Zerrendako beste cue bat jartzen du prest |
 
+Itzaltze, gelditze edo begizta-irteera berri batek hautatuta duzun cuean eragiten du, eta haren
+ondo-ondoren jartzen da, edo haren taldearen ondoren. **Honi eragiten dio** aukerak,
+xehetasunetan, aldatzen du; talde bat ere aukera daiteke, eta orduan haren cue guztietara iristen
+da. Cuerik hautatu gabe, gelditze batek dena isilarazten du. Errenkadan, eskuineko izena sakatuz
+gero cue horretara zoaz.
+
+Cue baten menuak, eskuineko botoiarekin, cue hauek gehitzen ditu haren azpi-azpian.
+
+![Cue baten menua](../../images/guide/cue-menu.png)
+
+**Itxaronaldi** batek ondorengo cuea atzeratzen du: GO, bost segundo, eta hurrengoa sartzen da.
+Cue bakar bat atzeratzeko, errazagoa da haren **Aurretik itxaron** aukera.
+
 Hautatu cue bat bere xehetasunak ikusteko: zenbakia, izena, oharrak, kolorea, maila, eta zenbat doan [irteera](outputs.md) bakoitzera. Prest dagoen cuearen oharrak GOren ondoan ikusten
 dira: idatzi hor noiz sakatu.
+
+![Cue baten xehetasunak](../../images/guide/details.png)
+
+**Konfiguratu…** aukerak audio-cue baten leihoa irekitzen du: haren [uhin-forma](sound.md), maila
+eta irteerak, irudia bideo bat bada, eta besteekin zer egiten duen. Mugitu edo handitu: ez ditu
+inoiz GO edo jotzen ari dena estaltzen, eta teklek funtzionatzen jarraitzen dute. Hautatu beste
+cue bat, eta leihoak hura erakusten du.
 
 ## Cueak jaurtitzen dituzten cueak {#cues-that-fire-cues}
 
@@ -46,16 +68,50 @@ dira: idatzi hor noiz sakatu.
 - **Ondoren:** ezer ez; **Jarraitu**, hurrengo cuea jaurtitzen duena honen hasieratik zenbatuta; **Segitu**, haren amaieratik zenbatuta; edo, audio-cue
   batean, **GOrekin**, [GO arte errepikatzen duena](#music-that-waits).
 
-Zeinu batek kate baten errenkadak lotzen ditu. GOk beste inork jaurtiko ez duen lehen cuea jartzen du prest. Etortzekoa dena behean ikusten da, **ZAIN** atalean, falta den denborarekin eta
-bertan behera uzteko botoi batekin. Cue bat gelditzen baduzu, haren ondorengoa ez da jaurtitzen.
+Zerrendak zutabe bat du denbora bakoitzeko: **Aurretik**, **Iraupena** eta **Ondoren**. Martxan
+dagoena betez doa, igarotako denbora barruan duela. **Ondoren** zutabeko geziak esaten du hurrengo
+cuea honen hasieratik (↓) edo amaieratik (⤓) zenbatuta sartzen den.
+
+GOk beste inork jaurtiko ez duen lehen cuea jartzen du prest. Etortzekoa dena jotzen ari denarekin
+batera ikusten da, falta den denborarekin eta bertan behera uzteko botoi batekin. Cue bat
+gelditzen baduzu, haren ondorengoa ez da jaurtitzen.
+
+![Jotzen ari dena: irudi bat pantailan, musika eta bere kabuz hasiko den cuea](../../images/guide/sounding.png)
 
 Kate bateko cue batek ezin badu jo, kanpoan uzten da, abisu batekin, eta kateak aurrera jarraitzen du.
 
-**Talde** batek bere cueak batera jaurtitzen ditu, bakoitza bere itxaronaldiarekin. GOk ez ditu berriro jaurtitzen zerrendan behera doanean.
+## Taldeak {#groups}
 
-Markatu **Bata bestearen atzetik** taldearen xehetasunetan, eta cue bakoitza aurrekoa amaitzean sartzen da: ateak ireki aurreko musika. Bi soinuren artean **itzaltze gurutzatua** izan
-dezake, eta hainbat aldiz errepika daiteke, edo zuk gelditu arte. Cue bakoitzaren ondoko geziak ordena aldatzen du. Jotzen ari denean, taldeak bere errenkada du, hurrengo cuera pasatzeko
-botoi batekin eta gelditzeko beste batekin.
+**Talde** batek hainbat cue jaurtitzen ditu GO bakar batekin. Haren cueak azpian dituen errenkadak
+dira, ezkerrean lerro batez lotuta, eta GOk ez ditu berriro jaurtitzen zerrendan behera doanean.
+
+Bat egiteko, [hautatu hainbat cue](#scenes) eta sakatu **Taldekatu**. Gero:
+
+- Arrastatu cue bat taldekoen artera, eta barruan dago; arrastatu kanpora, eta jada ez dago.
+  **Atera taldetik** aukerak gauza bera egiten du.
+- Taldea hautatuta dagoela, gehitzen duzuna barrura doa.
+- Haren errenkadako geziak tolestu egiten du, zerrenda luze bat begirada batean ikusteko.
+  Tolestuta, zenbat cue dituen eta horietakoren bat jotzen ari den esaten du.
+- **Banandu taldea** aukerak cueak zerrendan uzten ditu. **Ezabatu taldea bere cueekin** aukerak
+  ez.
+
+Xehetasunetan, aukeratu nola jaurtitzen dituen GOk. Taldearen errenkadak modu bakoitzaren zeinua
+du:
+
+- **Guztiak batera:** bakoitza bere itxaronaldiarekin. Trumoi baterako bere euriarekin.
+- **Bata bestearen atzetik:** cue bakoitza aurrekoa amaitzean sartzen da. Ateak ireki aurreko
+  musikarako. Bi soinuren artean **itzaltze gurutzatua** izan dezake, eta hainbat aldiz errepika
+  daiteke, edo zuk gelditu arte. Jotzen ari denean, taldeak bere errenkada du, hurrengo cuera
+  pasatzeko botoi batekin eta gelditzeko beste batekin.
+
+![Talde baten xehetasunak](../../images/guide/group.png)
+
+0.2.0 bertsioarekin edo lehenagokoarekin egindako ikuskizun batean, talde baten cueak zerrendaren
+beste leku batean egon daitezke. Taldearen xehetasunek esaten dute, eta **Ekarri bere cueak
+barrura** aukerak haren azpian jartzen ditu.
+
+**Gehitu cue bat taldera** aukerak, xehetasunetan, paneleko botoiak ere hartzen ditu, eta han
+geratzen dira.
 
 ## Zain dagoen musika {#music-that-waits}
 
@@ -71,12 +127,17 @@ musika itzali egiten da. Bi kasuetan behin bakarrik jaurtitzen da. Prest dagoen 
 
 ## Musika bat beste baten ordez {#one-music-in-place-of-another}
 
-**Gelditu besteak hasten denean** aukerak, audio-cue baten xehetasunetan, zerrendako gainerakoa itzaltzen du hura sartzean. Panela ez da ukitzen, zuk markatzen ez baduzu.
+**Gelditu besteak hasten denean** aukerak, audio-cue baten leihoan, zerrendako gainerakoa
+itzaltzen du hura sartzean. Panela ez da ukitzen, zuk markatzen ez baduzu.
 
 ## Pausatzea {#pausing}
 
 **Pausatu dena** aukerak, edo P teklak, dena dagoen lekuan uzten du, baita hasteko zain dagoena ere. Botoi berak jarrarazten du. Jotzen ari den cue bakoitzak bere pausa du errenkadan. Zerbait
 pausatuta dagoen bitartean abisu batek esaten du, eta GOk hurrengo cuea jaurtitzen jarraitzen du. Ezerk ez du bere kabuz jarraitzen.
+
+Eszenak musikak baino gehiago irauten badu, sakatu **beste behin** (1 duten geziak) jotzen ari
+denean: amaierara iristean berriro hasten da, etenik gabe, eta botoia bere kabuz itzultzen da.
+Sakatu berriro amaiera baino lehen, jada behar ez bada.
 
 ## Gaur ez {#not-tonight}
 
@@ -92,7 +153,8 @@ gabe, ikuskizunarekin aurrera egiteko.
 
 Ordenagailuaren erlojuak cue bat jaurti dezake: markatu **Jaurti eguneko ordu batean** haren xehetasunetan. Egunean behin gertatzen da, eta **Emanaldia** moduan bakarrik.
 
-- Hurrengoa beti ikusten da behean, falta den denborarekin eta egun horretarako bertan behera uzteko botoi batekin.
+- Hurrengoa beti ikusten da jotzen ari denarekin batera, falta den denborarekin eta egun
+  horretarako bertan behera uzteko botoi batekin.
 - Prest dagoen cuea bada, hurrengoa jartzen da prest. Ondorengo bi segundoetako GO bati ez zaio jaramonik egiten, sakatzear zeundelako.
 - GOk egun horretan jada jaurti duena ez da berriro jaurtitzen.
 - **Ez da inoiz berandu jaurtitzen.** Haren fitxategia prest ez bazegoen, dena pausatuta bazegoen edo ordenagailua lotan bazegoen, abisu batek esaten du, eta zuk erabakitzen duzu.

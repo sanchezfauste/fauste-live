@@ -20,6 +20,8 @@ signe d'une feuille s'il n'y en a pas. Viennent ensuite les signes de ce qu'il f
 attente, ses [boucles](sound.md#loops) avec leurs passages (∞ jusqu'à ce que vous en sortiez)
 et ce qui vient après.
 
+![La liste : le cue rouge sonne, et le vert est prêt](../../images/guide/list.png)
+
 ## Les types de cue {#the-kinds-of-cue}
 
 Appuyez sur **Ajouter** :
@@ -36,8 +38,27 @@ Appuyez sur **Ajouter** :
 | **Message à un autre appareil** | Dit aux [lumières ou à un autre programme](messages.md) quoi faire |
 | **Aller à** | Déplace le cue prêt vers un autre endroit de la liste |
 
+Un nouveau fondu, un arrêt ou une sortie de boucle agissent sur le cue que vous avez sélectionné,
+et se placent juste après lui, ou après son groupe. **Agit sur**, dans ses détails, le change ; on
+peut aussi choisir un groupe, et alors tous ses cues sont concernés. Sans cue sélectionné, un
+arrêt fait taire tout. Dans la ligne, un appui sur le nom à droite mène à ce cue.
+
+Le menu d'un cue, avec le bouton droit, ajoute ces cues juste en dessous de lui.
+
+![Le menu d'un cue](../../images/guide/cue-menu.png)
+
+Une **attente** retarde le cue qui la suit : GO, cinq secondes, et le suivant entre. Pour retarder
+un seul cue, sa propre **Attente avant** est plus simple.
+
 Sélectionnez un cue pour voir ses détails : numéro, nom, notes, couleur, niveau, et combien il en va à
 chaque [sortie](outputs.md). Les notes du cue prêt se voient à côté de GO : écrivez-y quand appuyer.
+
+![Les détails d'un cue](../../images/guide/details.png)
+
+**Configurer…** ouvre la fenêtre d'un cue audio : sa [forme d'onde](sound.md), son niveau et ses
+sorties, son image si c'est une vidéo, et son effet sur les autres. Déplacez-la ou agrandissez-la
+: elle ne couvre jamais GO ni ce qui sonne, et les touches fonctionnent toujours. Sélectionnez un
+autre cue et la fenêtre montre celui-là.
 
 ## Des cues qui lancent des cues {#cues-that-fire-cues}
 
@@ -48,19 +69,49 @@ Dans **Avant et après**, chaque cue a :
   celui-ci ; **Enchaîner**, en comptant depuis sa fin ; ou, dans un cue audio, **Au GO**, qui
   [le répète jusqu'à GO](#music-that-waits).
 
-Un signe relie les lignes d'une chaîne. GO prépare le premier cue que personne d'autre ne lancera. Ce
-qui est à venir se voit en bas, dans **EN ATTENTE**, avec le temps restant et un bouton pour l'annuler.
-Si vous arrêtez un cue, ce qui le suivait n'est pas lancé.
+La liste a une colonne pour chaque temps : **Avant**, **Durée** et **Après**. Celui qui est en
+cours se remplit au fur et à mesure, avec le temps écoulé à l'intérieur. La flèche dans **Après**
+dit si le cue suivant entre en comptant depuis le début de celui-ci (↓) ou depuis sa fin (⤓).
+
+GO prépare le premier cue que personne d'autre ne lancera. Ce qui est à venir se voit avec ce qui
+sonne, avec le temps restant et un bouton pour l'annuler. Si vous arrêtez un cue, ce qui le
+suivait n'est pas lancé.
+
+![Ce qui sonne : une image à l'écran, la musique et le cue qui va commencer tout seul](../../images/guide/sounding.png)
 
 Un cue d'une chaîne qui ne peut pas sonner est laissé de côté, avec un avis, et la chaîne continue.
 
-Un **groupe** lance ses cues à la fois, chacun avec sa propre attente. GO ne les relance pas en
-descendant la liste.
+## Groupes {#groups}
 
-Cochez **L'un après l'autre** dans les détails du groupe et chaque cue entre quand le précédent se termine :
-la musique d'avant l'ouverture des portes. Il peut avoir un **fondu enchaîné** entre deux sons, et se répéter
-un nombre de fois ou jusqu'à ce que vous l'arrêtiez. La flèche à côté de chaque cue change l'ordre. Dans ce qui
-sonne, le groupe a sa propre ligne, avec un bouton pour passer à son cue suivant et un autre pour l'arrêter.
+Un **groupe** lance plusieurs cues avec un seul GO. Ses cues sont les lignes sous lui, reliées par
+un trait à gauche, et GO ne les relance pas en descendant la liste.
+
+Pour en faire un, [sélectionnez plusieurs cues](#scenes) et appuyez sur **Grouper**. Ensuite :
+
+- Faites glisser un cue entre ceux du groupe et il est dedans ; faites-le glisser dehors et il n'y
+  est plus. **Sortir du groupe** fait la même chose.
+- Avec le groupe sélectionné, ce que vous ajoutez va dedans.
+- La flèche de sa ligne le replie, pour voir une longue liste d'un coup d'œil. Replié, il dit
+  combien de cues il contient et si l'un d'eux sonne.
+- **Dégrouper** laisse les cues dans la liste. **Supprimer le groupe avec ses cues**, non.
+
+Dans ses détails, choisissez comment GO les lance. La ligne du groupe porte le signe de chaque
+manière :
+
+- **Tous à la fois :** chacun avec sa propre attente. Pour un tonnerre avec sa pluie.
+- **L'un après l'autre :** chaque cue entre quand le précédent se termine. Pour la musique d'avant
+  l'ouverture des portes. Il peut avoir un **fondu enchaîné** entre deux sons, et se répéter un
+  nombre de fois ou jusqu'à ce que vous l'arrêtiez. Dans ce qui sonne, le groupe a sa propre
+  ligne, avec un bouton pour passer à son cue suivant et un autre pour l'arrêter.
+
+![Les détails d'un groupe](../../images/guide/group.png)
+
+Dans un spectacle fait avec la version 0.2.0 ou antérieure, les cues d'un groupe peuvent être
+ailleurs dans la liste. Les détails du groupe le disent, et **Amener ses cues à l'intérieur** les
+place sous lui.
+
+**Ajouter un cue au groupe**, dans ses détails, accepte aussi les boutons du panneau, qui restent
+là-bas.
 
 ## Une musique qui attend {#music-that-waits}
 
@@ -77,14 +128,18 @@ Dans les deux cas, il n'est lancé qu'une fois. Changer le cue prêt annule son 
 
 ## Une musique à la place d'une autre {#one-music-in-place-of-another}
 
-**Arrêter les autres quand il commence**, dans les détails d'un cue audio, fait disparaître en fondu le reste de la
-liste quand il entre. Le panneau n'est pas touché, sauf si vous le cochez.
+**Arrêter les autres quand il commence**, dans la fenêtre d'un cue audio, fait disparaître en
+fondu le reste de la liste quand il entre. Le panneau n'est pas touché, sauf si vous le cochez.
 
 ## Mettre en pause {#pausing}
 
 **Tout mettre en pause**, ou la touche P, laisse tout où il en est, y compris ce qui attend de commencer. Le même
 bouton fait reprendre. Chaque cue qui sonne a sa propre pause sur sa ligne. Tant que quelque chose est en pause, un
 avis le dit, et GO lance toujours le cue suivant. Rien ne reprend tout seul.
+
+Si la scène dure plus longtemps que la musique, appuyez sur **encore une fois** (les flèches avec
+un 1) dans ce qui sonne : arrivé à la fin, il recommence, sans interruption, et le bouton se
+relâche tout seul. Appuyez de nouveau avant la fin si ce n'est plus nécessaire.
 
 ## Pas ce soir {#not-tonight}
 
@@ -102,7 +157,8 @@ qu'une partie de la liste recommence. La flèche bas passe par-dessus sans le su
 L'horloge de l'ordinateur peut lancer un cue : cochez **Le lancer à une heure donnée** dans ses détails. Cela arrive
 une fois par jour et seulement en **Spectacle**.
 
-- Le prochain est toujours visible en bas, avec le temps restant et un bouton pour l'annuler ce jour-là.
+- Le prochain est toujours visible avec ce qui sonne, avec le temps restant et un bouton pour
+  l'annuler ce jour-là.
 - Si c'est le cue prêt, le suivant devient prêt. Un GO dans les deux secondes qui suivent est ignoré, car vous étiez
   sur le point d'appuyer.
 - Un cue que GO a déjà lancé ce jour-là n'est pas relancé.

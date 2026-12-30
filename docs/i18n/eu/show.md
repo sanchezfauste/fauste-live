@@ -8,12 +8,14 @@ Barrako etengailuak klik batekin aldatzen du modua, eta ez du ezer eteten.
 |---|---|---|
 | GO, gelditzeak, panela | bai | bai |
 | Eguneko ordu bateko cueak | ez | bai |
-| Edozein cue bere errenkadatik jotzea | bai | ez |
+| Edozein cue jotzea | bai | ez |
 | Jotzen ari denaren barruan mugitzea | bai | ez |
 | Editatzea, desegitea, beste ikuskizun bat irekitzea | bai | ez |
 | Irteerak eta ezarpenak | bai | bai |
 
-Entseguan, cue bat bere errenkadatik jotzeak prest dagoen cuea dagoen lekuan uzten du; beraz, hurrengo GO tokatzen zena da oraindik. Emanaldian zerbait zuzendu behar bada, joan Entsegura, zuzendu eta itzuli.
+Entseguan, cue bat bere xehetasunetatik edo bere errenkadaren menutik jotzeak prest dagoen cuea
+dagoen lekuan uzten du; beraz, hurrengo GO tokatzen zena da oraindik. Emanaldian zerbait zuzendu
+behar bada, joan Entsegura, zuzendu eta itzuli.
 
 Emanaldi moduan ordenagailua ez da bere kabuz esekitzen. Sistemak ez badio programari hori eragozten uzten, abisu batek esaten du.
 
@@ -25,6 +27,8 @@ Emanaldi moduan zerbait jotzen ari den bitartean ez da uhin-formarik kalkulatzen
 
 **Egiaztatu** botoiak, barran, huts egingo lukeena zerrendatzen du: falta den fitxategi bat, ezabatu den beste bati eragiten dion cue bat, gailurik gabeko irteera bat, pantailarik gabeko irudi bat. Lerro bakoitzak bere lekura eramaten du. Emanaldira aldatzean, abisu batek esaten du zerbaitek huts egingo lukeen, baina ez zaitu inoiz
 gelditzen.
+
+![Egiaztapena, isilarazita dagoen irteera batekin](../../images/guide/check.png)
 
 **Irakurri fitxategi guztiak amaieraraino** aukerak hondatutako fitxategiak ere aurkitzen ditu. Minutu batzuk behar ditu: egin publikoa sartu aurretik.
 
