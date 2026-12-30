@@ -275,13 +275,13 @@ impl Screen {
         let size = vec2(ui.available_width(), height);
         let is_narrow = size.x < NARROW;
         let (row, response) = ui.allocate_exact_size(size, Sense::hover());
-        // Pause, once more and stop, always in the same places.
+        // Once more, pause and stop, always in the same places.
         let side = if self.touch { 44.0 } else { 38.0 };
         let stop = Rect::from_min_max(pos2(row.right() - side, row.top() + 3.0), row.max)
             .with_max_y(row.bottom() - 3.0);
-        let again = stop.translate(vec2(-side - 6.0, 0.0));
-        let pause = again.translate(vec2(-side - 6.0, 0.0));
-        let button = pause;
+        let pause = stop.translate(vec2(-side - 6.0, 0.0));
+        let again = pause.translate(vec2(-side - 6.0, 0.0));
+        let button = again;
         let time = Rect::from_min_max(
             pos2(
                 button.left() - if is_narrow { 74.0 } else { 100.0 },
@@ -379,8 +379,8 @@ impl Screen {
         self.tell_voice(&response, voice);
 
         if !voice.stopping {
-            self.pause_voice(ui, pause, voice);
             self.repeat_voice(ui, again, voice);
+            self.pause_voice(ui, pause, voice);
         }
 
         self.stop_voice(ui, stop, voice);

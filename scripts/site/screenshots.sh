@@ -61,6 +61,7 @@ display=
 xvfb_pid=
 app_pid=
 win=
+buttons=
 box=
 left=0
 top=0
@@ -184,6 +185,11 @@ for y in sorted(rows):
 '
 }
 
+painted() {
+    buttons=$(bar_buttons)
+    [[ -n $buttons ]]
+}
+
 # labels <x0> <x1> <y0> <y1>: the centres of the labels on a strip of the
 # window. Its most common colour is the background, and what is less than 14
 # pixels apart is one label.
@@ -241,6 +247,8 @@ start_app() {
     win=$(window_id)
     run xdotool windowmove "$win" 0 0 windowsize "$win" "$WIDE" "$TALL"
     wait_for 90 analysed || die "the sounds were not analysed"
+    # A busy computer takes its time to paint the window.
+    wait_for 30 painted || die "no buttons in the bar"
     sleep 3
 }
 
@@ -257,7 +265,7 @@ fi
 # ------------------------------------------------------------------ scene
 # The rows of the list are 34 points high, in the order of the demo.
 row() { echo $((328 + 34 * $1)); }
-read -r check mixer outputs panel settings < <(bar_buttons) || die "no buttons in the bar"
+read -r check mixer _ panel settings <<<"$buttons"
 
 # The forest on the screen, the overture, and the rain that waits. What moves
 # with time comes first, before the rain starts.
