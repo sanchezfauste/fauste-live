@@ -119,6 +119,9 @@ pub struct VoiceState {
     #[serde(default)]
     pub paused: bool,
     pub looping: Looping,
+    /// It is heard once more when it ends (R160).
+    #[serde(default)]
+    pub repeats: bool,
     /// The highest sample of each side since the last state, with its fades.
     pub peaks: [f32; 2],
 }
@@ -262,16 +265,23 @@ pub(crate) enum Purpose {
         voice: VoiceId,
         device: DeviceRef,
     },
+    /// What a sound that repeats goes on with (R160).
+    Again {
+        voice: VoiceId,
+        device: DeviceRef,
+    },
     /// For the headphones of the operator (R58).
     Listen,
 }
 
 impl Purpose {
     /// The voice that it is for.
-    fn voice(&self) -> Option<VoiceId> {
+    pub fn voice(&self) -> Option<VoiceId> {
         match self {
             Self::Cue { .. } | Self::Listen => None,
-            Self::Move { voice, .. } | Self::Seek { voice, .. } => Some(*voice),
+            Self::Move { voice, .. } | Self::Seek { voice, .. } | Self::Again { voice, .. } => {
+                Some(*voice)
+            }
         }
     }
 }
@@ -279,6 +289,17 @@ impl Purpose {
 pub(crate) struct Pending {
     pub purpose: Purpose,
     job: Job,
+}
+
+/// What a part goes on with if its voice repeats.
+#[derive(Debug, Default)]
+pub(crate) enum NextPass {
+    #[default]
+    NotAsked,
+    /// It comes, or it could not be read.
+    Asked,
+    /// In the mixer, with where it starts.
+    Ready(Arc<Shared>, Place),
 }
 
 /// A voice on one device.
@@ -293,6 +314,7 @@ pub(crate) struct Part {
     pub starved: u64,
     /// Its device changed its rate: another part takes its place.
     pub replaced: bool,
+    pub again: NextPass,
 }
 
 impl Part {
@@ -306,6 +328,7 @@ impl Part {
             loops_over: 0,
             starved: 0,
             replaced: false,
+            again: NextPass::NotAsked,
         }
     }
 }
@@ -376,6 +399,11 @@ impl Fade {
     }
 
     /// The level at `now` and the milliseconds left.
+    /// It faded to its stop.
+    pub fn is_out(&self, now: Instant) -> bool {
+        self.stop && self.at(now).1 == 0
+    }
+
     fn at(&self, now: Instant) -> (f32, u32) {
         let gone = now.saturating_duration_since(self.start).as_millis();
         let gone = u32::try_from(gone).unwrap_or(u32::MAX).min(self.ms);
@@ -766,6 +794,8 @@ impl Director {
         for (key, clip) in self.readers.finished() {
             self.file_finished(key, clip, now);
         }
+        self.ask_for_again();
+        self.follow_again(now);
         self.follow_crosses(now);
         self.follow_voices(now);
         self.follow_ways(now);
@@ -905,6 +935,7 @@ impl Director {
                 stopping: voice.is_none_or(|v| v.stops_at.is_some()),
                 paused: voice.is_some_and(|v| v.paused),
                 looping: sounding.looping(),
+                repeats: voice.is_some_and(|v| v.repeats),
                 peaks: sounding.take_peaks(),
             }
         };
@@ -950,11 +981,12 @@ impl Director {
             let of = |sounding: &Sounding| Playing {
                 secs: sounding.position_secs(),
                 paused,
-                looped: sounding
-                    .moment_of(sounding.elapsed())
-                    .lap
-                    .filter(|lap| sounding.looping() == Looping::Yes && !lap.is_last())
-                    .map(|lap| (lap.span.from, lap.span.to)),
+                looped: match sounding.moment_of(sounding.elapsed()).lap {
+                    Some(lap) => Some(lap)
+                        .filter(|lap| sounding.looping() == Looping::Yes && !lap.is_last())
+                        .map(|lap| (lap.span.from, lap.span.to)),
+                    None => self.whole_again(sounding),
+                },
             };
             sounding.map_or(
                 Playing {
@@ -1021,7 +1053,7 @@ impl Director {
         self.event(Event::MediaLoading(cue), now);
     }
 
-    fn event(&mut self, event: Event, now: Instant) {
+    pub(crate) fn event(&mut self, event: Event, now: Instant) {
         let actions = self.live.on_event(event, self.time(now), &self.config);
         self.run(actions, now);
     }
@@ -1077,6 +1109,7 @@ impl Director {
                 } => self.set_levels(voice, level.gain(), &sends, now),
                 Action::Seek { voice, secs } => self.seek(voice, secs),
                 Action::LeaveLoop { voice, all } => self.leave_loop(voice, all),
+                Action::Repeat { voice, on } => self.send(voice, |_| Mix::Repeat { voice, on }),
                 Action::Join {
                     after,
                     voice,
@@ -1352,7 +1385,7 @@ impl Director {
 
     /// Asks for the clips of another moment. The voice goes on where it is
     /// until they are all ready.
-    fn seek(&mut self, voice: VoiceId, secs: f64) {
+    pub(crate) fn seek(&mut self, voice: VoiceId, secs: f64) {
         let Some(sounding) = self.sounding.iter_mut().find(|s| s.voice == voice) else {
             return;
         };
@@ -1601,7 +1634,10 @@ impl Director {
         }
         self.pending.retain(|_, pending| match &pending.purpose {
             Purpose::Move { device: on, .. } => on != device,
-            Purpose::Cue { .. } | Purpose::Seek { .. } | Purpose::Listen => true,
+            Purpose::Cue { .. }
+            | Purpose::Seek { .. }
+            | Purpose::Again { .. }
+            | Purpose::Listen => true,
         });
         self.listen_again(device);
         self.lost_tone(device);
@@ -1656,7 +1692,7 @@ impl Director {
     /// Asks for the clips that take the voices to devices where they do not
     /// sound yet. The old part, with a pan of zeros, runs on in silence and
     /// keeps the place until its device closes.
-    fn move_voices(&mut self) {
+    pub(crate) fn move_voices(&mut self) {
         let mut moves = Vec::new();
         for sounding in &self.sounding {
             let voice = self.live.voices().iter().find(|v| v.id == sounding.voice);
@@ -1972,6 +2008,10 @@ impl Director {
                 }
                 self.finish_seek(voice, now);
             }
+            (Purpose::Again { voice, device }, clip) => match clip {
+                Ok(clip) => self.goes_on_with(voice, &device, job.rate, clip),
+                Err(error) => tracing::warn!(error, "a sound cannot be heard again"),
+            },
             (Purpose::Move { .. }, Err(error)) => {
                 tracing::warn!(error, "a sound cannot move to another device");
             }
@@ -2043,6 +2083,7 @@ impl Director {
             loops_over,
             starved: 0,
             replaced: false,
+            again: NextPass::NotAsked,
         };
         if let Some(leave) = leave {
             bus.send(leave_at(voice, leave, &part));
@@ -2088,12 +2129,14 @@ impl Director {
                 }
             }
         }
+        let late = self.late_again(&moving, now);
         let ended: Vec<(VoiceId, CueId)> = self
             .sounding
             .iter()
             .filter(|s| s.parts.iter().all(|part| part.shared.ended()))
             .map(|s| (s.voice, s.cue))
             .filter(|(voice, _)| !moving.contains(voice))
+            .filter(|(voice, _)| !late.contains(voice))
             .collect();
         if ended.is_empty() {
             return;

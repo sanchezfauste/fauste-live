@@ -238,6 +238,33 @@ impl Show {
         taken.iter().filter_map(cue).map(|cue| cue.id).collect()
     }
 
+    /// The cues of a group that are rows of the list and are not seen in any
+    /// group: GO fires them with it, and again in their rows (R161).
+    pub fn elsewhere(&self, group: CueId) -> Vec<CueId> {
+        let around = self.outermost(group);
+        let is_out = |id: &CueId| {
+            let jumps = matches!(self.cue(*id).map(|cue| &cue.kind), Some(CueKind::GoTo(_)));
+            let is_free = self.cue_row(*id).is_some() && self.holder(*id).is_none();
+            is_free && !jumps && *id != around
+        };
+        self.held_by(group).into_iter().filter(is_out).collect()
+    }
+
+    /// What is put into a group so that it shows all that it can, in the order
+    /// in which it fires it.
+    pub fn to_bring(&self, group: CueId) -> Vec<CueId> {
+        let out = self.elsewhere(group);
+        let is_in = |id: &CueId| out.contains(id) || self.holder(*id) == Some(group);
+        self.held_by(group).into_iter().filter(is_in).collect()
+    }
+
+    fn held_by(&self, group: CueId) -> Vec<CueId> {
+        match self.cue(group).map(|cue| &cue.kind) {
+            Some(CueKind::Group(group)) => group.cues.clone(),
+            _ => Vec::new(),
+        }
+    }
+
     /// The outer group in whose block a cue is, or itself.
     pub fn outermost(&self, mut id: CueId) -> CueId {
         while let Some(holder) = self.holder(id) {

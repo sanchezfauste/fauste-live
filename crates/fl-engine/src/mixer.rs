@@ -33,6 +33,14 @@ pub struct Shared {
 }
 
 impl Shared {
+    fn of(clip: &Clip) -> Arc<Self> {
+        let loops = std::iter::successors(clip.looped.as_ref(), |l| l.after.looped.as_ref());
+        Arc::new(Self {
+            left: loops.map(|_| AtomicU64::new(0)).collect(),
+            ..Self::default()
+        })
+    }
+
     /// The frames that were played when a loop of its clip was left, the
     /// first one being 0.
     pub fn left(&self, index: usize) -> Option<u64> {
@@ -65,6 +73,26 @@ impl Shared {
     /// Blocks in which the file did not arrive in time.
     pub fn starved(&self) -> u64 {
         self.starved.load(Ordering::Relaxed)
+    }
+}
+
+/// What a voice goes on with at its end, once: its cue from the start (R160).
+/// It has its own account of what is played, so that nothing of the pass
+/// before is mixed with it.
+#[derive(Debug)]
+pub struct Again {
+    clip: Clip,
+    shared: Arc<Shared>,
+}
+
+impl Again {
+    pub fn new(clip: Clip) -> (Box<Self>, Arc<Shared>) {
+        let shared = Shared::of(&clip);
+        let again = Self {
+            clip,
+            shared: shared.clone(),
+        };
+        (Box::new(again), shared)
     }
 }
 
@@ -110,15 +138,16 @@ pub struct Voice {
     pan_ramp: Ramp,
     shared: Arc<Shared>,
     finished: bool,
+    /// What it goes on with at its end, if it `repeats`.
+    again: Option<Box<Again>>,
+    repeats: bool,
+    /// The pass that is over, on its way back.
+    spent: Option<Box<Again>>,
 }
 
 impl Voice {
     pub fn new(id: VoiceId, clip: Clip, level: f32, pan: Pan) -> (Box<Self>, Arc<Shared>) {
-        let loops = std::iter::successors(clip.looped.as_ref(), |l| l.after.looped.as_ref());
-        let shared = Arc::new(Shared {
-            left: loops.map(|_| AtomicU64::new(0)).collect(),
-            ..Shared::default()
-        });
+        let shared = Shared::of(&clip);
         let voice = Self {
             id,
             clip,
@@ -144,6 +173,9 @@ impl Voice {
             pan_ramp: Ramp::hold(1.0),
             shared: shared.clone(),
             finished: false,
+            again: None,
+            repeats: false,
+            spent: None,
         };
         (Box::new(voice), shared)
     }
@@ -237,11 +269,32 @@ impl Voice {
             let read = self.read_clip(rest.get_mut(..wanted * 2).unwrap_or_default());
             done += read;
             self.moved(read);
-            if read < wanted {
+            let played = self.shared.position() + read as u64;
+            self.shared.position.store(played, Ordering::Relaxed);
+            if read < wanted && !(self.at_end() && self.begin_again()) {
                 break;
             }
         }
         done
+    }
+
+    /// Goes on from its start, if it was asked to. Nothing is freed here.
+    fn begin_again(&mut self) -> bool {
+        if !self.repeats || self.stopping || self.spent.is_some() {
+            return false;
+        }
+        let Some(mut again) = self.again.take() else {
+            return false;
+        };
+        std::mem::swap(&mut self.clip, &mut again.clip);
+        std::mem::swap(&mut self.shared, &mut again.shared);
+        self.spent = Some(again);
+        self.repeats = false;
+        self.read = 0;
+        self.head_at = 0;
+        self.leave = None;
+        self.loops_left = 0;
+        true
     }
 
     /// `frames`, or those that are left of the pass in progress.
@@ -388,6 +441,16 @@ pub enum Mix {
         /// Also each loop that follows it.
         all: bool,
     },
+    /// What it goes on with if it repeats.
+    Again {
+        voice: VoiceId,
+        again: Box<Again>,
+    },
+    /// At its end it goes on from its start, once, if it has with what.
+    Repeat {
+        voice: VoiceId,
+        on: bool,
+    },
     /// It ends with a de-click, and the commands that follow are for another
     /// voice that takes its place.
     Release {
@@ -403,6 +466,7 @@ enum Used {
     Voice(#[allow(dead_code)] Box<Voice>),
     Pan(#[allow(dead_code)] Pan),
     Loop(#[allow(dead_code)] Looped),
+    Again(#[allow(dead_code)] Box<Again>),
 }
 
 pub struct Mixer {
@@ -580,6 +644,20 @@ impl Mixer {
                         voice.leave = Some((from, all));
                     }
                 }
+                Mix::Again { voice, again } => {
+                    let old = match self.voice(voice) {
+                        Some(voice) => voice.again.replace(again),
+                        None => Some(again),
+                    };
+                    if let Some(old) = old {
+                        let _ = self.used.push(Used::Again(old));
+                    }
+                }
+                Mix::Repeat { voice, on } => {
+                    if let Some(voice) = self.voice(voice) {
+                        voice.repeats = on;
+                    }
+                }
                 Mix::Release { voice } => {
                     let frames = self.declick;
                     if let Some(voice) = self.voice(voice) {
@@ -608,7 +686,7 @@ impl Mixer {
     fn give_back(&mut self) {
         let mut index = 0;
         while let Some(voice) = self.voices.get_mut(index) {
-            if self.used.slots() < 3 {
+            if self.used.slots() < 4 {
                 return;
             }
             if voice.pan_ramp.is_done()
@@ -619,6 +697,9 @@ impl Mixer {
             }
             if let Some(old) = voice.old.take() {
                 let _ = self.used.push(Used::Loop(old));
+            }
+            if let Some(spent) = voice.spent.take() {
+                let _ = self.used.push(Used::Again(spent));
             }
             if voice.finished {
                 let voice = self.voices.swap_remove(index);
@@ -706,10 +787,6 @@ fn mix(
         let now = u64::try_from(epoch.elapsed().as_nanos()).unwrap_or(u64::MAX);
         voice.shared.started.store(now.max(1), Ordering::Release);
     }
-    voice
-        .shared
-        .position
-        .store(voice.shared.position() + read as u64, Ordering::Relaxed);
 
     // The ramps move on even when the file is late: a fade or a stop takes
     // the time that the operator expects.

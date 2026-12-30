@@ -21,6 +21,7 @@ mod messages;
 mod mixer;
 mod pause;
 mod reader;
+mod repeat;
 mod route;
 mod screen;
 mod support;

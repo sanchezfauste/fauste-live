@@ -14,6 +14,7 @@
 - [x] `fl-app`: `fader.rs`, the fader of the family (U47).
 - [x] `fl-app`: `floating.rs`, the settings and the other pages as windows (U48); the panel in the colours of its cues, with its stop (U49).
 - [x] Fades, stops, loop exits and waits: on what they act when they are added, their names, and groups as their target (R158, R159, U29, U50).
+- [x] Once more (R160, U51), the menu of a cue (U52) and the cues of a group that are elsewhere (R161).
 - [x] Guide, technical documents, README; eleven languages.
 - [x] Whole suite and a review by the author.
 
@@ -29,4 +30,7 @@
 - Ruling: the windows are not kept between two starts — each one opens where it covers least — if wrong, their places go to the configuration.
 - Ruling: a fade of a group takes each cue to the same level — an offset would be another meaning of the same figure — if wrong, a choice in the fade.
 - Ruling: when what held two parts of a group apart goes, its cues take the order that is seen; a group that no cue came into is not touched — if wrong, one Undo.
+- Ruling: once more goes on in the same voice, with a clip that waits in the mixer, and not in a new one — so chains, groups and fades need no exception — if wrong, the join of R86.
+- Ruling: if it is asked for when nothing can be read in time, it begins again a moment late — silence is worse — if wrong, it would end.
+- Ruling: an old show is not changed when it is opened — it would change what GO fires — if wrong, one press for each group.
 - Ruling: the window is not modal — GO must work — if wrong, nothing.

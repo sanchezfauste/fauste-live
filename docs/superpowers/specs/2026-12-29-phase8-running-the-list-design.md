@@ -85,6 +85,8 @@ The rest are rules of `fl-model`, as the current ones. The interface could not k
 
 - **R158** A fade, a stop, a loop exit and the operator can act on a group: on all that it fired, and on what it has still to fire if the group is to end. A level is then that of each of its cues.
 - **R159** A wait delays what comes after it, so a new one has **Follow** after it. The check names one with nothing after it, unless it is between two cues of a group in order.
+- **R160** What sounds can be asked to be heard **once more**: at its end it goes on from the start of its part, on the next sample, and the mark goes away. It is the same sound: its level, its fades, its outputs and what comes after it go on, and a group in order does not cross it with the next one. It can be taken back until then. Not for one that stops, nor for one whose end is for the next GO (R83).
+- **R161** **Bring its cues inside** puts in the block of a group those of its cues that are elsewhere in the list, in the order in which it fires them. Nothing does it by itself, because GO also fires them in their rows.
 
 ### 3.6 At a time of the day
 
@@ -132,6 +134,8 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 - **U41** A row says its loops with their passes before the cue sounds, and its notes as far as they fit, or a sign if they do not.
 - **U43** A line at the left joins what a group holds. Its row has the sign of how it fires, all at once or one after another, with its passes. The details offer both as two choices. What is added while a group, or a cue of it, is selected goes in it.
 - **U50** A new fade, stop or loop exit acts on the cue that is selected, of the list or of the panel. With none that sounds, a stop is of everything, and the others take the last one that sounds before it; a loop exit, the last one with a loop. It goes after the group of that cue, because inside it would act as the cue starts, and so does a wait if the group is not in order. Its name says on what it acts, and follows it while it was not changed by hand. The details of a chain say which cue comes next.
+- **U51** The row of what sounds has three buttons with signs, always in the same places: pause, once more and stop. The one of once more stays pressed until it begins again, and meanwhile its end is not announced (U21).
+- **U52** The menu of a cue adds right under it a fade, a stop or a wait of it, and its loop exit if it has a loop. It also makes a group with it, changes its colour and, while it sounds, stops it or repeats it once.
 
 All of it is also in the layout for small screens (U17 to U19).
 

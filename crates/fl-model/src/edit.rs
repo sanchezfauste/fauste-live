@@ -246,13 +246,21 @@ fn move_cues(show: &mut Show, ids: &[CueId], to: usize) {
 
 fn put_into(show: &mut Show, id: CueId, ids: &[CueId]) {
     let mut items = show.items();
-    let moved = group::take(&mut items, ids);
+    let mut moved = group::take(&mut items, ids);
     // A group does not go into itself.
-    if let Some(row) = items.iter().position(|item| is_cue(item, id)) {
-        let end = group::block_end(&items, row);
-        group::put(&mut items, end, moved, Some(id));
-        show.set_items(items);
+    if !items.iter().any(|item| is_cue(item, id)) {
+        return;
     }
+    // Each with its block, in the order in which they are given.
+    let mut tops = group::tops(&moved);
+    tops.sort_by_key(|top| ids.iter().position(|id| id == top));
+    for top in tops {
+        let one = group::take(&mut moved, &[top]);
+        let row = items.iter().position(|item| is_cue(item, id));
+        let end = row.map_or(items.len(), |row| group::block_end(&items, row));
+        group::put(&mut items, end, one, Some(id));
+    }
+    show.set_items(items);
 }
 
 fn take_out(show: &mut Show, ids: &[CueId]) {

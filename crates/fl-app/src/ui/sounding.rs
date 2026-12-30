@@ -2,9 +2,9 @@
 
 use egui::{Align2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use fl_engine::director::{Looping, TimerState};
+use fl_engine::director::{Looping, TimerState, VoiceState};
 use fl_engine::listen::ListenState;
-use fl_model::{Command, CueId, Going, NextTime, VoiceId};
+use fl_model::{Command, CueId, Going, NextTime, Then, VoiceId};
 
 use super::compact::Size;
 use super::meters::{METER, fall, level_bars};
@@ -48,6 +48,10 @@ struct Playing {
     ending: Option<bool>,
     stopping: bool,
     paused: bool,
+    /// It is heard once more when it ends (U51).
+    repeats: bool,
+    /// That can be asked of it.
+    may_repeat: bool,
 }
 
 /// A row of something that is not a voice of the show.
@@ -188,7 +192,11 @@ impl Screen {
 
     fn playing(&self) -> Vec<Playing> {
         let voices = self.view.state.voices.iter();
-        let describe = |voice: &fl_engine::director::VoiceState| {
+        let entering = self.view.state.entering;
+        let ends_with_go =
+            |voice: &VoiceState| entering.is_some_and(|entering| entering.after == voice.voice);
+        let loops = |voice: &VoiceState| voice.looping == Looping::Yes;
+        let describe = |voice: &VoiceState| {
             let cue = self.view.show.cue(voice.cue)?;
             let span = self.view.span(voice.cue).filter(|(from, to)| to > from);
             let done = |(from, to): (f64, f64)| (voice.position_secs - from) / (to - from);
@@ -213,15 +221,18 @@ impl Screen {
                 ending: self.ending(voice),
                 stopping: voice.stopping,
                 paused: voice.paused && !voice.stopping,
+                repeats: voice.repeats,
+                // The next GO brings what comes at its end (R83).
+                may_repeat: !ends_with_go(voice) && (cue.then != Then::AtGo || !loops(voice)),
             })
         };
         voices.filter_map(describe).collect()
     }
 
     /// Whether a voice is about to end (U21), and if this half second is lit.
-    pub(super) fn ending(&self, voice: &fl_engine::director::VoiceState) -> Option<bool> {
+    pub(super) fn ending(&self, voice: &VoiceState) -> Option<bool> {
         let before = f64::from(self.view.config.interface.end_warning_secs);
-        if voice.looping == Looping::Yes || voice.paused {
+        if voice.looping == Looping::Yes || voice.paused || voice.repeats {
             return None;
         }
         let (_, end) = self.view.span(voice.cue).filter(|(from, to)| to > from)?;
@@ -234,13 +245,13 @@ impl Screen {
         let size = vec2(ui.available_width(), height);
         let is_narrow = size.x < NARROW;
         let (row, response) = ui.allocate_exact_size(size, Sense::hover());
-        let button = Rect::from_min_max(pos2(row.right() - 86.0, row.top() + 3.0), row.max)
+        // Pause, once more and stop, always in the same places.
+        let side = if self.touch { 44.0 } else { 38.0 };
+        let stop = Rect::from_min_max(pos2(row.right() - side, row.top() + 3.0), row.max)
             .with_max_y(row.bottom() - 3.0);
-        let stop = button;
-        let side = if self.touch { 44.0 } else { 34.0 };
-        // What is by its left leaves room for the pause.
-        let button = stop.translate(vec2(-side - 6.0, 0.0));
-        let pause = button.with_max_x(button.left() + side);
+        let again = stop.translate(vec2(-side - 6.0, 0.0));
+        let pause = again.translate(vec2(-side - 6.0, 0.0));
+        let button = pause;
         let time = Rect::from_min_max(
             pos2(
                 button.left() - if is_narrow { 74.0 } else { 100.0 },
@@ -364,15 +375,17 @@ impl Screen {
 
         if !voice.stopping {
             self.pause_voice(ui, pause, voice);
+            self.repeat_voice(ui, again, voice);
         }
 
         // The second press cuts it (R31).
-        let (text, says) = if voice.stopping {
-            (self.tr.t("voice-cut"), "voice-cut-cue")
+        let (sign, says) = if voice.stopping {
+            let sign = egui::RichText::new(icon::STOP).color(theme::AMBER_TEXT);
+            (sign, "voice-cut-cue")
         } else {
-            (self.tr.t("voice-stop"), "voice-stop-cue")
+            (egui::RichText::new(icon::STOP), "voice-stop-cue")
         };
-        let response = ui.put(stop, egui::Button::new(text));
+        let response = ui.put(stop, egui::Button::new(sign));
         let cue = self.view.show.cue(voice.cue).map(full_name);
         let says = self.tr.ta(says, &[("cue", &cue.unwrap_or_default())]);
         super::controls::named(&response, &says);
@@ -396,6 +409,25 @@ impl Screen {
         super::controls::named(&response, &self.tr.ta(says, &[("cue", who.trim())]));
         if self.used(ui, &response) {
             self.command(command);
+        }
+    }
+
+    /// It is heard once more when it ends, or not (U51).
+    fn repeat_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
+        let says = match voice.repeats {
+            true => "voice-repeat-off-cue",
+            false => "voice-repeat-cue",
+        };
+        let button = egui::Button::new(icon::REPEAT_ONCE).selected(voice.repeats);
+        let response = ui.add_enabled_ui(voice.may_repeat, |ui| ui.put(place, button));
+        let response = response.inner;
+        let who = format!("{} {}", voice.number, voice.name);
+        super::controls::named(&response, &self.tr.ta(says, &[("cue", who.trim())]));
+        if voice.may_repeat && self.used(ui, &response) {
+            self.command(Command::Repeat {
+                cue: voice.cue,
+                on: !voice.repeats,
+            });
         }
     }
 
