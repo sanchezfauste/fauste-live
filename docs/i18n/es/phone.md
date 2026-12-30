@@ -10,6 +10,8 @@ mismos cues, el mismo GO, los mismos archivos. Necesita Android 10 o posterior.
 - Toca una fila para seleccionarla. Debajo de la lista, **Editar** abre sus detalles y
   **Preparar** la deja a punto.
 - Los tres botones de arriba son el menú, lo que se puede añadir y el panel.
+- Para cambiar varios cues a la vez, selecciona uno, pulsa el botón con una marca y toca los
+  demás.
 - En horizontal, los controles están a la izquierda y la lista a la derecha.
 
 ## Tus espectáculos {#your-shows}

@@ -8,6 +8,8 @@
 | ↑ ↓ | Verplaatsen de stand-by |
 | Ctrl+F | Een cue zoeken |
 | Ctrl+D | Dupliceert wat is geselecteerd |
+| Ctrl+klik, Shift+klik | Voegt een cue toe aan de selectie, of alle cues tot daar |
+| Ctrl+A | Selecteert alle zichtbare cues |
 | Ctrl+Z, Ctrl+Shift+Z | Ongedaan maken, opnieuw |
 | Ctrl+O, Ctrl+N | Een show openen, nieuwe show |
 | Delete | Verwijdert wat is geselecteerd |

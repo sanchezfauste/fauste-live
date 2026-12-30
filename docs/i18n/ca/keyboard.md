@@ -8,6 +8,8 @@
 | ↑ ↓ | Canvia el cue preparat |
 | Ctrl+F | Cerca un cue |
 | Ctrl+D | Duplica el que està seleccionat |
+| Ctrl+clic, Maj+clic | Afegir un cue a la selecció, o tots els que hi ha fins a ell |
+| Ctrl+A | Seleccionar tots els cues que es veuen |
 | Ctrl+Z, Ctrl+Maj+Z | Desfés, refés |
 | Ctrl+O, Ctrl+N | Obre un espectacle, espectacle nou |
 | Supr | Suprimeix el que està seleccionat |

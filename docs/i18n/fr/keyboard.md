@@ -8,6 +8,8 @@
 | ↑ ↓ | Changent le cue prêt |
 | Ctrl+F | Rechercher un cue |
 | Ctrl+D | Dupliquer ce qui est sélectionné |
+| Ctrl+clic, Maj+clic | Ajouter un cue à la sélection, ou tous ceux qui vont jusqu'à lui |
+| Ctrl+A | Sélectionner tous les cues que l'on voit |
 | Ctrl+Z, Ctrl+Maj+Z | Annuler, rétablir |
 | Ctrl+O, Ctrl+N | Ouvrir un spectacle, nouveau spectacle |
 | Suppr | Supprime ce qui est sélectionné |

@@ -12,6 +12,13 @@ GO ustekaberik ez emateko egina dago:
   geziarekin.
 - Cuea oraindik kargatzen ari bada, prest dagoen bezain laster jotzen du.
 
+## Errenkada batek esaten duena {#what-a-row-says}
+
+Cue bakoitzaren izenaren ondoan haren oharrak daude, sartzen diren neurrian, edo orri baten
+ikurra bakarrik, lekurik ez badago. Gero, egiten duenaren ikurrak datoz: haren itxaronaldia,
+haren [begiztak](sound.md#loops) beren itzuliekin (∞ bertatik irten arte) eta ondoren
+datorrena.
+
 ## Cue motak {#the-kinds-of-cue}
 
 Sakatu **Gehitu**:
@@ -100,6 +107,13 @@ duzunean aldatzen ditu.
 
 ## Urrats gutxiago {#fewer-steps}
 
+- **Hainbat cue batera:** Ktrl+klik (⌘ macOS-en) cue bat gehitzen dio hautapenari, Maius+klik
+  hara arteko guztiak, eta Ktrl+A teklek ikusten diren guztiak hautatzen dituzte. Gero, batera
+  mugitu, bikoiztu, desaktibatu, koloreztatu edo ezaba ditzakezu, haien soinuak moztu eta
+  berdindu, edo ezarpenak guztietan itsatsi. Ekintza bakoitza urrats bakar batean desegiten da.
+  Haietako batek jotzen badu, ez da bat ere ezabatzen. Soinu bat bere itzaltzearekin
+  kopiatzean, itzaltze berriak soinu berrian eragiten du. **Hautatu hainbat** aukerak,
+  errenkada baten menuan, teklaturik gabe egiten du.
 - **Bikoiztu** aukerak, edo Ktrl+D teklek, kopia bat jartzen dute hautatutako cuearen ondoren. Kopiak ez du eguneko ordurik.
 - **Kopiatu haren ezarpenak** aukerak cue batenak gordetzen ditu. Beste cue baten xehetasunetan, edo eszena batenetan haren cue guztientzat, aukeratu zein itsatsi, hala nola maila edo itzaltzeak.
 - **Bilatu** aukerak, edo Ktrl+F teklek, zenbakietan, izenetan, oharretan eta fitxategietan begiratzen dute, zerrendakoetan eta panelekoetan. Ez dute inoiz prest dagoen cuea aldatzen.

@@ -8,6 +8,8 @@
 | ↑ ↓ | Bewegen den Standby |
 | Strg+F | Einen Cue suchen |
 | Strg+D | Dupliziert, was ausgewählt ist |
+| Strg+Klick, Umschalt+Klick | Nimmt einen Cue zur Auswahl hinzu, oder alle bis zu ihm |
+| Strg+A | Wählt alle sichtbaren Cues aus |
 | Strg+Z, Strg+Umschalt+Z | Rückgängig, wiederholen |
 | Strg+O, Strg+N | Eine Show öffnen, neue Show |
 | Entf | Löscht, was ausgewählt ist |

@@ -7,6 +7,8 @@ Fauste Live voor Android is hetzelfde programma, ingedeeld voor een klein scherm
 - **GO** en de twee stops staan altijd op dezelfde plek, en werken zodra je ze aanraakt.
 - Raak een rij aan om hem te selecteren. Onder de lijst opent **Bewerken** zijn details, en **Stand-by zetten** bereidt hem voor.
 - De drie knoppen bovenaan zijn het menu, wat je kunt toevoegen, en het paneel.
+- Om meerdere cues tegelijk te wijzigen, selecteer je er een, druk je op de knop met het vinkje
+  en raak je de andere aan.
 - Liggend staat de bediening links en de lijst rechts.
 
 ## Je shows {#your-shows}

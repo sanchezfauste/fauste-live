@@ -13,6 +13,12 @@ GO está hecho para no dar sorpresas:
   pulses. Un aviso dice por qué. Para seguir, prepara el siguiente con la flecha.
 - Si el cue aún se está cargando, suena en cuanto está listo.
 
+## Lo que dice una fila {#what-a-row-says}
+
+Junto al nombre de cada cue están sus notas, hasta donde caben, o solo el signo de una hoja si
+no hay sitio. Después van los signos de lo que hace: su espera, sus [bucles](sound.md#loops)
+con sus pasadas (∞ hasta que salgas de él) y lo que viene después.
+
 ## Los tipos de cue {#the-kinds-of-cue}
 
 Pulsa **Añadir**:
@@ -118,6 +124,12 @@ pides.
 
 ## Menos pasos {#fewer-steps}
 
+- **Varios cues a la vez:** Ctrl+clic (⌘ en macOS) añade un cue a la selección, Mayús+clic
+  añade todos los que hay hasta él y Ctrl+A selecciona todos los que se ven. Después puedes
+  moverlos, duplicarlos, desactivarlos, darles color o borrarlos juntos, recortar e igualar sus
+  sonidos o pegar ajustes en todos. Cada acción se deshace en un solo paso. Si uno de ellos
+  suena, no se borra ninguno. Al copiar un sonido con su fundido, el fundido nuevo actúa sobre
+  el sonido nuevo. **Seleccionar varios**, en el menú de una fila, lo hace sin el teclado.
 - **Duplicar**, o Ctrl+D, pone una copia después del cue seleccionado. La copia no tiene hora
   del día.
 - **Copiar sus ajustes** guarda los de un cue. En los detalles de otro cue, o de una escena para

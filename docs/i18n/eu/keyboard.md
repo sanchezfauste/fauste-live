@@ -8,6 +8,8 @@
 | ↑ ↓ | Prest dagoen cuea aldatzen dute |
 | Ktrl+F | Bilatu cue bat |
 | Ktrl+D | Hautatuta dagoena bikoizten du |
+| Ktrl+klik, Maius+klik | Cue bat gehitzen dio hautapenari, edo hara arteko guztiak |
+| Ktrl+A | Ikusten diren cue guztiak hautatzen ditu |
 | Ktrl+Z, Ktrl+Maius+Z | Desegin, berregin |
 | Ktrl+O, Ktrl+N | Ireki ikuskizun bat, ikuskizun berria |
 | Ezabatu | Hautatuta dagoena ezabatzen du |

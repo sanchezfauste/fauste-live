@@ -9,6 +9,7 @@ cues, o mesmo GO, os mesmos ficheiros de espectáculo. Necesita Android 10 ou po
 - Toca unha fila para seleccionala. Debaixo da lista, **Editar** abre os seus detalles e
   **Preparar** prepáraa.
 - Os tres botóns de arriba son o menú, o que se pode engadir e o panel.
+- Para cambiar varios cues á vez, selecciona un, preme o botón cunha marca e toca os demais.
 - De lado, os controis están á esquerda e a lista á dereita.
 
 ## Os teus espectáculos {#your-shows}

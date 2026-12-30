@@ -7,6 +7,8 @@ Android-erako Fauste Live programa bera da, pantaila txiki baterako antolatuta: 
 - **GO** eta bi gelditzeak beti leku berean daude, eta ukitzean berehala jokatzen dute.
 - Ukitu errenkada bat hautatzeko. Zerrendaren azpian, **Editatu** botoiak haren xehetasunak irekitzen ditu, eta **Jarri prest** botoiak prestatu egiten du.
 - Goiko hiru botoiak menua, gehi daitekeena eta panela dira.
+- Hainbat cue batera aldatzeko, hautatu bat, sakatu egiaztapen-marka duen botoia eta ukitu
+  besteak.
 - Etzanda, kontrolak ezkerrean daude eta zerrenda eskuinean.
 
 ## Zure ikuskizunak {#your-shows}

@@ -13,6 +13,12 @@ GO è fatto per non dare sorprese:
   avviso dice perché. Per proseguire, sposta lo standby in giù.
 - Se il cue è ancora in caricamento, suona appena è pronto.
 
+## Che cosa dice una riga {#what-a-row-says}
+
+Accanto al nome di ogni cue ci sono le sue note, fin dove c'è posto, o solo il segno di un
+foglio se non ce n'è. Poi vengono i segni di ciò che fa: la sua attesa, i suoi
+[loop](sound.md#loops) con le loro ripetizioni (∞ finché non ne esci) e ciò che viene dopo.
+
 ## I tipi di cue {#the-kinds-of-cue}
 
 Premi **Aggiungi**:
@@ -115,6 +121,13 @@ soli, perché possono essere nel tuo copione. **Rinumera** li cambia quando lo c
 
 ## Meno passaggi {#fewer-steps}
 
+- **Più cue insieme:** Ctrl+clic (⌘ su macOS) aggiunge un cue alla selezione, Maiusc+clic
+  aggiunge tutti quelli fino a esso e Ctrl+A seleziona tutti quelli che si vedono. Poi puoi
+  spostarli, duplicarli, disattivarli, colorarli o eliminarli insieme, tagliare e uniformare i
+  loro suoni o incollare impostazioni su tutti. Ogni azione si annulla in un solo passo. Se uno
+  di essi suona, non ne viene eliminato nessuno. Copiando un suono con la sua dissolvenza, la
+  nuova dissolvenza agisce sul nuovo suono. **Selezionane più di uno**, nel menu di una riga,
+  lo fa senza tastiera.
 - **Duplica**, o Ctrl+D, mette una copia dopo il cue selezionato. La copia non ha un'ora del giorno.
 - **Copia le sue impostazioni** conserva quelle di un cue. Nei dettagli di un altro cue, o di una scena per
   tutti i suoi, scegli quali incollare, come il livello o le dissolvenze.

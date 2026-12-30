@@ -13,6 +13,12 @@ GO está feito para non dar sorpresas:
   aviso di por que. Para seguir, prepara o seguinte coa frecha abaixo.
 - Se o cue aínda está cargando, soa en canto está listo.
 
+## O que di unha fila {#what-a-row-says}
+
+A carón do nome de cada cue están as súas notas, ata onde caben, ou só o signo dunha folla se
+non hai sitio. Despois van os signos do que fai: a súa espera, os seus [bucles](sound.md#loops)
+coas súas pasadas (∞ ata que saias del) e o que vén despois.
+
 ## Os tipos de cue {#the-kinds-of-cue}
 
 Preme **Engadir**:
@@ -116,6 +122,12 @@ sós, porque poden estar no teu guión. **Renumerar** cámbiaos cando o pides.
 
 ## Menos pasos {#fewer-steps}
 
+- **Varios cues á vez:** Ctrl+clic (⌘ en macOS) engade un cue á selección, Maiús+clic engade
+  todos os que hai ata el e Ctrl+A selecciona todos os que se ven. Despois podes movelos,
+  duplicalos, desactivalos, darlles cor ou eliminalos xuntos, recortar e igualar os seus sons
+  ou pegar axustes en todos. Cada acción desfaise nun só paso. Se un deles soa, non se elimina
+  ningún. Ao copiar un son co seu fundido, o fundido novo actúa sobre o son novo. **Seleccionar
+  varios**, no menú dunha fila, faino sen o teclado.
 - **Duplicar**, ou Ctrl+D, pon unha copia despois do cue seleccionado. A copia non ten hora do día.
 - **Copiar os seus axustes** garda os dun cue. Nos detalles doutro cue, ou dunha escena para todos os
   seus, escolle cales pegar, como o nivel ou os fundidos.
