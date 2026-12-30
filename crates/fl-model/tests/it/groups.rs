@@ -329,6 +329,24 @@ fn r158_a_group_of_the_panel_stops_when_it_is_pressed_again() {
 }
 
 #[test]
+fn r155_two_halves_that_meet_go_in_the_order_that_is_seen() {
+    let mut s = Stage::with(3);
+    let ids = s.ids();
+    // It holds the first and the last one, which go after the one between.
+    s.edit(Edit::AddCue {
+        index: 0,
+        cue: group(vec![ids[2], ids[0]], Some(InOrder::default())),
+    });
+    let id = s.ids()[0];
+    assert_eq!(held(&s, id), ["a2", "a0"]);
+    s.edit(Edit::RemoveCue(ids[1]));
+    assert_eq!(rows(&s), "G .a0 .a2");
+    assert_eq!(held(&s, id), ["a0", "a2"]);
+    s.apply(Command::Undo);
+    assert_eq!(held(&s, id), ["a2", "a0"], "as it was");
+}
+
+#[test]
 fn r157_the_level_of_what_enters_is_no_step_of_undo() {
     let mut s = Stage::with(1);
     s.edit(Edit::AddCue {

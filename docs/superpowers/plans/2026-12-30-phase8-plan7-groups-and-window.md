@@ -28,4 +28,5 @@
 - Ruling: the buttons of the panel keep their order without empty places — a grid of fixed places would need another format — if wrong, a size for each page.
 - Ruling: the windows are not kept between two starts — each one opens where it covers least — if wrong, their places go to the configuration.
 - Ruling: a fade of a group takes each cue to the same level — an offset would be another meaning of the same figure — if wrong, a choice in the fade.
+- Ruling: when what held two parts of a group apart goes, its cues take the order that is seen; a group that no cue came into is not touched — if wrong, one Undo.
 - Ruling: the window is not modal — GO must work — if wrong, nothing.

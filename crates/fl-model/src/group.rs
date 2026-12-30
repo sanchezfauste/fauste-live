@@ -183,6 +183,34 @@ pub(crate) fn take(items: &mut Vec<Item>, ids: &[CueId]) -> Vec<Item> {
 }
 
 impl Show {
+    /// Each cue that is seen in a group, with that group.
+    pub(crate) fn held(&self) -> HashSet<(CueId, CueId)> {
+        let items = self.items();
+        let id = |row: usize| items.get(row).and_then(cue).map(|cue| cue.id);
+        let held = holders(&items).into_iter().enumerate();
+        held.filter_map(|(row, held)| Some((id(row)?, id(*held.last()?)?)))
+            .collect()
+    }
+
+    /// With what was between them gone, cues that a group held apart are in its
+    /// block, and go in the order in which they are seen (R155). The groups
+    /// that no other cue came into stay as they are.
+    pub(crate) fn order_what_met(&mut self, before: &HashSet<(CueId, CueId)>) {
+        let now = self.held();
+        let groups: HashSet<CueId> = now.difference(before).map(|(_, group)| *group).collect();
+        if groups.is_empty() {
+            return;
+        }
+        let mut items = self.items();
+        for row in 0..items.len() {
+            let is_one = |cue: &Arc<Cue>| groups.contains(&cue.id);
+            if items.get(row).and_then(cue).is_some_and(is_one) {
+                order_as_seen(&mut items, row);
+            }
+        }
+        self.set_items(items);
+    }
+
     /// How many groups have each row of the list in their blocks, and the
     /// inner one of them.
     pub fn blocks(&self) -> Vec<(usize, Option<CueId>)> {

@@ -112,6 +112,12 @@ pub enum Edit {
 
 impl Edit {
     pub(crate) fn apply(self, show: &mut Show) {
+        let before = show.held();
+        self.change(show);
+        show.order_what_met(&before);
+    }
+
+    fn change(self, show: &mut Show) {
         match self {
             Self::Rename(name) => show.name = name,
             Self::AddCue { index, cue } => {

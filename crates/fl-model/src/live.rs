@@ -1788,7 +1788,6 @@ impl Live {
         self.stop_voices(|_| true, fade_ms, now)
     }
 
-    /// Nothing when the cue does not sound.
     /// What an order on this cue acts on: itself, and all that is under it if
     /// it is a group (R158).
     fn reaches(&self, id: CueId) -> Vec<CueId> {
@@ -1813,6 +1812,7 @@ impl Live {
         rounds || waited
     }
 
+    /// Nothing when the cue does not sound.
     fn leave_loop(&mut self, id: CueId) -> Vec<Action> {
         let targets = self.reaches(id);
         let of_cue = |voice: &&mut Voice| targets.contains(&voice.cue) && voice.stops_at.is_none();
