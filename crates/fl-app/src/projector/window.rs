@@ -401,7 +401,11 @@ impl eframe::App for Projector {
         if matches!(self.place, Place::Screen(_)) {
             ctx.set_cursor_icon(egui::CursorIcon::None);
         }
-        self.layers.draw(ui, now);
+        // The library shows the window after its first image, before it can be
+        // hidden: on a screen that is not its own there is nothing in it (R124).
+        if !self.status.lost {
+            self.layers.draw(ui, now);
+        }
         for (file, why) in self.layers.failed.drain(..) {
             let _ = self.told.send(Told::Failed { file, why });
         }
