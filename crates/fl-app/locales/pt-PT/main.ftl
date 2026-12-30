@@ -88,6 +88,11 @@ row-paused = em pausa
 row-broken = não pode soar
 row-off = desativado
 row-clears = para os outros
+row-until-left = até se sair dele
+row-loops = { $n ->
+    [one] um loop
+   *[other] { $n } loops
+}
 row-at-go = repete-se até GO
 row-at = às { $time }
 row-waits = espera { $time }
@@ -241,9 +246,10 @@ cue-remove = Eliminar
 cue-duplicate = Duplicar
 cue-turn-off = Desativar
 cue-turn-on = Ativar
+cue-mark = Selecionar vários
 field-settings = Definições para outros cues
 settings-copy = Copiar as suas definições
-settings-none = Copie as definições de um cue e aqui poderá colá-las em todos os cues desta cena.
+settings-none = Copie as definições de um cue e aqui poderá colá-las em todos estes.
 settings-of = Colar as de { $cue }:
 move-up = Mover para cima
 move-down = Mover para baixo

@@ -100,6 +100,8 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 
 - **R111** **Duplicate** puts a copy after a cue, with the next number of its scene (R29), or after a button, without its key. The copy has no time of the day, so the same thing is never fired twice by mistake.
 - **R112** The settings of a cue can be copied and pasted on another, or on all the cues of a scene, as one step of undo. The operator chooses which: level and outputs, fades, waits and what comes after, stop the others and lowering, colour. What a kind of cue does not have is ignored. Never its file, its part, its loop, its number, its name, its notes or its time.
+- **R150** Several cues of the list can be moved, deleted, turned off or on, coloured, trimmed, matched and given the settings of another, always as one step of undo. Those that move go together, in the order that they had. If one of them sounds, none is deleted (R15).
+- **R151** Copies of several go together after the last of them, each with the next number. What one of them acts on is the copy, if that was copied too.
 - **R113** **Find** looks in the numbers, names, notes and file names of the list and the panel, without regard to case or accents. It selects what it finds and unfolds its scene. It never moves the standby and works in both modes.
 
 ## 4. What is seen
@@ -118,6 +120,8 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 - **U28** The time of the day, what the cue stops and being off are in the details of the cue. The next time is in the strip, with what waits.
 - **U29** The row of a jump says where it goes, and a press on that selects its target.
 - **U30** Ctrl+D duplicates and Ctrl+F finds (⌘ on macOS). Copying and pasting settings are in the menu of the cue and of the scene.
+- **U40** Ctrl and a click (⌘ on macOS) adds a cue to what is selected or takes it out, Shift and a click selects all those between, and Ctrl+A all. **Select several**, in the menu of a row and in the bar of a small screen, does it with single presses. What a folded scene hides is not selected, so nothing unseen is deleted. The details say how many there are, with what can be done to all.
+- **U41** A row says its loops with their passes before the cue sounds, and its notes as far as they fit, or a sign if they do not.
 
 All of it is also in the layout for small screens (U17 to U19).
 
@@ -146,7 +150,7 @@ Pause all and go on are two more orders for MIDI and OSC (`/fauste/pause`, `/fau
 - The times of a cue that is off still count (R95).
 - Times of the day work only in Show and have no day of the week (R101).
 - The standby goes through a jump without a GO (R107).
-- Settings are pasted on a cue or on a scene; there is no selection of several cues (R112).
+- Settings are pasted on a cue or on a scene; since 2026-12-30, at the request of the maintainer, also on several that are selected (R150). Those of the panel and the scenes are still changed one by one.
 - The panel is not reached by a cue that stops the others, unless it says so (R92).
 - Every default value.
 

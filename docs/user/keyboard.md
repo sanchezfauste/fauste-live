@@ -8,6 +8,8 @@
 | ↑ ↓ | Move the standby |
 | Ctrl+F | Find a cue |
 | Ctrl+D | Duplicate what is selected |
+| Ctrl+click, Shift+click | Add a cue to what is selected, or all those up to it |
+| Ctrl+A | Select every cue that is seen |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo |
 | Ctrl+O, Ctrl+N | Open a show, new show |
 | Delete | Delete what is selected |

@@ -31,8 +31,10 @@ impl Screen {
         let Some(selected) = self.selected else {
             return;
         };
+        let several = self.several();
         ui.horizontal(|ui| {
             let title = match selected {
+                _ if let Some(cues) = &several => self.tr.tn("scene-cues", cues.len()),
                 Selected::Cue(_) => self.tr.t("editor-cue"),
                 Selected::Scene(_) => self.tr.t("editor-scene"),
             };
@@ -45,6 +47,7 @@ impl Screen {
                 }
                 // Also in Show (R58).
                 if let Selected::Cue(id) = selected
+                    && several.is_none()
                     && self
                         .view
                         .show
@@ -55,6 +58,13 @@ impl Screen {
                 }
             });
         });
+        if let Some(cues) = several {
+            let area = egui::ScrollArea::vertical().id_salt("several");
+            area.auto_shrink(false).show(ui, |ui| {
+                self.when_open(ui, |s, ui| s.several_editor(ui, &cues));
+            });
+            return;
+        }
         let area = egui::ScrollArea::vertical().id_salt(("editor", selected));
         area.auto_shrink(false).show(ui, |ui| match selected {
             Selected::Cue(id) => {
@@ -99,7 +109,9 @@ impl Screen {
         self.title_fields(ui, number, (Field::CueName(id), &cue.name));
         let label = self.tr.t("field-notes");
         self.text_field(ui, Field::CueNotes(id), &label, &cue.notes, 3);
-        self.colours(ui, cue);
+        if let Some(colour) = self.colours(ui, Some(cue.colour)) {
+            self.change_cue(id, |cue| cue.colour = colour);
+        }
         match &cue.kind {
             CueKind::Audio(audio) => self.audio_editor(ui, id, audio),
             CueKind::Fade(fade) => self.fade_editor(ui, id, fade),
@@ -163,7 +175,14 @@ impl Screen {
         }
     }
 
-    fn colours(&mut self, ui: &mut Ui, cue: &Cue) {
+    /// `now`: the one that is chosen, if there is only one. Returns the new
+    /// one.
+    pub(super) fn colours(
+        &self,
+        ui: &mut Ui,
+        now: Option<Option<Colour>>,
+    ) -> Option<Option<Colour>> {
+        let mut new = None;
         widgets::field_label(ui, &self.tr.t("field-colour"));
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
@@ -171,7 +190,7 @@ impl Screen {
             let all = COLOURS.iter().map(|(colour, key)| (Some(*colour), *key));
             for (colour, key) in std::iter::once(none).chain(all) {
                 let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
-                let chosen = cue.colour == colour;
+                let chosen = now == Some(colour);
                 let name = self.tr.t(key);
                 response.widget_info(|| {
                     egui::WidgetInfo::selected(egui::Role::RadioButton, true, chosen, &name)
@@ -191,10 +210,11 @@ impl Screen {
                     painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
                 }
                 if response.on_hover_text(name).clicked() {
-                    self.change_cue(cue.id, |cue| cue.colour = colour);
+                    new = Some(colour);
                 }
             }
         });
+        new
     }
 
     fn audio_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {

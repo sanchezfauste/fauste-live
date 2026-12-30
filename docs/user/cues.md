@@ -13,6 +13,12 @@ GO is made not to surprise:
   times you press. A notice says why. To go on, move the standby down.
 - If the cue is still loading, it sounds as soon as it is ready.
 
+## What a row says
+
+Beside the name of each cue are its notes, as far as they fit, or only a sign of a sheet if there
+is no room. Then come the signs of what it does: its wait, its [loops](sound.md#loops) with their passes (∞ until you leave it) and what
+comes after it.
+
 ## The kinds of cue
 
 Press **Add**:
@@ -121,6 +127,11 @@ you ask.
 
 ## Fewer steps
 
+- **Several cues at once:** Ctrl+click (⌘ on macOS) adds a cue to what is selected, Shift+click
+  all those up to it, and Ctrl+A every one that is seen. Then move, duplicate, turn off, colour
+  or delete them together, trim and match their sounds, or paste settings on all. Each is one step to undo. If one of them
+  sounds, none is deleted. In a copy of a sound and its fade, the new fade acts on the new sound.
+  **Select several**, in the menu of a row, does it without the keyboard.
 - **Duplicate**, or Ctrl+D, puts a copy after the cue that is selected. The copy has no
   time of the day.
 - **Copy its settings** keeps those of a cue. In the details of another cue, or of a scene for

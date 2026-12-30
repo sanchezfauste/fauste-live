@@ -435,7 +435,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 | 5. Android | The show plays on the phone or tablet, through its output, as Fauste Player does |
 | 6. Version 1.1 | MIDI, OSC, remote control over the local network, the Android app as a remote (choosing **Play here** or **Control another computer**), pre-listen, ducking |
 | 7. The sound at sight | Waveforms wherever a cue is shown, trimming silences and matching levels on request, end warning, meters with scale and memory, level and tone of each output, files that change on the disk, pages of the panel, the languages of the family |
-| 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113 and U26 to U30: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
+| 8. Running the list | [Its own design](2026-12-29-phase8-running-the-list-design.md), rules R82 to R113, R150, R151, U26 to U30, U40 and U41: repeating until GO, pausing, stopping the others, cues that are off, groups in order, times of the day, jumps, and fewer steps to prepare a show |
 | 9. Projection | [Its own design](2026-12-29-phase9-projection-design.md), rules R114 to R127 and U31 to U33: pictures, videos and black on a projector, in a process of their own |
 | 10. Messages | [Its own design](2026-12-29-phase10-messages-design.md), rules R128 to R136, U34 and U35: cues that send MIDI and OSC to other devices |
 | 11. The shape of a sound | [Its own design](2026-12-29-phase11-shaping-design.md), rules R137 to R149 and U36 to U39: the list on paper, fades between outputs, the level drawn on the waveform, texts on the screen and several loops |
@@ -466,6 +466,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 3. Pause (R88 to R91, U27).
 4. Groups in order (R97 to R100).
 5. Times of the day (R101 to R106, U28).
+6. Several cues at once (R150, R151, U40, U41).
 
 ### Plans of Phase 7
 

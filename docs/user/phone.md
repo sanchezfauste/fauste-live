@@ -9,6 +9,7 @@ cues, the same GO, the same show files. It needs Android 10 or later.
 - Touch a row to select it. Below the list, **Edit** opens its details and **Put on
   standby** prepares it.
 - The three buttons at the top are the menu, what can be added, and the panel.
+- To change several cues at once, select one, press the button with a tick and touch the others.
 - On its side, the controls are on the left and the list on the right.
 
 ## Your shows

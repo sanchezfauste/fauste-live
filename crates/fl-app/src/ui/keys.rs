@@ -7,6 +7,7 @@ use fl_link::ToEngine;
 use fl_model::{Command, Edit, KeysConfig};
 
 use super::screen::{Capturing, Page, Request, Screen, Selected};
+use super::several::ToAll;
 
 /// What a key of the show does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,6 +207,7 @@ impl Screen {
         let new = taken(Modifiers::COMMAND, Key::N);
         let find = taken(Modifiers::COMMAND, Key::F);
         let duplicate = self.page == Page::List && taken(Modifiers::COMMAND, Key::D);
+        let all = self.page == Page::List && taken(Modifiers::COMMAND, Key::A);
         // What is deleted must be seen.
         let delete = self.page == Page::List && taken(Modifiers::NONE, Key::Delete);
         if redo {
@@ -222,6 +224,19 @@ impl Screen {
         }
         if find {
             self.open_find();
+        }
+        if all {
+            self.mark_all();
+        }
+        let several = self.several();
+        if let Some(cues) = several.filter(|_| duplicate || delete) {
+            let what = if delete {
+                ToAll::Remove
+            } else {
+                ToAll::Duplicate
+            };
+            self.do_to_all(cues, what);
+            return;
         }
         if duplicate && let Some(Selected::Cue(cue)) = self.selected {
             self.duplicate(cue);

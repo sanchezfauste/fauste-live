@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
@@ -20,8 +21,14 @@ pub enum Edit {
         cue: NewCue,
     },
     RemoveCue(CueId),
+    RemoveCues(Vec<CueId>),
     MoveCue {
         cue: CueId,
+        to: usize,
+    },
+    /// Together, in the order that they had.
+    MoveCues {
+        cues: Vec<CueId>,
         to: usize,
     },
     UpdateCue(Cue),
@@ -29,6 +36,8 @@ pub enum Edit {
     UpdateCues(Vec<Cue>),
     /// A copy after a cue, or after a button without its key (R111).
     Duplicate(CueId),
+    /// Copies of cues of the list, together after the last of them (R151).
+    DuplicateCues(Vec<CueId>),
     /// To the panel. The indexes count its buttons.
     AddButton {
         index: usize,
@@ -84,20 +93,10 @@ impl Edit {
             Self::AddCue { index, cue } => {
                 show.insert(index, cue);
             }
-            Self::RemoveCue(id) => {
-                let mut items = show.items();
-                items.retain(|item| !is_cue(item, id));
-                show.set_items(items);
-                show.panel.retain(|button| button.cue.id != id);
-            }
-            Self::MoveCue { cue, to } => {
-                let mut items = show.items();
-                if let Some(from) = items.iter().position(|item| is_cue(item, cue)) {
-                    let moved = items.remove(from);
-                    items.insert(to.min(items.len()), moved);
-                    show.set_items(items);
-                }
-            }
+            Self::RemoveCue(id) => remove_cues(show, &[id]),
+            Self::RemoveCues(ids) => remove_cues(show, &ids),
+            Self::MoveCue { cue, to } => move_cues(show, &[cue], to),
+            Self::MoveCues { cues, to } => move_cues(show, &cues, to),
             Self::UpdateCue(new) => update_cue(show, new),
             Self::UpdateCues(new) => {
                 for new in new {
@@ -105,6 +104,7 @@ impl Edit {
                 }
             }
             Self::Duplicate(id) => duplicate(show, id),
+            Self::DuplicateCues(ids) => duplicate_cues(show, &ids),
             Self::AddButton { index, cue, page } => {
                 show.insert_button(index, cue, page);
             }
@@ -173,32 +173,73 @@ impl Edit {
     }
 }
 
+fn remove_cues(show: &mut Show, ids: &[CueId]) {
+    let mut items = show.items();
+    items.retain(|item| !is_any(item, ids));
+    show.set_items(items);
+    show.panel.retain(|button| !ids.contains(&button.cue.id));
+}
+
+fn move_cues(show: &mut Show, ids: &[CueId], to: usize) {
+    let (moved, mut items): (Vec<Item>, Vec<Item>) =
+        show.items().into_iter().partition(|item| is_any(item, ids));
+    let to = to.min(items.len());
+    items.splice(to..to, moved);
+    show.set_items(items);
+}
+
 fn duplicate(show: &mut Show, id: CueId) {
-    let Some(mut copy) = show.cue(id).cloned() else {
+    let Some(index) = show.panel.iter().position(|b| b.cue.id == id) else {
+        duplicate_cues(show, &[id]);
         return;
     };
-    copy.id = CueId(show.free_id());
-    // Nothing is fired twice by mistake (R111).
-    copy.at = None;
-    if let Some(index) = show.panel.iter().position(|b| b.cue.id == id) {
-        if let Some(button) = show.panel.get(index).cloned() {
-            let button = Button {
-                cue: Arc::new(copy),
-                key: String::new(),
-                ..button
-            };
-            show.panel.insert(index + 1, button);
-        }
-    } else if let Some(row) = show.cue_row(id) {
-        copy.number = show.next_cue_number(row + 1);
-        let mut items = show.items();
-        items.insert(row + 1, Item::Cue(Arc::new(copy)));
-        show.set_items(items);
+    let new = CueId(show.free_id());
+    if let Some(button) = show.panel.get(index).cloned() {
+        let mut copy = Cue::clone(&button.cue);
+        copy.id = new;
+        copy.at = None;
+        let button = Button {
+            cue: Arc::new(copy),
+            key: String::new(),
+            ..button
+        };
+        show.panel.insert(index + 1, button);
     }
 }
 
-fn is_cue(item: &Item, id: CueId) -> bool {
-    matches!(item, Item::Cue(cue) if cue.id == id)
+fn duplicate_cues(show: &mut Show, ids: &[CueId]) {
+    let mut items = show.items();
+    let Some(last) = items.iter().rposition(|item| is_any(item, ids)) else {
+        return;
+    };
+    let mut copies: Vec<Cue> = Vec::new();
+    let mut new_ids: HashMap<CueId, CueId> = HashMap::new();
+    for item in &items {
+        if let Item::Cue(cue) = item
+            && ids.contains(&cue.id)
+        {
+            let mut copy = Cue::clone(cue);
+            copy.id = CueId(show.free_id());
+            // Nothing is fired twice by mistake (R111).
+            copy.at = None;
+            new_ids.insert(cue.id, copy.id);
+            copies.push(copy);
+        }
+    }
+    for (row, mut copy) in (last + 1..).zip(copies) {
+        for target in copy.kind.targets_mut() {
+            if let Some(new) = new_ids.get(target) {
+                *target = *new;
+            }
+        }
+        copy.number = scene::next_cue_number(&items, row);
+        items.insert(row, Item::Cue(Arc::new(copy)));
+    }
+    show.set_items(items);
+}
+
+fn is_any(item: &Item, ids: &[CueId]) -> bool {
+    matches!(item, Item::Cue(cue) if ids.contains(&cue.id))
 }
 
 fn update_cue(show: &mut Show, new: Cue) {

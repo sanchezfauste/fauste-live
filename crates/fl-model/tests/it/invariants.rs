@@ -49,6 +49,10 @@ fn message() -> NewCue {
     NewCue::new("m", CueKind::Message(MessageCue { to, message }))
 }
 
+fn cues() -> impl Strategy<Value = Vec<CueId>> {
+    prop::collection::vec(cue(), 0..4)
+}
+
 fn step() -> impl Strategy<Value = Step> {
     let new_cue = prop_oneof![
         Just(audio("new")),
@@ -64,6 +68,9 @@ fn step() -> impl Strategy<Value = Step> {
         cue().prop_map(Edit::RemoveCue),
         cue().prop_map(Edit::Duplicate),
         (cue(), 0..12_usize).prop_map(|(cue, to)| Edit::MoveCue { cue, to }),
+        cues().prop_map(Edit::RemoveCues),
+        cues().prop_map(Edit::DuplicateCues),
+        (cues(), 0..12_usize).prop_map(|(cues, to)| Edit::MoveCues { cues, to }),
         (0..12_usize, 0..4_u8).prop_map(|(index, depth)| Edit::AddScene {
             index,
             scene: NewScene {

@@ -88,6 +88,11 @@ row-paused = paused
 row-broken = cannot sound
 row-off = turned off
 row-clears = stops the others
+row-until-left = until it is left
+row-loops = { $n ->
+    [one] a loop
+   *[other] { $n } loops
+}
 row-at-go = repeats until GO
 row-at = at { $time }
 row-waits = waits { $time }
@@ -241,9 +246,10 @@ cue-remove = Delete
 cue-duplicate = Duplicate
 cue-turn-off = Turn off
 cue-turn-on = Turn on
+cue-mark = Select several
 field-settings = Settings for other cues
 settings-copy = Copy its settings
-settings-none = Copy the settings of a cue, and here you can paste them on all the cues of this scene.
+settings-none = Copy the settings of a cue, and here you can paste them on all of these.
 settings-of = Paste those of { $cue }:
 move-up = Move up
 move-down = Move down

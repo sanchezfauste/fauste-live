@@ -88,6 +88,11 @@ row-paused = en pause
 row-broken = ne peut pas sonner
 row-off = désactivé
 row-clears = arrête les autres
+row-until-left = jusqu’à ce qu’on en sorte
+row-loops = { $n ->
+    [one] une boucle
+   *[other] { $n } boucles
+}
 row-at-go = se répète jusqu’à GO
 row-at = à { $time }
 row-waits = attend { $time }
@@ -241,9 +246,10 @@ cue-remove = Supprimer
 cue-duplicate = Dupliquer
 cue-turn-off = Désactiver
 cue-turn-on = Activer
+cue-mark = En sélectionner plusieurs
 field-settings = Réglages pour d’autres cues
 settings-copy = Copier ses réglages
-settings-none = Copiez les réglages d’un cue et vous pourrez les coller ici sur tous les cues de cette scène.
+settings-none = Copiez les réglages d’un cue et vous pourrez les coller ici sur tous ceux-ci.
 settings-of = Coller ceux de { $cue } :
 move-up = Monter
 move-down = Descendre

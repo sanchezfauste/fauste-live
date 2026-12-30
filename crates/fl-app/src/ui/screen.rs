@@ -168,6 +168,7 @@ pub struct Screen {
     requests: Vec<Request>,
     pub(super) page: Page,
     pub(super) selected: Option<Selected>,
+    pub(super) marked: super::several::Marked,
     /// When the details open. The list keeps its width until then, so that
     /// the second of two clicks finds the same row.
     opens: f64,
@@ -195,7 +196,7 @@ pub struct Screen {
     pub(super) list_seen: (f32, f32),
     standby: Option<CueId>,
     /// The next row that appears was added here, and is selected.
-    adding: bool,
+    pub(super) adding: bool,
     /// The level shown of each output, which falls slowly.
     pub(super) meters: HashMap<OutputId, super::meters::Levels>,
     pub(super) voice_meters: HashMap<VoiceId, Vec<f32>>,
@@ -253,6 +254,7 @@ impl Screen {
             requests: Vec::new(),
             page: Page::List,
             selected: None,
+            marked: super::several::Marked::default(),
             opens: 0.0,
             folded: HashSet::new(),
             draft: None,
@@ -318,6 +320,10 @@ impl Screen {
         let language = self.view.config.interface.language.clone();
         let before = self.view.show.clone();
         let was_locked = self.view.is_locked();
+        // The same ids are of other cues there.
+        if matches!(&message, ToInterface::Show(show) if show.id != self.view.id) {
+            self.marked = super::several::Marked::default();
+        }
         // Another one was opened: it is what the operator wants to see.
         if let ToInterface::Show(show) = &message
             && show.id != self.view.id
@@ -368,6 +374,11 @@ impl Screen {
             self.adding = false;
             self.selected = new;
             self.reveal = new;
+            // Several at once are all selected, to be moved together.
+            let cues = self.view.show.cues.iter().map(|cue| cue.id);
+            let cues = cues.filter(|cue| before.cue(*cue).is_none());
+            self.marked = super::several::Marked::default();
+            self.marked.cues = cues.collect();
         }
     }
 
@@ -520,6 +531,7 @@ impl Screen {
             ui.ctx().request_repaint_after(wait);
         }
         self.selected = Some(selected);
+        self.marked = super::several::Marked::default();
         if let Selected::Cue(cue) = selected {
             // The engine prepares it, in case it goes on standby.
             self.ask(Request::Engine(ToEngine::Select(Some(cue))));
@@ -774,6 +786,7 @@ impl Screen {
         if let Some(wait) = self.view.expire(now) {
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
         }
+        self.settle_marks();
         self.keys(&ctx);
         if let Some(draft) = &mut self.draft {
             draft.alive = false;

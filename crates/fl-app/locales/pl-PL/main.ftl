@@ -88,6 +88,12 @@ row-paused = wstrzymany
 row-broken = nie może zabrzmieć
 row-off = wyłączony
 row-clears = zatrzymuje inne
+row-until-left = do opuszczenia
+row-loops = { $n ->
+    [one] pętla
+    [few] { $n } pętle
+   *[many] { $n } pętli
+}
 row-at-go = powtarza się do GO
 row-at = o { $time }
 row-waits = czeka { $time }
@@ -243,9 +249,10 @@ cue-remove = Usuń
 cue-duplicate = Duplikuj
 cue-turn-off = Wyłącz
 cue-turn-on = Włącz
+cue-mark = Zaznacz kilka
 field-settings = Ustawienia dla innych cue
 settings-copy = Kopiuj jego ustawienia
-settings-none = Skopiuj ustawienia cue, a tutaj wkleisz je do wszystkich cue tej sceny.
+settings-none = Skopiuj ustawienia cue, a tutaj wkleisz je do wszystkich tych cue.
 settings-of = Wklej ustawienia z { $cue }:
 move-up = Przesuń w górę
 move-down = Przesuń w dół

@@ -68,7 +68,8 @@ The user guide is in English, with AI translations into ten more languages.
 - **At a time of the day:** the bell of the interval, fired by the clock in the show,
   always announced and never late.
 - **A list that changes with the show:** turn off what is not needed tonight, jump to
-  another cue, duplicate, copy settings from one cue to a scene, and find any of them.
+  another cue, move or change several at once, duplicate, copy settings from one cue to
+  others, and find any of them.
 - **Pictures and videos on a projector,** from the same list and with the same GO, with
   crossfades and black. They run in a process of their own: if a video fails, the sound
   goes on.
@@ -263,7 +264,7 @@ Details are in the [technical documentation](docs/technical/README.md).
 | 5. Android | The show plays on the phone or tablet | built; to be tried on real phones |
 | 6. Version 1.1 | Ducking, pre-listen, MIDI and OSC, control from another device | built; to be tried with real controllers and phones |
 | 7. The sound at sight | Waveforms everywhere, trimming silences and matching levels on request, better meters, level of each output, pages of the panel, eleven languages | done |
-| 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find | done; to be tried in rehearsals |
+| 8. Running the list | Repeating until GO, pause, stopping the others, cues that are off, groups in order, times of the day, jumps, duplicate, copy settings, find, several cues at once | done; to be tried in rehearsals |
 | 9. Projection | Pictures, videos and black on a projector, from the same list | done on Linux; to be tried with real projectors, and on Windows and macOS |
 | 10. Messages | Cues that send MIDI and OSC to lights and other devices | done; to be tried with real desks |
 | 11. The shape of a sound | The list on paper, sounds that move between outputs, the level drawn on the waveform, texts on the screen, several loops | done |

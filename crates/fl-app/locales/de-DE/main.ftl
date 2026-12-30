@@ -88,6 +88,11 @@ row-paused = angehalten
 row-broken = kann nicht erklingen
 row-off = ausgeschaltet
 row-clears = stoppt die anderen
+row-until-left = bis zum Verlassen
+row-loops = { $n ->
+    [one] ein Loop
+   *[other] { $n } Loops
+}
 row-at-go = wiederholt sich bis GO
 row-at = um { $time }
 row-waits = wartet { $time }
@@ -241,9 +246,10 @@ cue-remove = Löschen
 cue-duplicate = Duplizieren
 cue-turn-off = Ausschalten
 cue-turn-on = Einschalten
+cue-mark = Mehrere auswählen
 field-settings = Einstellungen für andere Cues
 settings-copy = Seine Einstellungen kopieren
-settings-none = Die Einstellungen eines Cues kopieren: Hier lassen sie sich dann bei allen Cues dieser Szene einfügen.
+settings-none = Die Einstellungen eines Cues kopieren: Hier lassen sie sich dann bei allen diesen einfügen.
 settings-of = Die von { $cue } einfügen:
 move-up = Nach oben
 move-down = Nach unten

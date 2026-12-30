@@ -227,6 +227,7 @@ impl Screen {
         else {
             return;
         };
+        let marking = self.marked.adding || self.marked.cues.len() > 1;
         Panel::bottom("selected")
             .exact_size(BAR + 4.0)
             .show_separator_line(false)
@@ -237,9 +238,16 @@ impl Screen {
                         self.details = true;
                     }
                     if let Selected::Cue(cue) = selected
-                        && ui.button(self.tr.t("cue-to-standby")).clicked()
+                        && !marking
                     {
-                        self.command(Command::Standby(cue));
+                        if ui.button(self.tr.t("cue-to-standby")).clicked() {
+                            self.command(Command::Standby(cue));
+                        }
+                        let mark = ui.button(icon::CHECK_SQUARE);
+                        named(&mark, &self.tr.t("cue-mark"));
+                        if mark.clicked() {
+                            self.start_marking(ui, cue);
+                        }
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let close = ui.button(icon::X);
@@ -248,6 +256,10 @@ impl Screen {
                             self.selected = None;
                         }
                         let name = match selected {
+                            _ if marking => {
+                                let cues = self.marked.cues.len();
+                                Some(self.tr.tn("scene-cues", cues))
+                            }
                             Selected::Cue(cue) => self.view.show.cue(cue).map(full_name),
                             Selected::Scene(scene) => {
                                 self.view.show.scene(scene).map(|s| s.name.clone())

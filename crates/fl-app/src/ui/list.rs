@@ -9,6 +9,7 @@ use fl_model::{
 };
 
 use super::screen::{Place, Request, Screen, Selected};
+use super::several::ToAll;
 use super::view::{Folded, full_name, name_of, shown};
 use super::{theme, widgets};
 
@@ -18,6 +19,9 @@ const TOUCH_ROW: f32 = 48.0;
 /// A narrower list has only the name and the time.
 const NARROW: f32 = 560.0;
 const HEADER: f32 = 28.0;
+/// The sign of the notes, and the least that is worth to be read of them.
+const NOTE: f32 = 22.0;
+const NOTES: f32 = 80.0;
 
 /// A row, as it is drawn.
 struct Line {
@@ -45,6 +49,8 @@ struct Line {
     leads: Option<CueId>,
     /// What it waits, and what comes after it (U15).
     chain: Option<(String, String)>,
+    /// What the operator wrote, in one line.
+    notes: String,
     /// Of a scene: whether it is folded, and what it hides.
     scene: Option<Option<Folded>>,
 }
@@ -213,6 +219,13 @@ impl Screen {
         let folded = self.folded.clone();
         let (show, state) = (self.view.show.clone(), self.view.state.clone());
         let shown = shown(&show, &state, &folded);
+        if !self.marked.cues.is_empty() {
+            let cues = shown.iter().filter_map(|row| match row.row {
+                Row::Cue(cue) => Some(cue.id),
+                Row::Scene(_) => None,
+            });
+            self.keep_marks(&cues.collect());
+        }
         let total = show.rows().count();
         if shown.is_empty() {
             let text = match self.touch {
@@ -287,7 +300,7 @@ impl Screen {
         let (first, seen, asked) = output.inner;
         self.drag(ui, seen, first, &ends, total);
         for asked in asked {
-            self.attend_menu(asked);
+            self.attend_menu(ui, asked);
         }
         self.drop_hint(ui, area);
     }
@@ -340,6 +353,7 @@ impl Screen {
                 _ => None,
             },
             chain: self.chain_text(cue),
+            notes: cue.notes.split_whitespace().collect::<Vec<_>>().join(" "),
             scene: None,
         }
     }
@@ -358,6 +372,27 @@ impl Screen {
             let time = widgets::short_time(cue.wait_ms);
             words.push(self.tr.ta("row-waits", &[("time", &time)]));
             signs.push(format!("{} {time}", icon::TIMER));
+        }
+        if let CueKind::Audio(audio) = &cue.kind
+            // With **At GO** its sign says it.
+            && cue.then != Then::AtGo
+            && !audio.part.loops.is_empty()
+        {
+            let loops = &audio.part.loops;
+            let times = loops.iter().map(|l| match l.times {
+                Some(times) => format!("×{times}"),
+                None => "∞".to_owned(),
+            });
+            let mut times: Vec<String> = times.collect();
+            if times.len() > 3 {
+                times.truncate(3);
+                times.push("…".to_owned());
+            }
+            signs.push(format!("{} {}", icon::REPEAT, times.join(" ")));
+            words.push(self.tr.tn("row-loops", loops.len()));
+            if loops.iter().any(|l| l.times.is_none()) {
+                words.push(self.tr.t("row-until-left"));
+            }
         }
         let (sign, key, ms) = match cue.then {
             Then::Nothing => ("", "", 0),
@@ -393,6 +428,7 @@ impl Screen {
         if let Some((_, words)) = &line.chain {
             parts.push(words.clone());
         }
+        parts.push(line.notes.clone());
         for (is, key) in [
             (line.standby, "row-standby"),
             (line.sounding, "row-sounding"),
@@ -435,7 +471,12 @@ impl Screen {
         if line.sounding && line.standby && !is_scene {
             painter.rect_filled(rect.with_max_x(rect.left() + 6.0), 0.0, theme::STANDBY_TEXT);
         }
-        if self.selected == Some(line.selected) {
+        let is_marked = self.is_marked(line.selected);
+        if is_marked {
+            let edge = rect.with_max_x(rect.left() + 3.0);
+            painter.rect_filled(edge, 0.0, theme::ACCENT_300);
+        }
+        if is_marked || self.selected == Some(line.selected) {
             let stroke = Stroke::new(1.5, theme::ACCENT_300);
             painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
         }
@@ -504,7 +545,28 @@ impl Screen {
             let width = widgets::line(painter, place, right, signs, font(14.0), colour);
             name.max.x -= width + 10.0;
         }
+        // The name is cut only as much as the sign of the notes needs.
+        let whole = name;
+        if !line.notes.is_empty() {
+            name.max.x -= NOTE;
+        }
         let width = widgets::line(painter, name, left, &line.name, font(15.0), plain_text);
+        if !line.notes.is_empty() {
+            let colour = if line.sounding || line.standby {
+                theme::TEXT
+            } else {
+                theme::NEUTRAL_400
+            };
+            let notes = whole.with_min_x(whole.left() + width + 14.0);
+            if notes.width() < NOTES {
+                let sign = whole.with_min_x(name.max.x);
+                let right = Align2::RIGHT_CENTER;
+                widgets::line(painter, sign, right, icon::NOTE, theme::font(14.0), colour);
+            } else {
+                let small = theme::font(13.0);
+                widgets::line(painter, notes, left, &line.notes, small, colour);
+            }
+        }
         if let Some(Some(folded)) = line.scene {
             name.min.x += width + 14.0;
             self.draw_folded(ui, name, folded);
@@ -562,7 +624,7 @@ impl Screen {
         asked: &mut Vec<MenuItem>,
     ) {
         let spoken = self.spoken(line);
-        let chosen = self.selected == Some(line.selected);
+        let chosen = self.selected == Some(line.selected) || self.is_marked(line.selected);
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Row, true, chosen, &spoken));
         let on_sign = Columns::of(rect).sign.expand2(vec2(6.0, 0.0));
         let pointer = response.interact_pointer_pos();
@@ -570,7 +632,16 @@ impl Screen {
         if response.drag_started() && !self.view.is_locked() {
             self.dragging = Some(line.selected);
         }
-        if let Selected::Scene(scene) = line.selected
+        let modifiers = ui.input(|i| i.modifiers);
+        let adds = modifiers.command || self.marked.adding;
+        if response.clicked() && modifiers.shift {
+            self.mark_until(ui, line.selected);
+        } else if response.clicked()
+            && adds
+            && let Selected::Cue(cue) = line.selected
+        {
+            self.mark(ui, cue);
+        } else if let Selected::Scene(scene) = line.selected
             && ((response.clicked() && at_sign) || (response.double_clicked() && !at_sign))
         {
             if !self.folded.remove(&scene) {
@@ -580,7 +651,7 @@ impl Screen {
             && let Selected::Cue(cue) = line.selected
         {
             self.command(Command::Standby(cue));
-        } else if response.clicked() {
+        } else if response.clicked() && !adds {
             let target = Columns::of(rect).target;
             let on_target = pointer.is_some_and(|at| target.contains(at));
             let leads = line.leads.filter(|_| on_target);
@@ -672,6 +743,21 @@ impl Screen {
             widgets::note(ui, &self.tr.t("locked"));
             return;
         }
+        if let Some(cues) = self.several().filter(|_| self.is_marked(line.selected)) {
+            widgets::note(ui, &self.tr.tn("scene-cues", cues.len()));
+            let mut item = |key: &str, what: ToAll| {
+                if ui.button(self.tr.t(key)).clicked() {
+                    asked.push(MenuItem::All(what));
+                }
+            };
+            item("cue-duplicate", ToAll::Duplicate);
+            item("cue-turn-off", ToAll::Turn(true));
+            item("cue-turn-on", ToAll::Turn(false));
+            item("move-up", ToAll::Move(true));
+            item("move-down", ToAll::Move(false));
+            item("cue-remove", ToAll::Remove);
+            return;
+        }
         let mut item = |key: &str, what: MenuItem| {
             if ui.button(self.tr.t(key)).clicked() {
                 asked.push(what);
@@ -679,6 +765,7 @@ impl Screen {
         };
         match line.selected {
             Selected::Cue(cue) => {
+                item("cue-mark", MenuItem::Mark(cue));
                 item("cue-duplicate", MenuItem::Duplicate(cue));
                 let turn = if line.off {
                     "cue-turn-on"
@@ -701,8 +788,14 @@ impl Screen {
         }
     }
 
-    fn attend_menu(&mut self, item: MenuItem) {
+    fn attend_menu(&mut self, ui: &Ui, item: MenuItem) {
         match item {
+            MenuItem::Mark(cue) => self.start_marking(ui, cue),
+            MenuItem::All(what) => {
+                if let Some(cues) = self.several() {
+                    self.do_to_all(cues, what);
+                }
+            }
             MenuItem::Standby(cue) => self.command(Command::Standby(cue)),
             MenuItem::Duplicate(cue) => self.duplicate(cue),
             MenuItem::Turn(cue) => self.change_cue(cue, |cue| cue.off = !cue.off),
@@ -799,7 +892,10 @@ impl Screen {
             ui.painter().hline(seen.x_range(), y, stroke);
             if released {
                 let before = ends.get(row).copied().unwrap_or(total);
-                self.move_before(moved, before);
+                match self.several().filter(|_| self.is_marked(moved)) {
+                    Some(cues) => self.move_all_before(cues, before),
+                    None => self.move_before(moved, before),
+                }
             }
         }
         if released || at.is_none() {
@@ -961,6 +1057,10 @@ impl Screen {
 /// What was chosen in the menu of a row.
 #[derive(Debug, Clone, Copy)]
 enum MenuItem {
+    /// The first of several.
+    Mark(CueId),
+    /// To those that are selected.
+    All(ToAll),
     Standby(CueId),
     Duplicate(CueId),
     /// On or off.
@@ -994,6 +1094,7 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         off: false,
         leads: None,
         chain: None,
+        notes: String::new(),
         scene: Some(folded),
     }
 }
