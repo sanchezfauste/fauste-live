@@ -87,9 +87,21 @@ impl Paths {
 
     /// Where a show lives until it is given a place (S3).
     pub fn draft_file(&self, show: &str) -> Option<PathBuf> {
-        is_id(show).then(|| match self.shelf {
-            true => self.shows().join(show).join(format!("show.{EXTENSION}")),
-            false => self.data.join("drafts").join(format!("{show}.{EXTENSION}")),
+        is_id(show).then(|| {
+            let file = match self.shelf {
+                true => self.shows().join(show).join("show"),
+                false => self.data.join("drafts").join(show),
+            };
+            let (file, old) = (
+                file.with_extension(EXTENSION),
+                file.with_extension(OLD_EXTENSION),
+            );
+            // One of an earlier version stays where it is.
+            if old.is_file() && !file.is_file() {
+                old
+            } else {
+                file
+            }
         })
     }
 
@@ -113,8 +125,16 @@ impl Paths {
     }
 }
 
-/// The extension of a show file.
-pub const EXTENSION: &str = "fauste-live";
+/// The extension of a show file (S8).
+pub const EXTENSION: &str = "fshow";
+/// The one that it had until 0.2.0.
+pub const OLD_EXTENSION: &str = "fauste-live";
+
+/// Whether its name is that of a show.
+pub fn is_show(file: &Path) -> bool {
+    let known = |end| [EXTENSION, OLD_EXTENSION].iter().any(|one| end == *one);
+    file.extension().is_some_and(known)
+}
 
 pub(crate) fn is_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))

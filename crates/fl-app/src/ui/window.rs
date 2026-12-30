@@ -94,9 +94,9 @@ impl Waker {
     }
 }
 
-/// `restarted`: the engine started it.
+/// `restarted`: the engine started it. `opens`: a show to be opened (S8).
 #[cfg(not(target_os = "android"))]
-pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
+pub fn run(paths: &Paths, restarted: bool, opens: Option<PathBuf>) -> Result<(), String> {
     let icon = include_bytes!("../../../../packaging/icons/fauste-live-256.png");
     let mut viewport = egui::ViewportBuilder::default()
         .with_app_id("com.sanchezfauste.FausteLive")
@@ -116,7 +116,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
     let program = std::env::current_exe().ok();
     let notices = program.and_then(|program| super::about::find_notices(&program));
     let system = Arc::new(super::system::Desktop);
-    run_on(paths, system, options, notices, restarted)
+    run_on(paths, system, options, notices, restarted, opens)
 }
 
 /// `notices`: those of the libraries.
@@ -126,6 +126,7 @@ pub fn run_on(
     mut options: eframe::NativeOptions,
     notices: Option<PathBuf>,
     restarted: bool,
+    opens: Option<PathBuf>,
 ) -> Result<(), String> {
     let _log = logging::start(&paths.logs, "window");
     let (done, results) = unbounded();
@@ -171,11 +172,11 @@ pub fn run_on(
             });
         }
     }
-    window.connect(if restarted {
-        Missing::StartIfItDied
-    } else {
-        Missing::Start
-    });
+    let missing = match restarted {
+        true => Missing::StartIfItDied,
+        false => Missing::Start,
+    };
+    window.connect(missing, opens);
     // Another window may be open, which comes to the front (P4): then this
     // one is never seen.
     let mut first = window.results.recv_timeout(FIRST).ok();
@@ -302,11 +303,17 @@ impl Window {
         }
     }
 
-    fn connect(&self, missing: Missing) {
+    fn connect(&self, missing: Missing, opens: Option<PathBuf>) {
         let (paths, waker) = (self.paths.clone(), self.waker.clone());
         self.away("fl-connect", move || {
             let wake = move || waker.wake();
-            Done::Connected(launch::connect(&paths, missing, Kind::Window, wake))
+            Done::Connected(launch::connect(
+                &paths,
+                missing,
+                Kind::Window,
+                opens.as_deref(),
+                wake,
+            ))
         });
     }
 
@@ -409,7 +416,7 @@ impl Window {
             tracing::error!("the engine ended");
             self.client = None;
             self.screen.set_link(Link::Lost);
-            self.connect(Missing::StartIfItDied);
+            self.connect(Missing::StartIfItDied, None);
         }
     }
 
@@ -665,7 +672,7 @@ impl Window {
                 }
                 Request::Retry => {
                     self.screen.set_link(Link::Starting);
-                    self.connect(Missing::Start);
+                    self.connect(Missing::Start, None);
                 }
                 Request::Close => ctx.send_viewport_cmd(ViewportCommand::Close),
                 Request::PickAudio(_)
@@ -938,10 +945,7 @@ mod tests {
     fn a_show_has_a_name_that_every_system_takes() {
         assert_eq!(file_name(" Acto 1/2: ¿fin? ", "show"), "Acto 1-2- ¿fin-");
         assert_eq!(file_name("", "show"), "show");
-        assert_eq!(
-            with_extension("a/b".into()),
-            PathBuf::from("a/b.fauste-live")
-        );
+        assert_eq!(with_extension("a/b".into()), PathBuf::from("a/b.fshow"));
         assert_eq!(with_extension("a/b.json".into()), PathBuf::from("a/b.json"));
     }
 }

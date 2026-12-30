@@ -2,7 +2,10 @@
 
 ## The show
 
-The show is one `.fauste-live` file. It does not hold the audio: it knows where each
+The show is one `.fshow` file (`.fauste-live` until version 0.2.0: those still open and are
+saved where they are). On Windows, and on Linux with the `.deb` or `.rpm` package, a double
+click on it opens the application with that show. It opens in Rehearsal and while nothing
+sounds, so it never stops a show. It does not hold the audio: it knows where each
 file is. Files in the folder of the show, or inside it, are found again when the
 whole folder moves. [Save with its media…](show.md#to-another-computer) gathers them
 all.

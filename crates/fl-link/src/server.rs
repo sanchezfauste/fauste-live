@@ -12,7 +12,7 @@ use interprocess::local_socket::{Listener, ListenerOptions, Stream};
 
 use crate::endpoint::Endpoint;
 use crate::frame;
-use crate::message::{Bye, Kind, Refusal, ToEngine, ToInterface, VERSION};
+use crate::message::{Bye, Kind, Refusal, ShowFile, ToEngine, ToInterface, VERSION};
 use crate::outbox::Outbox;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -187,11 +187,12 @@ fn accept(listener: &Listener, shared: &Arc<Shared>) {
 }
 
 fn attend(stream: Stream, shared: &Arc<Shared>) {
-    let kind = match frame::read(&stream) {
+    let (kind, opens) = match frame::read(&stream) {
         Ok(ToEngine::Hello {
             version,
             token,
             kind,
+            opens,
         }) => {
             let refusal = if token != shared.token {
                 Some(Refusal::Token)
@@ -205,11 +206,17 @@ fn attend(stream: Stream, shared: &Arc<Shared>) {
                 let _ = frame::write(&stream, &ToInterface::Refused(refusal));
                 return;
             }
-            kind
+            (kind, opens)
         }
         Ok(_) | Err(_) => return,
     };
 
+    let open = || {
+        if let Some(ShowFile(path)) = opens {
+            let open = Box::new(ToEngine::Open(path));
+            let _ = shared.events.send(ServerEvent::Message(open));
+        }
+    };
     let connection = Arc::new(Connection {
         outbox: Mutex::default(),
         changed: Condvar::new(),
@@ -222,6 +229,7 @@ fn attend(stream: Stream, shared: &Arc<Shared>) {
         if !make_room(shared) {
             let refused = ToInterface::Refused(Refusal::AlreadyOpen);
             let _ = frame::write(&*stream, &refused);
+            open();
             return;
         }
         connection.put(ToInterface::Welcome);
@@ -237,6 +245,7 @@ fn attend(stream: Stream, shared: &Arc<Shared>) {
         // connection in its place.
         *lock(&shared.current) = Some(connection.clone());
         let _ = shared.events.send(ServerEvent::Connected(kind));
+        open();
     }
 
     let goodbye = listen(&stream, &connection, shared);

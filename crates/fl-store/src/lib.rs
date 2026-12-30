@@ -14,7 +14,7 @@ mod show_file;
 
 pub use atomic::backup_path;
 pub use config::{load_config, save_config};
-pub use paths::{EXTENSION, Paths};
+pub use paths::{EXTENSION, OLD_EXTENSION, Paths, is_show};
 pub use portable::{CopyError, Portable, file_name, save_portable};
 pub use report::{Reporter, table_row};
 pub use saver::{Flusher, SaveEvent, Saver};

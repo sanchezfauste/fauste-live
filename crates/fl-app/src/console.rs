@@ -1,7 +1,7 @@
 //! An interface of text, for tests and for a terminal.
 
 use std::io::{BufRead, Write};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, TryRecvError, unbounded};
@@ -19,7 +19,7 @@ devices, new <name>, open <file>, save <file>, interval <ms>, play <cue id>, pre
 seek <cue id> <seconds>, mode rehearsal, mode show, close, close! (also stops the sound), leave";
 
 /// `restarted`: the engine started it, and nobody writes orders.
-pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
+pub fn run(paths: &Paths, restarted: bool, opens: Option<&Path>) -> Result<(), String> {
     let _log = logging::start(&paths.logs, "console");
     let lines = if restarted { None } else { read_lines() };
     let missing = if restarted {
@@ -27,10 +27,10 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
     } else {
         Missing::Start
     };
-    let connect = |missing| {
-        launch::connect(paths, missing, Kind::Text, || {}).map_err(|error| error.to_string())
+    let connect = |missing, opens| {
+        launch::connect(paths, missing, Kind::Text, opens, || {}).map_err(|error| error.to_string())
     };
-    let Some(client) = connect(missing)? else {
+    let Some(client) = connect(missing, opens)? else {
         return Ok(());
     };
     let mut console = Console {
@@ -55,7 +55,7 @@ pub fn run(paths: &Paths, restarted: bool) -> Result<(), String> {
                 Some(_) => Missing::StartIfItDied,
                 None => missing,
             };
-            let Some(client) = connect(missing)? else {
+            let Some(client) = connect(missing, None)? else {
                 say("the application was closed");
                 return Ok(());
             };

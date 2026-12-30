@@ -78,7 +78,7 @@ pub use desktop::Desktop;
 mod desktop {
     use std::path::{Path, PathBuf};
 
-    use fl_store::EXTENSION as SHOW;
+    use fl_store::{EXTENSION, OLD_EXTENSION};
     use pollster::block_on as wait;
 
     use super::{System, Wanted};
@@ -94,7 +94,9 @@ mod desktop {
                 dialog = dialog.set_directory(folder);
             }
             let path = |file: rfd::FileHandle| file.path().to_path_buf();
-            let shows = |dialog: rfd::AsyncFileDialog| dialog.add_filter("Fauste Live", &[SHOW]);
+            let shows = |dialog: rfd::AsyncFileDialog| {
+                dialog.add_filter("Fauste Live", &[EXTENSION, OLD_EXTENSION])
+            };
             let one = match wanted {
                 Wanted::Audio { many, .. } => {
                     let dialog = dialog.add_filter("Audio", EXTENSIONS);
@@ -113,7 +115,12 @@ mod desktop {
                     wait(dialog.pick_file())
                 }
                 Wanted::Show => wait(shows(dialog).pick_file()),
-                Wanted::ShowPlace(name) => wait(shows(dialog).set_file_name(name).save_file()),
+                Wanted::ShowPlace(name) => wait(
+                    dialog
+                        .add_filter("Fauste Live", &[EXTENSION])
+                        .set_file_name(name)
+                        .save_file(),
+                ),
                 Wanted::SheetPlace(name, end) => wait(
                     dialog
                         .add_filter(*end, &[*end])

@@ -92,7 +92,11 @@ impl Home {
     }
 
     fn console(&self) -> Console {
-        let mut command = self.command(&["console"]);
+        self.console_with(&["console"])
+    }
+
+    fn console_with(&self, args: &[&str]) -> Console {
+        let mut command = self.command(args);
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
         // A process that another test starts holds, for an instant, a program
         // that was just copied.
@@ -493,7 +497,7 @@ fn p5_closing_saves() {
     let console = home.console();
     console.hear(&["show"]);
     console.add(&home.sound("a.wav", 1));
-    let file = home.path().join("my show.fauste-live");
+    let file = home.path().join("my show.fshow");
     console.say(&format!("save {}", file.display()));
     console.hear(&["show", "my show"]);
     console.say(&format!("add {}", home.sound("b.wav", 1).display()));
@@ -505,6 +509,41 @@ fn p5_closing_saves() {
     console.hear(&["bye Closed"]);
     assert!(fs::read_to_string(&file).unwrap().contains("\"b.wav\""));
     home.console().hear(&["show", "cues=2", "my show"]);
+}
+
+#[test]
+fn s8_a_show_starts_the_application_and_does_not_stop_what_sounds() {
+    let home = Home::new();
+    let first = home.console();
+    first.hear(&["show"]);
+    first.add(&home.sound("a.wav", 30));
+    for name in ["one", "two"] {
+        let file = home.path().join(format!("{name}.fshow"));
+        first.say(&format!("save {}", file.display()));
+        first.hear(&["show", name]);
+    }
+    first.say("close");
+    first.hear(&["bye Closed"]);
+    first.ends();
+    wait("it ends", || home.engine_is_gone().then_some(()));
+    let with = |name: &str| {
+        let file = home.path().join(format!("{name}.fshow"));
+        home.console_with(&["console", file.to_str().unwrap()])
+    };
+    // The last session had the other one.
+    let window = with("one");
+    window.hear(&["show", "one.fshow", "cues=1"]);
+    with("two").ends();
+    window.hear(&["show", "two.fshow", "cues=1"]);
+    window.until(&["media=Some(Ready)"]);
+    window.say("go");
+    window.until(&["sounding=[", "@"]);
+    let before = window.position();
+    with("one").ends();
+    window.hear(&["StillSounding"]);
+    wait("the sound goes on", || {
+        (window.position() > before).then_some(())
+    });
 }
 
 #[test]
@@ -682,7 +721,7 @@ fn s4_a_folder_that_becomes_read_only_is_told_and_go_sounds() {
     let console = home.console();
     console.hear(&["show"]);
     console.add(&home.sound("a.wav", 30));
-    let show = folder.join("show.fauste-live");
+    let show = folder.join("show.fshow");
     console.say(&format!("save {}", show.display()));
     wait("the show", || show.exists().then_some(()));
     allow(0o555);
@@ -916,7 +955,7 @@ fn show_with_messages(home: &Home, to: &[&str]) -> PathBuf {
         let kind = CueKind::Message(MessageCue { to, message });
         show.push(NewCue::new("Blackout", kind));
     }
-    let file = home.path().join("lights.fauste-live");
+    let file = home.path().join("lights.fshow");
     fl_store::save_show(&file, &fl_store::ShowDoc::new(show), 0).unwrap();
     file
 }

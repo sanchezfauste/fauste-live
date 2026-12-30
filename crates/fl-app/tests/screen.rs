@@ -2148,7 +2148,7 @@ fn s7_the_copy_is_followed_stopped_and_told() {
     s.click("Stop the copy");
     assert!(s.asked.contains(&Request::StopCopying));
     s.h.state_mut().end_copying(Ok(Portable {
-        show: "/usb/Winter/Winter.fauste-live".into(),
+        show: "/usb/Winter/Winter.fshow".into(),
         missing: vec!["/gone.wav".into()],
     }));
     s.settle();
@@ -2500,7 +2500,7 @@ fn n5_the_shows_that_the_application_keeps() {
     assert!(s.asked.contains(&Request::OpenShow));
     let shelved = |name: &str| fl_store::Shelved {
         name: name.into(),
-        path: format!("/{name}/show.fauste-live").into(),
+        path: format!("/{name}/show.fshow").into(),
         changed: std::time::SystemTime::UNIX_EPOCH,
     };
     let (winter, summer) = (shelved("Winter"), shelved("Summer"));
@@ -2527,7 +2527,7 @@ fn n5_the_shows_that_the_application_keeps() {
         id: "brought".into(),
         show: s.h.state().view.show.clone(),
         patch: Arc::default(),
-        path: Some("/brought/show.fauste-live".into()),
+        path: Some("/brought/show.fshow".into()),
     });
     s.h.state_mut().receive(brought, 0.0);
     s.settle();

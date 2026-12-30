@@ -302,7 +302,7 @@ fn main() {
 
     let paths = Paths::under(&home);
     let doc = ShowDoc::new(show);
-    let file = home.join(format!("{}.fauste-live", words.show));
+    let file = home.join(format!("{}.fshow", words.show));
     save_show(&file, &doc, 0).unwrap();
     let mut patch = Patch::default();
     for (output, channels) in [(main, vec![0, 1]), (effects, vec![0, 1])] {

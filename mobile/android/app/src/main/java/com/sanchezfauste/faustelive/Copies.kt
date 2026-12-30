@@ -69,7 +69,8 @@ class Copies(context: Context) {
         val root = DocumentsContract.getTreeDocumentId(tree)
         // Before anything is copied: it may be a folder with all the music.
         val inside = entries(DocumentsContract.buildChildDocumentsUriUsingTree(tree, root))
-        if (inside.none { !it.isFolder && it.name.endsWith(".fauste-live") }) {
+        val isShow = { name: String -> SHOWS.any(name::endsWith) }
+        if (inside.none { !it.isFolder && isShow(it.name) }) {
             throw IOException("the folder has no show")
         }
         copy(root, place, 0)
@@ -103,6 +104,9 @@ class Copies(context: Context) {
 
     private companion object {
         const val BUFFER = 256 * 1024
+
+        /** The names of a show: the one of today, and that of the first versions. */
+        val SHOWS = listOf(".fshow", ".fauste-live")
 
         /** Deeper than any show that this application makes. */
         const val DEEPEST = 8

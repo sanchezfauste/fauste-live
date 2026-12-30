@@ -319,6 +319,7 @@ Each rule has at least one test with its number.
 - **S4** If the file cannot be written, the show goes on, the screen warns, and a copy goes to the data folder.
 - **S5** Unknown or damaged values fall back to their defaults with a log line; a damaged file opens the newest good backup and says so.
 - **S7** (Phase 3) **Save with its media** writes the show and a copy of every file that it uses to a new folder, with relative paths, so that the folder works on any computer. It runs away from the engine, shows its progress and can be stopped. The show that is open does not change. A file that is missing is said, and the rest is copied.
+- **S8** A show is an `.fshow` file. Those of earlier versions, `.fauste-live`, open and are saved where they are. On Windows and Linux the system opens a show with the application: if a window is there, that one opens it, with the same limits as from its menu (not in Show, not while something sounds).
 - **S6** `FAUSTE_LIVE_HOME` moves every file of the application to one folder, for tests and portable use.
 
 ## 7. Interface

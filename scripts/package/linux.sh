@@ -88,10 +88,12 @@ if want appimage; then
   appdir="${work}/${target}/AppDir"
   rm -rf "${appdir}"
   mkdir -p "${appdir}/usr/bin" "${appdir}/usr/share/applications" \
-    "${appdir}/usr/share/metainfo" "${appdir}/usr/share/doc/fauste-live"
+    "${appdir}/usr/share/metainfo" "${appdir}/usr/share/doc/fauste-live" \
+    "${appdir}/usr/share/mime/packages"
   cp "${stage}/fauste-live" "${appdir}/usr/bin/"
   cp "${root}/packaging/linux/${app_id}.desktop" "${appdir}/usr/share/applications/"
   cp "${root}/packaging/linux/${app_id}.desktop" "${appdir}/"
+  cp "${root}/packaging/linux/${app_id}.mime.xml" "${appdir}/usr/share/mime/packages/${app_id}.xml"
   cp "${work}/${app_id}.metainfo.xml" "${appdir}/usr/share/metainfo/${app_id}.appdata.xml"
   for n in 16 32 48 64 128 256 512; do
     mkdir -p "${appdir}/usr/share/icons/hicolor/${n}x${n}/apps"
