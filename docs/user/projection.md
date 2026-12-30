@@ -74,7 +74,7 @@ What is projected is always written below, beside what sounds, with the button *
 Black does not stop the sound.
 
 **Fade and stop all** and **STOP NOW** leave the screen in black too. To end only the music,
-stop its cue from its row.
+stop its cue from what sounds.
 
 If something fails, the sound goes on:
 

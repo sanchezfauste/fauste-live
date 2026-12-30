@@ -5,7 +5,15 @@ They are apart from the list. GO never reaches them, and firing one never moves
 the standby.
 
 Press **Panel** to show or hide it, and **+** to add sounds. Each one is a button,
-which acts when it is pressed. In its details:
+which acts when it is pressed. The square at the top stops all that sounds of the panel, on
+every page, and leaves the list alone.
+
+A right click on a button opens its menu: stop it, configure it, give it a **colour**, copy
+it or move it. With a colour for each kind of sound, you find them at a glance. While a button
+sounds, its colour fills it from the left as far as it has played. A button without a colour
+fills in red.
+
+The pencil opens its details, with what is only of the panel:
 
 - **Key:** a key of the keyboard that fires it. The keys of the show, such as the
   one of GO, cannot be used.
@@ -28,7 +36,7 @@ Drop audio files on the panel to add them there, or on the list to make them par
 the show. Drag the border between the list and the panel to give more room to one of them;
 two clicks on it bring back the usual width.
 
-Behind the name of each button is the waveform of what it plays, lit as far as it has
-sounded.
+Behind the name of each button is the waveform of what it plays, and under it are its key and
+its signs: a loop, or a hand if it stops the others.
 
 The panel works in Rehearsal and in Show.

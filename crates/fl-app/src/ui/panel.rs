@@ -1,16 +1,18 @@
 //! The panel: cues that are fired freely, in any order (U16).
 
-use egui::{Align2, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
-use fl_model::{Again, Button, Command, CueId, Edit};
+use fl_model::{Again, Button, Command, Cue, CueId, CueKind, Edit};
 
 use super::screen::{Capturing, Place, Screen, Selected};
 use super::shape::Colours;
 use super::view::name_of;
 use super::{theme, widgets};
 
+/// The least height of a button, and the most when there is room.
 const HEIGHT: f32 = 66.0;
+const TALLEST: f32 = 104.0;
 /// The narrowest button.
 const WIDTH: f32 = 160.0;
 const GAP: f32 = 8.0;
@@ -22,10 +24,61 @@ const TOUCH_EDIT: f32 = 44.0;
 const LIST: f32 = 560.0;
 const PANEL: f32 = 330.0;
 
-const BEHIND: Colours = Colours {
-    played: [theme::wash(0x50), theme::wash(0x50)],
-    left: [theme::wash(0x16), theme::wash(0x16)],
-};
+/// How a button is painted: in the colour of its cue, or plain (U49).
+struct Look {
+    fill: Color32,
+    line: Color32,
+    /// What it played, from the left.
+    played: Color32,
+    wave: Color32,
+}
+
+fn look(cue: &Cue, sounds: bool, is_broken: bool, hovers: bool) -> Look {
+    let ground = if hovers {
+        theme::NEUTRAL_800
+    } else {
+        theme::NEUTRAL_900
+    };
+    let wave = if sounds { 0.30 } else { 0.18 };
+    if is_broken && !sounds {
+        return Look {
+            fill: if hovers {
+                theme::AMBER_HOVER
+            } else {
+                theme::AMBER_BG
+            },
+            line: theme::AMBER,
+            played: theme::AMBER_BG,
+            wave: theme::NEUTRAL_300.gamma_multiply(wave),
+        };
+    }
+    let Some(colour) = cue.colour.map(theme::colour) else {
+        return Look {
+            fill: ground,
+            line: if sounds {
+                theme::ON_AIR_TEXT
+            } else {
+                theme::NEUTRAL_700
+            },
+            played: theme::ON_AIR,
+            wave: theme::NEUTRAL_300.gamma_multiply(wave),
+        };
+    };
+    if cue.off && !sounds {
+        return Look {
+            fill: ground,
+            line: colour.gamma_multiply(0.4),
+            played: ground,
+            wave: theme::NEUTRAL_300.gamma_multiply(wave),
+        };
+    }
+    Look {
+        fill: ground.lerp_to_gamma(colour, if sounds { 0.18 } else { 0.10 }),
+        line: colour,
+        played: colour.gamma_multiply(0.42),
+        wave: colour.gamma_multiply(wave),
+    }
+}
 
 /// How the list and the panel share the middle of the window.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +153,7 @@ impl Screen {
             ui.horizontal(|ui| {
                 widgets::heading(ui, &self.tr.t("panel-title"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
                     let close = ui.button(icon::X);
                     super::controls::named(&close, &self.tr.t("panel-close"));
                     if close.clicked() {
@@ -118,6 +172,7 @@ impl Screen {
                             }
                         })
                     });
+                    self.stop_panel(ui);
                 });
             });
             ui.add_space(4.0);
@@ -135,7 +190,11 @@ impl Screen {
                 // The bar that scrolls is over the right edge.
                 let width = ui.available_width() - 12.0;
                 let columns = ((width + GAP) / (WIDTH + GAP)).floor().max(1.0);
-                let size = vec2((width + GAP) / columns - GAP, HEIGHT);
+                // They grow to fill the panel, up to where they look empty.
+                let rows = buttons.len().div_ceil(columns as usize).max(1) as f32;
+                let height = ((ui.available_height() + GAP) / rows - GAP).floor();
+                let height = height.clamp(HEIGHT, TALLEST);
+                let size = vec2((width + GAP) / columns - GAP, height);
                 for row in buttons.chunks(columns as usize) {
                     ui.horizontal(|ui| {
                         for button in row {
@@ -147,6 +206,29 @@ impl Screen {
         });
     }
 
+    /// What sounds or waits of the panel, on all its pages, and nothing of the
+    /// list. It is there also when nothing does, so that nothing moves.
+    fn stop_panel(&mut self, ui: &mut Ui) {
+        let cues = self.view.show.panel.iter().map(|button| button.cue.id);
+        let going: Vec<CueId> = cues.filter(|cue| self.view.goes(*cue)).collect();
+        let text = match going.len() {
+            0 => icon::STOP.to_owned(),
+            n => format!("{} {n}", icon::STOP),
+        };
+        let stop = ui.add_enabled(!going.is_empty(), egui::Button::new(text));
+        let says = self.tr.t("panel-stop");
+        let says = match going.len() {
+            0 => says,
+            n => format!("{says}: {n}"),
+        };
+        super::controls::named(&stop, &says);
+        if self.used(ui, &stop) {
+            for cue in going {
+                self.command(Command::StopCue(cue));
+            }
+        }
+    }
+
     fn panel_button(&mut self, ui: &mut Ui, size: egui::Vec2, button: &Button) {
         let cue = &button.cue;
         let id = cue.id;
@@ -156,41 +238,40 @@ impl Screen {
         let is_off = cue.off;
         let is_broken = self.view.broken(id).is_some() && !is_off;
         let painter = ui.painter_at(rect);
-        let (fill, hover) = if voice.is_some() {
-            (theme::ON_AIR, theme::ON_AIR_HOVER)
-        } else if is_broken {
-            (theme::AMBER_BG, theme::AMBER_HOVER)
-        } else {
-            (theme::SURFACE, theme::NEUTRAL_800)
-        };
-        let fill = if response.hovered() { hover } else { fill };
-        painter.rect_filled(rect, 0.0, fill);
-        if let Some(colour) = cue.colour {
-            let edge = rect.with_max_x(rect.left() + 6.0);
-            painter.rect_filled(edge, 0.0, theme::colour(colour));
-        }
+        let look = look(cue, voice.is_some(), is_broken, response.hovered());
+        painter.rect_filled(rect, 0.0, look.fill);
         let span = self.view.span(id).filter(|(from, to)| to > from);
         let done = voice.as_ref().zip(span).map(|(voice, (from, to))| {
             ((voice.position_secs - from) / (to - from)).clamp(0.0, 1.0) as f32
         });
+        let at = done.map(|done| rect.left() + rect.width() * done);
+        if let Some(at) = at {
+            painter.rect_filled(rect.with_max_x(at), 0.0, look.played);
+        }
         // Faint, because the name is over it.
-        let shape = rect.shrink2(vec2(8.0, 6.0));
-        self.draw_shape(&painter, shape, id, done.unwrap_or(0.0), &BEHIND);
-        if let Some(done) = done {
-            let bar = rect.with_min_y(rect.bottom() - 4.0);
-            let bar = bar.with_max_x(bar.left() + bar.width() * done);
-            painter.rect_filled(bar, 0.0, theme::TEXT);
+        let wave = [look.wave, look.wave];
+        let colours = Colours {
+            played: wave,
+            left: wave,
+        };
+        let shape = rect.shrink2(vec2(0.0, 6.0));
+        self.draw_shape(&painter, shape, id, done.unwrap_or(0.0), &colours);
+        if let Some(at) = at {
+            let line = Stroke::new(2.0, theme::NEUTRAL_100);
+            painter.vline(at, rect.y_range(), line);
         }
         let is_chosen = self.selected == Some(Selected::Cue(id));
         let line = if is_chosen || response.has_focus() {
-            Stroke::new(1.5, theme::ACCENT_300)
+            Stroke::new(2.0, theme::NEUTRAL_100)
         } else {
-            Stroke::new(1.0, theme::NEUTRAL_700)
+            Stroke::new(if voice.is_some() { 2.0 } else { 1.0 }, look.line)
         };
         painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
 
         let side = if self.touch { TOUCH_EDIT } else { EDIT };
-        let inside = rect.shrink2(vec2(14.0, 8.0));
+        // The name and what is under it stay together in the middle.
+        let inside =
+            Rect::from_center_size(rect.center(), vec2(rect.width() - 24.0, HEIGHT - 16.0));
         let above = inside.with_max_y(inside.center().y);
         let below = inside.with_min_y(inside.center().y);
         let edits = self.view.rehearses();
@@ -206,6 +287,13 @@ impl Screen {
             true => theme::NEUTRAL_500,
             false => theme::TEXT,
         };
+        let dot = Rect::from_center_size(
+            pos2(name_place.left() + 4.0, name_place.center().y),
+            vec2(8.0, 8.0),
+        );
+        let tone = cue.colour.map_or(theme::NEUTRAL_500, theme::colour);
+        painter.rect_filled(dot, 0.0, tone);
+        let name_place = name_place.with_min_x(name_place.left() + 16.0);
         widgets::line(&painter, name_place, left, &name, font, colour);
         let time = match (&voice, &timer) {
             (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
@@ -220,7 +308,7 @@ impl Screen {
         let font = theme::font(14.0);
         let ending = voice.as_ref().and_then(|voice| self.ending(voice));
         if ending == Some(true) {
-            // The button is red already.
+            // Red alone would not be seen on some colours.
             let place = below.with_min_x(below.right() - 58.0);
             let place = place.expand2(vec2(5.0, -2.0));
             painter.rect_filled(place, 0.0, theme::TEXT);
@@ -237,9 +325,20 @@ impl Screen {
             _ if is_off => icon::PROHIBIT,
             (true, _) => icon::WARNING,
             (_, true) => icon::TIMER,
+            _ if voice.is_some() => icon::SPEAKER_HIGH,
             _ => "",
         };
-        let small = [sign, key.as_str()].join(" ");
+        let audio = match &cue.kind {
+            CueKind::Audio(audio) => Some(audio),
+            _ => None,
+        };
+        let loops = audio.is_some_and(|audio| !audio.part.loops.is_empty());
+        let alone = audio.is_some_and(|audio| audio.clears.is_some());
+        let mut small = vec![sign, key.as_str()];
+        small.extend(loops.then_some(icon::REPEAT));
+        small.extend(alone.then_some(icon::HAND));
+        small.retain(|part| !part.is_empty());
+        let small = small.join(" ");
         widgets::line(&painter, below, left, small.trim(), font, theme::TEXT);
 
         let mut spoken = vec![self.tr.ta("panel-fire", &[("cue", &name)])];
@@ -297,6 +396,10 @@ impl Screen {
             self.command(Command::Press(id));
         }
         Popup::context_menu(&response).show(|ui| {
+            // In both modes, as in the strip of what sounds.
+            if voice.is_some() && ui.button(self.tr.t("voice-stop")).clicked() {
+                self.command(Command::StopCue(id));
+            }
             if ui.button(self.tr.t("panel-details")).clicked() {
                 self.details = true;
                 self.select(ui, Selected::Cue(id));
@@ -304,6 +407,17 @@ impl Screen {
             if self.view.is_locked() {
                 return;
             }
+            let own = self.view.controls.is_none();
+            if own && audio.is_some() && ui.button(self.tr.t("part-open")).clicked() {
+                self.details = true;
+                self.select(ui, Selected::Cue(id));
+                self.open_part(id);
+            }
+            if let Some(colour) = self.colours(ui, Some(cue.colour)) {
+                self.change_cue(id, |cue| cue.colour = colour);
+                ui.close();
+            }
+            ui.separator();
             if ui.button(self.tr.t("cue-duplicate")).clicked() {
                 self.duplicate(id);
             }

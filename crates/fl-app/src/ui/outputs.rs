@@ -7,7 +7,7 @@ use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{DeviceRef, Edit, Layout, Output, Route};
 
-use super::editor::level_slider;
+use super::fader;
 use super::screen::{Field, Request, Screen};
 use super::{theme, widgets};
 
@@ -117,7 +117,7 @@ impl Screen {
         });
         // Also in Show: a room with an audience asks for it (R76).
         let label = self.tr.t("output-level");
-        if let Some(level) = level_slider(ui, &label, self.view.patch.level(output.id)) {
+        if let Some(level) = fader::level(ui, &label, self.view.patch.level(output.id)) {
             self.change_patch(|patch| patch.set_level(output.id, level));
         }
         let mut states = self.view.state.outputs.iter();

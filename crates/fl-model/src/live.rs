@@ -1198,8 +1198,12 @@ impl Live {
         };
         let (again, wait_ms) = (button.again, button.cue.wait_ms);
         let show = &self.show;
-        let waits = |entry: &Entry| entry.fires(show).is_some_and(|next| next.cue == id);
-        let of_cue = |voice: &Voice| voice.cue == id && voice.stops_at.is_none();
+        let targets = self.reaches(id);
+        let waits = |entry: &Entry| {
+            let next = entry.fires(show);
+            next.is_some_and(|next| targets.contains(&next.cue))
+        };
+        let of_cue = |voice: &Voice| targets.contains(&voice.cue) && voice.stops_at.is_none();
         let goes = self.chains.rounds().iter().any(|round| round.cue == id);
         let is_on = goes || self.voices.iter().any(of_cue) || self.chains.any(waits);
         if again == Again::Stop && is_on {
@@ -1630,8 +1634,15 @@ impl Live {
 
     fn fade(&mut self, id: CueId, fade: &FadeCue) -> Vec<Action> {
         let mut actions = Vec::new();
-        let mut reached = false;
-        let target = |voice: &&mut Voice| voice.cue == fade.target && voice.stops_at.is_none();
+        let targets = self.reaches(fade.target);
+        // What the group has not fired yet would start after its end (R158).
+        let mut reached = fade.stop_target && self.quiet(fade.target);
+        if fade.stop_target {
+            for target in &targets {
+                reached |= self.black_of(StopTarget::Cue(*target), fade.duration_ms);
+            }
+        }
+        let target = |voice: &&mut Voice| targets.contains(&voice.cue) && voice.stops_at.is_none();
         for voice in self.voices.iter_mut().filter(target) {
             // In silence there is nothing to hear on its way (R90).
             let duration_ms = if voice.paused { 0 } else { fade.duration_ms };
@@ -1682,9 +1693,17 @@ impl Live {
     }
 
     fn stop(&mut self, id: CueId, stop: StopCue, chain: u64, now: Duration) -> Vec<Action> {
+        let targets = match stop.target {
+            StopTarget::Cue(target) => self.reaches(target),
+            StopTarget::All => Vec::new(),
+        };
         let reached = |voice: &Voice| match stop.target {
-            StopTarget::Cue(target) => voice.cue == target,
+            StopTarget::Cue(_) => targets.contains(&voice.cue),
             StopTarget::All => true,
+        };
+        let quiet = match stop.target {
+            StopTarget::Cue(target) => self.quiet(target),
+            StopTarget::All => false,
         };
         // What its own chain will fire is for after it (R45).
         let show = &self.show;
@@ -1697,8 +1716,11 @@ impl Live {
                     StopTarget::All => true,
                 }
         });
-        let seen = self.black_of(stop.target, stop.fade_ms);
-        if !waited && !seen && !self.voices.iter().any(reached) {
+        let mut seen = self.black_of(stop.target, stop.fade_ms);
+        for target in &targets {
+            seen |= self.black_of(StopTarget::Cue(*target), stop.fade_ms);
+        }
+        if !waited && !quiet && !seen && !self.voices.iter().any(reached) {
             return vec![Action::Notice(Notice::NothingSounding(id))];
         }
         self.stop_voices(reached, stop.fade_ms, now)
@@ -1766,9 +1788,34 @@ impl Live {
         self.stop_voices(|_| true, fade_ms, now)
     }
 
+    /// What an order on this cue acts on: itself, and all that is under it if
+    /// it is a group (R158).
+    fn reaches(&self, id: CueId) -> Vec<CueId> {
+        let members = self.show.members(id).into_iter().map(|(cue, _)| cue);
+        std::iter::once(id).chain(members).collect()
+    }
+
+    /// What a group left to be done is not done. Returns whether there was
+    /// something. What sounds of it is for the caller.
+    fn quiet(&mut self, group: CueId) -> bool {
+        let members = self.show.members(group);
+        if members.is_empty() {
+            return false;
+        }
+        let rounds = !self.take_group(group).is_empty();
+        let show = &self.show;
+        let waited = self.chains.discard(|entry| {
+            // No chain fires what a group holds, so it is of the group (R43).
+            let next = entry.fires(show);
+            next.is_some_and(|next| members.iter().any(|(cue, _)| *cue == next.cue))
+        });
+        rounds || waited
+    }
+
     /// Nothing when the cue does not sound.
     fn leave_loop(&mut self, id: CueId) -> Vec<Action> {
-        let of_cue = |voice: &&mut Voice| voice.cue == id && voice.stops_at.is_none();
+        let targets = self.reaches(id);
+        let of_cue = |voice: &&mut Voice| targets.contains(&voice.cue) && voice.stops_at.is_none();
         // With several loops the next GO is still for those that are left.
         let has_more = self.show.cue(id).is_some_and(|cue| match &cue.kind {
             CueKind::Audio(audio) => audio.part.valid(None).loops.len() > 1,
@@ -1787,13 +1834,18 @@ impl Live {
     fn stop_cue(&mut self, id: CueId, now: Duration, config: &Config) -> Vec<Action> {
         self.asked = self.asked.filter(|asked| *asked != id);
         self.times.forget(id);
-        self.black_of(StopTarget::Cue(id), config.stop.fade_ms);
+        let targets = self.reaches(id);
+        for target in &targets {
+            self.black_of(StopTarget::Cue(*target), config.stop.fade_ms);
+        }
         self.last_press = Some((id, now));
         let show = &self.show;
-        self.chains
-            .discard(|entry| entry.fires(show).is_some_and(|next| next.cue == id));
+        self.chains.discard(|entry| {
+            let next = entry.fires(show);
+            next.is_some_and(|next| targets.contains(&next.cue))
+        });
         let group = self.take_group(id);
-        let reached = |voice: &Voice| voice.cue == id || group.contains(&voice.id);
+        let reached = |voice: &Voice| targets.contains(&voice.cue) || group.contains(&voice.id);
         let mut of_cue = self.voices.iter().filter(|voice| reached(voice));
         // One that was put over another that stops is not cut with it.
         let again = of_cue.all(|voice| voice.stops_at.is_some());
@@ -1820,12 +1872,25 @@ impl Live {
             _ => None,
         };
         let turned = turned.map(|cue| cue.id);
+        // To undo what came before does not undo it (R157).
+        let entered = match &edit {
+            Edit::MatchNew(_) => Some(edit.clone()),
+            _ => None,
+        };
         let mut new = self.show.clone();
         edit.apply(&mut new);
         if new.same_content(&self.show) {
             return Vec::new();
         }
         match self.replace(new) {
+            Ok((_, actions)) if entered.is_some() => {
+                if let Some(edit) = entered {
+                    for show in self.undo.iter_mut().chain(&mut self.redo) {
+                        edit.clone().apply(show);
+                    }
+                }
+                actions
+            }
             Ok((old, actions)) => {
                 let merge = Duration::from_millis(config.edit.merge_ms.into());
                 let same_turn = self
@@ -1911,10 +1976,18 @@ impl Live {
         self.waiting = self.waiting.filter(as_it_was).filter(is_on);
         self.asked = self.asked.filter(as_it_was).filter(is_on);
         self.standby = match self.standby {
-            Some(id) => still_there(id, &old, &self.show).and_then(|id| self.show.rest_at(id)),
+            Some(id) => still_there(id, &old, &self.show)
+                .map(|now| match (now == id, old.holder(id)) {
+                    // It was just put in a group, which GO fires now (R155).
+                    (true, None) => self.show.outermost(now),
+                    _ => now,
+                })
+                .and_then(|id| self.show.rest_at(id)),
             None if old.cues.is_empty() => self.show.first_rest(),
             None => None,
         };
+        // What was waited for is in a group now: GO fires the group.
+        self.waiting = self.waiting.filter(|id| self.standby == Some(*id));
         let mut actions = self.update_voices(&old);
         if let Some(entering) = self.entering {
             if self.standby != Some(entering.cue) {

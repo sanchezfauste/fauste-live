@@ -3,9 +3,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::group;
 use crate::scene::{self, Item};
 use crate::{
-    Again, AudioCue, Button, Cue, CueId, CueKind, FadeCue, Layout, NewCue, NewScene, Output,
+    Again, AudioCue, Button, Cue, CueId, CueKind, FadeCue, Layout, Level, NewCue, NewScene, Output,
     OutputId, Scene, SceneId, Show,
 };
 
@@ -20,6 +21,29 @@ pub enum Edit {
         index: usize,
         cue: NewCue,
     },
+    /// To a group of the list, as a row of it (R152).
+    AddInto {
+        group: CueId,
+        index: usize,
+        cue: NewCue,
+    },
+    /// A new group in the place of the first of these cues, with all of them
+    /// (R154).
+    Gather {
+        cues: Vec<CueId>,
+        group: NewCue,
+    },
+    /// To the end of a group of the list (R153).
+    PutInto {
+        group: CueId,
+        cues: Vec<CueId>,
+    },
+    /// Out of the group where they are seen, after it (R153).
+    TakeOut(Vec<CueId>),
+    /// The level that the loudness of new cues asks for, as if they had
+    /// entered with it: it is no step of undo (R157).
+    MatchNew(Vec<(CueId, Level)>),
+    /// A group leaves its cues in their rows (R154).
     RemoveCue(CueId),
     RemoveCues(Vec<CueId>),
     MoveCue {
@@ -88,11 +112,24 @@ pub enum Edit {
 
 impl Edit {
     pub(crate) fn apply(self, show: &mut Show) {
+        let before = show.held();
+        self.change(show);
+        show.order_what_met(&before);
+    }
+
+    fn change(self, show: &mut Show) {
         match self {
             Self::Rename(name) => show.name = name,
             Self::AddCue { index, cue } => {
                 show.insert(index, cue);
             }
+            Self::AddInto { group, index, cue } => {
+                show.insert_into(group, index, cue);
+            }
+            Self::Gather { cues, group } => gather(show, &cues, group),
+            Self::PutInto { group, cues } => put_into(show, group, &cues),
+            Self::TakeOut(cues) => take_out(show, &cues),
+            Self::MatchNew(levels) => match_new(show, &levels),
             Self::RemoveCue(id) => remove_cues(show, &[id]),
             Self::RemoveCues(ids) => remove_cues(show, &ids),
             Self::MoveCue { cue, to } => move_cues(show, &[cue], to),
@@ -175,17 +212,98 @@ impl Edit {
 
 fn remove_cues(show: &mut Show, ids: &[CueId]) {
     let mut items = show.items();
+    // The inner ones first: the group where one is seen takes what it held
+    // (R154).
+    let mut order = ids.to_vec();
+    order.sort_by_key(|id| std::cmp::Reverse(show.cue_row(*id)));
+    for id in order {
+        let Some(holder) = show.holder(id) else {
+            continue;
+        };
+        let left = group_of(&mut items, id).map_or_else(Vec::new, |group| group.cues.clone());
+        if let Some(group) = group_of(&mut items, holder)
+            && let Some(at) = group.cues.iter().position(|cue| *cue == id)
+        {
+            // One in order holds no other (R97).
+            let nests = |cue: CueId| group.order.is_some() && show.order(cue).is_some();
+            let goes = |cue: &CueId| !group.cues.contains(cue) && !nests(*cue);
+            let new: Vec<CueId> = left.into_iter().filter(goes).collect();
+            group.cues.splice(at..=at, new);
+        }
+    }
     items.retain(|item| !is_any(item, ids));
     show.set_items(items);
     show.panel.retain(|button| !ids.contains(&button.cue.id));
 }
 
+/// What a group has in its block goes with it (R153).
 fn move_cues(show: &mut Show, ids: &[CueId], to: usize) {
-    let (moved, mut items): (Vec<Item>, Vec<Item>) =
-        show.items().into_iter().partition(|item| is_any(item, ids));
-    let to = to.min(items.len());
-    items.splice(to..to, moved);
+    let mut items = show.items();
+    let moved = group::take(&mut items, ids);
+    group::put(&mut items, to, moved, None);
     show.set_items(items);
+}
+
+fn put_into(show: &mut Show, id: CueId, ids: &[CueId]) {
+    let mut items = show.items();
+    let moved = group::take(&mut items, ids);
+    // A group does not go into itself.
+    if let Some(row) = items.iter().position(|item| is_cue(item, id)) {
+        let end = group::block_end(&items, row);
+        group::put(&mut items, end, moved, Some(id));
+        show.set_items(items);
+    }
+}
+
+fn take_out(show: &mut Show, ids: &[CueId]) {
+    // The last one first: each goes right after the group.
+    let mut ids: Vec<CueId> = ids.to_vec();
+    ids.sort_by_key(|id| std::cmp::Reverse(show.cue_row(*id)));
+    for id in ids {
+        let Some(holder) = show.holder(id) else {
+            continue;
+        };
+        let mut items = show.items();
+        let moved = group::take(&mut items, &[id]);
+        if let Some(row) = items.iter().position(|item| is_cue(item, holder)) {
+            let end = group::block_end(&items, row);
+            group::put(&mut items, end, moved, None);
+            show.set_items(items);
+        }
+    }
+}
+
+fn gather(show: &mut Show, ids: &[CueId], new: NewCue) {
+    let mut items = show.items();
+    let goes = |item: &Item| match item {
+        // A jump goes in no group (R110).
+        Item::Cue(cue) => ids.contains(&cue.id) && !matches!(cue.kind, CueKind::GoTo(_)),
+        Item::Scene(_) => false,
+    };
+    let Some(at) = items.iter().position(goes) else {
+        return;
+    };
+    let own: Vec<CueId> = items.iter().filter(|i| goes(i)).filter_map(id_of).collect();
+    let moved = group::take(&mut items, &own);
+    show.set_items(items);
+    let id = show.insert(at, new);
+    let mut items = show.items();
+    if let Some(row) = items.iter().position(|item| is_cue(item, id)) {
+        group::put(&mut items, row + 1, moved, Some(id));
+    }
+    show.set_items(items);
+}
+
+/// Only what is as it entered: the operator may have changed it.
+fn match_new(show: &mut Show, levels: &[(CueId, Level)]) {
+    for (id, level) in levels {
+        if let Some(cue) = show.all_cues_mut().find(|cue| cue.id == *id)
+            && matches!(&cue.kind, CueKind::Audio(audio) if audio.level == Level::UNITY)
+            && let CueKind::Audio(audio) = &mut Arc::make_mut(cue).kind
+        {
+            audio.level = *level;
+        }
+    }
 }
 
 fn duplicate(show: &mut Show, id: CueId) {
@@ -209,33 +327,66 @@ fn duplicate(show: &mut Show, id: CueId) {
 
 fn duplicate_cues(show: &mut Show, ids: &[CueId]) {
     let mut items = show.items();
-    let Some(last) = items.iter().rposition(|item| is_any(item, ids)) else {
+    // A group is copied with its block.
+    let mut copies = group::take(&mut items.clone(), ids);
+    let Some(last) = group::tops(&copies).pop() else {
         return;
     };
-    let mut copies: Vec<Cue> = Vec::new();
+    let old: Vec<CueId> = copies.iter().filter_map(id_of).collect();
     let mut new_ids: HashMap<CueId, CueId> = HashMap::new();
-    for item in &items {
-        if let Item::Cue(cue) = item
-            && ids.contains(&cue.id)
-        {
-            let mut copy = Cue::clone(cue);
-            copy.id = CueId(show.free_id());
-            // Nothing is fired twice by mistake (R111).
-            copy.at = None;
-            new_ids.insert(cue.id, copy.id);
-            copies.push(copy);
-        }
+    for id in old {
+        new_ids.insert(id, CueId(show.free_id()));
     }
-    for (row, mut copy) in (last + 1..).zip(copies) {
-        for target in copy.kind.targets_mut() {
+    for item in &mut copies {
+        let Item::Cue(cue) = item else { continue };
+        let cue = Arc::make_mut(cue);
+        if let Some(id) = new_ids.get(&cue.id) {
+            cue.id = *id;
+        }
+        // Nothing is fired twice by mistake (R111).
+        cue.at = None;
+        for target in cue.kind.targets_mut() {
             if let Some(new) = new_ids.get(target) {
                 *target = *new;
             }
         }
-        copy.number = scene::next_cue_number(&items, row);
-        items.insert(row, Item::Cue(Arc::new(copy)));
     }
+    let Some(row) = items.iter().position(|item| is_cue(item, last)) else {
+        return;
+    };
+    let first = group::block_end(&items, row);
+    // They are numbered one after another.
+    let mut numbered = items.clone();
+    for (at, item) in (first..).zip(&mut copies) {
+        if let Item::Cue(cue) = item {
+            Arc::make_mut(cue).number = scene::next_cue_number(&numbered, at);
+        }
+        numbered.insert(at, item.clone());
+    }
+    // In the group where the last one is seen, if it is in one.
+    group::put(&mut items, first, copies, show.holder(last));
     show.set_items(items);
+}
+
+fn id_of(item: &Item) -> Option<CueId> {
+    match item {
+        Item::Cue(cue) => Some(cue.id),
+        Item::Scene(_) => None,
+    }
+}
+
+fn group_of(items: &mut [Item], id: CueId) -> Option<&mut crate::GroupCue> {
+    let Item::Cue(cue) = items.iter_mut().find(|item| is_cue(item, id))? else {
+        return None;
+    };
+    match &mut Arc::make_mut(cue).kind {
+        CueKind::Group(group) => Some(group),
+        _ => None,
+    }
+}
+
+fn is_cue(item: &Item, id: CueId) -> bool {
+    matches!(item, Item::Cue(cue) if cue.id == id)
 }
 
 fn is_any(item: &Item, ids: &[CueId]) -> bool {

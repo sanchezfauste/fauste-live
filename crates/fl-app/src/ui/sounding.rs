@@ -14,6 +14,8 @@ use super::view::{Link, full_name, name_of};
 use super::{theme, widgets};
 
 const ROW: f32 = 32.0;
+/// The width of what was played, of how much.
+const PLAYED: f32 = 118.0;
 /// The same for a finger.
 const TOUCH_ROW: f32 = 46.0;
 /// A narrower strip has no meter for each cue.
@@ -38,7 +40,10 @@ struct Playing {
     /// Where it starts and ends in its file, when it is known.
     span: Option<(f64, f64)>,
     looping: Looping,
+    /// What is left.
     time: String,
+    /// What it played, of how much (U46).
+    played: Option<String>,
     /// It is about to end (U21), and whether this half second is lit.
     ending: Option<bool>,
     stopping: bool,
@@ -201,6 +206,10 @@ impl Screen {
                     Some((_, end)) => widgets::remaining(end, voice.position_secs),
                     None => widgets::time(voice.position_secs),
                 },
+                played: span.map(|(from, to)| {
+                    let done = (voice.position_secs - from).clamp(0.0, to - from);
+                    format!("{} / {}", widgets::time(done), widgets::time(to - from))
+                }),
                 ending: self.ending(voice),
                 stopping: voice.stopping,
                 paused: voice.paused && !voice.stopping,
@@ -278,6 +287,17 @@ impl Screen {
             pos2(meter.right() + 16.0, row.center().y - 5.0),
             pos2(time.left() - 10.0, row.center().y + 5.0),
         );
+        // What it played, of how much. Its place does not depend on the time.
+        let mut bar = bar;
+        if let Some(played) = voice.played.as_deref().filter(|_| !is_narrow) {
+            // The light behind a time that ends goes over its edge.
+            let right = time.left() - 12.0;
+            let place =
+                Rect::from_min_max(pos2(right - PLAYED, row.top()), pos2(right, time.bottom()));
+            let (align, font) = (Align2::RIGHT_CENTER, theme::font(14.0));
+            widgets::line(ui.painter(), place, align, played, font, theme::NEUTRAL_200);
+            bar.max.x = place.left() - 6.0;
+        }
         let bar = if is_narrow {
             if voice.looping != Looping::No && !voice.stopping {
                 let place = Rect::from_min_max(
@@ -334,6 +354,9 @@ impl Screen {
         }
         if voice.paused {
             spoken = format!("{spoken}, {}", self.tr.t("row-paused"));
+        }
+        if let Some(played) = &voice.played {
+            spoken = format!("{spoken}, {played}");
         }
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())

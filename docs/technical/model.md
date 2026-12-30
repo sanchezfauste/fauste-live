@@ -63,6 +63,13 @@ with, and the engine sends `Event::Crosses` when it is that near its end (R98).
 A group in order holds no other, so a show file cannot make one that never lets go. `fires`
 gives what a group fires by itself, and `members`, all that is under it.
 
+## The blocks of the groups
+
+`group.rs` says which rows are seen inside a group (R152): those right under it that are its
+members. Nothing of it is saved. Moving, copying and deleting go by whole blocks, and `put`
+and `take` keep the members in the order that is seen (R153). `Edit::MatchNew` is applied out of
+the steps of undo, and also to them (R157).
+
 ## The screen
 
 `screen.rs` says what is projected (R114): the cue, the voice that it follows if it is a

@@ -15,8 +15,10 @@ pub const ACCENT_900: Color32 = Color32::from_rgb(0x2c, 0x28, 0x4a);
 
 pub const NEUTRAL_100: Color32 = Color32::from_rgb(0xf3, 0xf5, 0xfe);
 pub const NEUTRAL_200: Color32 = Color32::from_rgb(0xe4, 0xe7, 0xf5);
+pub const NEUTRAL_300: Color32 = Color32::from_rgb(0xcf, 0xd3, 0xe5);
 pub const NEUTRAL_400: Color32 = Color32::from_rgb(0xb2, 0xb6, 0xca);
 pub const NEUTRAL_500: Color32 = Color32::from_rgb(0x93, 0x97, 0xab);
+pub const NEUTRAL_600: Color32 = Color32::from_rgb(0x75, 0x79, 0x8c);
 pub const NEUTRAL_700: Color32 = Color32::from_rgb(0x59, 0x5d, 0x6c);
 pub const NEUTRAL_800: Color32 = Color32::from_rgb(0x3f, 0x42, 0x4d);
 pub const NEUTRAL_900: Color32 = Color32::from_rgb(0x29, 0x2b, 0x31);
@@ -56,8 +58,10 @@ pub fn colour(colour: Colour) -> Color32 {
         Colour::Orange => Color32::from_rgb(0xe8, 0x92, 0x5a),
         Colour::Yellow => Color32::from_rgb(0xd9, 0xb4, 0x5a),
         Colour::Green => Color32::from_rgb(0x7f, 0xb0, 0x8a),
+        Colour::Teal => Color32::from_rgb(0x4f, 0xb3, 0xa9),
         Colour::Blue => Color32::from_rgb(0x5b, 0x9f, 0xe0),
         Colour::Violet => Color32::from_rgb(0x91, 0x84, 0xd9),
+        Colour::Pink => Color32::from_rgb(0xd2, 0x7f, 0xb4),
         Colour::Grey => Color32::from_rgb(0x93, 0x97, 0xab),
     }
 }

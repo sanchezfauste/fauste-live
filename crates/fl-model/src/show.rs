@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use crate::group;
 use crate::scene::Item;
 use crate::{
     Balance, Channels, Level, MessageCue, NewScene, Part, Picture, Scene, SceneId, StillCue,
@@ -50,8 +51,10 @@ pub enum Colour {
     Orange,
     Yellow,
     Green,
+    Teal,
     Blue,
     Violet,
+    Pink,
     Grey,
 }
 
@@ -796,7 +799,21 @@ impl Show {
         let cue = self.give_id(cue);
         let id = cue.id;
         let mut items = self.items();
-        items.insert(index.min(items.len()), Item::Cue(Arc::new(cue)));
+        group::put(&mut items, index, vec![Item::Cue(Arc::new(cue))], None);
+        self.set_items(items);
+        id
+    }
+
+    /// Adds a cue to a group of the list, as a row of its block. Past its
+    /// end, it is the last one.
+    pub fn insert_into(&mut self, group: CueId, index: usize, cue: NewCue) -> CueId {
+        let end = self.cue_end(group).unwrap_or(usize::MAX);
+        let start = self.cue_row(group).map_or(end, |row| row + 1);
+        let cue = self.give_id(cue);
+        let id = cue.id;
+        let mut items = self.items();
+        let at = index.clamp(start.min(end), end);
+        group::put(&mut items, at, vec![Item::Cue(Arc::new(cue))], Some(group));
         self.set_items(items);
         id
     }
@@ -857,7 +874,7 @@ impl Show {
             at: 0,
         };
         let mut items = self.items();
-        items.insert(index.min(items.len()), Item::Scene(scene));
+        group::put(&mut items, index, vec![Item::Scene(scene)], None);
         self.set_items(items);
         id
     }

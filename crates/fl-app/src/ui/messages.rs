@@ -9,7 +9,8 @@ use fl_model::{
 };
 
 use super::controls::named;
-use super::screen::{Field, Page, Place, Request, Screen};
+use super::screen::{Field, Place, Request, Screen};
+use super::settings::Section;
 use super::settings::row;
 use super::widgets;
 
@@ -223,7 +224,7 @@ impl Screen {
             && self.view.controls.is_none()
             && ui.button(self.tr.t("destinations-open")).clicked()
         {
-            self.page = Page::Settings;
+            self.open_section(Section::Control);
         }
     }
 

@@ -6,9 +6,9 @@ use fl_model::{Config, ControlAction, ControlConfig, Place, ScreenRef, Trigger};
 
 use super::i18n::LOCALES;
 use super::keys::Action;
-use super::screen::{Capturing, Screen};
+use super::screen::{Capturing, Page, Screen};
 use super::view::name_of;
-use super::widgets;
+use super::{theme, widgets};
 
 /// A number: its text, its place, its range and its unit. `Config::clamp`
 /// has the last word on the range.
@@ -121,12 +121,182 @@ const ANALYSIS: [Number; 4] = [
     ("set-margin", |c| &mut c.analysis.margin_ms, 0..=1000, " ms"),
 ];
 
+/// What the settings are about, as they are chosen at the left of their window.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Section {
+    #[default]
+    General,
+    Show,
+    Sound,
+    Levels,
+    Analysis,
+    Projection,
+    Keys,
+    /// MIDI, OSC and where the messages go.
+    Control,
+    Remote,
+    Files,
+}
+
+impl Section {
+    const ALL: [(Self, &str, &str); 10] = [
+        (Self::General, icon::GEAR_SIX, "settings-general"),
+        (Self::Show, icon::PLAY, "settings-show"),
+        (Self::Sound, icon::WAVEFORM, "settings-sound"),
+        (Self::Levels, icon::GAUGE, "settings-meters"),
+        (Self::Analysis, icon::SCISSORS, "settings-analysis"),
+        (
+            Self::Projection,
+            icon::PROJECTOR_SCREEN,
+            "settings-projection",
+        ),
+        (Self::Keys, icon::KEYBOARD, "settings-keys"),
+        (Self::Control, icon::PIANO_KEYS, "settings-control"),
+        (Self::Remote, icon::BROADCAST, "settings-remote"),
+        (Self::Files, icon::FOLDER, "settings-files"),
+    ];
+}
+
+const SECTIONS: f32 = 216.0;
+
 impl Screen {
+    pub(super) fn open_section(&mut self, section: Section) {
+        self.section = section;
+        self.open(Page::Settings);
+    }
+
+    fn has_section(&self, section: Section) -> bool {
+        match section {
+            // A phone is not controlled from outside.
+            Section::Control => !self.touch,
+            Section::Projection => !self.touch && self.view.controls.is_none(),
+            _ => true,
+        }
+    }
+
+    /// The window of the settings: its sections, and the one that is chosen.
+    /// The outputs are the first of them.
+    pub(super) fn sections(&mut self, ui: &mut Ui) {
+        let line = egui::Stroke::new(1.0, theme::NEUTRAL_800);
+        egui::Panel::left("sections")
+            .exact_size(SECTIONS)
+            .resizable(false)
+            .show_separator_line(false)
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                right: 12,
+                ..egui::Margin::ZERO
+            }))
+            .show(ui, |ui| {
+                ui.painter()
+                    .vline(ui.max_rect().right() + 6.0, ui.max_rect().y_range(), line);
+                egui::ScrollArea::vertical()
+                    .id_salt("sections")
+                    .auto_shrink(false)
+                    .show(ui, |ui| self.section_list(ui));
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().inner_margin(egui::Margin {
+                left: 6,
+                ..egui::Margin::ZERO
+            }))
+            .show(ui, |ui| match self.page {
+                Page::Outputs => self.page(ui),
+                _ => {
+                    // Each one is seen from its beginning.
+                    egui::ScrollArea::vertical()
+                        .id_salt(("section", self.section as u8))
+                        .auto_shrink(false)
+                        .show(ui, |ui| {
+                            ui.set_max_width(ui.available_width().min(560.0));
+                            self.section(ui, self.section);
+                        });
+                }
+            });
+    }
+
+    fn section_list(&mut self, ui: &mut Ui) {
+        let tall = if self.touch { 40.0 } else { 27.0 };
+        let one = |ui: &mut Ui, is_seen: bool, sign: &str, text: &str| {
+            let button = egui::Button::selectable(is_seen, format!("{sign}  {text}"))
+                .truncate()
+                .min_size(egui::vec2(ui.available_width(), tall));
+            let button = ui.add(button);
+            super::controls::named(&button, text);
+            button.clicked()
+        };
+        ui.spacing_mut().item_spacing.y = 2.0;
+        let is_outputs = self.page == Page::Outputs;
+        let outputs = self.tr.t("outputs-title");
+        if one(ui, is_outputs, icon::SPEAKER_HIGH, &outputs) {
+            self.open(Page::Outputs);
+        }
+        for (section, sign, text) in Section::ALL {
+            let is_seen = !is_outputs && self.section == section;
+            if self.has_section(section) && one(ui, is_seen, sign, &self.tr.t(text)) {
+                self.open_section(section);
+            }
+        }
+    }
+
+    /// All of them, one after another, on a small screen.
     pub(super) fn settings(&mut self, ui: &mut Ui) {
         let title = self.tr.t("settings-title");
         ui.set_max_width(ui.available_width().min(560.0));
         self.page_title(ui, &title);
+        for (section, _, _) in Section::ALL {
+            if self.has_section(section) {
+                self.section(ui, section);
+            }
+        }
+    }
 
+    fn section(&mut self, ui: &mut Ui, section: Section) {
+        match section {
+            Section::General => self.general(ui),
+            Section::Show => {
+                widgets::subheading(ui, &self.tr.t("settings-show"));
+                self.numbers(ui, &SHOW);
+            }
+            Section::Sound => {
+                widgets::subheading(ui, &self.tr.t("settings-sound"));
+                widgets::note(ui, &self.tr.t("settings-sound-more"));
+                self.numbers(ui, &SOUND);
+            }
+            Section::Levels => {
+                widgets::subheading(ui, &self.tr.t("settings-meters"));
+                self.numbers(ui, &SCREEN);
+            }
+            Section::Analysis => {
+                widgets::subheading(ui, &self.tr.t("settings-analysis"));
+                let mut match_new = self.view.config.analysis.match_new;
+                let says = self.tr.t("set-match-new");
+                if ui.checkbox(&mut match_new, says).changed() {
+                    self.change_config(|config| config.analysis.match_new = match_new);
+                }
+                self.numbers(ui, &ANALYSIS);
+            }
+            Section::Projection => self.projection(ui),
+            Section::Keys => {
+                widgets::subheading(ui, &self.tr.t("settings-keys"));
+                widgets::note(ui, &self.tr.t("settings-keys-more"));
+                for action in Action::ALL {
+                    self.key(ui, action);
+                }
+            }
+            Section::Control => {
+                self.control(ui);
+                self.destinations(ui);
+            }
+            Section::Remote => self.remote_settings(ui),
+            Section::Files => {
+                widgets::subheading(ui, &self.tr.t("settings-files"));
+                self.numbers(ui, &FILES);
+            }
+        }
+    }
+
+    fn general(&mut self, ui: &mut Ui) {
+        widgets::subheading(ui, &self.tr.t("settings-general"));
         let label = widgets::field_label(ui, &self.tr.t("set-language"));
         let mut language = self.view.config.interface.language.clone();
         let system = self.tr.t("language-system");
@@ -141,32 +311,6 @@ impl Screen {
         });
         let _ = choice.response.labelled_by(label);
         self.change_config(|config| config.interface.language = language);
-
-        widgets::subheading(ui, &self.tr.t("settings-keys"));
-        widgets::note(ui, &self.tr.t("settings-keys-more"));
-        for action in Action::ALL {
-            self.key(ui, action);
-        }
-        // A phone is not controlled from outside.
-        if !self.touch {
-            self.control(ui);
-            self.destinations(ui);
-        }
-        if !self.touch && self.view.controls.is_none() {
-            self.projection(ui);
-        }
-        self.remote_settings(ui);
-        widgets::subheading(ui, &self.tr.t("settings-show"));
-        self.numbers(ui, &SHOW);
-        widgets::subheading(ui, &self.tr.t("settings-levels"));
-        self.numbers(ui, &SCREEN);
-        widgets::subheading(ui, &self.tr.t("settings-analysis"));
-        self.numbers(ui, &ANALYSIS);
-        widgets::subheading(ui, &self.tr.t("settings-files"));
-        self.numbers(ui, &FILES);
-        widgets::subheading(ui, &self.tr.t("settings-sound"));
-        widgets::note(ui, &self.tr.t("settings-sound-more"));
-        self.numbers(ui, &SOUND);
     }
 
     fn key(&mut self, ui: &mut Ui, action: Action) {
@@ -290,7 +434,7 @@ impl Screen {
 
     pub(super) fn warning(&self, ui: &mut Ui, text: &str) {
         let text = format!("{} {text}", icon::WARNING);
-        let text = egui::RichText::new(text).color(super::theme::AMBER_TEXT);
+        let text = egui::RichText::new(text).color(theme::AMBER_TEXT);
         ui.add(egui::Label::new(text).wrap());
     }
 

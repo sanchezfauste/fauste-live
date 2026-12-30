@@ -1,28 +1,27 @@
 //! The details of the row that is selected (U2).
 
-use egui::{ComboBox, DragValue, RichText, Sense, Slider, Stroke, StrokeKind, Ui, vec2};
+use egui::{ComboBox, DragValue, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
-    AtEnd, AudioCue, Balance, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind,
-    Curve, Duck, Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, Layout, LeaveCue, Level, OutputId,
-    Picture, Scene, ScreenText, Send, StillCue, StopCue, StopTarget, TextPlace, Then, WaitCue,
+    AtEnd, AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck,
+    Edit, FadeCue, Fit, GoToCue, GroupCue, InOrder, Layout, LeaveCue, Level, OutputId, Picture,
+    Scene, ScreenText, Send, StillCue, StopCue, StopTarget, TextPlace, Then, WaitCue,
 };
 
 use super::controls::named;
 use super::screen::{Field, Request, Screen, Selected};
 use super::view::full_name;
-use super::{theme, widgets};
+use super::{fader, theme, widgets};
 
-/// The lowest level of the sliders. The end is silence.
-const LOW: f32 = -60.0;
-
-const COLOURS: [(Colour, &str); 7] = [
+const COLOURS: [(Colour, &str); 9] = [
     (Colour::Red, "colour-red"),
     (Colour::Orange, "colour-orange"),
     (Colour::Yellow, "colour-yellow"),
     (Colour::Green, "colour-green"),
+    (Colour::Teal, "colour-teal"),
     (Colour::Blue, "colour-blue"),
     (Colour::Violet, "colour-violet"),
+    (Colour::Pink, "colour-pink"),
     (Colour::Grey, "colour-grey"),
 ];
 
@@ -44,6 +43,11 @@ impl Screen {
                 named(&close, &self.tr.t("editor-close"));
                 if close.clicked() {
                     self.selected = None;
+                }
+                if let Selected::Cue(id) = selected
+                    && several.is_none()
+                {
+                    self.play_button(ui, id);
                 }
                 // Also in Show (R58).
                 if let Selected::Cue(id) = selected
@@ -85,6 +89,16 @@ impl Screen {
         let button = self.view.show.button(id).cloned();
         let in_panel = button.is_some();
         ui.horizontal_wrapped(|ui| {
+            // Its file is in the other computer.
+            let own = self.view.controls.is_none();
+            if own && cue.file().is_some() {
+                let open = format!("{} {}", icon::SLIDERS_HORIZONTAL, self.tr.t("part-open"));
+                let open = ui.button(open);
+                named(&open, &self.tr.t("part-open"));
+                if open.clicked() {
+                    self.open_part(id);
+                }
+            }
             if !in_panel && cue.rests() && ui.button(self.tr.t("cue-to-standby")).clicked() {
                 self.command(Command::Standby(id));
             }
@@ -94,9 +108,26 @@ impl Screen {
             self.move_buttons(ui, Selected::Cue(id));
             // A cue that sounds stays (R15).
             let silent = self.view.voice(id).is_none();
-            let remove = egui::Button::new(self.tr.t("cue-remove"));
+            let is_group = matches!(cue.kind, CueKind::Group(_));
+            let says = if is_group && !in_panel {
+                "group-undo"
+            } else {
+                "cue-remove"
+            };
+            let remove = egui::Button::new(self.tr.t(says));
             if ui.add_enabled(silent, remove).clicked() {
                 self.remove_cue(id);
+            }
+            if is_group && !in_panel {
+                let all = self.view.show.with_blocks(&[id]);
+                let silent = all.iter().all(|cue| self.view.voice(*cue).is_none());
+                let remove = egui::Button::new(self.tr.t("group-remove-all"));
+                if ui.add_enabled(silent, remove).clicked() {
+                    self.edit(Edit::RemoveCues(all));
+                }
+            }
+            if self.view.show.holder(id).is_some() && ui.button(self.tr.t("group-out")).clicked() {
+                self.edit(Edit::TakeOut(vec![id]));
             }
         });
         self.when_open(ui, |s, ui| s.cue_fields(ui, cue, button.as_ref()));
@@ -107,6 +138,10 @@ impl Screen {
         ui.add_space(4.0);
         let number = (Field::CueNumber(id), &*cue.number);
         self.title_fields(ui, number, (Field::CueName(id), &cue.name));
+        // The level is what is touched most.
+        if let CueKind::Audio(audio) = &cue.kind {
+            self.level_editor(ui, id, audio);
+        }
         let label = self.tr.t("field-notes");
         self.text_field(ui, Field::CueNotes(id), &label, &cue.notes, 3);
         if let Some(colour) = self.colours(ui, Some(cue.colour)) {
@@ -223,21 +258,23 @@ impl Screen {
         let silent = self.view.voice(id).is_none();
         let change = egui::Button::new(self.tr.t("file-change"));
         ui.horizontal_wrapped(|ui| {
-            // Its file is in the other computer.
-            let own = self.view.controls.is_none();
-            if own && ui.button(self.tr.t("part-open")).clicked() {
-                self.open_part(id);
-            }
             if ui.add_enabled(silent, change).clicked() {
                 self.ask(Request::PickFileFor(id));
             }
         });
+        self.propose_buttons(ui, &[id]);
+    }
+
+    fn level_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
         let label = self.tr.t("field-level");
-        if let Some(level) = level_slider(ui, &label, audio.level) {
+        if let Some(level) = fader::level(ui, &label, audio.level) {
             self.change_audio(id, |audio| audio.level = level);
         }
-        self.propose_buttons(ui, &[id]);
-        self.picture_editor(ui, id, audio);
+    }
+
+    /// Where it sounds.
+    pub(super) fn outputs_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
+        self.level_editor(ui, id, audio);
         widgets::subheading(ui, &self.tr.t("field-sends"));
         // One output needs no level of its own.
         let levels = self.view.show.outputs.len() > 1;
@@ -245,6 +282,10 @@ impl Screen {
             self.change_audio(id, |audio| audio.sends = sends);
         }
         self.channels_editor(ui, id, audio.channels.as_deref());
+    }
+
+    /// What it does to the others.
+    pub(super) fn others_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
         self.duck_editor(ui, id, audio.duck);
         self.clears_editor(ui, id, audio.clears);
     }
@@ -274,13 +315,13 @@ impl Screen {
             let named = [("output", output.name.as_str())];
             if levels {
                 let label = self.tr.ta("send-level", &named);
-                if let Some(level) = level_slider(ui, &label, send.level) {
+                if let Some(level) = fader::level(ui, &label, send.level) {
                     send.level = level;
                 }
             }
             if output.layout == Layout::Stereo {
                 let label = self.tr.ta("send-balance", &named);
-                if let Some(balance) = balance_slider(ui, &label, send.balance) {
+                if let Some(balance) = fader::balance(ui, &label, send.balance) {
                     send.balance = balance;
                 }
             }
@@ -339,7 +380,7 @@ impl Screen {
     }
 
     /// How a video is seen (U33).
-    fn picture_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
+    pub(super) fn picture_editor(&mut self, ui: &mut Ui, id: CueId, audio: &AudioCue) {
         if audio.picture.is_none() && !fl_video::is_video(&audio.file) {
             return;
         }
@@ -449,7 +490,7 @@ impl Screen {
         }
         if let Some(duck) = &mut new {
             let label = self.tr.t("duck-level");
-            if let Some(level) = level_slider_to(ui, &label, duck.level, 0.0) {
+            if let Some(level) = fader::level_up_to(ui, &label, duck.level, 0.0) {
                 duck.level = level;
             }
             if let Some(ms) = seconds(ui, &self.tr.t("duck-down"), duck.down_ms) {
@@ -497,13 +538,14 @@ impl Screen {
         if let Some(Some(target)) = self.target_choice(ui, &label, Some(fade.target), false) {
             new.target = target;
         }
+        let names = [fade.target, new.target].map(|id| self.acting_name("fade-named", id));
         let mut on = fade.level.is_some();
         if ui.checkbox(&mut on, self.tr.t("fade-level")).changed() {
             new.level = on.then_some(Level::OFF);
         }
         if let Some(level) = fade.level {
             let label = self.tr.t("field-to-level");
-            if let Some(level) = level_slider(ui, &label, level) {
+            if let Some(level) = fader::level(ui, &label, level) {
                 new.level = Some(level);
             }
         }
@@ -542,8 +584,19 @@ impl Screen {
         let _ = choice.response.labelled_by(label);
         ui.checkbox(&mut new.stop_target, self.tr.t("field-stop-target"));
         if new != *fade {
-            self.change_cue(id, |cue| cue.kind = CueKind::Fade(new));
+            self.change_acting(id, CueKind::Fade(new), names);
         }
+    }
+
+    /// What it acts on may be another one, and a name that said on which, as it
+    /// was given when it was added, follows it.
+    fn change_acting(&mut self, id: CueId, kind: CueKind, [old, new]: [String; 2]) {
+        self.change_cue(id, |cue| {
+            cue.kind = kind;
+            if cue.name == old {
+                cue.name = new;
+            }
+        });
     }
 
     fn stop_editor(&mut self, ui: &mut Ui, id: CueId, stop: StopCue) {
@@ -561,14 +614,19 @@ impl Screen {
             new.fade_ms = ms;
         }
         if new != stop {
-            self.change_cue(id, |cue| cue.kind = CueKind::Stop(new));
+            let names = [stop.target, new.target].map(|target| self.stop_name(target));
+            self.change_acting(id, CueKind::Stop(new), names);
         }
     }
 
     fn leave_editor(&mut self, ui: &mut Ui, id: CueId, leave: LeaveCue) {
         let label = self.tr.t("field-target");
         if let Some(Some(target)) = self.target_choice(ui, &label, Some(leave.target), false) {
-            self.change_cue(id, |cue| cue.kind = CueKind::Leave(LeaveCue { target }));
+            let names = [leave.target, target].map(|id| self.acting_name("leave-named", id));
+            self.change_acting(id, CueKind::Leave(LeaveCue { target }), names);
+        }
+        if self.view.show.cue(leave.target).is_some() && !self.has_loop(leave.target) {
+            self.warning(ui, &self.tr.t("leave-no-loop"));
         }
         widgets::note(ui, &self.tr.t("leave-note"));
     }
@@ -577,14 +635,8 @@ impl Screen {
         let label = self.tr.t("field-go-to");
         let cues = self.landings();
         if let Some(Some(target)) = self.choice_of(ui, &label, &cues, Some(jump.target), false) {
-            let (old, new) = (self.jump_name(jump.target), self.jump_name(target));
-            self.change_cue(id, |cue| {
-                cue.kind = CueKind::GoTo(GoToCue { target });
-                // A name that said where it went follows it.
-                if cue.name == old {
-                    cue.name = new;
-                }
-            });
+            let names = [jump.target, target].map(|id| self.jump_name(id));
+            self.change_acting(id, CueKind::GoTo(GoToCue { target }), names);
         }
         widgets::note(ui, &self.tr.t("go-to-note"));
     }
@@ -634,6 +686,17 @@ impl Screen {
                 *after_ms = ms;
             }
         }
+        if new != Then::Nothing && self.view.show.holder(cue.id).is_some() {
+            widgets::note(ui, &self.tr.t("then-in-group"));
+        } else if matches!(new, Then::Continue { .. } | Then::Follow { .. }) {
+            let next = self.view.show.following(cue.id);
+            let next = next.and_then(|id| self.view.show.cue(id)).map(full_name);
+            let says = match next {
+                Some(next) => self.tr.ta("then-next", &[("cue", &next)]),
+                None => self.tr.t("then-none"),
+            };
+            widgets::note(ui, &says);
+        }
         if new == Then::AtGo {
             widgets::note(ui, &self.tr.t("at-go-note"));
         }
@@ -674,60 +737,99 @@ impl Screen {
         }
     }
 
+    /// How it fires its cues, and which ones (U43).
     fn group_editor(&mut self, ui: &mut Ui, id: CueId, group: &GroupCue) {
-        widgets::subheading(ui, &self.tr.t("field-group"));
+        widgets::subheading(ui, &self.tr.t("group-how"));
         let mut new = group.clone();
-        let mut in_order = group.order.is_some();
-        let says = self.tr.t("group-in-order");
-        if ui.checkbox(&mut in_order, says).changed() {
-            new.order = in_order.then(InOrder::default);
+        let nests = |cue: &CueId| self.view.show.order(*cue).is_some();
+        // One in order holds no other (R97).
+        let can_order = !group.cues.iter().any(nests);
+        for (ordered, key, sign) in [
+            (false, "group-at-once", icon::STACK),
+            (true, "group-in-order", icon::LIST_NUMBERS),
+        ] {
+            let text = format!("{sign}  {}", self.tr.t(key));
+            let now = group.order.is_some() == ordered;
+            let choice = ui.add_enabled(!ordered || can_order, egui::RadioButton::new(now, text));
+            let name = self.tr.t(key);
+            choice.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::RadioButton, true, now, &name)
+            });
+            if choice.clicked() && !now {
+                new.order = ordered.then(InOrder::default);
+            }
         }
         if let Some(order) = &mut new.order {
             self.order_editor(ui, order);
         }
+        let says = match group.order {
+            Some(_) => "group-note-order",
+            None => "group-note",
+        };
+        widgets::note(ui, &self.tr.t(says));
+        widgets::subheading(ui, &self.tr.t("field-group"));
+        if group.cues.is_empty() {
+            widgets::note(ui, &self.tr.t("group-empty"));
+        }
+        let mut edit = None;
+        let show = self.view.show.clone();
+        let is_seen = |cue: CueId| show.holder(cue) == Some(id);
         for (place, cue) in group.cues.iter().enumerate() {
             ui.horizontal(|ui| {
-                let found = self.view.show.cue(*cue).map(full_name);
+                let found = show.cue(*cue).map(full_name);
                 let name = found.unwrap_or_else(|| self.tr.t("target-missing"));
                 let remove = ui.button(icon::X);
                 named(&remove, &self.tr.ta("group-remove", &[("cue", &name)]));
                 if remove.clicked() {
-                    new.cues.remove(place);
-                }
-                if group.order.is_some() {
-                    let before = place.checked_sub(1);
-                    let up = egui::Button::new(icon::ARROW_UP);
-                    let up = ui.add_enabled(before.is_some(), up);
-                    named(&up, &self.tr.ta("group-earlier", &[("cue", &name)]));
-                    if let Some(before) = before.filter(|_| up.clicked()) {
-                        new.cues.swap(before, place);
+                    if is_seen(*cue) {
+                        edit = Some(Edit::TakeOut(vec![*cue]));
+                    } else {
+                        new.cues.remove(place);
                     }
                 }
-                ui.add(egui::Label::new(name).truncate());
+                let before = place.checked_sub(1);
+                let up = egui::Button::new(icon::ARROW_UP);
+                let up = ui.add_enabled(before.is_some(), up);
+                named(&up, &self.tr.ta("group-earlier", &[("cue", &name)]));
+                if let Some(before) = before.filter(|_| up.clicked()) {
+                    let other = group.cues.get(before).copied();
+                    let row = other.filter(|other| is_seen(*other) && is_seen(*cue));
+                    match row.and_then(|other| show.cue_row(other)) {
+                        // Where it is seen, it moves there too.
+                        Some(to) => edit = Some(Edit::MoveCue { cue: *cue, to }),
+                        None => new.cues.swap(before, place),
+                    }
+                }
+                let go_to = egui::Button::new(name).truncate().frame(false);
+                if ui.add(go_to).clicked() {
+                    self.bring(ui, Selected::Cue(*cue));
+                }
             });
         }
         let label = widgets::field_label(ui, &self.tr.t("group-add"));
         let choice = ComboBox::from_id_salt("group").width(ui.available_width());
+        let own = show.cue_row(id).is_some();
         let choice = choice.show_ui(ui, |ui| {
-            for cue in self.view.show.all_cues() {
+            for cue in show.all_cues() {
                 let jumps = matches!(cue.kind, CueKind::GoTo(_));
-                // One in order holds no other (R97).
-                let nests = group.order.is_some() && self.view.show.order(cue.id).is_some();
-                let is_free = cue.id != id && !jumps && !nests && !group.cues.contains(&cue.id);
+                let nests = group.order.is_some() && show.order(cue.id).is_some();
+                // Nor one that holds this one.
+                let holds = show.with_blocks(&[cue.id]).contains(&id);
+                let is_free = !jumps && !nests && !holds && !group.cues.contains(&cue.id);
                 if is_free && ui.selectable_label(false, full_name(cue)).clicked() {
-                    new.cues.push(cue.id);
+                    if own && show.cue_row(cue.id).is_some() {
+                        let cues = vec![cue.id];
+                        edit = Some(Edit::PutInto { group: id, cues });
+                    } else {
+                        new.cues.push(cue.id);
+                    }
                 }
             }
         });
         let _ = choice.response.labelled_by(label);
-        widgets::note(
-            ui,
-            &self.tr.t(match group.order {
-                Some(_) => "group-note-order",
-                None => "group-note",
-            }),
-        );
-        if new != *group {
+        if let Some(edit) = edit {
+            self.edit(edit);
+        } else if new != *group {
             self.change_cue(id, |cue| cue.kind = CueKind::Group(new));
         }
     }
@@ -757,7 +859,8 @@ impl Screen {
         now: Option<CueId>,
         all: bool,
     ) -> Option<Option<CueId>> {
-        self.choice_of(ui, label, &self.audio_cues(), now, all)
+        // A stop also takes away what is only seen.
+        self.choice_of(ui, label, &self.targets(all), now, all)
     }
 
     fn choice_of(
@@ -841,65 +944,6 @@ impl Screen {
             self.remove_scene(id, true);
         }
     }
-}
-
-/// Returns the new level when it changes.
-pub(super) fn level_slider(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
-    level_slider_to(ui, label, level, 12.0)
-}
-
-pub(super) fn level_slider_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<Level> {
-    let label = widgets::field_label(ui, label);
-    let mut db = level.db().max(LOW);
-    let slider = Slider::new(&mut db, LOW..=most)
-        .step_by(0.1)
-        .custom_formatter(|db, _| {
-            let level = if db <= f64::from(LOW) {
-                Level::OFF
-            } else {
-                Level::new(db as f32)
-            };
-            widgets::decibels(level)
-        })
-        .custom_parser(|text| {
-            let text = text.trim().trim_end_matches("dB").trim();
-            match text {
-                "-∞" | "-inf" => Some(f64::from(LOW)),
-                text => text.replace(',', ".").parse().ok(),
-            }
-        });
-    ui.spacing_mut().slider_width = (ui.available_width() - 90.0).max(80.0);
-    let response = ui.add(slider).labelled_by(label);
-    // Two clicks bring it back to where nothing changes.
-    if response.double_clicked() {
-        return Some(Level::UNITY);
-    }
-    response.changed().then(|| {
-        if db <= LOW {
-            Level::OFF
-        } else {
-            Level::new(db)
-        }
-    })
-}
-
-/// In hundredths: to the left with a minus, to the right with a plus.
-fn balance_slider(ui: &mut Ui, label: &str, balance: Balance) -> Option<Balance> {
-    let label = widgets::field_label(ui, label);
-    let mut side = (balance.side() * 100.0).round();
-    let slider = Slider::new(&mut side, -100.0..=100.0)
-        .step_by(1.0)
-        .custom_formatter(|side, _| match side {
-            0.0 => "0".to_owned(),
-            side => format!("{side:+.0}"),
-        });
-    ui.spacing_mut().slider_width = (ui.available_width() - 90.0).max(80.0);
-    let response = ui.add(slider).labelled_by(label);
-    // Two clicks bring it back to the centre.
-    if response.double_clicked() {
-        return Some(Balance::CENTRE);
-    }
-    response.changed().then(|| Balance::new(side / 100.0))
 }
 
 /// Returns the new time, in milliseconds, when it changes.

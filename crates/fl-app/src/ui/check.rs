@@ -10,6 +10,7 @@ use fl_link::ToEngine;
 use fl_model::{OutputId, Problem};
 
 use super::screen::{Page, Request, Screen, Selected};
+use super::settings::Section;
 use super::view::{Damage, full_name};
 use super::{theme, widgets};
 
@@ -127,6 +128,7 @@ impl Screen {
             | Problem::Outside(cue)
             | Problem::Circle(cue)
             | Problem::Unsent(cue, _)
+            | Problem::Idle(cue)
             | Problem::Off(cue) => cue,
         };
         let what = match problem {
@@ -148,6 +150,7 @@ impl Screen {
             Problem::Outside(_) => self.tr.t("check-outside"),
             Problem::Circle(_) => self.tr.t("check-circle"),
             Problem::Unsent(_, fault) => self.fault_text(fault),
+            Problem::Idle(_) => self.tr.t("check-idle"),
             Problem::Off(_) => self.tr.t("check-off"),
             Problem::Lost(_) | Problem::Unassigned(_) | Problem::NoScreen | Problem::NoVideo => {
                 String::new()
@@ -177,7 +180,7 @@ impl Screen {
     fn of_projection(&mut self, ui: &mut Ui, key: &str) {
         let name = self.tr.t("settings-projection");
         if line(ui, true, &name, &self.tr.t(key), None) {
-            self.page = Page::Settings;
+            self.open_section(Section::Projection);
         }
     }
 

@@ -78,6 +78,14 @@ The rest are rules of `fl-model`, as the current ones. The interface could not k
 - **R99** One that is broken is left out with a notice. A round in which nothing could sound or last ends the group, whatever its repetitions say. The check warns of a member that never ends, because the ones after it would never sound.
 - **R100** In the strip of what sounds, a group in order can go to its next cue, with its crossfade, or be stopped. Stopping the member that sounds, also by R92, stops the group. What follows a group follows its last cue.
 
+- **R152** The cues of a group that are right under it in the list are its **block**: they are seen inside it. What is put between two of them is of the group too, and they go in the order in which they are seen. A group can also hold cues that are elsewhere, as those of the panel, which stay where they are.
+- **R153** A cue enters a group, or leaves it, as it is moved in the list, and with **Take out of the group**. A group moves, is copied and is deleted with its block when the operator asks for it. A jump (R110) or, in a group in order, another one in order (R97) is never put inside: it goes after the block.
+- **R154** **Group** puts the cues that are selected in a new group, in the place of the first one. **Ungroup** deletes the group and leaves its cues in their rows; if it was inside another one, they are of that one. Each is one step of undo.
+- **R155** If the standby is on a cue that is put in a group, it goes to the group, which is what GO fires then.
+
+- **R158** A fade, a stop, a loop exit and the operator can act on a group: on all that it fired, and on what it has still to fire if the group is to end. A level is then that of each of its cues.
+- **R159** A wait delays what comes after it, so a new one has **Follow** after it. The check names one with nothing after it, unless it is between two cues of a group in order.
+
 ### 3.6 At a time of the day
 
 - **R101** A cue of the list may have a time of the day, to the second, by the clock of the computer. It is fired then, with all that its chain fires, once a day and **only in Show**.
@@ -118,10 +126,12 @@ This changes R14 and the rule 6 of `CLAUDE.md`: nothing plays by itself after a 
 - **U26** After the GO of R83, GO itself says that it will bring the cue in now, and the standby shows the cue and the time left. No sign depends on colour alone (U5).
 - **U27** **Pause all** is beside the stops and never takes their place. Its key is P, which can be changed. Each cue that sounds has its own pause in its row of the strip.
 - **U28** The time of the day, what the cue stops and being off are in the details of the cue. The next time is in the strip, with what waits.
-- **U29** The row of a jump says where it goes, and a press on that selects its target.
+- **U29** The row of a jump, a fade, a stop or a loop exit says its target, and a press on that selects it.
 - **U30** Ctrl+D duplicates and Ctrl+F finds (⌘ on macOS). Copying and pasting settings are in the menu of the cue and of the scene.
 - **U40** Ctrl and a click (⌘ on macOS) adds a cue to what is selected or takes it out, Shift and a click selects all those between, and Ctrl+A all. **Select several**, in the menu of a row and in the bar of a small screen, does it with single presses. What a folded scene hides is not selected, so nothing unseen is deleted. The details say how many there are, with what can be done to all.
 - **U41** A row says its loops with their passes before the cue sounds, and its notes as far as they fit, or a sign if they do not.
+- **U43** A line at the left joins what a group holds. Its row has the sign of how it fires, all at once or one after another, with its passes. The details offer both as two choices. What is added while a group, or a cue of it, is selected goes in it.
+- **U50** A new fade, stop or loop exit acts on the cue that is selected, of the list or of the panel. With none that sounds, a stop is of everything, and the others take the last one that sounds before it; a loop exit, the last one with a loop. It goes after the group of that cue, because inside it would act as the cue starts, and so does a wait if the group is not in order. Its name says on what it acts, and follows it while it was not changed by hand. The details of a chain say which cue comes next.
 
 All of it is also in the layout for small screens (U17 to U19).
 

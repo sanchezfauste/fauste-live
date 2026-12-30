@@ -1,6 +1,6 @@
 # The part of a sound
 
-In the details of an audio cue, **Part, fades and loop…** opens its waveform.
+In the details of an audio cue, **Configure…** opens its window, with its waveform.
 Drag the marks or type the times. The wheel brings the waveform near, and **See it
 whole** takes it back.
 
@@ -59,14 +59,24 @@ the others, as loudness is heard and not as its peaks measure. What counts is th
 that the cue plays. No peak goes over full scale, so one with high peaks may stay lower.
 A sound shorter than 0.4 seconds, or silent, is left as it is.
 
+The audios that you **add** are matched by themselves, in Rehearsal, a moment after they enter.
+A level that you already chose is not touched, nor are the cues of a show that you open. To add
+them at 0 dB, turn it off in **Settings**.
+
 It is a starting point: a thunder and a whisper should not be as loud. Match them, and
 then lower by ear the ones that belong behind. How loud, and what counts as silence, are
 in **Settings**.
 
+## The faders
+
+Drag the cap, from anywhere on the fader: it moves with you from where it was, and a press
+alone changes nothing. It holds at the ends and at 0 dB. **Ctrl** or **Shift** make it ten
+times finer, two clicks on the cap bring it back to 0 dB, and the figure beside it can be typed.
+
 ## Files with more than two channels
 
-A recording may keep each instrument in a channel of its own. In the details of the
-cue, mark **Choose the channels of the file** and say which ones go to the **Left** and
+A recording may keep each instrument in a channel of its own. In the window of the
+cue, under **Level and outputs**, mark **Choose the channels of the file** and say which ones go to the **Left** and
 to the **Right**. To hear one in the middle, mark it on both sides. Several on one side add
 up, so lower the level of the cue if it is too much.
 
@@ -76,8 +86,8 @@ them together with a group.
 
 ## Lowering the others
 
-For a voice over a music, open the details of the cue that **speaks** and mark **Lower
-the others while it sounds**. Say how much, how long they take to go down, and how long
+For a voice over a music, open the window of the cue that **speaks** and mark **Lower
+the others while it sounds**, under **What it does to the others**. Say how much, how long they take to go down, and how long
 to return.
 
 It reaches all that sounds and all that starts meanwhile, and ends when the cue ends or

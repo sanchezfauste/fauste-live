@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use egui::Ui;
-use fl_model::{Colour, Cue, CueId, Edit, Row};
+use fl_model::{Colour, Cue, CueId, CueKind, Edit, GroupCue, NewCue, Row};
 
 use super::screen::{Screen, Selected};
 use super::view::shown;
@@ -26,6 +26,8 @@ pub(super) enum ToAll {
     Turn(bool),
     /// `true`: up.
     Move(bool),
+    /// In a new group (R154).
+    Gather,
     Remove,
 }
 
@@ -168,13 +170,26 @@ impl Screen {
                     self.move_all_before(cues, before);
                 }
             }
+            ToAll::Gather => self.gather(cues),
             ToAll::Remove => self.edit(Edit::RemoveCues(cues)),
         }
     }
 
+    /// In a new group, in the place of the first one (R154).
+    pub(super) fn gather(&mut self, cues: Vec<CueId>) {
+        let row = cues.iter().filter_map(|id| self.view.show.cue_row(*id));
+        let row = row.min().unwrap_or(usize::MAX);
+        let kind = CueKind::Group(GroupCue::default());
+        let mut group = NewCue::new(&self.tr.t("group-named"), kind);
+        group.number = self.view.show.next_cue_number(row);
+        self.adding = true;
+        self.edit(Edit::Gather { cues, group });
+    }
+
     /// Together, before the row that is now in `before`.
     pub(super) fn move_all_before(&mut self, cues: Vec<CueId>, before: usize) {
-        let rows = cues.iter().filter_map(|id| self.view.show.cue_row(*id));
+        let all = self.view.show.with_blocks(&cues);
+        let rows = all.iter().filter_map(|id| self.view.show.cue_row(*id));
         let to = before - rows.filter(|row| *row < before).count();
         self.reveal = self.selected;
         self.edit(Edit::MoveCues { cues, to });
@@ -187,6 +202,7 @@ impl Screen {
         let mut asked = None;
         ui.horizontal_wrapped(|ui| {
             for (key, what, can) in [
+                ("group-make", ToAll::Gather, true),
                 ("move-up", ToAll::Move(true), true),
                 ("move-down", ToAll::Move(false), true),
                 ("cue-duplicate", ToAll::Duplicate, true),
