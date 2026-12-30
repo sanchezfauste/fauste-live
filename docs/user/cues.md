@@ -19,6 +19,8 @@ Beside the name of each cue are its notes, as far as they fit, or only a sign of
 is no room. Then come the signs of what it does: its wait, its [loops](sound.md#loops) with their passes (∞ until you leave it) and what
 comes after it.
 
+![The list: the red cue sounds, and the green one is on standby](../images/guide/list.png)
+
 ## The kinds of cue
 
 Press **Add**:
@@ -42,12 +44,16 @@ the name at the right goes to that cue.
 
 The menu of a cue, with the right button, adds these cues right under it.
 
+![The menu of a cue](../images/guide/cue-menu.png)
+
 A **wait** delays the cue after it: GO, five seconds, and the next one enters. To delay a
 single cue, its own **Wait before it** is simpler.
 
 Select a cue to see its details: number, name, notes, colour, level, and how much
 of it goes to each [output](outputs.md). The notes of the cue on standby are seen
 beside GO: write there when to press it.
+
+![The details of a cue](../images/guide/details.png)
 
 **Configure…** opens the window of an audio cue: its [waveform](sound.md), its level and
 outputs, its picture if it is a video, and what it does to the others. Move it or make it
@@ -70,6 +76,8 @@ whether the next cue enters counting from the start of this one (↓) or from it
 GO puts on standby the first cue that nobody will
 fire. What is to come is seen with what sounds, with the time that is left
 and a button to cancel it. If you stop a cue, what followed it is not fired.
+
+![What sounds: a picture on the screen, the music, and the cue that will start by itself](../images/guide/sounding.png)
 
 A cue of a chain that cannot sound is left out, with a notice, and the chain goes
 on.
@@ -95,6 +103,8 @@ In its details, choose how GO fires them. The row of the group has the sign of e
   doors open. It can have a **crossfade** between two sounds, and repeat a number of times or
   until you stop it. In what sounds, the group has a row of its own, with a button to go to
   its next cue and another to stop it.
+
+![The details of a group](../images/guide/group.png)
 
 In a show made with version 0.2.0 or earlier, the cues of a group may be in another part of the
 list. The details of the group say so, and **Bring its cues inside** puts them under it.
@@ -149,7 +159,7 @@ following it, to go on with the show.
 A cue can be fired by the clock of the computer: mark **Fire it at a time of the day** in
 its details. It happens once a day and only in **Show**.
 
-- What comes next is always below, with the time that is left and a button to cancel it
+- What comes next is always seen with what sounds, with the time that is left and a button to cancel it
   for that day.
 - If it is the cue on standby, the standby moves on. A GO in the two seconds after is
   ignored, because you were about to press it.

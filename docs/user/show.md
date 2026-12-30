@@ -33,6 +33,8 @@ acts on another that was deleted, an output with no device, a picture with no sc
 place. When you change to Show, a notice says if something would fail, but it never
 stops you.
 
+![The check, with an output that is muted](../images/guide/check.png)
+
 **Read every file to its end** also finds damaged files. It takes some minutes: do
 it before the audience comes in.
 

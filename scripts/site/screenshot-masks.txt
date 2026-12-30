@@ -1,0 +1,21 @@
+# Regions that change on every run of scripts/site/screenshots.sh, painted
+# on both images by compare-screenshots.sh before comparing:
+#   <image> <x>,<y>,<w>,<h>      (pixels of that image; '#' starts a comment)
+# After a layout change, run screenshots.sh --out twice and compare the two
+# sets: nothing may differ.
+main-screen.png 1344,6,94,26 # the clock
+main-screen.png 468,478,164,34 # 2.2: what was played, and what is left to go on
+main-screen.png 1335,400,96,28 # its card: what is left, the playhead and the meter
+main-screen.png 1115,428,320,44
+main-screen.png 1115,472,165,28
+main-screen.png 1335,520,96,28 # 2.3: what is left to come in
+main-screen.png 60,812,1380,26 # the meters of the outputs
+
+guide/list.png 666,200,228,36
+guide/sounding.png 245,113,85,30
+guide/sounding.png 15,143,310,42
+guide/sounding.png 15,188,170,32
+guide/sounding.png 245,230,85,34
+
+guide/mixer.png 78,102,32,292 # the peaks, and the meters
+guide/mixer.png 205,102,40,292

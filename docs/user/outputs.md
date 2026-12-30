@@ -15,6 +15,8 @@ channels 1–2 and 3–4 of the card.
 An output that is not assigned sounds on the device of the system, so a show opens
 anywhere and nothing is lost.
 
+![The outputs of a show](../images/guide/outputs.png)
+
 ## A cue in several outputs
 
 In the details of an audio cue, choose its outputs. Each one has:
@@ -22,6 +24,8 @@ In the details of an audio cue, choose its outputs. Each one has:
 - its **level**, when the show has more than one;
 - its **balance**, if it has two sides: to one side, the other gets lower. Two clicks bring it
   back to the centre.
+
+![The level and the outputs of a cue](../images/guide/cue-outputs.png)
 
 ## Moving a sound
 
@@ -34,6 +38,8 @@ the set.
    another, put the first one at -∞ and the second one at 0 dB.
 3. Untick **Change the level of the cue** if only the outputs change, and **Stop it at the
    end** if it goes on.
+
+![The details of a fade](../images/guide/fade.png)
 
 What you do not choose stays as it is. With **Equal power** the sound is as strong on the way
 as at both ends.
@@ -59,6 +65,8 @@ stops ends it. Its level and its length are in **Settings**.
 - its **meter**, and over it the highest peak so far. Press that figure to start again;
 - **Mute**, which silences the output and keeps its level. While it is muted, the bottom of the
   window says so, and **Check** too.
+
+![The mixer, with two outputs](../images/guide/mixer.png)
 
 It is a window that you can move, and GO and the keys go on working. It can be used in Show.
 The levels and the mutes are of this computer, stay when you close, and are not in the show.

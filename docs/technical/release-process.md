@@ -99,10 +99,33 @@ node --test 'scripts/site/tests/*.test.js'
   touches it, publishes it from `master`, and again after a release. In *Settings*,
   *Pages*, *Source* is *GitHub Actions*.
 
-The pictures of the window are taken by hand, with the silent device, at 1440 × 860, of an
-invented show that `cargo run --release -p fl-app --example demo <folder> <language>` makes
-with its sounds; that folder is then `FAUSTE_LIVE_HOME`, and `FAUSTE_LIVE_BACKEND` is `null`:
-`docs/images/main-screen.png`, and `docs/images/<lang>/main-screen.png` for a translation.
+### The screenshots
+
+`scripts/site/screenshots.sh` takes them all (`main-screen.png` and `guide/*.png`), on Linux:
+it builds the application, makes an invented show with its sounds
+(`crates/fl-app/examples/demo`, with its words in every language of the guide), opens it on a
+virtual display with the silent device, and presses, waits and captures. Nothing sounds, and
+the folder of nobody is seen. `--lang <locale>` chooses the language, `--out <dir>` the folder,
+and `--hold` leaves the application open. It needs `xvfb`, `xdotool` and ImageMagick.
+
+- **`docs/images`** holds the English ones, which a local build of the site shows.
+- **The translations** are taken each time that the site is published, and never committed:
+  `scripts/site/localized-screenshots.sh <dir>` makes `<dir>/<lang>/` for each language of the
+  guide, with the locale that starts with its code, and `build.sh` receives them through
+  `FAUSTE_SHOTS_DIR`. A picture that is missing leaves the English one. A pull request takes
+  only the Spanish ones, to prove that they can be taken.
+- **They are kept up to date** by `.github/workflows/screenshots.yml`: when a change of the
+  interface arrives at `master`, it takes the English ones again and
+  `scripts/site/compare-screenshots.sh` tells which ones changed. If any did, it opens or
+  updates the pull request "docs: retake screenshots". Look at the images before merging it.
+  Its checks do not start by themselves (close it and open it again), unless there is a secret
+  `SCREENSHOTS_TOKEN` with write access to contents and pull requests.
+- **What changes on every run**, such as the clock, the meters and the times, is covered before
+  comparing, by the rectangles of `scripts/site/screenshot-masks.txt`. After a change of the
+  layout, take them twice and compare both: nothing may differ.
+
+A new picture is a `capture` in the scene of `screenshots.sh`, a link in `docs/user`, and the
+image in `docs/images/guide`.
 
 ### The guide in other languages
 

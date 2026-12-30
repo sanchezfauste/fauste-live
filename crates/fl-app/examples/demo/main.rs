@@ -2,12 +2,14 @@
 //! a folder that is then `FAUSTE_LIVE_HOME`: `demo <folder> <language>`.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
+mod words;
+
 use std::path::{Path, PathBuf};
 
 use fl_model::{
-    AudioCue, Colour, Config, CueId, CueKind, Curve, DeviceRef, Edit, FadeCue, GroupCue, Layout,
-    Level, Live, NewCue, NewScene, OutputId, Patch, Place, Route, Show, StillCue, StopCue,
-    StopTarget, Then,
+    Address, AudioCue, Colour, Config, CueId, CueKind, Curve, Destination, DeviceRef, Edit,
+    FadeCue, GroupCue, Layout, Level, Live, Loop, Message, MessageCue, NewCue, NewScene, OutputId,
+    Patch, Place, Point, Route, Show, StillCue, StopCue, StopTarget, Then,
 };
 use fl_store::{Paths, Session, ShowDoc, save_config, save_patch, save_session, save_show};
 
@@ -103,69 +105,10 @@ fn forest(folder: &Path, name: &str) -> PathBuf {
     path
 }
 
-struct Words {
-    show: &'static str,
-    outputs: [&'static str; 2],
-    scenes: [&'static str; 3],
-    notes: &'static str,
-    names: [&'static str; 13],
-    pages: [&'static str; 2],
-}
-
-const ENGLISH: Words = Words {
-    show: "The Winter Play",
-    outputs: ["Main", "Effects"],
-    scenes: ["The arrival", "The storm", "The ball"],
-    notes: "When Anna closes the window",
-    names: [
-        "Doors open",
-        "Footsteps",
-        "Storm of effects",
-        "Overture",
-        "Rain",
-        "Storm begins",
-        "Rain down",
-        "Distant thunder",
-        "Silence",
-        "Waltz",
-        "Telephone",
-        "Doorbell",
-        "Forest",
-    ],
-    pages: ["House", "Weather"],
-};
-
-const SPANISH: Words = Words {
-    show: "La obra de invierno",
-    outputs: ["Principal", "Efectos"],
-    scenes: ["La llegada", "La tormenta", "El baile"],
-    notes: "Cuando Ana cierra la ventana",
-    names: [
-        "Puertas abiertas",
-        "Pasos",
-        "Tormenta de efectos",
-        "Obertura",
-        "Lluvia",
-        "Empieza la tormenta",
-        "Baja la lluvia",
-        "Trueno lejano",
-        "Silencio",
-        "Vals",
-        "Teléfono",
-        "Timbre",
-        "Bosque",
-    ],
-    pages: ["Casa", "Tiempo"],
-};
-
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let (home, language) = (PathBuf::from(&args[1]), args[2].as_str());
-    let words = if language.starts_with("es") {
-        SPANISH
-    } else {
-        ENGLISH
-    };
+    let words = words::of(language);
     let audio = home.join("audio");
     std::fs::create_dir_all(&audio).unwrap();
 
@@ -230,6 +173,24 @@ fn main() {
     push(&mut show, "2.2", cue);
     let mut cue = make(&show, 4);
     cue.wait_ms = 1500;
+    if let CueKind::Audio(rain) = &mut cue.kind {
+        let point = |at_ms, db| Point {
+            at_ms,
+            level: Level::new(db),
+        };
+        rain.part.fade_in_ms = 4000;
+        rain.part.points = vec![
+            point(20_000, 0.0),
+            point(35_000, -9.0),
+            point(95_000, -9.0),
+            point(110_000, 0.0),
+        ];
+        rain.part.loops = vec![Loop {
+            from_ms: 45_000,
+            to_ms: 85_000,
+            times: None,
+        }];
+    }
     let rain = push(&mut show, "2.3", cue);
     let group = CueKind::Group(GroupCue::default());
     let group = push(&mut show, "2.4", NewCue::new(words.names[2], group));
@@ -260,12 +221,32 @@ fn main() {
     scene(&mut show, 2);
     let cue = make(&show, 9);
     push(&mut show, "3.1", cue);
+    let [lights, message] = words.lights;
+    let mut cue = NewCue::new(
+        message,
+        CueKind::Message(MessageCue {
+            to: lights.to_owned(),
+            message: Message::Osc {
+                address: "/cue/12/start".to_owned(),
+                arguments: String::new(),
+            },
+        }),
+    );
+    cue.wait_ms = 2000;
+    push(&mut show, "3.2", cue);
 
     let mut live = Live::new(show, None);
     let config = {
         let mut config = Config::default();
         language.clone_into(&mut config.interface.language);
         config.projection.place = Place::Window;
+        config.control.destinations = vec![Destination {
+            name: lights.to_owned(),
+            address: Address::Osc {
+                host: "192.168.1.20".to_owned(),
+                port: 8000,
+            },
+        }];
         config
     };
     let mut edit = |edit: Edit| {
