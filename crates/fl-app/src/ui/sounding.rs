@@ -21,53 +21,53 @@ const TOUCH_ROW: f32 = 46.0;
 /// A narrower strip has no meter for each cue.
 const NARROW: f32 = 560.0;
 
-const SOUNDS: Colours = Colours {
+pub(super) const SOUNDS: Colours = Colours {
     played: [theme::ON_AIR, theme::ON_AIR_TEXT],
     left: [theme::NEUTRAL_700, theme::NEUTRAL_500],
 };
-const STOPS: Colours = Colours {
+pub(super) const STOPS: Colours = Colours {
     played: [theme::AMBER_HOVER, theme::AMBER],
     ..SOUNDS
 };
 
-struct Playing {
-    voice: VoiceId,
-    cue: CueId,
-    number: String,
-    name: String,
+pub(super) struct Playing {
+    pub voice: VoiceId,
+    pub cue: CueId,
+    pub number: String,
+    pub name: String,
     /// What is played, from 0 to 1.
-    done: Option<f32>,
+    pub done: Option<f32>,
     /// Where it starts and ends in its file, when it is known.
-    span: Option<(f64, f64)>,
-    looping: Looping,
+    pub span: Option<(f64, f64)>,
+    pub looping: Looping,
     /// What is left.
-    time: String,
+    pub time: String,
     /// What it played, of how much (U46).
-    played: Option<String>,
+    pub played: Option<String>,
     /// It is about to end (U21), and whether this half second is lit.
-    ending: Option<bool>,
-    stopping: bool,
-    paused: bool,
+    pub ending: Option<bool>,
+    pub stopping: bool,
+    pub paused: bool,
     /// It is heard once more when it ends (U51).
-    repeats: bool,
+    pub repeats: bool,
     /// That can be asked of it.
-    may_repeat: bool,
+    pub may_repeat: bool,
 }
 
 /// A row of something that is not a voice of the show.
-struct Aside {
-    icon: &'static str,
-    name: String,
-    what: String,
-    time: String,
-    button: String,
-    says: String,
+pub(super) struct Aside {
+    pub icon: &'static str,
+    pub name: String,
+    pub what: String,
+    pub time: String,
+    pub button: String,
+    pub says: String,
     /// What a second button says: it goes to what comes next.
-    next: Option<String>,
+    pub next: Option<String>,
 }
 
 #[derive(PartialEq, Eq)]
-enum Used {
+pub(super) enum Used {
     Button,
     Next,
 }
@@ -87,40 +87,14 @@ impl Screen {
         let timers = self.view.state.timers.clone();
         let going = self.view.state.going.clone();
         let listening = self.view.state.listening;
-        let dt = ui.input(|i| i.stable_dt).min(0.5);
-        let levels = self.view.state.voices.iter().map(|voice| {
-            let before = self.voice_meters.get(&voice.voice);
-            (voice.voice, fall(before, &voice.peaks, dt))
-        });
-        self.voice_meters = levels.collect();
+        self.fall_of_voices(ui);
         let mut title = Rect::from_min_size(inside.min, vec2(inside.width(), 16.0));
         // Where there is no room, the levels are beside the title.
         let is_low = inside.height() < self.strip_row() + 40.0;
         if is_low {
             title.max.x = inside.center().x - 8.0;
         }
-        // The other computer may go on with its show.
-        let unknown = self.view.controls.is_some() && self.view.link != Link::Ready;
-        let (mut text, colour) = if unknown {
-            (self.tr.t("sounding-unknown"), theme::AMBER_TEXT)
-        } else if voices.is_empty() {
-            (self.tr.t("sounding-none"), theme::NEUTRAL_500)
-        } else {
-            (self.tr.tn("sounding", voices.len()), theme::ON_AIR_TEXT)
-        };
-        if !timers.is_empty() {
-            text = format!("{text} · {}", self.tr.tn("waiting", timers.len()));
-        }
-        let font = theme::semibold(12.0);
-        widgets::line(
-            ui.painter(),
-            title,
-            Align2::LEFT_CENTER,
-            &text,
-            font,
-            colour,
-        );
-
+        self.sounding_title(ui, title);
         let meters = match is_low {
             true => title
                 .with_min_x(title.right() + 8.0)
@@ -136,7 +110,6 @@ impl Screen {
             pos2(inside.left(), title.bottom() + 2.0),
             pos2(inside.right(), bottom),
         );
-        widgets::say(ui, title, "title", &text);
         let times = self.view.state.times.clone();
         let others = going.len() + timers.len() + times.len();
         // What is projected goes first, where it is always seen (U32).
@@ -186,11 +159,68 @@ impl Screen {
         self.meters(ui, meters);
     }
 
+    pub(super) fn fall_of_voices(&mut self, ui: &Ui) {
+        let dt = ui.input(|i| i.stable_dt).min(0.5);
+        let levels = self.view.state.voices.iter().map(|voice| {
+            let before = self.voice_meters.get(&voice.voice);
+            (voice.voice, fall(before, &voice.peaks, dt))
+        });
+        self.voice_meters = levels.collect();
+    }
+
+    /// How many sound and wait.
+    pub(super) fn sounding_title(&self, ui: &Ui, title: Rect) {
+        // The other computer may go on with its show.
+        let unknown = self.view.controls.is_some() && self.view.link != Link::Ready;
+        let (mut text, colour) = if unknown {
+            (self.tr.t("sounding-unknown"), theme::AMBER_TEXT)
+        } else if self.view.state.voices.is_empty() {
+            (self.tr.t("sounding-none"), theme::NEUTRAL_500)
+        } else {
+            (
+                self.tr.tn("sounding", self.playing().len()),
+                theme::ON_AIR_TEXT,
+            )
+        };
+        if !self.view.state.timers.is_empty() {
+            text = format!(
+                "{text} · {}",
+                self.tr.tn("waiting", self.view.state.timers.len())
+            );
+        }
+        let font = theme::semibold(12.0);
+        widgets::line(
+            ui.painter(),
+            title,
+            Align2::LEFT_CENTER,
+            &text,
+            font,
+            colour,
+        );
+        widgets::say(ui, title, "title", &text);
+    }
+
+    /// The groups in order, what waits, the times that come and the headphones.
+    pub(super) fn other_rows(&mut self, ui: &mut Ui) {
+        for (place, group) in self.view.state.going.clone().into_iter().enumerate() {
+            self.going(ui, place, group);
+        }
+        for (place, timer) in self.view.state.timers.clone().iter().enumerate() {
+            self.timer(ui, place, timer);
+        }
+        for time in &self.view.state.times.clone() {
+            self.next_time(ui, time);
+        }
+        if let Some(listening) = self.view.state.listening {
+            self.headphones(ui, listening);
+        }
+    }
+
     fn strip_row(&self) -> f32 {
         if self.touch { TOUCH_ROW } else { ROW }
     }
 
-    fn playing(&self) -> Vec<Playing> {
+    pub(super) fn playing(&self) -> Vec<Playing> {
         let voices = self.view.state.voices.iter();
         let entering = self.view.state.entering;
         let ends_with_go =
@@ -345,6 +375,19 @@ impl Screen {
         if let Some(span) = span.filter(|_| self.view.rehearses()) {
             self.seek(ui, bar, voice, span);
         }
+        self.time_left(ui, time, voice);
+        self.tell_voice(&response, voice);
+
+        if !voice.stopping {
+            self.pause_voice(ui, pause, voice);
+            self.repeat_voice(ui, again, voice);
+        }
+
+        self.stop_voice(ui, stop, voice);
+    }
+
+    /// What is left, which says when it is about to end (U21).
+    pub(super) fn time_left(&self, ui: &Ui, time: Rect, voice: &Playing) {
         let painter = ui.painter();
         let font = theme::semibold(18.0);
         let right = Align2::RIGHT_CENTER;
@@ -359,6 +402,9 @@ impl Screen {
             None => theme::TEXT,
         };
         widgets::line(painter, time, right, &voice.time, font, colour);
+    }
+
+    pub(super) fn tell_voice(&self, response: &egui::Response, voice: &Playing) {
         let mut spoken = format!("{} {}, {}", voice.number, voice.name, voice.time);
         if voice.ending.is_some() {
             spoken = format!("{spoken}, {}", self.tr.t("voice-ending"));
@@ -372,12 +418,9 @@ impl Screen {
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
         });
+    }
 
-        if !voice.stopping {
-            self.pause_voice(ui, pause, voice);
-            self.repeat_voice(ui, again, voice);
-        }
-
+    pub(super) fn stop_voice(&mut self, ui: &mut Ui, stop: Rect, voice: &Playing) {
         // The second press cuts it (R31).
         let (sign, says) = if voice.stopping {
             let sign = egui::RichText::new(icon::STOP).color(theme::AMBER_TEXT);
@@ -395,7 +438,7 @@ impl Screen {
     }
 
     /// It waits where it is, or goes on (U27).
-    fn pause_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
+    pub(super) fn pause_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
         let (sign, says, command) = match voice.paused {
             true => (
                 icon::PLAY,
@@ -413,7 +456,7 @@ impl Screen {
     }
 
     /// It is heard once more when it ends, or not (U51).
-    fn repeat_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
+    pub(super) fn repeat_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
         let says = match voice.repeats {
             true => "voice-repeat-off-cue",
             false => "voice-repeat-cue",
@@ -523,7 +566,7 @@ impl Screen {
     }
 
     /// What is on the screen, and its way to black (U32).
-    fn projected(&mut self, ui: &mut Ui, cue: CueId) {
+    pub(super) fn projected(&mut self, ui: &mut Ui, cue: CueId) {
         let name = self.view.show.cue(cue).map(full_name);
         let row = Aside {
             icon: icon::PROJECTOR_SCREEN,
@@ -565,6 +608,9 @@ impl Screen {
     }
 
     fn aside(&mut self, ui: &mut Ui, aside: &Aside) -> Option<Used> {
+        if self.has_column {
+            return self.aside_card(ui, aside);
+        }
         let height = self.strip_row();
         let size = vec2(ui.available_width(), height);
         let is_narrow = size.x < NARROW;
@@ -611,6 +657,18 @@ impl Screen {
         widgets::line(painter, middle, left, &signed, text, theme::NEUTRAL_400);
         let font = theme::semibold(18.0);
         widgets::line(painter, time, right, &aside.time, font, theme::NEUTRAL_200);
+        self.aside_buttons(ui, aside, &response, button, next)
+    }
+
+    /// What it says and what can be done with it.
+    pub(super) fn aside_buttons(
+        &mut self,
+        ui: &mut Ui,
+        aside: &Aside,
+        response: &egui::Response,
+        button: Rect,
+        next: Rect,
+    ) -> Option<Used> {
         let spoken = format!("{}, {} {}", aside.name, aside.what, aside.time);
         response.widget_info(|| {
             egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, true, spoken.trim())
@@ -639,7 +697,7 @@ impl Screen {
         bar.with_max_x(place.left() - 12.0)
     }
 
-    fn leave_loop(&mut self, ui: &mut Ui, place: Rect, text: &str, voice: &Playing) {
+    pub(super) fn leave_loop(&mut self, ui: &mut Ui, place: Rect, text: &str, voice: &Playing) {
         let going = voice.looping == Looping::Yes;
         let button = egui::Button::new(text);
         let response = ui.add_enabled_ui(going, |ui| ui.put(place, button)).inner;
@@ -654,7 +712,7 @@ impl Screen {
     }
 
     /// A click on the progress takes the cue there; a drag does not (U13).
-    fn seek(&mut self, ui: &Ui, bar: Rect, voice: &Playing, (from, to): (f64, f64)) {
+    pub(super) fn seek(&mut self, ui: &Ui, bar: Rect, voice: &Playing, (from, to): (f64, f64)) {
         let id = ui.scope_id().with(("seek", voice.voice));
         let response = ui.interact(bar.expand2(vec2(0.0, 8.0)), id, Sense::click());
         let who = format!("{} {}", voice.number, voice.name);

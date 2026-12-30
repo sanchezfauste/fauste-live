@@ -23,6 +23,8 @@ const TOUCH_EDIT: f32 = 44.0;
 /// The least width of the list and of the panel, side by side.
 const LIST: f32 = 560.0;
 const PANEL: f32 = 330.0;
+/// The two of them.
+pub(super) const BOTH: f32 = LIST + PANEL;
 
 /// How a button is painted: in the colour of its cue, or plain (U49).
 struct Look {
@@ -100,7 +102,7 @@ impl Screen {
         if !self.panel_is_open() {
             return Middle::List;
         }
-        if width >= LIST + PANEL {
+        if width >= BOTH {
             let chosen = self.view.config.interface.panel_width;
             let chosen = (chosen > 0).then_some(chosen as f32);
             let chosen = self.panel_width.or(chosen).unwrap_or(width * 0.42);
@@ -164,12 +166,6 @@ impl Screen {
                     Popup::menu(&add).show(|ui| {
                         self.when_open(ui, |s, ui| {
                             s.add_kinds(ui, Place::Panel);
-                            ui.separator();
-                            let one = !s.view.show.panel.is_empty();
-                            let page = egui::Button::new(s.tr.t("page-new"));
-                            if ui.add_enabled(one, page).clicked() {
-                                s.new_page();
-                            }
                         })
                     });
                     self.stop_panel(ui);

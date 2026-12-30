@@ -327,7 +327,7 @@ impl Screen {
             },
         };
         let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
-        let key = match self.touch || self.pause_key_is_taken() {
+        let key = match self.touch || self.key_is_taken(super::keys::Action::Pause) {
             true => String::new(),
             false => self.key_name(&self.view.config.interface.keys.pause),
         };

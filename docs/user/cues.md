@@ -63,8 +63,12 @@ In **Before and after**, each cue has:
   start of this one; **Follow**, counting from its end; or, in an audio cue,
   **At GO**, which [repeats it until GO](#music-that-waits).
 
-A sign joins the rows of a chain. GO puts on standby the first cue that nobody will
-fire. What is to come is seen below, in **WAITING**, with the time that is left
+The list has a column for each time: **Before**, **Duration** and **After**. The one that is
+running fills as it goes, with the time that has passed inside. The arrow in **After** says
+whether the next cue enters counting from the start of this one (↓) or from its end (⤓).
+
+GO puts on standby the first cue that nobody will
+fire. What is to come is seen with what sounds, with the time that is left
 and a button to cancel it. If you stop a cue, what followed it is not fired.
 
 A cue of a chain that cannot sound is left out, with a notice, and the chain goes
@@ -89,6 +93,9 @@ In its details, choose how GO fires them. The row of the group has the sign of e
   doors open. It can have a **crossfade** between two sounds, and repeat a number of times or
   until you stop it. In what sounds, the group has a row of its own, with a button to go to
   its next cue and another to stop it.
+
+In a show made with version 0.2.0 or earlier, the cues of a group may be in another part of the
+list. The details of the group say so, and **Bring its cues inside** puts them under it.
 
 **Add a cue to the group**, in its details, also takes the buttons of the panel, which stay
 there.
@@ -119,7 +126,7 @@ same button makes it go on. Each cue that sounds has its own pause in its row. W
 something is paused a notice says so, and GO still fires the next cue. Nothing goes on by
 itself.
 
-If the scene lasts longer than the music, press **once more** in the row of what sounds: when
+If the scene lasts longer than the music, press **once more** (the arrows with a 1) in what sounds: when
 it reaches its end it begins again, without a gap, and the button goes back by itself. Press it
 again before the end if it is not needed any more.
 

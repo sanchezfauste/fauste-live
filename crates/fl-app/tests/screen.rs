@@ -239,6 +239,7 @@ impl Stage {
                     left_secs: timer.left(self.now).as_secs_f64(),
                     paused: timer.paused.is_some(),
                     loading: timer.loading,
+                    after: timer.after,
                 })
                 .collect(),
             outputs: show
@@ -3112,8 +3113,7 @@ impl egui::DroppedFile for Dropped {
 fn r80_a_new_page_takes_the_new_buttons_and_the_others_stay() {
     let mut s = Stage::new();
     let horn = s.button("Horn");
-    assert!(!s.sees("Page of the panel"), "one page is no page");
-    s.click("Add to the panel");
+    assert!(s.sees("Page of the panel: Page 1"));
     s.click("New page");
     assert!(s.sees("Page of the panel: Page 2"));
     assert!(!s.sees("Fire Horn"), "the new one is empty");
@@ -3145,9 +3145,102 @@ fn r80_a_page_is_renamed_and_goes_with_its_last_button() {
     assert!(s.sees("Fire Bell"), "it is still seen");
     // Its last button goes to the other: the one that is left is seen.
     s.set_page(bell, "");
-    assert!(!s.sees("Page of the panel"));
+    assert!(!s.sees("Page of the panel: Storm at sea"));
     assert!(s.sees("Fire Horn") && s.sees("Fire Bell"));
     let _ = horn;
+}
+
+#[test]
+fn u54_the_pages_are_turned_with_keys_and_deleted_whole() {
+    let mut s = Stage::new();
+    let (horn, bell) = (s.button("Horn"), s.button("Bell"));
+    s.set_page(bell, "Storm");
+    assert!(s.sees("Fire Horn") && !s.sees("Fire Bell"));
+    s.key(Key::PageDown);
+    assert!(s.sees("Fire Bell") && !s.sees("Fire Horn"));
+    s.key(Key::PageDown);
+    assert!(s.sees("Fire Horn"), "after the last one, the first");
+    s.key(Key::PageUp);
+    assert!(s.sees("Fire Bell"));
+    // Not while it sounds.
+    let delete = "Delete the page and its buttons";
+    s.click("Fire Bell");
+    s.click(delete);
+    assert!(s.live.show().button(bell).is_some());
+    s.live.apply(Command::Panic, s.now, &s.config);
+    s.tell();
+    s.settle();
+    s.click(delete);
+    assert!(s.live.show().button(bell).is_none());
+    assert!(s.live.show().button(horn).is_some());
+    assert!(s.sees("Fire Horn"));
+    // The only one that is left stays.
+    s.click(delete);
+    assert!(s.live.show().button(horn).is_some());
+    s.live.apply(Command::Undo, s.now, &s.config);
+    assert!(s.live.show().button(bell).is_some(), "one step");
+}
+
+/// A window with room for the column.
+fn large(panel: bool) -> Stage {
+    let mut s = Stage::on(show(12), vec2(1440.0, 860.0), false);
+    if panel {
+        s.button("Horn");
+    }
+    s
+}
+
+#[test]
+fn u55_what_sounds_is_at_the_right_and_nothing_moves() {
+    for panel in [false, true] {
+        let mut s = large(panel);
+        let (row, title) = ("1.1 Overture", "NOTHING IS SOUNDING");
+        let before = (s.row(row).rect(), s.h.get_by_label("GO").rect());
+        let column = s.h.get_by_label(title).rect();
+        assert!(column.left() > s.row(row).rect().right());
+        s.key(Key::Space);
+        assert_eq!((s.row(row).rect(), s.h.get_by_label("GO").rect()), before);
+        let screen = s.h.ctx.content_rect();
+        for name in [
+            "Pause 1.1 Overture",
+            "Repeat 1.1 Overture once when it ends",
+            "Stop 1.1 Overture",
+        ] {
+            let button = s.h.get_by_label(name).rect();
+            assert!(button.left() > column.left() - 1.0, "{name}");
+            assert!(screen.contains_rect(button), "{name}");
+        }
+        assert!(s.sees("01:20 / 03:20"));
+        // The outputs are under all of it.
+        let meters = s.h.get_all_by_role(Role::Meter).map(|node| node.rect());
+        let lowest = meters.map(|rect| rect.top()).fold(0.0, f32::max);
+        assert!(lowest > s.h.get_by_label("Stop 1.1 Overture").rect().bottom());
+        s.commands();
+        s.click("Stop 1.1 Overture");
+        let cue = s.cues()[0];
+        assert_eq!(s.commands(), [Command::StopCue(cue)]);
+    }
+}
+
+#[test]
+fn u55_the_details_have_room_or_a_window() {
+    // Beside the list, without the panel.
+    let mut s = large(false);
+    s.click_row("1.2 Rain");
+    s.settle();
+    let details = s.field("Name").rect();
+    assert!(details.left() > s.row("1.2 Rain").rect().right());
+    // With it, over it: the list and what sounds are seen.
+    let mut s = large(true);
+    let row = s.row("1.2 Rain").rect();
+    s.click_row("1.2 Rain");
+    s.settle();
+    assert_eq!(s.row("1.2 Rain").rect(), row);
+    let details = s.field("Name").rect();
+    assert!(details.left() > row.right(), "{details}");
+    assert!(details.right() < s.h.get_by_label("NOTHING IS SOUNDING").rect().left());
+    s.key(Key::Space);
+    assert_eq!(s.commands(), [GO], "GO goes on");
 }
 
 #[test]

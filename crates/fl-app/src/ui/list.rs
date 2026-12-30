@@ -8,6 +8,7 @@ use fl_model::{
     Scene, ScreenText, StillCue, StopCue, StopTarget, Then, WaitCue,
 };
 
+use super::clocks::Clocks;
 use super::screen::{Place, Request, Screen, Selected};
 use super::several::ToAll;
 use super::view::{Folded, full_name, name_of, shown};
@@ -18,6 +19,8 @@ const ROW: f32 = 34.0;
 const TOUCH_ROW: f32 = 48.0;
 /// A narrower list has only the name and the time.
 const NARROW: f32 = 560.0;
+/// A narrower one does not have the column of the outputs.
+const ROOMY: f32 = 760.0;
 const HEADER: f32 = 28.0;
 /// The sign of the notes, and the least that is worth to be read of them.
 const NOTE: f32 = 22.0;
@@ -52,20 +55,36 @@ struct Line {
     /// The cue on which it acts, or where a jump leads (U29).
     leads: Option<CueId>,
     /// What it waits, and what comes after it (U15).
-    chain: Option<(String, String)>,
+    chain: Option<Chain>,
+    /// The same times in their columns (U53).
+    clocks: Clocks,
+    sign: &'static str,
     /// What the operator wrote, in one line.
     notes: String,
     /// Of a scene: whether it is folded, and what it hides.
     scene: Option<Option<Folded>>,
 }
 
+/// What surrounds a cue.
+#[derive(Default)]
+pub(super) struct Chain {
+    /// With signs.
+    whole: String,
+    /// Those that have no column.
+    rest: String,
+    pub words: String,
+}
+
 /// Where each column is.
 struct Columns {
     number: Rect,
     sign: Rect,
-    name: Rect,
     kind: Rect,
+    name: Rect,
+    before: Rect,
     time: Rect,
+    after: Rect,
+    /// Empty where there is little room.
     target: Rect,
 }
 
@@ -85,26 +104,30 @@ impl Columns {
                 sign: column(56.0, 80.0),
                 name: column(82.0, width - 76.0),
                 kind: none,
+                before: none,
+                after: none,
                 time: column(width - 72.0, width - 8.0),
                 target: none,
             };
         }
         // In a narrow list the name is what matters.
-        let (kind, target) = if width < 760.0 {
-            (80.0, 110.0)
+        let (before, time, after, target) = if width < ROOMY {
+            (58.0, 64.0, 66.0, 0.0)
         } else {
-            (110.0, 180.0)
+            (64.0, 116.0, 78.0, if width < 940.0 { 130.0 } else { 170.0 })
         };
-        let time = 80.0;
         let targets = width - target;
-        let times = targets - 20.0 - time;
-        let kinds = times - 10.0 - kind;
+        let afters = targets - 14.0 - after;
+        let times = afters - 14.0 - time;
+        let befores = times - 14.0 - before;
         Self {
             number: column(12.0, 74.0),
             sign: column(74.0, 100.0),
-            name: column(106.0, kinds - 10.0),
-            kind: column(kinds, kinds + kind),
+            kind: column(102.0, 124.0),
+            name: column(130.0, befores - 10.0),
+            before: column(befores, befores + before),
             time: column(times, times + time),
+            after: column(afters, afters + after),
             target: column(targets, width - 10.0),
         }
     }
@@ -128,6 +151,23 @@ impl Screen {
         }
     }
 
+    pub(super) fn kind_sign(kind: &CueKind) -> &'static str {
+        match kind {
+            CueKind::Audio(audio) if audio.picture.is_some() => icon::FILM_STRIP,
+            CueKind::Audio(_) => icon::MUSIC_NOTE,
+            CueKind::Still(still) if still.is_black() => icon::MONITOR,
+            CueKind::Still(still) if still.words().is_some() => icon::TEXT_T,
+            CueKind::Still(_) => icon::IMAGE,
+            CueKind::Fade(_) => icon::FADERS_HORIZONTAL,
+            CueKind::Stop(_) => icon::STOP_CIRCLE,
+            CueKind::Leave(_) => icon::SIGN_OUT,
+            CueKind::Wait(_) => icon::TIMER,
+            CueKind::Group(_) => icon::FOLDER_SIMPLE,
+            CueKind::GoTo(_) => icon::ARROW_BEND_UP_RIGHT,
+            CueKind::Message(_) => icon::PAPER_PLANE_TILT,
+        }
+    }
+
     /// How long it is, or what is left of it.
     pub(super) fn time_text(&self, cue: &Cue) -> String {
         if let Some(timer) = self.view.timer(cue.id)
@@ -135,6 +175,11 @@ impl Screen {
         {
             return widgets::remaining(timer.left_secs, 0.0);
         }
+        self.own_time(cue)
+    }
+
+    /// The same, without what is left until it is fired.
+    pub(super) fn own_time(&self, cue: &Cue) -> String {
         match &cue.kind {
             CueKind::Audio(_) => match (self.view.voice(cue.id), self.view.span(cue.id)) {
                 (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
@@ -316,11 +361,15 @@ impl Screen {
         let texts = [
             (columns.number, "column-number", Align2::LEFT_CENTER),
             (columns.name, "column-cue", Align2::LEFT_CENTER),
-            (columns.kind, "column-kind", Align2::LEFT_CENTER),
+            (columns.before, "column-before", Align2::RIGHT_CENTER),
             (columns.time, "column-time", Align2::RIGHT_CENTER),
+            (columns.after, "column-after", Align2::RIGHT_CENTER),
             (columns.target, "column-target", Align2::LEFT_CENTER),
         ];
         for (place, key, align) in texts {
+            if place.width() < 12.0 {
+                continue;
+            }
             let (text, font) = (self.tr.t(key), theme::font(12.0));
             widgets::line(painter, place, align, &text, font, theme::NEUTRAL_400);
         }
@@ -365,6 +414,8 @@ impl Screen {
                 _ => None,
             },
             chain: self.chain_text(cue),
+            clocks: self.clocks(cue),
+            sign: Self::kind_sign(&cue.kind),
             notes: cue.notes.split_whitespace().collect::<Vec<_>>().join(" "),
             scene: None,
         }
@@ -372,8 +423,10 @@ impl Screen {
 
     /// The signs of what a cue waits and of what comes after it, and the same
     /// in words.
-    pub(super) fn chain_text(&self, cue: &Cue) -> Option<(String, String)> {
+    pub(super) fn chain_text(&self, cue: &Cue) -> Option<Chain> {
         let mut signs = Vec::new();
+        // Those that have a column.
+        let mut timed = Vec::new();
         let mut words = Vec::new();
         if let Some(at) = cue.time() {
             let time = widgets::day_time(at);
@@ -383,6 +436,7 @@ impl Screen {
         if cue.wait_ms > 0 {
             let time = widgets::short_time(cue.wait_ms);
             words.push(self.tr.ta("row-waits", &[("time", &time)]));
+            timed.push(signs.len());
             signs.push(format!("{} {time}", icon::TIMER));
         }
         if let CueKind::Group(group) = &cue.kind {
@@ -427,6 +481,7 @@ impl Screen {
         };
         if !key.is_empty() {
             words.push(self.tr.t(key));
+            timed.push(signs.len());
             signs.push(match ms {
                 _ if cue.then == Then::AtGo => format!("{sign} GO"),
                 0 => sign.to_owned(),
@@ -437,7 +492,15 @@ impl Screen {
             signs.push(icon::HAND_PALM.to_owned());
             words.push(self.tr.t("row-clears"));
         }
-        (!signs.is_empty()).then(|| (signs.join("  "), words.join(", ")))
+        let mut rest = signs.clone();
+        for place in timed.into_iter().rev() {
+            rest.remove(place);
+        }
+        (!signs.is_empty()).then(|| Chain {
+            whole: signs.join("  "),
+            rest: rest.join("  "),
+            words: words.join(", "),
+        })
     }
 
     /// What a row says to assistive technology: all that the colours say.
@@ -450,8 +513,8 @@ impl Screen {
             }
         }
         parts.extend([line.kind.clone(), line.time.clone(), line.target.0.clone()]);
-        if let Some((_, words)) = &line.chain {
-            parts.push(words.clone());
+        if let Some(chain) = &line.chain {
+            parts.push(chain.words.clone());
         }
         if let Some(group) = &line.inside.1 {
             parts.push(self.tr.ta("row-in-group", &[("group", group)]));
@@ -572,7 +635,17 @@ impl Screen {
             }
             name.min.x += 18.0;
         }
-        if let Some((signs, _)) = &line.chain {
+        let is_narrow = rect.width() < NARROW;
+        let mut signs = match &line.chain {
+            Some(chain) if is_narrow => chain.whole.clone(),
+            Some(chain) => chain.rest.clone(),
+            None => String::new(),
+        };
+        // On what it acts is seen also where its column is not.
+        if line.leads.is_some() && !is_narrow && rect.width() < ROOMY {
+            signs = format!("{} {signs}", line.target.0).trim_end().to_owned();
+        }
+        if !signs.is_empty() {
             let right = Align2::RIGHT_CENTER;
             let place = name.with_min_x(name.right() - 150.0_f32.min(name.width() / 2.0));
             let colour = if line.sounding || line.standby {
@@ -580,7 +653,7 @@ impl Screen {
             } else {
                 theme::NEUTRAL_400
             };
-            let width = widgets::line(painter, place, right, signs, font(14.0), colour);
+            let width = widgets::line(painter, place, right, &signs, font(14.0), colour);
             name.max.x -= width + 10.0;
         }
         // The name is cut only as much as the sign of the notes needs.
@@ -609,21 +682,31 @@ impl Screen {
             name.min.x += width + 14.0;
             self.draw_folded(ui, name, folded);
         }
-        let plain = font(15.0);
-        let is_narrow = rect.width() < NARROW;
-        if !is_narrow {
-            widgets::line(painter, columns.kind, left, &line.kind, plain, plain_text);
-        }
-        let right = Align2::RIGHT_CENTER;
-        widgets::line(
-            painter,
-            columns.time,
-            right,
-            &line.time,
-            font(15.0),
-            plain_text,
-        );
         if is_narrow {
+            let right = Align2::RIGHT_CENTER;
+            let font = font(15.0);
+            widgets::line(painter, columns.time, right, &line.time, font, plain_text);
+            return;
+        }
+        if !is_scene {
+            let quiet = if strong {
+                plain_text
+            } else {
+                theme::NEUTRAL_400
+            };
+            let place = columns.kind;
+            let font = theme::font(16.0);
+            widgets::line(painter, place, center, line.sign, font, quiet);
+        }
+        let (clocks, is_wide) = (&line.clocks, rect.width() >= ROOMY);
+        for (cell, place) in [
+            (&clocks.before, columns.before),
+            (&clocks.lasts, columns.time),
+            (&clocks.after, columns.after),
+        ] {
+            cell.draw(ui, place, is_wide, strong, plain_text);
+        }
+        if columns.target.width() < 12.0 {
             return;
         }
         let (target, missing) = &line.target;
@@ -664,6 +747,12 @@ impl Screen {
         let spoken = self.spoken(line);
         let chosen = self.selected == Some(line.selected) || self.is_marked(line.selected);
         response.widget_info(|| egui::WidgetInfo::selected(egui::Role::Row, true, chosen, &spoken));
+        let is_on_kind = response
+            .hover_pos()
+            .is_some_and(|at| Columns::of(rect).kind.contains(at));
+        if is_on_kind && !line.kind.is_empty() {
+            response.clone().on_hover_text(&line.kind);
+        }
         let on_sign = Columns::of(rect).sign.expand2(vec2(6.0, 0.0));
         let pointer = response.interact_pointer_pos();
         let at_sign = pointer.is_some_and(|at| on_sign.contains(at));
@@ -1346,6 +1435,8 @@ fn scene_line(scene: &Scene, folded: Option<Folded>) -> Line {
         off: false,
         leads: None,
         chain: None,
+        clocks: Clocks::default(),
+        sign: "",
         notes: String::new(),
         scene: Some(folded),
     }

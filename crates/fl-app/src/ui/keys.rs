@@ -18,15 +18,20 @@ pub enum Action {
     Previous,
     /// It pauses all, or all goes on (U27).
     Pause,
+    /// They turn the pages of the panel (U54).
+    PageNext,
+    PagePrevious,
 }
 
 impl Action {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 7] = [
         Self::Go,
         Self::Stop,
         Self::Pause,
         Self::Next,
         Self::Previous,
+        Self::PageNext,
+        Self::PagePrevious,
     ];
 
     pub fn name(self, keys: &KeysConfig) -> &str {
@@ -36,6 +41,8 @@ impl Action {
             Self::Next => &keys.next,
             Self::Previous => &keys.previous,
             Self::Pause => &keys.pause,
+            Self::PageNext => &keys.page_next,
+            Self::PagePrevious => &keys.page_previous,
         }
     }
 
@@ -46,6 +53,8 @@ impl Action {
             Self::Next => &mut keys.next,
             Self::Previous => &mut keys.previous,
             Self::Pause => &mut keys.pause,
+            Self::PageNext => &mut keys.page_next,
+            Self::PagePrevious => &mut keys.page_previous,
         }
     }
 
@@ -104,11 +113,14 @@ impl Screen {
         }
         let menu = egui::Popup::is_any_open(ctx);
         let mut keys = self.view.config.interface.keys.clone();
-        if self.pause_key_is_taken() {
-            keys.pause.clear();
+        for action in [Action::Pause, Action::PageNext, Action::PagePrevious] {
+            if self.key_is_taken(action) {
+                action.name_mut(&mut keys).clear();
+            }
         }
         let now = Instant::now();
         let mut commands = Vec::new();
+        let mut turns = 0;
         ctx.input_mut(|i| {
             i.events.retain(|event| {
                 let Event::Key {
@@ -135,6 +147,14 @@ impl Screen {
                     Some(Action::Pause) => self.pause_or_resume(),
                     Some(Action::Next) => Command::StandbyNext,
                     Some(Action::Previous) => Command::StandbyPrevious,
+                    Some(turn @ (Action::PageNext | Action::PagePrevious)) => {
+                        // What scrolls has these keys too.
+                        if !self.turns_pages() {
+                            return true;
+                        }
+                        turns += if turn == Action::PageNext { 1 } else { -1 };
+                        return false;
+                    }
                     None => {
                         let mut panel = self.view.show.panel.iter();
                         let button = panel
@@ -153,13 +173,16 @@ impl Screen {
         for command in commands {
             self.ask(Request::Engine(ToEngine::command(command, now)));
         }
+        if turns != 0 {
+            self.turn_page(turns);
+        }
         self.shortcuts(ctx);
     }
 
-    /// A button of the panel had the key before there was a pause. It keeps
-    /// it (U27).
-    pub(super) fn pause_key_is_taken(&self) -> bool {
-        let key = Key::from_name(&self.view.config.interface.keys.pause);
+    /// A button of the panel had the key before the application gave it a
+    /// use. It keeps it (U27).
+    pub(super) fn key_is_taken(&self, action: Action) -> bool {
+        let key = Key::from_name(action.name(&self.view.config.interface.keys));
         let mut panel = self.view.show.panel.iter();
         key.is_some() && panel.any(|button| Key::from_name(&button.key) == key)
     }

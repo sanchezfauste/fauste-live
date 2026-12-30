@@ -1,0 +1,190 @@
+//! What sounds as cards in a column at the right, where the window has room
+//! for it (U55). It is always there, so nothing moves when something begins.
+
+use egui::{Align2, Color32, FontId, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui_phosphor::regular as icon;
+use fl_engine::director::Looping;
+
+use super::meters::level_bars;
+use super::screen::Screen;
+use super::sounding::{Aside, Playing, SOUNDS, STOPS, Used};
+use super::{theme, widgets};
+
+/// With less than this the column would leave no room for the list and the
+/// details.
+const ROOM: f32 = 1260.0;
+/// The outputs, under everything.
+pub(super) const MASTERS: f32 = 46.0;
+
+const GAP: f32 = 6.0;
+const PAD: f32 = 9.0;
+const TITLE: f32 = 22.0;
+const BAR: f32 = 34.0;
+/// Between the lines of a card.
+const LINE: f32 = 5.0;
+
+/// The width of the column, in a window of this one.
+pub(super) fn width(window: f32) -> Option<f32> {
+    (window >= ROOM).then(|| (window * 0.24).round().clamp(300.0, 400.0))
+}
+
+fn boxed(ui: &Ui, card: Rect, edge: Color32) {
+    let painter = ui.painter();
+    painter.rect_filled(card, 0.0, theme::SURFACE);
+    let line = Stroke::new(1.0, theme::NEUTRAL_800);
+    painter.rect_stroke(card, 0.0, line, StrokeKind::Inside);
+    painter.rect_filled(card.with_max_x(card.left() + 3.0), 0.0, edge);
+}
+
+/// A time over the shape of the sound, that is read whatever is behind it.
+fn over(ui: &Ui, bar: Rect, text: &str, font: FontId) {
+    let painter = ui.painter();
+    let text = painter.layout_no_wrap(text.to_owned(), font, theme::TEXT);
+    let place = Rect::from_center_size(bar.center(), text.size() + vec2(12.0, 2.0));
+    painter.rect_filled(place, 0.0, theme::BG.gamma_multiply(0.78));
+    painter.galley(place.shrink2(vec2(6.0, 1.0)).min, text, theme::TEXT);
+}
+
+impl Screen {
+    pub(super) fn sounding_column(&mut self, ui: &mut Ui) {
+        let all = ui.max_rect();
+        self.fall_of_voices(ui);
+        let title = all.with_max_y(all.top() + 18.0);
+        self.sounding_title(ui, title);
+        let list = all.with_min_y(title.bottom() + 6.0);
+        let voices = self.playing();
+        ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
+            // The buttons inside a card move the cursor, so each one brings
+            // its own space.
+            ui.spacing_mut().item_spacing.y = 0.0;
+            let area = ScrollArea::vertical().id_salt("voices").auto_shrink(false);
+            area.show(ui, |ui| {
+                // What is projected goes first, where it is always seen (U32).
+                if let Some(shown) = self.view.projected() {
+                    self.projected(ui, shown);
+                }
+                for voice in &voices {
+                    self.card(ui, voice);
+                }
+                self.other_rows(ui);
+            });
+        });
+    }
+
+    fn card(&mut self, ui: &mut Ui, voice: &Playing) {
+        let side = if self.touch { 44.0 } else { 30.0 };
+        let height = PAD * 2.0 + TITLE + BAR + side + LINE * 2.0;
+        let size = vec2(ui.available_width(), height + GAP);
+        let (card, response) = ui.allocate_exact_size(size, Sense::hover());
+        let card = card.with_max_y(card.bottom() - GAP);
+        if !ui.is_rect_visible(card) {
+            return;
+        }
+        let (edge, colours) = match voice.stopping || voice.paused {
+            true => (theme::AMBER, &STOPS),
+            false => (theme::ON_AIR_TEXT, &SOUNDS),
+        };
+        boxed(ui, card, edge);
+        let inside = card.shrink(PAD).with_min_x(card.left() + PAD + 3.0);
+
+        // Which one it is, and what is left.
+        let title = inside.with_max_y(inside.top() + TITLE);
+        let time = title.with_min_x(title.right() - 76.0);
+        self.time_left(ui, time, voice);
+        let mut name = title.with_max_x(time.left() - 8.0);
+        let left = Align2::LEFT_CENTER;
+        let font = theme::semibold(15.0);
+        if !voice.number.is_empty() {
+            let number = &voice.number;
+            let width = widgets::line(
+                ui.painter(),
+                name,
+                left,
+                number,
+                font.clone(),
+                theme::ACCENT_300,
+            );
+            name.min.x = (name.min.x + width + 8.0).min(name.max.x);
+        }
+        widgets::line(ui.painter(), name, left, &voice.name, font, theme::TEXT);
+
+        // How far it is.
+        let bar = Rect::from_min_size(
+            pos2(inside.left(), title.bottom() + LINE),
+            vec2(inside.width(), BAR),
+        );
+        let painter = ui.painter().clone();
+        painter.rect_filled(bar, 0.0, theme::BG);
+        let done = voice.done.unwrap_or(0.0);
+        let edge_of = bar.left() + bar.width() * done;
+        if !self.draw_shape(&painter, bar, voice.cue, done, colours) {
+            painter.rect_filled(bar.with_max_x(edge_of), 0.0, theme::NEUTRAL_700);
+        }
+        painter.vline(edge_of, bar.y_range(), Stroke::new(1.0, theme::TEXT));
+        if let Some(played) = &voice.played {
+            over(ui, bar, played, theme::semibold(14.0));
+        }
+        let span = voice.span.filter(|_| !voice.stopping);
+        if let Some(span) = span.filter(|_| self.view.rehearses()) {
+            self.seek(ui, bar, voice, span);
+        }
+        self.tell_voice(&response, voice);
+
+        // What can be done with it, always in the same places.
+        let row = inside.with_min_y(bar.bottom() + LINE);
+        let button = vec2(side.max(38.0), row.height());
+        let place = |n: f32| {
+            let x = row.right() - button.x * n - 6.0 * (n - 1.0);
+            Rect::from_min_size(pos2(x, row.top()), button)
+        };
+        let (stop, again, pause) = (place(1.0), place(2.0), place(3.0));
+        if !voice.stopping {
+            self.pause_voice(ui, pause, voice);
+            self.repeat_voice(ui, again, voice);
+        }
+        self.stop_voice(ui, stop, voice);
+        let mut free = row.with_max_x(pause.left() - 10.0);
+        if voice.looping != Looping::No && !voice.stopping {
+            let leave = free.with_min_x(free.right() - 38.0);
+            self.leave_loop(ui, leave, icon::SIGN_OUT, voice);
+            free.max.x = leave.left() - 10.0;
+        }
+        if let Some(levels) = self.voice_meters.get(&voice.voice) {
+            let meter = Rect::from_center_size(free.center(), vec2(free.width(), 12.0));
+            let who = format!("{} {}", voice.number, voice.name);
+            let id = ui.scope_id().with(("meter", voice.voice));
+            let response = ui.interact(meter, id, Sense::hover());
+            level_bars(ui, meter, &response, who.trim(), levels);
+        }
+    }
+
+    pub(super) fn aside_card(&mut self, ui: &mut Ui, aside: &Aside) -> Option<Used> {
+        let side = if self.touch { 44.0 } else { 28.0 };
+        let height = PAD * 2.0 + TITLE + side + LINE;
+        let size = vec2(ui.available_width(), height + GAP);
+        let (card, response) = ui.allocate_exact_size(size, Sense::hover());
+        let card = card.with_max_y(card.bottom() - GAP);
+        boxed(ui, card, theme::NEUTRAL_600);
+        let inside = card.shrink(PAD).with_min_x(card.left() + PAD + 3.0);
+        let title = inside.with_max_y(inside.top() + TITLE);
+        let (left, right) = (Align2::LEFT_CENTER, Align2::RIGHT_CENTER);
+        let painter = ui.painter();
+        let font = theme::semibold(16.0);
+        let width = widgets::line(painter, title, right, &aside.time, font, theme::NEUTRAL_200);
+        let name = title.with_max_x(title.right() - width - 8.0);
+        let font = theme::semibold(15.0);
+        widgets::line(painter, name, left, &aside.name, font, theme::NEUTRAL_200);
+        let row = inside.with_min_y(title.bottom() + LINE);
+        let button = row.with_min_x(row.right() - 96.0);
+        let next = Rect::from_min_max(
+            pos2(button.left() - 6.0 - side.max(38.0), row.top()),
+            pos2(button.left() - 6.0, row.bottom()),
+        );
+        let edge = if aside.next.is_some() { next } else { button };
+        let what = row.with_max_x(edge.left() - 8.0);
+        let text = format!("{} {}", aside.icon, aside.what);
+        let font = theme::font(14.0);
+        widgets::line(painter, what, left, &text, font, theme::NEUTRAL_400);
+        self.aside_buttons(ui, aside, &response, button, next)
+    }
+}

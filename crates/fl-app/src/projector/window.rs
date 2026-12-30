@@ -304,7 +304,8 @@ impl Projector {
                 // Here nobody knows whether something is paused, and to pause
                 // is the safe one.
                 Some(Action::Pause) => ControlAction::Pause,
-                None => continue,
+                // The panel is not seen from here.
+                Some(Action::PageNext | Action::PagePrevious) | None => continue,
             };
             let _ = self.told.send(Told::Key(action));
         }

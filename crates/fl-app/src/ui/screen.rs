@@ -184,6 +184,8 @@ pub struct Screen {
     pub(super) pages: super::pages::Pages,
     /// Its width while its border is dragged.
     pub(super) panel_width: Option<f32>,
+    /// What sounds is in a column of its own (U55).
+    pub(super) has_column: bool,
     /// Where the panel and the list were drawn, if they were.
     pub(super) panel_seen: Option<egui::Rect>,
     pub(super) rows_seen: Option<egui::Rect>,
@@ -237,6 +239,9 @@ pub struct Screen {
 }
 
 /// The frame of a part with no box of its own.
+/// The width of the details of what is selected.
+pub(super) const DETAILS: f32 = 352.0;
+
 pub(super) fn plain(x: i8, y: i8) -> Frame {
     Frame::new()
         .fill(theme::BG)
@@ -268,6 +273,7 @@ impl Screen {
             panel: None,
             pages: super::pages::Pages::default(),
             panel_width: None,
+            has_column: false,
             panel_seen: None,
             rows_seen: None,
             dropped: None,
@@ -882,8 +888,11 @@ impl Screen {
 
         self.size = Size::of(ui.max_rect().size());
         self.details &= self.selected.is_some();
+        let column = super::cards::width(ui.max_rect().width());
+        let column = column.filter(|_| self.size == Size::Wide);
+        self.has_column = column.is_some();
         if self.size == Size::Wide {
-            self.wide(ui);
+            self.wide(ui, column);
         } else {
             self.compact(ui);
         }
@@ -921,7 +930,8 @@ impl Screen {
         }
     }
 
-    fn wide(&mut self, ui: &mut egui::Ui) {
+    /// `column`: the width of the one with what sounds, if there is room.
+    fn wide(&mut self, ui: &mut egui::Ui, column: Option<f32>) {
         let line = Stroke::new(1.0, theme::NEUTRAL_800);
         let bar = Frame::new()
             .fill(theme::SURFACE)
@@ -940,19 +950,43 @@ impl Screen {
             .show_separator_line(false)
             .frame(plain(12, 0))
             .show(ui, |ui| self.notices(ui));
-        // What is projected has a row of its own, from the start: nothing
-        // moves in the show.
-        let is_projected = self.view.show.all_cues().any(|cue| cue.is_seen());
-        Panel::bottom("sounding")
-            .exact_size(if is_projected { 200.0 } else { 168.0 })
-            .show_separator_line(false)
-            .frame(plain(12, 10))
-            .show(ui, |ui| self.sounding(ui));
         let boxed = Frame::new().fill(theme::PANEL).stroke(line);
+        if let Some(width) = column {
+            Panel::bottom("masters")
+                .exact_size(super::cards::MASTERS + 10.0)
+                .show_separator_line(false)
+                .frame(plain(12, 0))
+                .show(ui, |ui| {
+                    let all = ui.max_rect();
+                    let all = all
+                        .with_min_y(all.top() + 10.0)
+                        .with_max_y(all.bottom() - 4.0);
+                    ui.painter().rect_filled(all, 0.0, theme::PANEL);
+                    ui.painter()
+                        .rect_stroke(all, 0.0, line, egui::StrokeKind::Inside);
+                    self.meters(ui, all.shrink2(egui::vec2(12.0, 6.0)));
+                });
+            Panel::right("sounding-column")
+                .exact_size(width)
+                .resizable(false)
+                .show_separator_line(false)
+                .frame(boxed.inner_margin(10).outer_margin(Margin {
+                    right: 12,
+                    top: 10,
+                    ..Margin::ZERO
+                }))
+                .show(ui, |ui| self.sounding_column(ui));
+        } else {
+            self.sounding_strip(ui);
+        }
         let free = ui.available_rect_before_wrap();
-        if self.shows_list() && self.selected.is_some() && self.now >= self.opens {
+        // With the panel open there is no room for the details at its side.
+        let floats = column.is_some()
+            && self.panel_is_open()
+            && free.width() - DETAILS < super::panel::BOTH + 24.0;
+        if self.shows_details() && !floats {
             Panel::right("editor")
-                .exact_size(352.0)
+                .exact_size(DETAILS)
                 .resizable(false)
                 .show_separator_line(false)
                 .frame(boxed.inner_margin(14).outer_margin(Margin {
@@ -963,6 +997,7 @@ impl Screen {
                 .show(ui, |ui| self.editor(ui));
         }
         let middle = self.middle(ui.available_width() - 24.0);
+        let details = (self.shows_details() && floats).then_some(free);
         let mut border = None;
         if let (true, Middle::Both(width)) = (self.shows_list(), middle) {
             let panel = Panel::right("panel")
@@ -1000,7 +1035,27 @@ impl Screen {
         if let Some(rect) = border {
             self.panel_border(ui, rect);
         }
+        if let Some(free) = details {
+            self.details_window(ui.ctx(), free);
+        }
         self.page_window(ui.ctx(), free);
+    }
+
+    fn shows_details(&self) -> bool {
+        self.shows_list() && self.selected.is_some() && self.now >= self.opens
+    }
+
+    /// What sounds and the outputs, under the list of a window without room
+    /// for the column.
+    fn sounding_strip(&mut self, ui: &mut egui::Ui) {
+        // What is projected has a row of its own, from the start: nothing
+        // moves in the show.
+        let is_projected = self.view.show.all_cues().any(|cue| cue.is_seen());
+        Panel::bottom("sounding")
+            .exact_size(if is_projected { 200.0 } else { 168.0 })
+            .show_separator_line(false)
+            .frame(plain(12, 10))
+            .show(ui, |ui| self.sounding(ui));
     }
 
     /// Files go where they were dropped (U23). The systems say it only when

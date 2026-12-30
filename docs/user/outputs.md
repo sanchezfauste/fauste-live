@@ -50,7 +50,7 @@ stops ends it. Its level and its length are in **Settings**.
 
 ## The meters
 
-Under what sounds, each output has its level, in decibels below full scale. The white
+At the bottom of the window, each output has its level, in decibels below full scale. The white
 mark holds the last peak, and the figure is the highest one so far. If it turns red, the
 sum of the cues went over full scale and the sound was cut: lower that output, or the
 cues that sound together, and press the figure to start again.

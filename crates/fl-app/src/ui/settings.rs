@@ -320,6 +320,8 @@ impl Screen {
             Action::Next => "key-next",
             Action::Previous => "key-previous",
             Action::Pause => "key-pause",
+            Action::PageNext => "key-page-next",
+            Action::PagePrevious => "key-page-previous",
         });
         let now = self.key_name(action.name(&self.view.config.interface.keys));
         let waiting = self.capturing == Some(Capturing::Show(action));

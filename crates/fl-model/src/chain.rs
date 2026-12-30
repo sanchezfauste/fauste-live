@@ -18,6 +18,10 @@ pub struct Waiting {
     /// When it was paused (R89).
     #[serde(default)]
     pub paused: Option<Duration>,
+    /// It comes after this one, whose end or time after it is still counting:
+    /// its own wait is the last part of what is left.
+    #[serde(default)]
+    pub after: Option<CueId>,
 }
 
 impl Waiting {
@@ -27,6 +31,7 @@ impl Waiting {
             at,
             loading: false,
             paused: None,
+            after: None,
         }
     }
 
@@ -389,7 +394,10 @@ impl Entry {
     fn will_fire(&self, show: &Show) -> Option<Waiting> {
         let next = |after: CueId, at: Duration| {
             let next = show.following(after).and_then(|id| show.cue(id))?;
-            Some(Waiting::new(next.id, at + millis(next.wait_ms)))
+            Some(Waiting {
+                after: Some(after),
+                ..Waiting::new(next.id, at + millis(next.wait_ms))
+            })
         };
         match self.step {
             Step::Wait(waiting) => Some(waiting),

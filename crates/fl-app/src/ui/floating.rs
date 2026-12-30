@@ -5,7 +5,7 @@ use egui::{RichText, Stroke, Ui, Vec2, vec2};
 use egui_phosphor::regular as icon;
 
 use super::controls::named;
-use super::screen::{Page, Screen};
+use super::screen::{DETAILS, Page, Screen, Selected};
 use super::theme;
 
 const USUAL: Vec2 = vec2(760.0, 560.0);
@@ -75,6 +75,40 @@ impl Screen {
             });
         });
         ui.add_space(4.0);
+    }
+
+    /// The details of a cue where there is no room for them at the side
+    /// (U55). They cover the panel if the cue is of the list, and the list if
+    /// it is of the panel.
+    pub(super) fn details_window(&mut self, ctx: &egui::Context, free: egui::Rect) {
+        let free = free.shrink2(vec2(12.0, 10.0));
+        let size = vec2(DETAILS, free.height());
+        let in_panel = matches!(self.selected, Some(Selected::Cue(cue)) if self.view.show.button(cue).is_some());
+        let left = if in_panel {
+            free.left()
+        } else {
+            free.right() - size.x
+        };
+        let frame = egui::Frame::new()
+            .fill(theme::SURFACE)
+            .stroke(Stroke::new(1.0, theme::ACCENT_300))
+            .inner_margin(14.0);
+        let around = frame.total_margin().sum();
+        let name = if in_panel {
+            "details-of-button"
+        } else {
+            "details-of-cue"
+        };
+        egui::Window::new(name)
+            .title_bar(false)
+            .collapsible(false)
+            .frame(frame)
+            .default_pos(egui::pos2(left, free.top()))
+            .default_size(size - around)
+            .min_size(vec2(300.0, 200.0) - around)
+            .max_size(free.size() - around)
+            .constrain_to(free)
+            .show(ctx, |ui| self.editor(ui));
     }
 
     /// The window of what is open, if it is not the list.
