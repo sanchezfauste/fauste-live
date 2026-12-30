@@ -166,7 +166,8 @@ falls. After every edit the levels are made whole: none skips one.
 of an output. `Patch` maps outputs to the channels of a device of this
 computer, and is stored apart from the show. An output with no route plays on
 the default device. `Patch::send_elsewhere` moves the outputs of a lost device
-to another one; nothing else does.
+to another one; nothing else does. `Desk` is the law of the faders, on the screen and in the
+controllers.
 
 ## Tests
 

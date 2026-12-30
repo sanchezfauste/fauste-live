@@ -23,7 +23,8 @@ Show before.
 
 1. Is something in **SOUNDING**, and does its meter move? If not, look at the level
    of the cue.
-2. Does the meter of the output move? If not, the cue does not go to that output.
+2. Does the meter of the output move? If it says **muted**, open the **Mixer** and press **Mute**.
+   If not, the cue does not go to that output, or its fader is down.
 3. If it moves, look at the device and the channels in **Outputs**, and then at the
    volume of the system, the cable and the desk.
 

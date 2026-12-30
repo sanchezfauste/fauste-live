@@ -23,7 +23,7 @@ GO, the stops and the notices never move and nothing covers them.
 | [Pictures and videos](projection.md) | A projector that follows the same GO |
 | [Lights and other devices](messages.md) | Messages by MIDI and OSC, with the same GO |
 | [The panel](panel.md) | Effects fired at any moment |
-| [Outputs](outputs.md) | Which sound leaves through which channel |
+| [Outputs](outputs.md) | Which sound leaves through which channel, and the mixer |
 | [Pedals, pads and other programs](control.md) | Control by MIDI and OSC |
 | [From another device](remote.md) | A phone or another computer as the control |
 | [The day of the show](show.md) | Rehearsal and Show, the check, taking it to another computer, the report |

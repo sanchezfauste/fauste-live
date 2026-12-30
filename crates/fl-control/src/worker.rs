@@ -8,9 +8,9 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use crossbeam_channel::{Receiver, RecvTimeoutError, Sender, bounded, unbounded};
-use fl_model::ControlConfig;
+use fl_model::{ControlAction, ControlConfig, Strip};
 
-use crate::midi::Presses;
+use crate::midi::{Presses, travel};
 use crate::{Event, Inputs, Order, Port, Status, osc};
 
 /// How often inputs that come and go are looked for.
@@ -151,7 +151,14 @@ impl Worker {
             let (shared, events) = (self.shared.clone(), self.events.clone());
             let mut presses = Presses::default();
             let heard = move |message: &[u8]| {
-                if let Some(trigger) = presses.press(message) {
+                // Always seen, so that it knows where every controller was.
+                let press = presses.press(message);
+                if let Some((trigger, to)) = travel(message)
+                    && moved(&shared, &events, trigger, to)
+                {
+                    return;
+                }
+                if let Some(trigger) = press {
                     pressed(&shared, &events, trigger);
                 }
             };
@@ -204,6 +211,26 @@ impl Worker {
             Err(error) => Some(error.to_string()),
         }
     }
+}
+
+/// Whether the controller is the fader of an output (R164). Not while a
+/// message is to be learnt.
+fn moved(shared: &Common, events: &Sender<Event>, trigger: fl_model::Trigger, to: f32) -> bool {
+    let at = Instant::now();
+    let shared = lock(shared);
+    if shared.learning.is_some_and(|until| at < until) {
+        return false;
+    }
+    let Some(ControlAction::Level(place)) = shared.config.action_of(trigger) else {
+        return false;
+    };
+    drop(shared);
+    let change = Strip::Travel(to);
+    let order = Order::Output { place, change };
+    if events.try_send(Event::Order { order, at }).is_err() {
+        tracing::warn!("orders arrive faster than they are attended to");
+    }
+    true
 }
 
 fn pressed(shared: &Common, events: &Sender<Event>, trigger: fl_model::Trigger) {

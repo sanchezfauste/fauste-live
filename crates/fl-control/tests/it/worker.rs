@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use fl_control::{Control, Event, Inputs, OnMessage, Order, Port, Status};
-use fl_model::{ControlAction, ControlConfig, Trigger};
+use fl_model::{ControlAction, ControlConfig, Strip, Trigger};
 
 use crate::osc::message;
 
@@ -125,6 +125,34 @@ fn r62_a_message_to_learn_does_nothing_else() {
     control.learn(false);
     fake.play("1", &PRESS);
     assert!(is_go(&next(&control)));
+}
+
+#[test]
+fn r164_the_fader_of_a_controller_says_where_it_is() {
+    let fader = Trigger::Controller {
+        channel: 0,
+        controller: 7,
+    };
+    let mut config = midi();
+    config.bind(ControlAction::Level(2), Some(fader));
+    let fake = Fake::default();
+    fake.plug("Desk", "1");
+    let control = Control::spawn(&config, Box::new(fake.clone())).unwrap();
+    assert_eq!(next(&control), status(&["Desk"]));
+    for value in [0, 63, 64, 64, 127] {
+        fake.play("1", &[0xB0, 7, value]);
+        let Event::Order { order, .. } = next(&control) else {
+            panic!("no order");
+        };
+        let change = Strip::Travel(f32::from(value) / 127.0);
+        assert_eq!(order, Order::Output { place: 2, change });
+    }
+    // Taught again: it moves nothing meanwhile.
+    control.learn(true);
+    fake.play("1", &[0xB0, 7, 10]);
+    assert!(is_quiet(&control));
+    fake.play("1", &[0xB0, 7, 90]);
+    assert_eq!(next(&control), Event::Learnt(fader));
 }
 
 #[test]

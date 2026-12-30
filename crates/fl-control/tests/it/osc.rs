@@ -1,6 +1,6 @@
 use fl_control::Order;
 use fl_control::osc::{LONGEST, orders};
-use fl_model::ControlAction;
+use fl_model::{ControlAction, Level, Strip};
 use rosc::{OscBundle, OscMessage, OscPacket, OscTime, OscType, encoder};
 
 pub fn message(addr: &str, args: Vec<OscType>) -> Vec<u8> {
@@ -47,6 +47,39 @@ fn r63_a_release_does_nothing() {
     ] {
         assert_eq!(orders(&message("/fauste/go", vec![release])), []);
     }
+}
+
+#[test]
+fn r163_the_strip_of_an_output() {
+    let of = |what: &str, args: Vec<OscType>| {
+        let address = format!("/fauste/output/2/{what}");
+        orders(&message(&address, args))
+    };
+    let change = |change| vec![Order::Output { place: 2, change }];
+    let level = |db| change(Strip::Level(Level::new(db)));
+    assert_eq!(of("level", vec![OscType::Float(-6.0)]), level(-6.0));
+    // Here a 0 is a value and not a release.
+    assert_eq!(of("level", vec![OscType::Int(0)]), level(0.0));
+    let silence = change(Strip::Level(Level::OFF));
+    for low in [-60.0, -500.0, f32::NEG_INFINITY] {
+        assert_eq!(of("level", vec![OscType::Float(low)]), silence);
+    }
+    assert_eq!(of("fader", vec![OscType::Float(0.0)]), silence);
+    assert_eq!(of("fader", vec![OscType::Float(7.0)]), level(12.0));
+    assert_eq!(of("mute", vec![]), change(Strip::TurnMute));
+    assert_eq!(
+        of("mute", vec![OscType::Int(1)]),
+        change(Strip::Muted(true))
+    );
+    assert_eq!(
+        of("mute", vec![OscType::Bool(false)]),
+        change(Strip::Muted(false))
+    );
+    for wrong in ["level", "fader", "", "x"] {
+        assert_eq!(of(wrong, vec![]), []);
+    }
+    assert_eq!(of("level", vec![OscType::Float(f32::NAN)]), []);
+    assert_eq!(orders(&message("/fauste/output/x/mute", vec![])), []);
 }
 
 #[test]

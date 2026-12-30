@@ -440,8 +440,8 @@ impl Screen {
         ui.add(egui::Label::new(text).wrap());
     }
 
-    /// Those of the show, and one for each button of its panel. One that was
-    /// taught for a longer panel can still be removed.
+    /// Those of the show, those of each output, and one for each button of the
+    /// panel.
     fn control_actions(&self) -> Vec<(ControlAction, String)> {
         let mut actions = vec![
             (ControlAction::Go, self.tr.t("key-go")),
@@ -453,23 +453,41 @@ impl Screen {
             (ControlAction::Next, self.tr.t("key-next")),
             (ControlAction::Previous, self.tr.t("key-previous")),
         ];
+        let bound: Vec<_> = self.view.config.control.bindings.iter().collect();
+        // One that was taught for a longer list can still be removed.
+        let places = |count: usize, of: fn(ControlAction) -> Option<u32>| {
+            let bound = bound.iter().filter_map(|binding| of(binding.action));
+            let mut places: Vec<u32> = (1..).take(count).chain(bound).collect();
+            places.sort_unstable();
+            places.dedup();
+            places
+        };
+        let index = |place: u32| usize::try_from(place).unwrap_or(usize::MAX).wrapping_sub(1);
+        let mut add = |key: &str, place: u32, name: String, action| {
+            let place = place.to_string();
+            let texts = [("place", place.as_str()), ("name", name.as_str())];
+            let text = self.tr.ta(key, &texts);
+            actions.push((action, text.trim_end().to_owned()));
+        };
+        let outputs = &self.view.show.outputs;
+        for place in places(outputs.len(), |action| match action {
+            ControlAction::Level(place) | ControlAction::Mute(place) => Some(place),
+            _ => None,
+        }) {
+            let name = outputs.get(index(place)).map(|output| output.name.clone());
+            let name = name.unwrap_or_default();
+            let action = ControlAction::Level(place);
+            add("control-level", place, name.clone(), action);
+            add("control-mute", place, name, ControlAction::Mute(place));
+        }
         let panel = &self.view.show.panel;
-        let bound = self.view.config.control.bindings.iter();
-        let bound = bound.filter_map(|binding| match binding.action {
+        for place in places(panel.len(), |action| match action {
             ControlAction::Panel(place) => Some(place),
             _ => None,
-        });
-        let mut places: Vec<u32> = (1..).take(panel.len()).chain(bound).collect();
-        places.sort_unstable();
-        places.dedup();
-        for place in places {
-            let index = usize::try_from(place).unwrap_or(usize::MAX).wrapping_sub(1);
-            let name = panel.get(index).map(|button| name_of(&button.cue));
+        }) {
+            let name = panel.get(index(place)).map(|button| name_of(&button.cue));
             let name = name.unwrap_or_default();
-            let place_text = place.to_string();
-            let texts = [("place", place_text.as_str()), ("name", name.as_str())];
-            let name = self.tr.ta("control-panel", &texts);
-            actions.push((ControlAction::Panel(place), name.trim_end().to_owned()));
+            add("control-panel", place, name, ControlAction::Panel(place));
         }
         actions
     }
@@ -485,6 +503,7 @@ impl Screen {
         let waiting = self.capturing == Some(Capturing::Control(action));
         let now = trigger.map_or_else(|| self.tr.t("control-nothing"), |t| self.trigger(t));
         let text = match waiting {
+            true if matches!(action, ControlAction::Level(_)) => self.tr.t("control-move"),
             true => self.tr.t("control-press"),
             false => now,
         };

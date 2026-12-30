@@ -54,8 +54,7 @@ impl Screen {
         let list = all.with_min_y(title.bottom() + 6.0);
         let voices = self.playing();
         ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
-            // The buttons inside a card move the cursor, so each one brings
-            // its own space.
+            // Each card brings its own space.
             ui.spacing_mut().item_spacing.y = 0.0;
             let area = ScrollArea::vertical().id_salt("voices").auto_shrink(false);
             area.show(ui, |ui| {
@@ -85,6 +84,8 @@ impl Screen {
             false => (theme::ON_AIR_TEXT, &SOUNDS),
         };
         boxed(ui, card, edge);
+        // The controls of the card do not move the place of the next one.
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(card));
         let inside = card.shrink(PAD).with_min_x(card.left() + PAD + 3.0);
 
         // Which one it is, and what is left.
@@ -165,6 +166,7 @@ impl Screen {
         let (card, response) = ui.allocate_exact_size(size, Sense::hover());
         let card = card.with_max_y(card.bottom() - GAP);
         boxed(ui, card, theme::NEUTRAL_600);
+        let ui = &mut ui.new_child(egui::UiBuilder::new().max_rect(card));
         let inside = card.shrink(PAD).with_min_x(card.left() + PAD + 3.0);
         let title = inside.with_max_y(inside.top() + TITLE);
         let (left, right) = (Align2::LEFT_CENTER, Align2::RIGHT_CENTER);

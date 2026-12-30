@@ -1,6 +1,6 @@
 //! From the messages of OSC to orders.
 
-use fl_model::{Argument, ControlAction, osc_arguments};
+use fl_model::{Argument, ControlAction, Desk, Level, Strip, osc_arguments};
 use rosc::{OscMessage, OscPacket, OscType};
 
 use crate::Order;
@@ -42,6 +42,12 @@ fn order(message: &OscMessage) -> Option<Order> {
             _ => None,
         };
     }
+    if let Some(output) = what.strip_prefix("output/") {
+        let (place, what) = output.split_once('/')?;
+        let place = place.parse().ok()?;
+        let change = strip(what, first)?;
+        return Some(Order::Output { place, change });
+    }
     if first.is_some_and(is_release) {
         return None;
     }
@@ -60,6 +66,33 @@ fn order(message: &OscMessage) -> Option<Order> {
         }
     };
     Some(Order::Do(action))
+}
+
+/// What a message says of an output (R163). Here a 0 is a value.
+fn strip(what: &str, first: Option<&OscType>) -> Option<Strip> {
+    match (what, first) {
+        ("mute", None) => Some(Strip::TurnMute),
+        ("mute", Some(value)) => Some(Strip::Muted(number(value)? != 0.0)),
+        ("level", Some(value)) => Some(Strip::Level(match number(value)? {
+            db if db <= Desk::LOW => Level::OFF,
+            db => Level::new(db),
+        })),
+        ("fader", Some(value)) => Some(Strip::Level(Desk::OUTPUT.level(number(value)?))),
+        _ => None,
+    }
+}
+
+fn number(argument: &OscType) -> Option<f32> {
+    let number = match argument {
+        OscType::Int(value) => *value as f32,
+        OscType::Long(value) => *value as f32,
+        OscType::Float(value) => *value,
+        OscType::Double(value) => *value as f32,
+        OscType::Bool(value) => f32::from(u8::from(*value)),
+        _ => return None,
+    };
+    // Without an end it is silence, or the top.
+    (!number.is_nan()).then_some(number)
 }
 
 /// The datagram of a message to another device. `None`: it is not well written.

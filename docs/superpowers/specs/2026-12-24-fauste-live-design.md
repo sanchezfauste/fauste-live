@@ -168,7 +168,7 @@ Each rule has at least one test with its number.
 
 ### 4.3 Fades and stops
 
-- **R10** A fade starts from the level the voice has at that moment and replaces a fade in progress on it. With no voice sounding it does nothing but say so.
+- **R10** A fade starts from the level the voice has at that moment and replaces a fade in progress on it. With no voice sounding it does nothing but say so. One that stops its target also discards it if it still waits (R41), as a stop does.
 - **R11** **Fade stop all** fades every voice to silence in `stop.fade_ms` (2000) and stops it. It also abandons a cue waiting to load (R8). Used again while it fades, it is a panic.
 - **R12** **Panic** silences everything with a de-click (`engine.declick_ms`, 5) and discards every pending action.
 - **R13** Neither moves the standby, so GO can go on with the show.
@@ -264,6 +264,8 @@ Each rule has at least one test with its number.
 - **R61** The show can be controlled by MIDI and by OSC, each of them off until the operator turns it on. What arrives does the same as the operator: GO, fade and stop all, panic, the next and the previous cue on standby, and a button of the panel. Every rule holds for it, first of all R5 and those of the mode, and it can never edit.
 - **R62** The operator teaches each message by sending it: a note, a controller or a program of any MIDI input. Meanwhile it does nothing to the show. A message does one thing. One press is one message, however the device sends it: the release does nothing, and a pedal that sweeps its values counts once until it goes back below the middle.
 - **R63** OSC has its own addresses, under `/fauste`. A number 0 or a false as first argument is a release and does nothing. It listens to this computer only, unless the operator opens it to the network, which the application says is not protected.
+- **R163** By OSC, the output in each place has its level in decibels, its fader from 0 to 1 and its mute, which without a value turns. There a 0 is a value and not a release.
+- **R164** A controller can be taught to be the fader of an output, or its mute. The fader takes the level only from when it passes by it, and lets go if the level is moved from another place, so nothing jumps. Its steps have silence, 0 dB and the top.
 - **R64** An order that could not be attended to within a second is discarded, because a late GO is worse than none. The two that stop are always done.
 - **R65** Nothing outside holds the show: an input that is unplugged is told and is taken again when it returns, a port that is busy is told, and what cannot be understood is ignored.
 
@@ -288,6 +290,7 @@ Each rule has at least one test with its number.
 ### 4.20 Levels and proof of the outputs (Phase 7)
 
 - **R76** Each output has a level on this computer, kept with its patch and never in the show. It is over the level of every cue that goes to it and changes with no jump in what sounds. It can be changed in Show, because a room with an audience asks for it. An output of a show that was never here is at 0 dB.
+- **R162** Each output can be muted on this computer, also in Show. It keeps its level, changes with no jump, and stays muted after closing. Nobody has to look for why there is no sound: its meter says so always, and so does the check.
 - **R77** In Rehearsal an output can be tried with a tone of 1 kHz, `output.tone_db` (18) below full scale and at the level of the output, for `output.tone_ms` (1000): in stereo, the left and then the right. It is no cue: the show does not know of it. The stops and going to Show end it, and Show refuses it.
 
 ### 4.21 Files that change (Phase 7)
@@ -383,6 +386,7 @@ Same identity as Fauste Player: the dark Nocturne theme, square corners, Inter a
 - **U53** The list has a column for each time of a cue: **before** it, how long it lasts, and **after** it, with the sign of continue or follow. The one that runs is a bar that fills, with what has passed inside. The kind of a cue is a sign beside its number, with its name in words when the pointer is over it. In a narrow list the outputs have no column, and on a small screen the times go back to signs beside the name.
 - **U54** The names of the pages are always seen in the panel, with the buttons that make one, rename it and delete it. Page down and Page up, which can be changed, turn them; after the last comes the first. A button that already had one of those keys keeps it.
 - **U55** Where the window is at least 1260 points wide, what sounds is a column of cards at the right, with the waveform, what was played and of how much, what is left, the level and the three buttons (U51); the outputs are in a strip under everything. It is always there, also in silence, so nothing moves. With the panel open the details of a cue, which would not fit, are a window over the panel, or over the list if the cue is of the panel. In a narrower window what sounds stays under the list.
+- **U57** The mixer has a strip for each output, side by side as in a desk: its name, its highest peak, an upright fader with its scale, its meter with another, its figure and its mute. It is a window over the list, which stops neither GO nor the keys, and is used in Show too.
 - **U25** Every page can be used on a phone in every language: a long text takes more lines, and its control stays on the screen.
 
 ## 8. Latency of GO
@@ -480,7 +484,7 @@ A remote that loses the network never repeats an old GO when it reconnects. This
 4. Groups in order (R97 to R100).
 5. Times of the day (R101 to R106, U28).
 6. Several cues at once (R150, R151, U40, U41).
-7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R161, U42 to U52).
+7. Groups that are seen, levels that match by themselves, and the window of a cue (R152 to R164, U42 to U57).
 
 ### Plans of Phase 7
 

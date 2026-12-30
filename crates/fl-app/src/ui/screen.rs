@@ -115,6 +115,8 @@ pub(super) enum Page {
     /// The part of its file that a cue plays.
     Part(CueId),
     Outputs,
+    /// The strips of the outputs (U57).
+    Mixer,
     Settings,
     /// What would not work (R52).
     Check,
@@ -1151,6 +1153,7 @@ impl Screen {
                     .show(ui, |ui| self.part_page(ui, cue));
             }
             Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
+            Page::Mixer => self.mixer(ui),
             Page::Settings => self.scroll(ui, "settings", Self::settings),
             Page::Check => self.scroll(ui, "check", Self::check_page),
             Page::Portable => self.scroll(ui, "portable", Self::portable_page),

@@ -204,6 +204,7 @@ impl Screen {
         }
         for (key, page) in [
             ("bar-check", Page::Check),
+            ("bar-mixer", Page::Mixer),
             ("bar-outputs", Page::Outputs),
             ("bar-settings", Page::Settings),
             ("menu-remote", Page::Remote),

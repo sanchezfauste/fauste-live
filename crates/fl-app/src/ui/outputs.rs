@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use egui::{ComboBox, RichText, Ui};
 use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
-use fl_model::{DeviceRef, Edit, Layout, Output, Route};
+use fl_model::{DeviceRef, Edit, Layout, Output, Route, Strip};
 
 use super::fader;
 use super::screen::{Field, Request, Screen};
@@ -118,7 +118,7 @@ impl Screen {
         // Also in Show: a room with an audience asks for it (R76).
         let label = self.tr.t("output-level");
         if let Some(level) = fader::level(ui, &label, self.view.patch.level(output.id)) {
-            self.change_patch(|patch| patch.set_level(output.id, level));
+            self.change_strip(output.id, Strip::Level(level));
         }
         let mut states = self.view.state.outputs.iter();
         let Some(state) = states.find(|state| state.output == output.id).cloned() else {

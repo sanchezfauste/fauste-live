@@ -57,7 +57,8 @@ The user guide is in English, with AI translations into ten more languages.
 - **Ready in a moment:** trim the silences and match the loudness of a cue, a scene or
   the whole show, and undo it in one step.
 - **No surprises:** the end of each cue is told, the meters hold their peaks and say if
-  the sum went over, and each output has its own level and a tone to try it.
+  the sum went over, and a mixer has a fader,
+  a meter and a mute for each output, on the screen or from a MIDI or OSC controller.
 - **A panel with pages,** which takes the files that are dropped on it and the width that
   you give it.
 - **Cues that fire cues:** a wait before any cue, the next one from its start or

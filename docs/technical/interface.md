@@ -23,6 +23,7 @@ and sends what the operator does. It decides nothing about the show.
 | `portable` | The copy of the show with its media: its progress and how it ended. The window makes it on a thread of its own |
 | `check` | What would not work, with the way to it, and the reading of whole files, which the window does on a thread of its own |
 | `meters` | The levels of the outputs, with their peaks (U22) |
+| `mixer` | The strip of each output: `fader` and `meters`, upright (U57) |
 | `cards` | What sounds as cards in a column, where there is room (U55). `sounding` has the strip of the other sizes, and what both share |
 | `clocks` | The three times of a cue in the list, and which one runs (U53) |
 | `pages` | The pages of the panel (R80, R81, U54) |

@@ -1,7 +1,7 @@
 //! The level of an output and the tone that tries it (R76, R77).
 
 use fl_engine::director::EngineNotice;
-use fl_model::{Command, Edit, Layout, Level, Mode, Notice, OutputId};
+use fl_model::{Command, Edit, Layout, Level, Mode, Notice, OutputId, Strip};
 
 use crate::support::{BLOCK, RATE, Rig, Running, channel, device_ref, sample};
 
@@ -56,6 +56,41 @@ fn r76_the_level_of_an_output_is_over_that_of_its_cues() {
     let step = gains.windows(2).map(|two| (two[1] - two[0]).abs());
     assert!(step.fold(0.0, f32::max) < 0.05, "with no jump");
     assert_eq!(run.state().voices.len(), 1);
+}
+
+#[test]
+fn r162_mute_is_silence_with_no_jump_and_comes_back() {
+    let (mut rig, output) = rig();
+    rig.cue(RATE as usize * 3);
+    let mut run = rig.start();
+    run.go();
+    run.left(3);
+    for (change, end) in [(Strip::Muted(true), 0.0), (Strip::TurnMute, 1.0)] {
+        run.director.set_strip(output, change, run.now);
+        let out = run.left(6);
+        let last = out[BLOCK * 6 - 64..]
+            .iter()
+            .fold(0.0, |a: f32, b| a.max(b.abs()));
+        assert_eq!(last > 0.01, end > 0.0, "{change:?}");
+        let step = out.windows(2).map(|two| (two[1] - two[0]).abs());
+        assert!(step.fold(0.0, f32::max) < 0.1, "with no jump");
+    }
+    assert_eq!(run.director.patch().level(output), Level::UNITY);
+}
+
+#[test]
+fn r164_a_controller_moves_nothing_until_it_passes_by_the_level() {
+    let (mut rig, output) = rig();
+    rig.patch.set_level(output, Level::new(-20.0));
+    let mut run = rig.start();
+    let mut to = |at| {
+        run.director.set_strip(output, Strip::Travel(at), run.now);
+        run.director.patch().level(output).db()
+    };
+    assert_eq!(to(0.9), -20.0);
+    assert_eq!(to(0.8), -20.0);
+    assert!(to(0.05) < -40.0);
+    assert!(to(0.8) > 0.0);
 }
 
 #[test]

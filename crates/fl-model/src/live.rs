@@ -1377,7 +1377,7 @@ impl Live {
             // With nothing to fade the chain keeps its time.
             CueKind::Fade(fade) => {
                 let end = at + millis(fade.duration_ms);
-                (self.fade(id, &fade), End::At(end))
+                (self.fade(id, &fade, link.chain), End::At(end))
             }
             CueKind::Stop(stop) => {
                 let end = at + millis(stop.fade_ms);
@@ -1656,12 +1656,14 @@ impl Live {
         Some((voice, actions))
     }
 
-    fn fade(&mut self, id: CueId, fade: &FadeCue) -> Vec<Action> {
+    fn fade(&mut self, id: CueId, fade: &FadeCue, chain: u64) -> Vec<Action> {
         let mut actions = Vec::new();
         let targets = self.reaches(fade.target);
         // What the group has not fired yet would start after its end (R158).
         let mut reached = fade.stop_target && self.quiet(fade.target);
         if fade.stop_target {
+            // Nor does it start after it if it still waits.
+            reached |= self.discard_waiting(StopTarget::Cue(fade.target), chain);
             for target in &targets {
                 reached |= self.black_of(StopTarget::Cue(*target), fade.duration_ms);
             }
@@ -1716,6 +1718,21 @@ impl Live {
         actions
     }
 
+    /// What waits to fire it is discarded. What the chain of the cue that
+    /// stops it will fire is for after it, and stays (R45).
+    fn discard_waiting(&mut self, target: StopTarget, chain: u64) -> bool {
+        let show = &self.show;
+        self.chains.discard(|entry| {
+            entry.link.chain != chain
+                && match target {
+                    StopTarget::Cue(target) => {
+                        entry.fires(show).is_some_and(|next| next.cue == target)
+                    }
+                    StopTarget::All => true,
+                }
+        })
+    }
+
     fn stop(&mut self, id: CueId, stop: StopCue, chain: u64, now: Duration) -> Vec<Action> {
         let targets = match stop.target {
             StopTarget::Cue(target) => self.reaches(target),
@@ -1729,17 +1746,7 @@ impl Live {
             StopTarget::Cue(target) => self.quiet(target),
             StopTarget::All => false,
         };
-        // What its own chain will fire is for after it (R45).
-        let show = &self.show;
-        let waited = self.chains.discard(|entry| {
-            entry.link.chain != chain
-                && match stop.target {
-                    StopTarget::Cue(target) => {
-                        entry.fires(show).is_some_and(|next| next.cue == target)
-                    }
-                    StopTarget::All => true,
-                }
-        });
+        let waited = self.discard_waiting(stop.target, chain);
         let mut seen = self.black_of(stop.target, stop.fade_ms);
         for target in &targets {
             seen |= self.black_of(StopTarget::Cue(*target), stop.fade_ms);

@@ -27,7 +27,7 @@ use fl_model::{
     CueKind, Destination, DeviceRef, Duck, Edit, Event, Fault, Fit, GoToCue, GroupCue, Layout,
     Level, Live, Media, Message, MessageCue, Mode, NewCue, NewScene, Notice, OutputId, Patch,
     Picture, Place as FlPlace, Problem, Row, SceneId, ScreenRef, Send, Show, StillCue, StopCue,
-    StopTarget, Then, Trigger, Unsent, VoiceId, Wall,
+    StopTarget, Strip, Then, Trigger, Unsent, VoiceId, Wall,
 };
 use fl_store::Portable;
 
@@ -282,6 +282,11 @@ impl Stage {
                         }));
                     }
                     Request::Engine(ToEngine::Tone(output)) => self.tone = *output,
+                    Request::Engine(ToEngine::Strip(output, change)) => match change {
+                        Strip::Level(level) => self.patch.set_level(*output, *level),
+                        Strip::Muted(muted) => self.patch.set_muted(*output, *muted),
+                        _ => panic!("{change:?} is of the controllers"),
+                    },
                     Request::Engine(ToEngine::SetPatch(patch)) => self.patch = patch.clone(),
                     Request::Engine(ToEngine::SetConfig(config)) => {
                         self.config = Config::clone(config);
@@ -3036,6 +3041,67 @@ fn r76_the_level_of_an_output_changes_also_in_show() {
 }
 
 #[test]
+fn u57_the_mixer_has_a_strip_for_each_output() {
+    let mut s = Stage::new();
+    let add = Edit::AddOutput {
+        name: "Effects".into(),
+        layout: Layout::Stereo,
+    };
+    s.live.apply(Command::Edit(add), s.now, &s.config);
+    s.tell();
+    s.settle();
+    // Also in Show, where a room with an audience asks for it.
+    s.click("Show mode");
+    s.click("Mixer");
+    let outputs: Vec<_> = s.live.show().outputs.iter().map(|o| o.id).collect();
+    s.click("Mute Effects");
+    assert!(s.patch.is_muted(outputs[1]) && !s.patch.is_muted(outputs[0]));
+    assert!(s.sees("Effects: muted"), "the strip at the bottom says so");
+    let fader = s.h.get_by_role_and_label(Role::Slider, "Level of Main");
+    let rect = fader.rect();
+    assert!(rect.height() > 2.0 * rect.width(), "{rect}");
+    // Up is louder. A press alone moves nothing.
+    let from = rect.center();
+    s.h.drag_at(from);
+    s.h.step();
+    s.settle();
+    assert_eq!(s.patch.level(outputs[0]).db(), 0.0);
+    s.h.hover_at(from + vec2(0.0, 40.0));
+    s.settle();
+    s.h.drop_at(from + vec2(0.0, 40.0));
+    s.settle();
+    let low = s.patch.level(outputs[0]).db();
+    assert!(low < -2.0, "{low}");
+    // GO and the keys go on.
+    s.key(Key::Space);
+    assert_eq!(s.live.voices().len(), 1);
+    s.click("Mute Effects");
+    assert_eq!(s.patch.level(outputs[1]), Level::UNITY);
+    assert!(!s.patch.is_muted(outputs[1]));
+}
+
+#[test]
+fn u57_the_mixer_fits_on_a_phone() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.click("Menu");
+        s.click("Mixer");
+        let mute = s.h.get_by_label("Mute Main").rect();
+        assert!(mute.right() <= size.x && mute.height() >= 40.0, "{mute}");
+    }
+}
+
+#[test]
+fn r164_a_controller_is_taught_for_each_output() {
+    let mut s = Stage::new();
+    s.config.control.midi = true;
+    s.send(ToInterface::Config(Box::new(s.config.clone())));
+    s.settle();
+    s.settings("Control from outside");
+    assert!(s.sees("Level of 1 Main") && s.sees("Mute of 1 Main"));
+}
+
+#[test]
 fn r77_an_output_is_tried_only_in_rehearsal() {
     let mut s = Stage::new();
     s.click("Outputs");
@@ -3271,6 +3337,42 @@ fn u55_what_sounds_is_at_the_right_and_nothing_moves() {
         s.click("Stop 1.1 Overture");
         let cue = s.cues()[0];
         assert_eq!(s.commands(), [Command::StopCue(cue)]);
+    }
+}
+
+#[test]
+fn u55_the_cards_do_not_cover_one_another() {
+    let mut s = large(false);
+    s.key(Key::Space);
+    s.now += Duration::from_secs(2);
+    s.key(Key::Space);
+    let stop = |name: &str| s.h.get_by_label(name).rect().top();
+    let (first, second) = (stop("Stop 1.1 Overture"), stop("Stop 1.2 Rain"));
+    // A whole card is 114 points high, and 6 apart from the next one.
+    assert_eq!((second - first).abs(), 120.0);
+}
+
+#[test]
+fn u54_the_pencil_of_a_button_does_not_fire_it() {
+    for touch in [false, true] {
+        let mut s = Stage::on(show(2), vec2(1440.0, 860.0), touch);
+        s.button("Horn");
+        s.settle();
+        s.commands();
+        let pencil = s.h.get_by_label("Details of Horn").rect().center();
+        s.h.hover_at(pencil);
+        s.settle();
+        for pressed in [true, false] {
+            s.h.event(egui::Event::PointerButton {
+                pos: pencil,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            s.h.step();
+        }
+        s.settle();
+        assert_eq!(s.commands(), [], "touch: {touch}");
     }
 }
 

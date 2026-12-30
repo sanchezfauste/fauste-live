@@ -12,7 +12,7 @@ mod worker;
 
 use std::time::Instant;
 
-use fl_model::{ControlAction, Trigger};
+use fl_model::{ControlAction, Strip, Trigger};
 use serde::{Deserialize, Serialize};
 
 pub use inputs::{Inputs, OnMessage, Port, SystemInputs};
@@ -21,11 +21,16 @@ pub use outputs::{Outputs, SendBytes, SystemOutputs};
 pub use worker::Control;
 
 /// What somebody outside asks for.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Order {
     Do(ControlAction),
     /// The first cue of the list with this number, on standby.
     Standby(String),
+    /// The strip of the output in this place, from 1 (R163, R164).
+    Output {
+        place: u32,
+        change: Strip,
+    },
 }
 
 /// What there is at the other side.
@@ -37,7 +42,7 @@ pub struct Status {
     pub osc_error: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     Order {
         order: Order,

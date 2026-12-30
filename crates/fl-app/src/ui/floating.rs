@@ -5,6 +5,7 @@ use egui::{RichText, Stroke, Ui, Vec2, vec2};
 use egui_phosphor::regular as icon;
 
 use super::controls::named;
+use super::mixer::STRIP;
 use super::screen::{DETAILS, Page, Screen, Selected};
 use super::theme;
 
@@ -129,6 +130,12 @@ impl Screen {
                 let title = self.tr.t("settings-title");
                 self.floating(ctx, "settings-window", &title, &room, Self::sections);
                 return;
+            }
+            Page::Mixer => {
+                let strips = self.view.show.outputs.len() as f32;
+                room.size = vec2(strips * (STRIP + 8.0) + 40.0, 520.0).max(vec2(440.0, 0.0));
+                room.least.y = 330.0;
+                ("mixer-window", self.tr.t("bar-mixer"))
             }
             Page::Check => ("check-window", self.tr.t("check-title")),
             Page::Portable => ("portable-window", self.tr.t("portable-title")),
