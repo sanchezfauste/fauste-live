@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.4.0](https://github.com/sanchezfauste/fauste-live/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* **ui:** a safer panel, and a ruler for the meters and the faders ([99ee2cd](https://github.com/sanchezfauste/fauste-live/commit/99ee2cd2a2afdb71e2cf1605dd66391eb441708b))
+* **ui:** the buttons of the panel only fire, stop when pressed again, and fit ([5762842](https://github.com/sanchezfauste/fauste-live/commit/5762842e9f4e8bc6f65d27c101d60bf561dd300c))
+* **ui:** the meters and the faders have a ruler, and more figures ([054f32a](https://github.com/sanchezfauste/fauste-live/commit/054f32af1d90914090dd8fd7c3e8edf53830435c))
+
+
+### Bug Fixes
+
+* **ui:** the rulers part each stretch by the same decibels ([7ea148a](https://github.com/sanchezfauste/fauste-live/commit/7ea148a8e9b888e1d555b38e19b49c83fc0c1f81))
+* **ui:** the scale of a meter goes down to its bottom, and is not so wide ([b3c2838](https://github.com/sanchezfauste/fauste-live/commit/b3c2838823079b34a1564925cdc535042b60bf8c))
+* **ui:** the scale of a meter goes down to its bottom, and is not so wide ([091040d](https://github.com/sanchezfauste/fauste-live/commit/091040d0eba74ff602ec4564c99e2fa63d238600))
+* **ui:** what was played is beside the buttons, over the level ([8623626](https://github.com/sanchezfauste/fauste-live/commit/86236268c135cf1410d6b2641453f5533977f1d3))
+* **ui:** what was played is beside the buttons, over the level ([84683b3](https://github.com/sanchezfauste/fauste-live/commit/84683b3c984fbd0be2bdaa7481c1533f6cd7ec0a))
+
+
+### Documentation
+
+* the translations of the guide follow the English one ([ce4964b](https://github.com/sanchezfauste/fauste-live/commit/ce4964b545f4f6144aa53836f891b27ac0a4282b))
+* the translations of the guide follow the English one ([90f4c06](https://github.com/sanchezfauste/fauste-live/commit/90f4c0643a2589b7986aafe92436ae2120d6d639))
+
 ## [0.3.0](https://github.com/sanchezfauste/fauste-live/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
