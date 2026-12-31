@@ -2393,6 +2393,30 @@ fn u22_the_scale_of_an_output_has_the_figures_that_fit() {
 }
 
 #[test]
+fn u57_the_fader_and_the_meter_of_a_strip_are_as_tall() {
+    for touch in [false, true] {
+        let mut s = Stage::on(show(2), vec2(1440.0, 860.0), touch);
+        s.click("Mixer");
+        s.settle();
+        let shapes = &s.h.output().shapes;
+        let bars = |figure: &str| {
+            let all = shapes.iter().filter_map(|one| painted(&one.shape, figure));
+            // Those of the strip under everything are not of the mixer.
+            let all = all.filter(|place| place.top() < 780.0);
+            all.map(|place| place.center().y).collect::<Vec<f32>>()
+        };
+        let (most, full, ends) = (bars("+12"), bars("0"), bars("-∞"));
+        assert_eq!((most.len(), ends.len()), (1, 2), "touch: {touch}");
+        let level = |a: f32, b: f32| (a - b).abs() < 0.6;
+        assert!(
+            full.iter().any(|at| level(*at, most[0])),
+            "{most:?} {full:?}"
+        );
+        assert!(level(ends[0], ends[1]), "{ends:?}");
+    }
+}
+
+#[test]
 fn u17_the_levels_of_the_outputs_are_over_the_controls() {
     for size in SCREENS {
         let s = Stage::phone(size);
