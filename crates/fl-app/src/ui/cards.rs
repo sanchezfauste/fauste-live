@@ -14,7 +14,7 @@ use super::{theme, widgets};
 /// details.
 const ROOM: f32 = 1260.0;
 /// The outputs, under everything.
-pub(super) const MASTERS: f32 = 46.0;
+pub(super) const MASTERS: f32 = 52.0;
 
 const GAP: f32 = 6.0;
 const PAD: f32 = 9.0;

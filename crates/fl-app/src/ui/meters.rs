@@ -7,6 +7,7 @@ use egui_phosphor::regular as icon;
 use fl_model::OutputId;
 
 use super::compact::Size;
+use super::ruler::{self, FLOOR};
 use super::screen::Screen;
 use super::{theme, widgets};
 
@@ -14,15 +15,21 @@ use super::{theme, widgets};
 pub(super) const METER: f32 = 150.0;
 /// Where there is little room.
 const SMALL: f32 = 90.0;
-/// The bottom of the meters, in decibels.
-const FLOOR: f32 = -60.0;
+/// The widest of an output, where there is room, and what is beside it.
+const WIDEST: f32 = 360.0;
+const BESIDE: f32 = 170.0;
+/// The bars of an output, and its ruler under them: a long tick for each
+/// figure.
+const BARS: f32 = 14.0;
+const LONG: f32 = 5.0;
+const SHORT: f32 = 3.0;
+/// The room of a figure, along the scale and across it.
+const FIGURE: f32 = 21.0;
+const FIGURE_TALL: f32 = 12.0;
 /// How fast a level falls, in decibels per second.
 const FALL: f32 = 30.0;
-/// The marks of the scale.
-const MARKS: [f32; 4] = [-40.0, -30.0, -20.0, -10.0];
-
-/// The room for the figures beside an upright one.
-const SCALE: f32 = 20.0;
+/// The room for the ruler and the figures beside an upright one.
+const SCALE: f32 = 24.0;
 const ZONES: [(f32, f32, Color32); 3] = [
     (FLOOR, -18.0, theme::METER_NORMAL),
     (-18.0, -6.0, theme::METER_WARNING),
@@ -114,8 +121,9 @@ impl Screen {
                 .auto_shrink(false);
             area.show(ui, |ui| {
                 ui.horizontal_top(|ui| {
+                    let each = rect.width() / shown.len().max(1) as f32;
                     for meter in &shown {
-                        self.meter(ui, meter);
+                        self.meter(ui, meter, each - BESIDE);
                     }
                 });
             });
@@ -127,7 +135,7 @@ impl Screen {
         }
     }
 
-    fn meter(&mut self, ui: &mut Ui, meter: &Meter) {
+    fn meter(&mut self, ui: &mut Ui, meter: &Meter, room: f32) {
         let name = &meter.name;
         let (text, colour) = if meter.lost {
             let lost = self.tr.t("output-lost");
@@ -149,25 +157,37 @@ impl Screen {
         ui.label(text.color(colour));
         let height = ui.available_height();
         // The figures of the scale are under the bars, where they fit.
-        let has_scale = height >= 26.0;
+        let has_scale = height >= BARS + LONG + FIGURE_TALL;
         let width = match self.size {
-            Size::Wide => METER,
+            Size::Wide => room.clamp(METER, WIDEST),
             _ => SMALL,
         };
-        let tall = if has_scale { height } else { 14.0 };
+        let tall = if has_scale { height } else { BARS };
         let (rect, response) = ui.allocate_exact_size(vec2(width, tall), Sense::hover());
-        let bars = rect.with_max_y(rect.top() + 14.0);
+        let bars = rect.with_max_y(rect.top() + BARS);
         level_bars(ui, bars, &response, name, &meter.levels.now);
         let painter = ui.painter();
-        for mark in MARKS {
-            let x = place(bars, mark);
-            let line = Stroke::new(1.0, theme::PANEL);
-            painter.vline(x, bars.y_range(), line);
-            if has_scale {
-                let figure = Rect::from_center_size(pos2(x, rect.bottom() - 6.0), vec2(24.0, 12.0));
+        let figures = ruler::figures(bars.width(), FIGURE);
+        if has_scale {
+            let tick = |db: f32, long: f32, colour: Color32| {
+                let line = bars.bottom()..=bars.bottom() + long;
+                painter.vline(place(bars, db), line, Stroke::new(1.0, colour));
+            };
+            for db in ruler::ticks(|db| place(bars, db), &figures, &ruler::DECIBELS) {
+                tick(db, SHORT, theme::NEUTRAL_600);
+            }
+            for mark in figures {
+                tick(mark, LONG, theme::NEUTRAL_400);
+                let at = pos2(place(bars, mark), bars.bottom() + LONG + FIGURE_TALL / 2.0);
+                let figure = Rect::from_center_size(at, vec2(24.0, FIGURE_TALL));
                 let (text, font) = (format!("{mark:.0}"), theme::font(10.0));
                 let center = Align2::CENTER_CENTER;
-                widgets::line(painter, figure, center, &text, font, theme::NEUTRAL_500);
+                widgets::line(painter, figure, center, &text, font, theme::NEUTRAL_400);
+            }
+        } else {
+            for mark in figures {
+                let line = Stroke::new(1.0, theme::PANEL);
+                painter.vline(place(bars, mark), bars.y_range(), line);
             }
         }
         let count = meter.levels.held.len().max(1) as f32;
@@ -230,7 +250,7 @@ pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Level
     let now = levels.map_or(&silent[..], |levels| &levels.now);
     speak(&response, name, now);
     let bars = rect.with_max_x(rect.right() - SCALE);
-    let y = |db: f32| bars.bottom() - bars.height() * ((db - FLOOR) / -FLOOR).clamp(0.0, 1.0);
+    let y = |db: f32| bars.bottom() - bars.height() * ruler::share(db);
     let painter = ui.painter();
     let width = bars.width() / now.len().max(1) as f32;
     for (channel, level) in now.iter().enumerate() {
@@ -248,11 +268,19 @@ pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Level
             painter.hline(bar.x_range(), y(*held), Stroke::new(2.0, theme::TEXT));
         }
     }
-    for mark in MARKS.into_iter().chain([-50.0, 0.0]) {
+    let figures = ruler::figures(bars.height(), FIGURE_TALL);
+    let tick = |db: f32, long: f32, colour: Color32| {
+        let line = bars.right()..=bars.right() + long;
+        painter.hline(line, y(db), Stroke::new(1.0, colour));
+    };
+    for db in ruler::ticks(|db| -y(db), &figures, &ruler::DECIBELS) {
+        tick(db, SHORT, theme::NEUTRAL_600);
+    }
+    for mark in figures {
+        tick(mark, LONG, theme::NEUTRAL_400);
         let at = y(mark);
-        painter.hline(bars.x_range(), at, Stroke::new(1.0, theme::PANEL));
         let place = Rect::from_min_max(
-            pos2(bars.right() + 2.0, at - 6.0),
+            pos2(bars.right() + LONG + 2.0, at - 6.0),
             pos2(rect.right(), at + 6.0),
         );
         let (corner, font) = (Align2::LEFT_CENTER, theme::font(9.5));
@@ -262,7 +290,7 @@ pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Level
             corner,
             &format!("{mark:.0}"),
             font,
-            theme::NEUTRAL_500,
+            theme::NEUTRAL_400,
         );
     }
 }
@@ -288,7 +316,7 @@ pub(super) fn fall(before: Option<&Vec<f32>>, peaks: &[f32], dt: f32) -> Vec<f32
 }
 
 fn place(bar: Rect, db: f32) -> f32 {
-    bar.left() + bar.width() * ((db - FLOOR) / -FLOOR).clamp(0.0, 1.0)
+    bar.left() + bar.width() * ruler::share(db)
 }
 
 /// A bar for each channel.

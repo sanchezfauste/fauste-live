@@ -8,7 +8,7 @@ use egui::{
 };
 use fl_model::{Balance, Desk, Level};
 
-use super::{theme, widgets};
+use super::{ruler, theme, widgets};
 
 /// The lowest level of the faders. The end is silence.
 const LOW: f32 = Desk::LOW;
@@ -103,6 +103,8 @@ struct Fader<'a> {
     from: f32,
     /// The marks, the first ones before the others if they do not fit.
     marks: &'a [f32],
+    /// How far apart the ticks between two figures may be.
+    steps: &'static [f32],
     mark: fn(f32) -> String,
     figure: fn(f64) -> String,
     parse: fn(&str) -> Option<f64>,
@@ -288,17 +290,20 @@ impl Fader<'_> {
         let painter = ui.painter();
         let along = |value: f32| self.travel.at(value) * slot.long();
         let (cap_long, cap_wide) = slot.turned(cap);
-        // The marks: a notch at both sides of the slot, and its figure if it fits.
+        // A notch at both sides of the slot.
+        let notch = |at: f32, long: f32, colour: Color32| {
+            for side in [-1.0, 1.0] {
+                let from = SLOT / 2.0 + 2.0;
+                let to = from + (cap_wide / 2.0 - 2.0 - from) * long;
+                let ends = [from, to].map(|across| slot.place(at, side * across));
+                painter.line_segment(ends, Stroke::new(1.0, colour));
+            }
+        };
+        // The marks whose figure fits, and the ruler between them.
         let mut taken: Vec<egui::Rangef> = Vec::new();
+        let mut figures: Vec<f32> = Vec::new();
         for mark in self.marks {
             let at = along(*mark);
-            for side in [-1.0, 1.0] {
-                let notch = [
-                    slot.place(at, side * (SLOT / 2.0 + 2.0)),
-                    slot.place(at, side * (cap_wide / 2.0 - 2.0)),
-                ];
-                painter.line_segment(notch, Stroke::new(1.0, theme::NEUTRAL_700));
-            }
             let text = (self.mark)(*mark);
             let text = painter.layout_no_wrap(text, theme::font(9.5), theme::NEUTRAL_500);
             let half = slot.turned(text.size()).0 / 2.0;
@@ -315,7 +320,13 @@ impl Fader<'_> {
                 let top = corner.anchor_size(from, text.size());
                 painter.galley(top.min, text, theme::NEUTRAL_500);
                 taken.push(place);
+                figures.push(*mark);
+                notch(at, 1.0, theme::NEUTRAL_500);
             }
+        }
+        figures.sort_by(f32::total_cmp);
+        for tick in ruler::ticks(along, &figures, self.steps) {
+            notch(along(tick), 0.5, theme::NEUTRAL_600);
         }
         // The slot, sunk and lit up to the cap.
         let line = |from: f32, to: f32| {
@@ -407,7 +418,10 @@ pub(super) fn strip(
 }
 
 fn marks(most: f32) -> Vec<f32> {
-    let marks = [LOW, most, 0.0, -12.0, -6.0, -20.0, -40.0, -30.0, 6.0, -3.0];
+    let marks = [
+        LOW, most, 0.0, -12.0, -6.0, -20.0, -40.0, -30.0, 6.0, -3.0, 3.0, 9.0, -9.0, -50.0, -16.0,
+        -25.0,
+    ];
     marks.into_iter().filter(|mark| *mark <= most).collect()
 }
 
@@ -422,6 +436,7 @@ fn desk(marks: &[f32], most: f32) -> Fader<'_> {
         step: 0.1,
         from: LOW,
         marks,
+        steps: &ruler::DECIBELS,
         mark: |db| match db {
             LOW => "-∞".to_owned(),
             0.0 => "0".to_owned(),
@@ -454,7 +469,8 @@ pub(super) fn balance(ui: &mut Ui, label: &str, balance: Balance) -> Option<Bala
         rest: 0.0,
         step: 1.0,
         from: 0.0,
-        marks: &[-100.0, 100.0, 0.0, -50.0, 50.0],
+        marks: &[-100.0, 100.0, 0.0, -50.0, 50.0, -25.0, 25.0, -75.0, 75.0],
+        steps: &[5.0, 12.5, 25.0],
         mark: |side| match side {
             0.0 => "0".to_owned(),
             side => format!("{side:+.0}"),

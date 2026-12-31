@@ -287,14 +287,14 @@ capture guide/panel.png 438x294+645+282
 capture guide/sounding.png 335x310+1094+282
 click "$panel" 19
 park
-capture guide/list.png 1071x504+12+282
+capture guide/list.png 1071x498+12+282
 click "$mixer" 19
 park
 capture_window guide/mixer.png 700 330 6
 click "$mixer" 19
 
 # The details of a cue at the side, its menu, and those of other kinds.
-readonly DETAILS=352x536+731+282
+readonly DETAILS=352x528+731+282
 details() {
     click 400 "$(row "$2")"
     sleep 1

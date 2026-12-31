@@ -2380,6 +2380,19 @@ fn u17_a_cue_that_sounds_can_be_stopped() {
 }
 
 #[test]
+fn u22_the_scale_of_an_output_has_the_figures_that_fit() {
+    let s = Stage::on(show(2), vec2(1440.0, 860.0), false);
+    let meter = s.h.get_by_role(Role::Meter).rect();
+    assert!(meter.width() > 200.0, "{meter}");
+    let shapes = &s.h.output().shapes;
+    for figure in ["-40", "-30", "-20", "-15", "-10", "-5", "0"] {
+        let mut places = shapes.iter().filter_map(|one| painted(&one.shape, figure));
+        let under = |place: egui::Rect| meter.expand(20.0).contains_rect(place);
+        assert!(places.any(under), "{figure} at {meter}");
+    }
+}
+
+#[test]
 fn u17_the_levels_of_the_outputs_are_over_the_controls() {
     for size in SCREENS {
         let s = Stage::phone(size);

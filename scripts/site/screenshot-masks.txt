@@ -9,7 +9,7 @@ main-screen.png 1335,400,96,28 # its card: what is left, the playhead and the me
 main-screen.png 1115,428,320,44
 main-screen.png 1115,472,165,28
 main-screen.png 1335,520,96,28 # 2.3: what is left to come in
-main-screen.png 60,812,1380,26 # the meters of the outputs
+main-screen.png 60,804,1380,30 # the meters of the outputs
 
 guide/list.png 666,200,228,36
 guide/sounding.png 245,113,85,30
