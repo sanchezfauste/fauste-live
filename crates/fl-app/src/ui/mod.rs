@@ -27,6 +27,7 @@ mod part;
 mod portable;
 mod propose;
 mod remote;
+pub mod ruler;
 pub mod screen;
 mod settings;
 mod settings_of;

@@ -329,7 +329,6 @@ panel-close = Zamknij panel
 panel-add = Dodaj do panelu
 panel-empty = Cue uruchamiane w dowolnej chwili, przyciskiem lub klawiszem. GO nigdy do nich nie dochodzi. Dodaj pierwszy za pomocą +.
 panel-fire = Uruchom { $cue }
-panel-edit = Szczegóły { $cue }
 panel-details = Szczegóły…
 panel-earlier = Przesuń wcześniej
 panel-later = Przesuń później

@@ -471,8 +471,8 @@ pub struct Button {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Again {
-    #[default]
     Restart,
+    #[default]
     Stop,
     /// Another one, over it.
     Over,

@@ -16,7 +16,7 @@ const GAP: f32 = 8.0;
 const INSIDE: f32 = 10.0;
 /// The fader with its marks, and the meter with its scale.
 const FADER: f32 = 52.0;
-const METER: f32 = 38.0;
+const METER: f32 = 42.0;
 /// No strip is shorter: the fader could not be used.
 const LEAST: f32 = 200.0;
 /// With less than this, all the height is for the strips.

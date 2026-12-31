@@ -326,7 +326,6 @@ panel-close = Chiudi il pannello
 panel-add = Aggiungi al pannello
 panel-empty = Cue che si lanciano in qualsiasi momento, con un pulsante o un tasto. GO non li raggiunge mai. Aggiungi il primo con +.
 panel-fire = Lancia { $cue }
-panel-edit = Dettagli di { $cue }
 panel-details = Dettagli…
 panel-earlier = Sposta prima
 panel-later = Sposta dopo

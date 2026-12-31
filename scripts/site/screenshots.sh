@@ -287,14 +287,14 @@ capture guide/panel.png 438x294+645+282
 capture guide/sounding.png 335x310+1094+282
 click "$panel" 19
 park
-capture guide/list.png 1071x504+12+282
+capture guide/list.png 1071x498+12+282
 click "$mixer" 19
 park
 capture_window guide/mixer.png 700 330 6
 click "$mixer" 19
 
 # The details of a cue at the side, its menu, and those of other kinds.
-readonly DETAILS=352x536+731+282
+readonly DETAILS=352x528+731+282
 details() {
     click 400 "$(row "$2")"
     sleep 1
@@ -330,7 +330,8 @@ click 100 "$(row 0)"
 # A button of the panel.
 click 1049 309
 click "$panel" 19
-click 841 386
+click 700 400 3
+click 730 418
 sleep 1
 # What is only of a button is under the rest.
 run xdotool mousemove 250 720 click --repeat 12 5

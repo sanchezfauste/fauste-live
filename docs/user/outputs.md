@@ -75,8 +75,8 @@ The faders and the mutes can also be [moved from a MIDI controller or by OSC](co
 
 ## The meters
 
-At the bottom of the window, each output has its level, in decibels below full scale. The white
-mark holds the last peak, and the figure is the highest one so far. If it turns red, the
+At the bottom of the window, each output has its level, in decibels below full scale, over a ruler
+with more figures the more room there is. The white mark holds the last peak, and the figure is the highest one so far. If it turns red, the
 sum of the cues went over full scale and the sound was cut: lower that output, or the
 cues that sound together, and press the figure to start again.
 
