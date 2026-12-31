@@ -32,5 +32,10 @@ for lang in "${langs[@]}"; do
         continue
     fi
     echo "localized-screenshots.sh: $lang ($locale)" >&2
-    "$root/scripts/site/screenshots.sh" --lang "$locale" --out "$out/$lang"
+    # A start that fails in CI once in many does not stop a release; what it
+    # said is in the log.
+    "$root/scripts/site/screenshots.sh" --lang "$locale" --out "$out/$lang" || {
+        echo "localized-screenshots.sh: $lang failed; once more" >&2
+        "$root/scripts/site/screenshots.sh" --lang "$locale" --out "$out/$lang"
+    }
 done

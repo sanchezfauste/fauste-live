@@ -251,7 +251,13 @@ start_app() {
     wait_for 10 run xdotool getdisplaygeometry || die "Xvfb did not start"
     run "$app" >"$work/app.out" 2>&1 &
     app_pid=$!
-    wait_for 30 window_id || die "no window (see $work/app.out)"
+    if ! wait_for 30 window_id; then
+        # What it said and what runs, as in CI nothing else is left of it.
+        kill -0 "$app_pid" 2>/dev/null && log "the application still runs" || log "the application ended"
+        sed 's/^/app.out: /' "$work/app.out" >&2
+        ps -eo pid,ppid,etimes,stat,args | grep 'release/[f]auste-live' | cut -c1-160 >&2 || true
+        die "no window"
+    fi
     win=$(window_id)
     run xdotool windowmove "$win" 0 0 windowsize "$win" "$WIDE" "$TALL"
     wait_for 30 projecting || die "the projection did not open"
