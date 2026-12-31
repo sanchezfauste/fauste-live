@@ -4,21 +4,24 @@ Le panneau contient des cues lancés à tout moment : une sonnette, un télépho
 de la liste. GO ne les atteint jamais, et en lancer un ne change jamais le cue prêt.
 
 Appuyez sur **Panneau** pour l'afficher ou le masquer, et sur **+** pour ajouter des sons. Chacun
-est un bouton, qui agit dès qu'on appuie dessus. Le carré du haut arrête tout ce qui sonne du
-panneau, sur toutes les pages, et ne touche pas à la liste.
+est un bouton, qui agit dès qu'on appuie dessus ; si on appuie encore pendant qu'il sonne, il
+s'arrête en fondu. Le carré du haut arrête tout ce qui sonne du panneau, sur toutes les pages, et
+ne touche pas à la liste.
 
 ![Le panneau, avec deux pages](../../images/guide/panel.png)
 
-Un clic droit sur un bouton ouvre son menu : l'arrêter, le configurer, lui donner une **couleur**,
-le copier ou le déplacer. Avec une couleur pour chaque type de son, vous les trouvez d'un coup
-d'œil. Pendant qu'un bouton sonne, sa couleur le remplit depuis la gauche jusqu'où il a sonné. Un
-bouton sans couleur se remplit de rouge.
+Un clic droit sur un bouton, ou un doigt qui reste dessus, ouvre son menu et ne le lance pas :
+l'arrêter, ouvrir ses détails, lui donner une **couleur**, le copier ou le déplacer. Avec une
+couleur pour chaque type de son, vous les trouvez d'un coup d'œil. Pendant qu'un bouton sonne, sa
+couleur le remplit depuis la gauche jusqu'où il a sonné. Un bouton sans couleur se remplit de
+rouge.
 
-Le crayon ouvre ses détails, avec ce qui est propre au panneau :
+**Détails…**, dans ce menu, contient ce qui est propre au panneau :
 
 - **Touche :** la touche du clavier qui le lance. Les touches du spectacle, comme celle de GO, ne
   peuvent pas être utilisées.
-- **Si on appuie pendant qu'il sonne :** il recommence, il s'arrête en fondu, ou un autre sonne par-dessus.
+- **Si on appuie pendant qu'il sonne :** il s'arrête en fondu, comme le font les nouveaux boutons,
+  il recommence, ou un autre sonne par-dessus.
 
 ![Les détails d'un bouton, avec sa touche et sa page](../../images/guide/panel-button.png)
 
@@ -44,5 +47,8 @@ deux clics dessus ramènent la largeur habituelle.
 
 Derrière le nom de chaque bouton se trouve la forme d'onde de ce qu'il joue, et au-dessous sa
 touche et ses signes : une boucle, ou une main s'il arrête les autres.
+
+Les boutons rapetissent à mesure que vous en ajoutez, jusqu'à ce que tous ceux de la page soient
+visibles. Ensuite, vous faites défiler jusqu'aux autres, ou vous les répartissez en pages.
 
 Le panneau marche en Répétition et en Spectacle.

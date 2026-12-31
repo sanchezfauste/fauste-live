@@ -70,10 +70,11 @@ daitezke](control.md#the-mixer).
 
 ## Neurgailuak {#the-meters}
 
-Leihoaren behealdean, irteera bakoitzak bere maila du, eskala osoaren azpiko dezibeletan. Marka
-zuriak azken gailurrari eusten dio, eta zenbakia orain arteko altuena da. Gorri jartzen bada,
-cueen batura eskala osotik pasatu da eta soinua moztu egin da: jaitsi irteera hori, edo batera
-jotzen duten cueak, eta sakatu zenbakia berriro hasteko.
+Leihoaren behealdean, irteera bakoitzak bere maila du, eskala osoaren azpiko dezibeletan, zenbat
+eta leku gehiago, orduan eta zenbaki gehiago dituen erregela baten gainean. Marka zuriak azken
+gailurrari eusten dio, eta zenbakia orain arteko altuena da. Gorri jartzen bada, cueen batura
+eskala osotik pasatu da eta soinua moztu egin da: jaitsi irteera hori, edo batera jotzen duten
+cueak, eta sakatu zenbakia berriro hasteko.
 
 ## Zure aurikularretan entzutea {#listening-in-your-headphones}
 

@@ -76,10 +76,10 @@ OSC](control.md#the-mixer).
 
 ## Os medidores {#the-meters}
 
-Abaixo, na xanela, cada saída ten o seu nivel, en decibelios por debaixo do máximo dixital. A
-marca branca mantén o último pico, e a cifra é o máis alto ata agora. Se se pon vermella, a suma
-dos cues pasou do máximo e o son recortouse: baixa esa saída, ou os cues que soan xuntos, e preme
-a cifra para empezar de novo.
+Abaixo, na xanela, cada saída ten o seu nivel, en decibelios por debaixo do máximo dixital, sobre
+unha regra con máis cifras canto máis espazo hai. A marca branca mantén o último pico, e a cifra é
+o máis alto ata agora. Se se pon vermella, a suma dos cues pasou do máximo e o son recortouse:
+baixa esa saída, ou os cues que soan xuntos, e preme a cifra para empezar de novo.
 
 ## Escoitar nos auriculares {#listening-in-your-headphones}
 

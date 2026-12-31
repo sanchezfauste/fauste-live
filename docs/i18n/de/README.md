@@ -1,6 +1,6 @@
 # Fauste Live — Benutzerhandbuch
 
-<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.2.0-67-g3c89a53, Commit 3c89a53) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
+<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.3.0-11-gb3c2838, Commit b3c2838) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
 
 Fauste Live startet die Ton-Cues einer Live-Show und die Bilder und Videos ihres Projektors. Sie bereiten eine Liste von Cues vor und drücken **GO**, um den
 nächsten abzuspielen.

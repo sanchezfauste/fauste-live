@@ -4,20 +4,22 @@ Panel ma cue uruchamiane w dowolnej chwili: dzwonek do drzwi, telefon, grzmot. S
 jednego nigdy nie zmienia następnego cue.
 
 Naciśnij **Panel**, aby go pokazać lub ukryć, i **+**, aby dodać dźwięki. Każdy jest przyciskiem,
-który działa od razu po naciśnięciu. Kwadrat u góry zatrzymuje wszystko, co brzmi z panelu, na
-każdej stronie, i nie rusza listy.
+który działa od razu po naciśnięciu; naciśnięty ponownie, gdy brzmi, zatrzymuje się z wyciszeniem.
+Kwadrat u góry zatrzymuje wszystko, co brzmi z panelu, na każdej stronie, i nie rusza listy.
 
 ![Panel z dwiema stronami](../../images/guide/panel.png)
 
-Kliknięcie przycisku prawym klawiszem myszy otwiera jego menu: można go zatrzymać, skonfigurować,
-nadać mu **kolor**, skopiować lub przenieść. Z kolorem dla każdego rodzaju dźwięku znajdziesz je
-jednym spojrzeniem. Gdy przycisk brzmi, jego kolor wypełnia go od lewej dotąd, dokąd zagrał.
-Przycisk bez koloru wypełnia się czerwienią.
+Kliknięcie przycisku prawym klawiszem myszy albo przytrzymanie na nim palca otwiera jego menu i go
+nie uruchamia: można go zatrzymać, otworzyć jego szczegóły, nadać mu **kolor**, skopiować lub
+przenieść. Z kolorem dla każdego rodzaju dźwięku znajdziesz je jednym spojrzeniem. Gdy przycisk
+brzmi, jego kolor wypełnia go od lewej dotąd, dokąd zagrał. Przycisk bez koloru wypełnia się
+czerwienią.
 
-Ołówek otwiera jego szczegóły, z tym, co dotyczy tylko panelu:
+**Szczegóły…** w tym menu zawierają to, co dotyczy tylko panelu:
 
 - **Klawisz:** klawisz klawiatury, który go uruchamia. Klawiszy spektaklu, takich jak ten od GO, nie można użyć.
-- **Po naciśnięciu, gdy brzmi:** zaczyna od nowa, zatrzymuje się z wyciszeniem albo kolejny brzmi na nim.
+- **Po naciśnięciu, gdy brzmi:** zatrzymuje się z wyciszeniem, jak robią to nowe przyciski,
+  zaczyna od nowa albo kolejny brzmi na nim.
 
 ![Szczegóły przycisku, z jego klawiszem i stroną](../../images/guide/panel-button.png)
 
@@ -40,5 +42,8 @@ nich więcej miejsca; dwa kliknięcia na niej przywracają zwykłą szerokość.
 
 Za nazwą każdego przycisku jest przebieg tego, co odtwarza, a pod nią jego klawisz i znaki: pętla
 albo dłoń, jeśli zatrzymuje inne.
+
+Przyciski stają się mniejsze, gdy dodajesz kolejne, aż widać wszystkie z danej strony. Potem
+przewijasz do pozostałych albo dzielisz je na strony.
 
 Panel działa w Próbie i w Spektaklu.

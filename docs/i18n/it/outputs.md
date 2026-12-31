@@ -76,10 +76,11 @@ I fader e i muti si possono anche [muovere da un controller MIDI o via OSC](cont
 
 ## Gli indicatori {#the-meters}
 
-In basso, nella finestra, ogni uscita ha il suo livello, in decibel sotto il fondo scala. Il segno
-bianco mantiene l'ultimo picco, e la cifra è il più alto finora. Se diventa rossa, la somma dei
-cue ha superato il fondo scala e il suono è stato tagliato: abbassa quell'uscita, o i cue che
-suonano insieme, e premi la cifra per ricominciare.
+In basso, nella finestra, ogni uscita ha il suo livello, in decibel sotto il fondo scala, sopra un
+righello con tante più cifre quanto più spazio c'è. Il segno bianco mantiene l'ultimo picco, e la
+cifra è il più alto finora. Se diventa rossa, la somma dei cue ha superato il fondo scala e il
+suono è stato tagliato: abbassa quell'uscita, o i cue che suonano insieme, e premi la cifra per
+ricominciare.
 
 ## Ascoltare in cuffia {#listening-in-your-headphones}
 

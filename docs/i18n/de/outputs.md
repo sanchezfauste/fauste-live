@@ -75,10 +75,11 @@ bewegen](control.md#the-mixer).
 
 ## Die Pegelanzeigen {#the-meters}
 
-Unten im Fenster hat jeder Ausgang seinen Pegel in Dezibel unter Vollaussteuerung. Die weiße Marke
-hält die letzte Spitze, und die Zahl ist die bisher höchste. Wird sie rot, ging die Summe der Cues
-über Vollaussteuerung und der Ton wurde beschnitten: diesen Ausgang oder die gemeinsam
-erklingenden Cues senken und die Zahl drücken, um neu zu beginnen.
+Unten im Fenster hat jeder Ausgang seinen Pegel in Dezibel unter Vollaussteuerung, über einem
+Lineal mit umso mehr Zahlen, je mehr Platz da ist. Die weiße Marke hält die letzte Spitze, und die
+Zahl ist die bisher höchste. Wird sie rot, ging die Summe der Cues über Vollaussteuerung und der
+Ton wurde beschnitten: diesen Ausgang oder die gemeinsam erklingenden Cues senken und die Zahl
+drücken, um neu zu beginnen.
 
 ## Im Kopfhörer anhören {#listening-in-your-headphones}
 

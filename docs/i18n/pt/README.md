@@ -1,6 +1,6 @@
 # Fauste Live — Guia do utilizador
 
-<div class="ai-notice" role="note">Este guia foi traduzido com IA a partir do guia em inglês (v0.2.0-67-g3c89a53, commit 3c89a53) e pode conter erros. Em caso de qualquer diferença, prevalece a versão em inglês. <a href="../index.html" hreflang="en">Ler o original em inglês</a></div>
+<div class="ai-notice" role="note">Este guia foi traduzido com IA a partir do guia em inglês (v0.3.0-11-gb3c2838, commit b3c2838) e pode conter erros. Em caso de qualquer diferença, prevalece a versão em inglês. <a href="../index.html" hreflang="en">Ler o original em inglês</a></div>
 
 O Fauste Live dispara os cues de som de um espetáculo ao vivo, e as imagens e vídeos do seu
 projetor. Prepara-se uma lista de cues e

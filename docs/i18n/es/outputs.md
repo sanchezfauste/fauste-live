@@ -79,10 +79,11 @@ OSC](control.md#the-mixer).
 
 ## Los medidores {#the-meters}
 
-Abajo, en la ventana, cada salida tiene su nivel, en decibelios por debajo de la escala completa.
-La marca blanca mantiene el último pico, y el número es el más alto hasta ahora. Si se pone rojo,
-la suma de los cues pasó de la escala completa y el sonido se recortó: baja esa salida, o los cues
-que suenan juntos, y pulsa el número para volver a empezar.
+Abajo, en la ventana, cada salida tiene su nivel, en decibelios por debajo de la escala completa,
+sobre una regla con más cifras cuanto más espacio hay. La marca blanca mantiene el último pico, y
+el número es el más alto hasta ahora. Si se pone rojo, la suma de los cues pasó de la escala
+completa y el sonido se recortó: baja esa salida, o los cues que suenan juntos, y pulsa el número
+para volver a empezar.
 
 ## Escuchar en tus auriculares {#listening-in-your-headphones}
 
