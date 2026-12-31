@@ -8,8 +8,17 @@ pub(super) const FLOOR: f32 = -60.0;
 const APART: f32 = 3.0;
 /// Those that have a figure, the first ones before when not all of them fit.
 const FIGURES: [f32; 11] = [
-    0.0, -10.0, -20.0, -30.0, -40.0, -50.0, -60.0, -5.0, -15.0, -25.0, -35.0,
+    0.0, FLOOR, -10.0, -20.0, -30.0, -40.0, -50.0, -5.0, -15.0, -25.0, -35.0,
 ];
+/// What a figure says. An empty meter may be any silence, so its bottom is that
+/// of the faders.
+pub(super) fn figure(db: f32) -> String {
+    match db {
+        db if db <= FLOOR => "-∞".to_owned(),
+        db => format!("{db:.0}"),
+    }
+}
+
 /// How far apart the ticks between two figures may be, in decibels.
 pub(super) const DECIBELS: [f32; 5] = [1.0, 2.0, 2.5, 5.0, 10.0];
 
@@ -91,10 +100,10 @@ mod tests {
     #[test]
     fn u22_a_longer_scale_has_more_figures() {
         assert_eq!(figures(1000.0, 20.0).len(), FIGURES.len());
-        assert_eq!(figures(150.0, 20.0), [-40.0, -30.0, -20.0, -10.0, 0.0]);
+        assert_eq!(figures(150.0, 20.0), [FLOOR, -30.0, -20.0, -10.0, 0.0]);
         for long in [60.0, 90.0, 150.0, 240.0, 360.0] {
             let some = figures(long, 20.0);
-            assert_eq!(some.last(), Some(&0.0));
+            assert_eq!((some.first(), some.last()), (Some(&FLOOR), Some(&0.0)));
             assert!(are_apart(|db| share(db) * long, &some, 20.0), "{long}");
         }
     }
@@ -111,6 +120,10 @@ mod tests {
             all.sort_by(f32::total_cmp);
             assert!(are_apart(at, &all, APART), "{long}: {all:?}");
         }
+        // Down to the bottom, also with the length of an output.
+        let low = |tick: &f32| *tick < -50.0;
+        let at = |db| share(db) * 230.0;
+        assert!(ticks(at, &figures(230.0, 20.0), &DECIBELS).iter().any(low));
         // One for each decibel at the loud end, where there is room.
         let ticks = ticks(|db| share(db) * 360.0, &figures(360.0, 20.0), &DECIBELS);
         assert!(ticks.contains(&-1.0));

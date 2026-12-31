@@ -2383,9 +2383,9 @@ fn u17_a_cue_that_sounds_can_be_stopped() {
 fn u22_the_scale_of_an_output_has_the_figures_that_fit() {
     let s = Stage::on(show(2), vec2(1440.0, 860.0), false);
     let meter = s.h.get_by_role(Role::Meter).rect();
-    assert!(meter.width() > 200.0, "{meter}");
+    assert!((200.0..=240.0).contains(&meter.width()), "{meter}");
     let shapes = &s.h.output().shapes;
-    for figure in ["-40", "-30", "-20", "-15", "-10", "-5", "0"] {
+    for figure in ["-∞", "-40", "-30", "-20", "-15", "-10", "-5", "0"] {
         let mut places = shapes.iter().filter_map(|one| painted(&one.shape, figure));
         let under = |place: egui::Rect| meter.expand(20.0).contains_rect(place);
         assert!(places.any(under), "{figure} at {meter}");
