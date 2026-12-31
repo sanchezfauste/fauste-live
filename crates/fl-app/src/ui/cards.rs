@@ -1,7 +1,7 @@
 //! What sounds as cards in a column at the right, where the window has room
 //! for it (U55). It is always there, so nothing moves when something begins.
 
-use egui::{Align2, Color32, FontId, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Color32, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 
@@ -20,6 +20,11 @@ const GAP: f32 = 6.0;
 const PAD: f32 = 9.0;
 const TITLE: f32 = 22.0;
 const BAR: f32 = 34.0;
+/// The letter of what was played, and the height of its line.
+const PLAYED: f32 = 14.0;
+const PLAYED_LINE: f32 = 18.0;
+/// The level, under it.
+const METER: f32 = 10.0;
 /// Between the lines of a card.
 const LINE: f32 = 5.0;
 
@@ -36,13 +41,19 @@ fn boxed(ui: &Ui, card: Rect, edge: Color32) {
     painter.rect_filled(card.with_max_x(card.left() + 3.0), 0.0, edge);
 }
 
-/// A time over the shape of the sound, that is read whatever is behind it.
-fn over(ui: &Ui, bar: Rect, text: &str, font: FontId) {
+/// What was played, of how much, in the size that its place has room for. The
+/// digits do not change it.
+fn played_time(ui: &Ui, place: Rect, text: &str) {
     let painter = ui.painter();
-    let text = painter.layout_no_wrap(text.to_owned(), font, theme::TEXT);
-    let place = Rect::from_center_size(bar.center(), text.size() + vec2(12.0, 2.0));
-    painter.rect_filled(place, 0.0, theme::BG.gamma_multiply(0.78));
-    painter.galley(place.shrink2(vec2(6.0, 1.0)).min, text, theme::TEXT);
+    let zeros: String = text
+        .chars()
+        .map(|c| if c.is_ascii_digit() { '0' } else { c })
+        .collect();
+    let full = painter.layout_no_wrap(zeros, theme::semibold(PLAYED), theme::TEXT);
+    let fits = (place.width() / full.size().x.max(1.0)).min(1.0);
+    // Rounded down, as the width of a letter is not exact.
+    let font = theme::semibold((PLAYED * fits * 2.0).floor() / 2.0);
+    widgets::line(painter, place, Align2::LEFT_CENTER, text, font, theme::TEXT);
 }
 
 impl Screen {
@@ -122,9 +133,6 @@ impl Screen {
             painter.rect_filled(bar.with_max_x(edge_of), 0.0, theme::NEUTRAL_700);
         }
         painter.vline(edge_of, bar.y_range(), Stroke::new(1.0, theme::TEXT));
-        if let Some(played) = &voice.played {
-            over(ui, bar, played, theme::semibold(14.0));
-        }
         let span = voice.span.filter(|_| !voice.stopping);
         if let Some(span) = span.filter(|_| self.view.rehearses()) {
             self.seek(ui, bar, voice, span);
@@ -150,8 +158,15 @@ impl Screen {
             self.leave_loop(ui, leave, icon::SIGN_OUT, voice);
             free.max.x = leave.left() - 10.0;
         }
+        // What it played, of how much, and its level under it (U46).
+        let both =
+            Rect::from_center_size(free.center(), vec2(free.width(), PLAYED_LINE + METER + 2.0));
+        if let Some(played) = &voice.played {
+            let place = both.with_max_y(both.top() + PLAYED_LINE);
+            played_time(ui, place, played);
+        }
         if let Some(levels) = self.voice_meters.get(&voice.voice) {
-            let meter = Rect::from_center_size(free.center(), vec2(free.width(), 12.0));
+            let meter = both.with_min_y(both.bottom() - METER);
             let who = format!("{} {}", voice.number, voice.name);
             let id = ui.scope_id().with(("meter", voice.voice));
             let response = ui.interact(meter, id, Sense::hover());

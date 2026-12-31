@@ -4714,6 +4714,52 @@ fn u46_what_sounds_says_what_it_played_and_of_how_much() {
     assert!(s.sees("1.1 Overture, -02:00, 01:20 / 03:20"));
 }
 
+/// Where a text is in the last picture, when all of it is seen.
+fn painted(shape: &egui::Shape, text: &str) -> Option<egui::Rect> {
+    match shape {
+        egui::Shape::Vec(all) => all.iter().find_map(|one| painted(one, text)),
+        egui::Shape::Text(one) if one.galley.text() == text && !one.galley.elided => {
+            Some(one.galley.rect.translate(one.pos.to_vec2()))
+        }
+        _ => None,
+    }
+}
+
+#[test]
+fn u46_a_card_has_what_was_played_beside_its_buttons_and_the_level_under_it() {
+    for (wide, touch) in [(1290.0, false), (1290.0, true), (1920.0, false)] {
+        for looping in [Looping::No, Looping::Yes] {
+            let mut s = Stage::on(show(12), vec2(wide, 860.0), touch);
+            s.looping = looping;
+            s.live.apply(GO, s.now, &s.config);
+            s.tell();
+            s.settle();
+            let case = format!("{wide}, touch: {touch}, {looping:?}");
+            let shapes = &s.h.output().shapes;
+            let all = shapes.iter();
+            let time = all
+                .filter_map(|one| painted(&one.shape, "01:20 / 03:20"))
+                .max_by(|a, b| a.left().total_cmp(&b.left()));
+            let time = time.unwrap_or_else(|| panic!("all of it is seen: {case}"));
+            let meters = s.h.get_all_by_role(Role::Meter);
+            let meter = meters
+                .map(|node| node.rect())
+                .min_by(|a, b| a.top().total_cmp(&b.top()))
+                .unwrap();
+            let first = match looping {
+                Looping::No => "Repeat 1.1 Overture once when it ends",
+                _ => "Leave the loop of 1.1 Overture",
+            };
+            let button = s.h.get_by_label(first).rect();
+            assert!(time.right() < button.left(), "{case}: {time} {button}");
+            assert!(time.center().y > button.top(), "{case}: {time} {button}");
+            assert!(time.bottom() <= meter.top() + 1.0, "{case}: {time} {meter}");
+            assert!(meter.bottom() <= button.bottom(), "{case}");
+            assert!(meter.right() < button.left(), "{case}");
+        }
+    }
+}
+
 #[test]
 fn u42_the_window_of_a_cue_covers_no_control_and_stops_no_key() {
     let mut s = Stage::new();
