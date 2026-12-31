@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.3.0](https://github.com/sanchezfauste/fauste-live/compare/v0.2.0...v0.3.0) (2026-12-31)
+
+
+### Features
+
+* a cue is heard once more, and the menu of a cue adds what acts on it ([010f72e](https://github.com/sanchezfauste/fauste-live/commit/010f72e7fe828313b211abd8540a8f3c7a375f29))
+* a cue is heard once more, and the menu of a cue adds what acts on it ([b3433da](https://github.com/sanchezfauste/fauste-live/commit/b3433dab2af389f482d4d3b4f50f65b51edac891))
+* a mixer with a fader, a meter and a mute for each output ([98d3e03](https://github.com/sanchezfauste/fauste-live/commit/98d3e03bc9da81e2ade4f05dd6d29530c5917cf8))
+* a mixer with a fader, a meter and a mute for each output ([1903d53](https://github.com/sanchezfauste/fauste-live/commit/1903d53e1ef6d03546fa7a646a29cb3e0c542383))
+* a show is an .fshow file, and the system opens it ([0242da2](https://github.com/sanchezfauste/fauste-live/commit/0242da226f1680eaa3c956b35bb90bb2d8e2b9ad))
+* **app:** groups fold, and say what they hide ([14a9f85](https://github.com/sanchezfauste/fauste-live/commit/14a9f85b447f929002a346db7e23b34ce475076c))
+* **app:** put texts on the screen ([2f5b8d4](https://github.com/sanchezfauste/fauste-live/commit/2f5b8d432e9b9a585a5033a7ce41c109a3af4cba))
+* **app:** put texts on the screen ([a36d808](https://github.com/sanchezfauste/fauste-live/commit/a36d808dc70f092b3eae6ce09b2bb6278994f795))
+* **app:** the times of a cue in columns, and what sounds in cards ([1267237](https://github.com/sanchezfauste/fauste-live/commit/12672375c565b574e27ddc9ec8bbff02a63632b0))
+* cues that send MIDI and OSC to lights and other devices ([b5d586e](https://github.com/sanchezfauste/fauste-live/commit/b5d586ee5bfddbd19f21474aaefcae2c99b6e88a))
+* **engine:** move a sound between outputs, with a balance ([0163604](https://github.com/sanchezfauste/fauste-live/commit/0163604abe75efc7838e953198415710bf044c50))
+* **engine:** move a sound between outputs, with a balance ([92186d4](https://github.com/sanchezfauste/fauste-live/commit/92186d4e29ab2cf42c659edc915604b1240d77fd))
+* **engine:** several loops in a cue ([8eb2624](https://github.com/sanchezfauste/fauste-live/commit/8eb2624a0326b04cec51a5ef43e8b4b5faedf8ac))
+* **engine:** several loops in a cue ([a48468c](https://github.com/sanchezfauste/fauste-live/commit/a48468c6f1b53a93f9ab41c81b26ed32fc77fb8e))
+* groups that are seen, levels that match by themselves and the window of a cue ([94e7503](https://github.com/sanchezfauste/fauste-live/commit/94e7503e924442ed9e57e713e9807676eee3a29f))
+* groups that are seen, windows, and the faders and panel of the family ([0e61f52](https://github.com/sanchezfauste/fauste-live/commit/0e61f521a4660f12a92a7a30cdfef592ac1c8c9b))
+* the times of a cue in columns, what sounds in cards, and .fshow files ([f0be994](https://github.com/sanchezfauste/fauste-live/commit/f0be994af7ed9ac8c8750f07b6b0339db4c23588))
+* **ui:** draw the level of a sound over its waveform ([cf0219b](https://github.com/sanchezfauste/fauste-live/commit/cf0219bee8ea694e86051ac0e59a9d98991de3fd))
+* **ui:** draw the level of a sound over its waveform ([7c632a5](https://github.com/sanchezfauste/fauste-live/commit/7c632a57880edfa27d435a6c337c5664c898e3c9))
+* **ui:** save the cue list as a page or a table ([6549b56](https://github.com/sanchezfauste/fauste-live/commit/6549b56435e29c99057bbf3daa2e0fc3618ee0a7))
+* **ui:** save the cue list as a page or a table ([120f57c](https://github.com/sanchezfauste/fauste-live/commit/120f57c74199c0b8068e9a8e96e35bb9de2f7da8))
+* **ui:** select several cues at once, and see loops and notes in the list ([d5acdc3](https://github.com/sanchezfauste/fauste-live/commit/d5acdc366951e892da7e0fae369b7a39d256856f))
+* **ui:** select several cues at once, and see loops and notes in the list ([b65af24](https://github.com/sanchezfauste/fauste-live/commit/b65af24fba2f93cf51961a76563bf30acf6ff5b3))
+* **ui:** settings in a window, the faders of the family and a panel in colour ([56c0707](https://github.com/sanchezfauste/fauste-live/commit/56c07076b99f50b72dab98ae9afa0b3b8fffe1c6))
+
+
+### Bug Fixes
+
+* **app:** nothing of a cue is seen on another screen while its window opens ([9251ae9](https://github.com/sanchezfauste/fauste-live/commit/9251ae900e343a8c77c01e294bdd03f21e57270a))
+* **ci:** the screenshots are of the main window ([51101e2](https://github.com/sanchezfauste/fauste-live/commit/51101e232371f9b7477d1b07e50f4dad6cf54454))
+* **ci:** the Windows installer writes the command of each extension once ([1c70d3e](https://github.com/sanchezfauste/fauste-live/commit/1c70d3ea7f2381de958e22f426a4e019543acae2))
+* **deps:** update zbus and zvariant for two security advisories ([da5203a](https://github.com/sanchezfauste/fauste-live/commit/da5203acc0a86e73a3176e1f37ffb4d3ef8ba346))
+* **deps:** update zbus and zvariant for two security advisories ([3e506ca](https://github.com/sanchezfauste/fauste-live/commit/3e506cae7e3e94b74aaa9d63c812655c763fbcdf))
+* **engine:** keep the orders to the engine small ([f195f37](https://github.com/sanchezfauste/fauste-live/commit/f195f37502b167ea5403d730b6f346c2120e593b))
+* fades, stops and waits do what is expected when they are added ([08cefd3](https://github.com/sanchezfauste/fauste-live/commit/08cefd35d1aa6901e0178f7a22c852ef844bc39a))
+* **link:** keep the messages to the engine small ([cc57e77](https://github.com/sanchezfauste/fauste-live/commit/cc57e776cc0afb28a11b193f8dda9d6b7dbce3a7))
+* **model:** a cue that is faded out while it waits does not come in later ([18e4fac](https://github.com/sanchezfauste/fauste-live/commit/18e4fac639beda304457c582efbf4fc1b8687a2a))
+* **model:** the cues of a group that meet go in the order that is seen ([3412999](https://github.com/sanchezfauste/fauste-live/commit/341299990fa903d15b1b1bcf6233439a2c57a6f8))
+* **ui:** the cards of what sounds do not cover one another ([5094612](https://github.com/sanchezfauste/fauste-live/commit/5094612ae12986b17a1a8b6eb18d931e658be464))
+* **ui:** the large buttons do not cut a word in two ([587eea1](https://github.com/sanchezfauste/fauste-live/commit/587eea17c06262ab53c31869c795743ade0d1e03))
+* **ui:** the pencil of a button of the panel does not fire it ([3c51669](https://github.com/sanchezfauste/fauste-live/commit/3c5166911055f5ab8b101ca6d41c97b429a782a1))
+* **ui:** what sounds has once more, pause and stop, in that order ([7a50909](https://github.com/sanchezfauste/fauste-live/commit/7a509095bfd5c05ce16f288910f7104a25395ac5))
+* **ui:** what sounds has once more, pause and stop, in that order ([4ce2866](https://github.com/sanchezfauste/fauste-live/commit/4ce2866188438f878cf659600f26bd59102642d3))
+* **video:** the reason a video is not seen arrives with the news ([76ba358](https://github.com/sanchezfauste/fauste-live/commit/76ba3584f53f6d379392a87f5ad04a0be2da5cf1))
+* **video:** the reason a video is not seen arrives with the news ([acc8b28](https://github.com/sanchezfauste/fauste-live/commit/acc8b2893f920925412ea01f73e6335698dfb19c))
+
+
+### Documentation
+
+* the guide shows each part of the window ([3c4eb69](https://github.com/sanchezfauste/fauste-live/commit/3c4eb69524f791c9d099f3e272a5379a5304dc1c))
+* the guide shows each part of the window ([ac550d8](https://github.com/sanchezfauste/fauste-live/commit/ac550d815e245b884bbb11dfaae9f0d0568bdd4b))
+* the translations of the guide follow the English one ([987cb4e](https://github.com/sanchezfauste/fauste-live/commit/987cb4e5f0ff1f32d17b5246cb5935968b7122a2))
+* the translations of the guide follow the English one ([1f788f5](https://github.com/sanchezfauste/fauste-live/commit/1f788f5231cd65994feb93dd0b1b6a1a7187fbde))
+* translate how a cue sends messages, in ten languages ([c856aad](https://github.com/sanchezfauste/fauste-live/commit/c856aada93cf6c25c37fd01c60efb7bd619e5810))
+* translate how several cues are selected, in ten languages ([a874c4e](https://github.com/sanchezfauste/fauste-live/commit/a874c4eb2991da43e62ab913dcff0fbc4680bafb))
+* translate how several cues are selected, in ten languages ([8f56a18](https://github.com/sanchezfauste/fauste-live/commit/8f56a186c8eaef68fb6f01325db145685c7455a3))
+* translate the guide of phase 11 ([178bf38](https://github.com/sanchezfauste/fauste-live/commit/178bf388316d86bef8c8756d7f47ee1499805d5b))
+* translate the guide of phase 11 ([ebd5363](https://github.com/sanchezfauste/fauste-live/commit/ebd5363460703a1202ee97907841faeebc126caa))
+
 ## [0.2.0](https://github.com/sanchezfauste/fauste-live/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
