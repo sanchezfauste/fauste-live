@@ -4,20 +4,22 @@ Het paneel heeft cues die op elk moment worden gestart: een deurbel, een telefoo
 starten verplaatst nooit de stand-by.
 
 Druk op **Paneel** om het te tonen of te verbergen, en op **+** om geluiden toe te voegen. Elk is
-een knop, die werkt zodra je drukt. Het vierkant bovenaan stopt alles wat er van het paneel
-klinkt, op elke pagina, en laat de lijst met rust.
+een knop, die werkt zodra je drukt; druk je opnieuw terwijl hij klinkt, dan stopt hij met een
+fade. Het vierkant bovenaan stopt alles wat er van het paneel klinkt, op elke pagina, en laat de
+lijst met rust.
 
 ![Het paneel, met twee pagina's](../../images/guide/panel.png)
 
-Een rechtsklik op een knop opent zijn menu: hem stoppen, instellen, een **kleur** geven, kopiëren
-of verplaatsen. Met een kleur voor elk soort geluid vind je ze in één oogopslag. Terwijl een knop
-klinkt, vult zijn kleur hem vanaf links zover hij heeft gespeeld. Een knop zonder kleur vult zich
-met rood.
+Een rechtsklik op een knop, of een vinger die erop blijft liggen, opent zijn menu en start hem
+niet: hem stoppen, zijn details openen, een **kleur** geven, kopiëren of verplaatsen. Met een
+kleur voor elk soort geluid vind je ze in één oogopslag. Terwijl een knop klinkt, vult zijn kleur
+hem vanaf links zover hij heeft gespeeld. Een knop zonder kleur vult zich met rood.
 
-Het potlood opent de details, met wat alleen van het paneel is:
+**Details…**, in dat menu, bevat wat alleen van het paneel is:
 
 - **Toets:** een toets van het toetsenbord die hem start. De toetsen van de show, zoals die van GO, kunnen niet worden gebruikt.
-- **Als erop wordt gedrukt terwijl hij klinkt:** hij begint opnieuw, hij stopt met een fade, of er klinkt nog een overheen.
+- **Als erop wordt gedrukt terwijl hij klinkt:** hij stopt met een fade, zoals nieuwe knoppen
+  doen, hij begint opnieuw, of er klinkt nog een overheen.
 
 ![De details van een knop, met zijn toets en zijn pagina](../../images/guide/panel-button.png)
 
@@ -41,5 +43,8 @@ paneel om een van beide meer ruimte te geven; twee klikken erop brengen de gewon
 
 Achter de naam van elke knop staat de golfvorm van wat hij speelt, en eronder zijn toets en zijn
 tekens: een loop, of een hand als hij de andere stopt.
+
+De knoppen worden kleiner naarmate je er meer toevoegt, tot alle knoppen van de pagina te zien
+zijn. Daarna scrol je naar de rest, of verdeel je ze over pagina's.
 
 Het paneel werkt in Repetitie en in Voorstelling.

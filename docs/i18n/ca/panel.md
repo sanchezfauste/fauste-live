@@ -4,21 +4,22 @@ El panell té cues que es llancen en qualsevol moment: un timbre, un telèfon, u
 part de la llista. GO no hi arriba mai, i llançar-ne un no canvia mai el cue preparat.
 
 Prem **Panell** per mostrar-lo o amagar-lo, i **+** per afegir-hi sons. Cadascun és un botó, que
-actua en prémer-lo. El quadrat de dalt atura tot el que sona del panell, a totes les pàgines, i no
-toca la llista.
+actua en prémer-lo; si es prem un altre cop mentre sona, s'atura amb un fos. El quadrat de dalt
+atura tot el que sona del panell, a totes les pàgines, i no toca la llista.
 
 ![El panell, amb dues pàgines](../../images/guide/panel.png)
 
-El botó dret sobre un d'ells n'obre el menú: aturar-lo, configurar-lo, donar-li un **color**,
-copiar-lo o moure'l. Amb un color per a cada mena de so, els trobes d'un cop d'ull. Mentre un botó
-sona, el seu color l'omple des de l'esquerra fins on ha sonat. Un botó sense color s'omple de
-vermell.
+El botó dret sobre un d'ells, o un dit que s'hi queda a sobre, n'obre el menú i no el llança:
+aturar-lo, obrir-ne els detalls, donar-li un **color**, copiar-lo o moure'l. Amb un color per a
+cada mena de so, els trobes d'un cop d'ull. Mentre un botó sona, el seu color l'omple des de
+l'esquerra fins on ha sonat. Un botó sense color s'omple de vermell.
 
-El llapis n'obre els detalls, amb el que és només del panell:
+**Detalls…**, en aquest menú, té el que és només del panell:
 
 - **Tecla:** la tecla del teclat que el llança. Les tecles de la funció, com la de GO,
   no es poden fer servir.
-- **Si es prem mentre sona:** torna a començar, s'atura amb un fos, o en sona un altre a sobre.
+- **Si es prem mentre sona:** s'atura amb un fos, com fan els botons nous, torna a començar, o en
+  sona un altre a sobre.
 
 ![Els detalls d'un botó, amb la seva tecla i la seva pàgina](../../images/guide/panel-button.png)
 
@@ -43,5 +44,8 @@ dos; dos clics a la vora tornen a l'amplada habitual.
 
 Darrere del nom de cada botó hi ha la forma d'ona del que reprodueix, i a sota la seva tecla i els
 seus signes: un bucle, o una mà si atura els altres.
+
+Els botons es fan més petits a mesura que n'afegeixes, fins que es veuen tots els de la pàgina. A
+partir d'aquí, et desplaces fins a la resta o els reparteixes en pàgines.
 
 El panell funciona a Assaig i a Funció.

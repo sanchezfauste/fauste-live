@@ -71,10 +71,10 @@ Suwaki i wyciszenia można też [przesuwać z kontrolera MIDI lub przez OSC](con
 
 ## Mierniki {#the-meters}
 
-Na dole okna każde wyjście ma swój poziom w decybelach poniżej pełnej skali. Biały znacznik trzyma
-ostatni szczyt, a liczba to najwyższy dotychczasowy. Jeśli zrobi się czerwona, suma cue
-przekroczyła pełną skalę i dźwięk został obcięty: ścisz to wyjście albo cue brzmiące razem, i
-naciśnij liczbę, aby zacząć od nowa.
+Na dole okna każde wyjście ma swój poziom w decybelach poniżej pełnej skali, nad podziałką, która
+ma tym więcej liczb, im więcej jest miejsca. Biały znacznik trzyma ostatni szczyt, a liczba to
+najwyższy dotychczasowy. Jeśli zrobi się czerwona, suma cue przekroczyła pełną skalę i dźwięk
+został obcięty: ścisz to wyjście albo cue brzmiące razem, i naciśnij liczbę, aby zacząć od nowa.
 
 ## Odsłuch w słuchawkach {#listening-in-your-headphones}
 

@@ -80,10 +80,11 @@ OSC](control.md#the-mixer).
 
 ## Els mesuradors {#the-meters}
 
-A baix, a la finestra, cada sortida té el seu nivell, en decibels per sota del màxim digital. La
-marca blanca manté l'últim pic, i la xifra és el més alt fins ara. Si es torna vermella, la suma
-dels cues ha passat del màxim i el so s'ha retallat: abaixa aquella sortida, o els cues que sonen
-junts, i prem la xifra per tornar a començar.
+A baix, a la finestra, cada sortida té el seu nivell, en decibels per sota del màxim digital,
+sobre un regle amb més xifres com més espai hi ha. La marca blanca manté l'últim pic, i la xifra
+és el més alt fins ara. Si es torna vermella, la suma dels cues ha passat del màxim i el so s'ha
+retallat: abaixa aquella sortida, o els cues que sonen junts, i prem la xifra per tornar a
+començar.
 
 ## Escoltar als auriculars {#listening-in-your-headphones}
 

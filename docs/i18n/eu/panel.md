@@ -3,20 +3,23 @@
 Panelak edozein unetan jaurtitzen diren cueak ditu: txirrin bat, telefono bat, trumoi bat. Zerrendatik aparte daude. GO ez da inoiz haietara iristen, eta bat jaurtitzeak ez du inoiz prest dagoen cuea aldatzen.
 
 Sakatu **Panela** erakusteko edo ezkutatzeko, eta **+** soinuak gehitzeko. Bakoitza botoi bat da,
-sakatzean berehala jokatzen duena. Goiko laukiak paneletik jotzen ari den guztia gelditzen du,
-orri guztietan, eta ez du zerrenda ukitzen.
+sakatzean berehala jokatzen duena; jotzen ari dela berriro sakatuz gero, itzaltzearekin gelditzen
+da. Goiko laukiak paneletik jotzen ari den guztia gelditzen du, orri guztietan, eta ez du zerrenda
+ukitzen.
 
 ![Panela, bi orrirekin](../../images/guide/panel.png)
 
-Botoi baten gainean eskuineko klik eginez haren menua irekitzen da: gelditu, konfiguratu,
-**kolore** bat eman, kopiatu edo mugitu. Soinu mota bakoitzerako kolore batekin, begirada batean
-aurkitzen dituzu. Botoi bat jotzen ari den bitartean, haren koloreak ezkerretik betetzen du, jo
-duen lekuraino. Kolorerik gabeko botoi bat gorriz betetzen da.
+Botoi baten gainean eskuineko klik eginez, edo hatza gainean utziz, haren menua irekitzen da,
+botoia abiarazi gabe: gelditu, xehetasunak ireki, **kolore** bat eman, kopiatu edo mugitu. Soinu
+mota bakoitzerako kolore batekin, begirada batean aurkitzen dituzu. Botoi bat jotzen ari den
+bitartean, haren koloreak ezkerretik betetzen du, jo duen lekuraino. Kolorerik gabeko botoi bat
+gorriz betetzen da.
 
-Arkatzak haren xehetasunak irekitzen ditu, panelarena bakarrik denarekin:
+Menu horretako **Xehetasunak…** aukerak panelarena bakarrik dena du:
 
 - **Tekla:** jaurtitzen duen teklatuko tekla. Ikuskizunaren teklak, GOrena adibidez, ezin dira erabili.
-- **Jotzen ari dela sakatzen bada:** berriro hasten da, itzaltzearekin gelditzen da, edo beste batek jotzen du gainean.
+- **Jotzen ari dela sakatzen bada:** itzaltzearekin gelditzen da, botoi berriek egiten duten
+  bezala, berriro hasten da, edo beste batek jotzen du gainean.
 
 ![Botoi baten xehetasunak, bere teklarekin eta orriarekin](../../images/guide/panel-button.png)
 
@@ -39,5 +42,8 @@ Jaregin audio-fitxategiak panelean han gehitzeko, edo zerrendan ikuskizunaren pa
 
 Botoi bakoitzaren izenaren atzean jotzen duenaren uhin-forma dago, eta azpian haren tekla eta
 zeinuak: begizta bat, edo esku bat besteak gelditzen baditu.
+
+Botoiak txikiagotu egiten dira gehiago gehitu ahala, orriko guztiak ikusten diren arte. Hortik
+aurrera, gainerakoetara korritzen duzu, edo orritan banatzen dituzu.
 
 Panelak Entseguan eta Emanaldian funtzionatzen du.

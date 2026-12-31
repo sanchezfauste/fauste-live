@@ -4,21 +4,22 @@ Il pannello ha cue che si lanciano in qualsiasi momento: un campanello, un telef
 separati dalla lista. GO non li raggiunge mai, e lanciarne uno non sposta mai lo standby.
 
 Premi **Pannello** per mostrarlo o nasconderlo, e **+** per aggiungere suoni. Ognuno è un
-pulsante, che agisce quando lo premi. Il quadrato in alto ferma tutto ciò che suona del pannello,
-su ogni pagina, e lascia stare la lista.
+pulsante, che agisce quando lo premi; premuto di nuovo mentre suona, si ferma in dissolvenza. Il
+quadrato in alto ferma tutto ciò che suona del pannello, su ogni pagina, e lascia stare la lista.
 
 ![Il pannello, con due pagine](../../images/guide/panel.png)
 
-Il tasto destro su un pulsante apre il suo menu: fermarlo, configurarlo, dargli un **colore**,
-copiarlo o spostarlo. Con un colore per ogni tipo di suono, li trovi a colpo d'occhio. Mentre un
-pulsante suona, il suo colore lo riempie da sinistra fin dove ha suonato. Un pulsante senza colore
-si riempie di rosso.
+Il tasto destro su un pulsante, o un dito che ci resta sopra, apre il suo menu e non lo lancia:
+fermarlo, aprire i suoi dettagli, dargli un **colore**, copiarlo o spostarlo. Con un colore per
+ogni tipo di suono, li trovi a colpo d'occhio. Mentre un pulsante suona, il suo colore lo riempie
+da sinistra fin dove ha suonato. Un pulsante senza colore si riempie di rosso.
 
-La matita apre i suoi dettagli, con ciò che è solo del pannello:
+**Dettagli…**, in quel menu, ha ciò che è solo del pannello:
 
 - **Tasto:** il tasto della tastiera che lo lancia. I tasti dello spettacolo, come quello di
   GO, non si possono usare.
-- **Se si preme mentre suona:** ricomincia, si ferma in dissolvenza, o ne suona un altro sopra.
+- **Se si preme mentre suona:** si ferma in dissolvenza, come fanno i pulsanti nuovi, ricomincia,
+  o ne suona un altro sopra.
 
 ![I dettagli di un pulsante, con il suo tasto e la sua pagina](../../images/guide/panel-button.png)
 
@@ -43,5 +44,8 @@ su di esso riportano la larghezza abituale.
 
 Dietro il nome di ogni pulsante c'è la forma d'onda di ciò che riproduce, e sotto il suo tasto e i
 suoi segni: un loop, o una mano se ferma gli altri.
+
+I pulsanti rimpiccioliscono man mano che ne aggiungi, finché si vedono tutti quelli della pagina.
+Da lì in poi scorri fino agli altri, o li dividi in pagine.
 
 Il pannello funziona in Prova e in Spettacolo.

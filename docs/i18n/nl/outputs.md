@@ -72,10 +72,11 @@ bewogen](control.md#the-mixer).
 
 ## De meters {#the-meters}
 
-Onderaan het venster heeft elke uitgang zijn niveau, in decibel onder volle schaal. De witte
-streep houdt de laatste piek vast, en het cijfer is de hoogste tot nu toe. Wordt het rood, dan
-ging de som van de cues over volle schaal en is het geluid afgekapt: verlaag die uitgang, of de
-cues die samen klinken, en druk op het cijfer om opnieuw te beginnen.
+Onderaan het venster heeft elke uitgang zijn niveau, in decibel onder volle schaal, boven een
+liniaal met meer cijfers naarmate er meer ruimte is. De witte streep houdt de laatste piek vast,
+en het cijfer is de hoogste tot nu toe. Wordt het rood, dan ging de som van de cues over volle
+schaal en is het geluid afgekapt: verlaag die uitgang, of de cues die samen klinken, en druk op
+het cijfer om opnieuw te beginnen.
 
 ## Beluisteren in je koptelefoon {#listening-in-your-headphones}
 

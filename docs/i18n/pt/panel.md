@@ -4,21 +4,22 @@ O painel tem cues que se disparam a qualquer momento: uma campainha, um telefone
 Estão à parte da lista. O GO nunca chega a eles, e disparar um nunca muda o próximo cue.
 
 Prima **Painel** para o mostrar ou ocultar, e **+** para adicionar sons. Cada um é um botão, que
-atua ao ser premido. O quadrado de cima para tudo o que soa do painel, em todas as páginas, e não
-mexe na lista.
+atua ao ser premido; premido outra vez enquanto soa, para com um fade. O quadrado de cima para
+tudo o que soa do painel, em todas as páginas, e não mexe na lista.
 
 ![O painel, com duas páginas](../../images/guide/panel.png)
 
-O botão direito sobre um deles abre o seu menu: pará-lo, configurá-lo, dar-lhe uma **cor**,
-copiá-lo ou movê-lo. Com uma cor para cada tipo de som, encontra-os num relance. Enquanto um botão
-soa, a sua cor enche-o a partir da esquerda até onde já soou. Um botão sem cor enche-se de
-vermelho.
+O botão direito sobre um deles, ou um dedo que fica em cima, abre o seu menu e não o dispara:
+pará-lo, abrir os seus detalhes, dar-lhe uma **cor**, copiá-lo ou movê-lo. Com uma cor para cada
+tipo de som, encontra-os num relance. Enquanto um botão soa, a sua cor enche-o a partir da
+esquerda até onde já soou. Um botão sem cor enche-se de vermelho.
 
-O lápis abre os seus detalhes, com o que é só do painel:
+**Detalhes…**, nesse menu, tem o que é só do painel:
 
 - **Tecla:** a tecla do teclado que o dispara. As teclas do espetáculo, como a do GO, não
   podem ser usadas.
-- **Se for premido enquanto soa:** recomeça, para com um fade, ou soa outro por cima.
+- **Se for premido enquanto soa:** para com um fade, como fazem os botões novos, recomeça, ou soa
+  outro por cima.
 
 ![Os detalhes de um botão, com a sua tecla e a sua página](../../images/guide/panel-button.png)
 
@@ -43,5 +44,8 @@ cliques nela repõem a largura habitual.
 
 Atrás do nome de cada botão está a forma de onda do que reproduz, e por baixo a sua tecla e os
 seus sinais: um loop, ou uma mão se para os outros.
+
+Os botões ficam mais pequenos à medida que adiciona outros, até se verem todos os da página. A
+partir daí, desloca-se até aos restantes ou reparte-os por páginas.
 
 O painel funciona em Ensaio e em Espetáculo.

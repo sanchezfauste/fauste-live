@@ -1,6 +1,6 @@
 # Fauste Live — Guia d'usuari
 
-<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.2.0-67-g3c89a53, commit 3c89a53) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
+<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.3.0-11-gb3c2838, commit b3c2838) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
 
 Fauste Live llança els cues de so d'un espectacle en directe, i les imatges i vídeos del seu
 projector. Prepares una llista de

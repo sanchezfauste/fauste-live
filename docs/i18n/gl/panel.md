@@ -4,20 +4,22 @@ O panel ten cues que se disparan en calquera momento: un timbre, un teléfono, u
 á parte da lista. GO nunca chega a eles, e disparar un nunca cambia o cue preparado.
 
 Preme **Panel** para mostralo ou agochalo, e **+** para engadir sons. Cada un é un botón, que
-actúa ao premelo. O cadrado de arriba para todo o que soa do panel, en todas as páxinas, e non
-toca a lista.
+actúa ao premelo; se se preme outra vez mentres soa, para cun fundido. O cadrado de arriba para
+todo o que soa do panel, en todas as páxinas, e non toca a lista.
 
 ![O panel, con dúas páxinas](../../images/guide/panel.png)
 
-O botón dereito sobre un abre o seu menú: paralo, configuralo, darlle unha **cor**, copialo ou
-movelo. Cunha cor para cada tipo de son, atópalos dunha ollada. Mentres un botón soa, a súa cor
-éncheo desde a esquerda ata onde soou. Un botón sen cor énchese de vermello.
+O botón dereito sobre un, ou un dedo que queda enriba, abre o seu menú e non o lanza: paralo,
+abrir os seus detalles, darlle unha **cor**, copialo ou movelo. Cunha cor para cada tipo de son,
+atópalos dunha ollada. Mentres un botón soa, a súa cor éncheo desde a esquerda ata onde soou. Un
+botón sen cor énchese de vermello.
 
-O lapis abre os seus detalles, co que é só do panel:
+**Detalles…**, nese menú, ten o que é só do panel:
 
 - **Tecla:** a tecla do teclado que o dispara. As teclas da función, como a de GO, non
   se poden usar.
-- **Se se preme mentres soa:** volve empezar, para cun fundido, ou soa outro por riba.
+- **Se se preme mentres soa:** para cun fundido, como fan os botóns novos, volve empezar, ou soa
+  outro por riba.
 
 ![Os detalles dun botón, coa súa tecla e a súa páxina](../../images/guide/panel-button.png)
 
@@ -42,5 +44,8 @@ clics nel devolven a largura habitual.
 
 Detrás do nome de cada botón está a forma de onda do que reproduce, e debaixo a súa tecla e os
 seus signos: un bucle, ou unha man se para os demais.
+
+Os botóns fanse máis pequenos a medida que engades, ata que se ven todos os da páxina. A partir de
+aí, desprázaste ata o resto ou repártelos en páxinas.
 
 O panel funciona en Ensaio e en Función.

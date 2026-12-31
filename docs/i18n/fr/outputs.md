@@ -78,10 +78,11 @@ OSC](control.md#the-mixer).
 
 ## Les vumètres {#the-meters}
 
-En bas de la fenêtre, chaque sortie a son niveau, en décibels sous la pleine échelle. La marque
-blanche garde la dernière crête, et le chiffre est la plus haute jusqu'ici. S'il devient rouge, la
-somme des cues a dépassé la pleine échelle et le son a été écrêté : baissez cette sortie, ou les
-cues qui sonnent ensemble, et appuyez sur le chiffre pour recommencer.
+En bas de la fenêtre, chaque sortie a son niveau, en décibels sous la pleine échelle, au-dessus
+d'une règle qui a d'autant plus de chiffres qu'il y a de place. La marque blanche garde la
+dernière crête, et le chiffre est la plus haute jusqu'ici. S'il devient rouge, la somme des cues a
+dépassé la pleine échelle et le son a été écrêté : baissez cette sortie, ou les cues qui sonnent
+ensemble, et appuyez sur le chiffre pour recommencer.
 
 ## Écouter au casque {#listening-in-your-headphones}
 
