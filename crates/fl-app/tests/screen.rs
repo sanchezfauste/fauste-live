@@ -2383,12 +2383,36 @@ fn u17_a_cue_that_sounds_can_be_stopped() {
 fn u22_the_scale_of_an_output_has_the_figures_that_fit() {
     let s = Stage::on(show(2), vec2(1440.0, 860.0), false);
     let meter = s.h.get_by_role(Role::Meter).rect();
-    assert!(meter.width() > 200.0, "{meter}");
+    assert!((200.0..=240.0).contains(&meter.width()), "{meter}");
     let shapes = &s.h.output().shapes;
-    for figure in ["-40", "-30", "-20", "-15", "-10", "-5", "0"] {
+    for figure in ["-∞", "-40", "-30", "-20", "-15", "-10", "-5", "0"] {
         let mut places = shapes.iter().filter_map(|one| painted(&one.shape, figure));
         let under = |place: egui::Rect| meter.expand(20.0).contains_rect(place);
         assert!(places.any(under), "{figure} at {meter}");
+    }
+}
+
+#[test]
+fn u57_the_fader_and_the_meter_of_a_strip_are_as_tall() {
+    for touch in [false, true] {
+        let mut s = Stage::on(show(2), vec2(1440.0, 860.0), touch);
+        s.click("Mixer");
+        s.settle();
+        let shapes = &s.h.output().shapes;
+        let bars = |figure: &str| {
+            let all = shapes.iter().filter_map(|one| painted(&one.shape, figure));
+            // Those of the strip under everything are not of the mixer.
+            let all = all.filter(|place| place.top() < 780.0);
+            all.map(|place| place.center().y).collect::<Vec<f32>>()
+        };
+        let (most, full, ends) = (bars("+12"), bars("0"), bars("-∞"));
+        assert_eq!((most.len(), ends.len()), (1, 2), "touch: {touch}");
+        let level = |a: f32, b: f32| (a - b).abs() < 0.6;
+        assert!(
+            full.iter().any(|at| level(*at, most[0])),
+            "{most:?} {full:?}"
+        );
+        assert!(level(ends[0], ends[1]), "{ends:?}");
     }
 }
 

@@ -20,6 +20,8 @@ const FINE: f32 = 0.1;
 const FIGURE: f32 = 82.0;
 const SLOT: f32 = 4.0;
 const MARKS: f32 = 12.0;
+/// How far apart its ticks may be, in decibels.
+pub(super) const STEPS: [f32; 4] = [1.0, 2.0, 5.0, 10.0];
 
 /// What a fader goes over, and where its cap is for each value.
 struct Travel {
@@ -162,14 +164,10 @@ impl Fader<'_> {
 
     /// Upright, in all of `rect`, with its marks at the left.
     fn upright(&self, ui: &mut Ui, rect: Rect, name: &str, value: f32) -> Option<f32> {
-        let tall = ui.spacing().interact_size.y;
-        let cap = vec2(tall.max(28.0), (tall * 0.5).max(16.0).round());
+        let cap = upright_cap(ui);
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let slot = Slot {
-            rect: Rect::from_min_max(
-                pos2(rect.right() - cap.x, rect.top() + cap.y / 2.0),
-                pos2(rect.right(), rect.bottom() - cap.y / 2.0),
-            ),
+            rect: travel(ui, rect).with_min_x(rect.right() - cap.x),
             upright: true,
         };
         self.moved(ui, &response, &slot, cap, name, value)
@@ -325,14 +323,17 @@ impl Fader<'_> {
             }
         }
         figures.sort_by(f32::total_cmp);
-        for tick in ruler::ticks(along, &figures, self.steps) {
-            notch(along(tick), 0.5, theme::NEUTRAL_600);
+        let silence = self.travel.desk.then_some(LOW);
+        for at in ruler::ticks(along, &figures, self.steps, silence) {
+            notch(at, 0.5, theme::NEUTRAL_600);
         }
         // The slot, sunk and lit up to the cap.
         let line = |from: f32, to: f32| {
             Rect::from_two_pos(slot.place(from, -SLOT / 2.0), slot.place(to, SLOT / 2.0))
         };
-        let whole = line(-2.0, slot.long() + 2.0);
+        // Upright it is as long as the meter beside it.
+        let past = if slot.upright { 0.0 } else { 2.0 };
+        let whole = line(-past, slot.long() + past);
         painter.rect_filled(whole, 2.0, theme::BG);
         painter.rect_stroke(
             whole,
@@ -392,6 +393,17 @@ pub(super) fn level_up_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> 
     new.map(level_of)
 }
 
+fn upright_cap(ui: &Ui) -> Vec2 {
+    let tall = ui.spacing().interact_size.y;
+    vec2(tall.max(28.0), (tall * 0.5).max(16.0).round())
+}
+
+/// From the lowest to the highest place of the cap of an upright fader in
+/// `rect`: its meter goes between them too.
+pub(super) fn travel(ui: &Ui, rect: Rect) -> Rect {
+    rect.shrink2(vec2(0.0, upright_cap(ui).y / 2.0))
+}
+
 /// The fader of a strip in all of `rect`, and its figure in `figure` (U57).
 pub(super) fn strip(
     ui: &mut Ui,
@@ -419,8 +431,7 @@ pub(super) fn strip(
 
 fn marks(most: f32) -> Vec<f32> {
     let marks = [
-        LOW, most, 0.0, -12.0, -6.0, -20.0, -40.0, -30.0, 6.0, -3.0, 3.0, 9.0, -9.0, -50.0, -16.0,
-        -25.0,
+        LOW, most, 0.0, -12.0, -6.0, -20.0, -40.0, -30.0, 6.0, -3.0, 3.0, 9.0, -9.0,
     ];
     marks.into_iter().filter(|mark| *mark <= most).collect()
 }
@@ -436,7 +447,7 @@ fn desk(marks: &[f32], most: f32) -> Fader<'_> {
         step: 0.1,
         from: LOW,
         marks,
-        steps: &ruler::DECIBELS,
+        steps: &STEPS,
         mark: |db| match db {
             LOW => "-∞".to_owned(),
             0.0 => "0".to_owned(),

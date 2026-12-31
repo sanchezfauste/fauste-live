@@ -16,7 +16,7 @@ pub(super) const METER: f32 = 150.0;
 /// Where there is little room.
 const SMALL: f32 = 90.0;
 /// The widest of an output, where there is room, and what is beside it.
-const WIDEST: f32 = 360.0;
+const WIDEST: f32 = 230.0;
 const BESIDE: f32 = 170.0;
 /// The bars of an output, and its ruler under them: a long tick for each
 /// figure.
@@ -169,18 +169,19 @@ impl Screen {
         let painter = ui.painter();
         let figures = ruler::figures(bars.width(), FIGURE);
         if has_scale {
-            let tick = |db: f32, long: f32, colour: Color32| {
+            let tick = |x: f32, long: f32, colour: Color32| {
                 let line = bars.bottom()..=bars.bottom() + long;
-                painter.vline(place(bars, db), line, Stroke::new(1.0, colour));
+                painter.vline(x, line, Stroke::new(1.0, colour));
             };
-            for db in ruler::ticks(|db| place(bars, db), &figures, &ruler::DECIBELS) {
-                tick(db, SHORT, theme::NEUTRAL_600);
+            let at = |db| place(bars, db);
+            for x in ruler::ticks(at, &figures, &ruler::DECIBELS, Some(FLOOR)) {
+                tick(x, SHORT, theme::NEUTRAL_600);
             }
             for mark in figures {
-                tick(mark, LONG, theme::NEUTRAL_400);
+                tick(at(mark), LONG, theme::NEUTRAL_400);
                 let at = pos2(place(bars, mark), bars.bottom() + LONG + FIGURE_TALL / 2.0);
                 let figure = Rect::from_center_size(at, vec2(24.0, FIGURE_TALL));
-                let (text, font) = (format!("{mark:.0}"), theme::font(10.0));
+                let (text, font) = (ruler::figure(mark), theme::font(10.0));
                 let center = Align2::CENTER_CENTER;
                 widgets::line(painter, figure, center, &text, font, theme::NEUTRAL_400);
             }
@@ -269,16 +270,16 @@ pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Level
         }
     }
     let figures = ruler::figures(bars.height(), FIGURE_TALL);
-    let tick = |db: f32, long: f32, colour: Color32| {
+    let tick = |y: f32, long: f32, colour: Color32| {
         let line = bars.right()..=bars.right() + long;
-        painter.hline(line, y(db), Stroke::new(1.0, colour));
+        painter.hline(line, y, Stroke::new(1.0, colour));
     };
-    for db in ruler::ticks(|db| -y(db), &figures, &ruler::DECIBELS) {
-        tick(db, SHORT, theme::NEUTRAL_600);
+    for up in ruler::ticks(|db| -y(db), &figures, &ruler::DECIBELS, Some(FLOOR)) {
+        tick(-up, SHORT, theme::NEUTRAL_600);
     }
     for mark in figures {
-        tick(mark, LONG, theme::NEUTRAL_400);
         let at = y(mark);
+        tick(at, LONG, theme::NEUTRAL_400);
         let place = Rect::from_min_max(
             pos2(bars.right() + LONG + 2.0, at - 6.0),
             pos2(rect.right(), at + 6.0),
@@ -288,7 +289,7 @@ pub(super) fn upright(ui: &mut Ui, rect: Rect, name: &str, levels: Option<&Level
             painter,
             place,
             corner,
-            &format!("{mark:.0}"),
+            &ruler::figure(mark),
             font,
             theme::NEUTRAL_400,
         );

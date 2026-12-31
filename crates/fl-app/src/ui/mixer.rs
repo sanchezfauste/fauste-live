@@ -93,7 +93,9 @@ impl Screen {
         if let Some(level) = fader::strip(ui, place, figure, &says, level) {
             self.change_strip(output.id, Strip::Level(level));
         }
+        // As tall as the fader: they are read together.
         let place = body.with_min_x(body.right() - METER);
+        let place = fader::travel(ui, place);
         meters::upright(ui, place, &output.name, self.meters.get(&output.id));
         self.mute(ui, mute, output, muted);
     }
