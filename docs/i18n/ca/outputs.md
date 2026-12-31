@@ -16,6 +16,8 @@ música i els efectes en canals diferents, fes dues sortides i assigna-les als c
 Una sortida sense assignar sona al dispositiu del sistema, així que un espectacle s'obre a
 tot arreu i no es perd res.
 
+![Les sortides d'un espectacle](../../images/guide/outputs.png)
+
 ## Un cue en unes quantes sortides {#a-cue-in-several-outputs}
 
 Als detalls d'un cue d'àudio, tria les seves sortides. Cadascuna té:
@@ -23,6 +25,8 @@ Als detalls d'un cue d'àudio, tria les seves sortides. Cadascuna té:
 - el seu **nivell**, quan l'espectacle en té més d'una;
 - el seu **balanç**, si té dos costats: cap a un costat, l'altre baixa. Amb dos clics torna al
   centre.
+
+![El nivell i les sortides d'un cue](../../images/guide/cue-outputs.png)
 
 ## Moure un so {#moving-a-sound}
 
@@ -36,6 +40,8 @@ ràdio de l'escenografia.
 3. Desmarca **Canvia el nivell del cue** si només canvien les sortides, i **Atura'l al final**
    si continua sonant.
 
+![Els detalls d'un fos](../../images/guide/fade.png)
+
 El que no tries es queda com està. Amb **Potència constant** el so és igual de fort pel camí
 que als dos extrems.
 
@@ -45,16 +51,39 @@ Cada sortida té un **nivell en aquest ordinador**, per sobre del de cada cue. A
 l'espectacle, o només els efectes, sense tocar cap cue: no és a l'espectacle, així que un
 altre teatre té el seu. També es pot canviar durant la funció, mentre sona.
 
+És el mateix nivell que el del mesclador.
+
 **Prova-la** fa sonar un to en aquella sortida, a l'esquerra i després a la dreta: així
 saps que cada altaveu és on ha de ser. Funciona a l'assaig, i qualsevol de les aturades
 l'acaba. El seu nivell i la seva durada són a **Configuració**.
 
+## El mesclador {#the-mixer}
+
+**Mesclador**, a la barra, obre una tira per a cada sortida, l'una al costat de l'altra com en una
+taula de mescles:
+
+- el seu **fader**, amb l'escala en decibels. Arrossega'l, prem-lo dues vegades per tornar a 0 dB
+  o escriu la xifra que té a sota;
+- el seu **mesurador**, i a sobre el pic més alt fins ara. Prem aquesta xifra per tornar a
+  començar;
+- **Silencia**, que fa callar la sortida i en conserva el nivell. Mentre està silenciada ho diu la
+  part de baix de la finestra, i també **Comprova**.
+
+![El mesclador, amb dues sortides](../../images/guide/mixer.png)
+
+És una finestra que pots moure, i GO i les tecles continuen funcionant. Es pot fer servir a
+Funció. Els nivells i els silencis són d'aquest ordinador, es conserven en tancar i no són a
+l'espectacle.
+
+Els faders i els silencis també es poden [moure des d'un controlador MIDI o per
+OSC](control.md#the-mixer).
+
 ## Els mesuradors {#the-meters}
 
-Sota el que sona, cada sortida té el seu nivell, en decibels per sota del màxim digital. La
-marca blanca manté l'últim pic, i la xifra és el més alt fins ara. Si es torna vermella, la
-suma dels cues ha passat del màxim i el so s'ha retallat: abaixa aquella sortida, o els
-cues que sonen junts, i prem la xifra per tornar a començar.
+A baix, a la finestra, cada sortida té el seu nivell, en decibels per sota del màxim digital. La
+marca blanca manté l'últim pic, i la xifra és el més alt fins ara. Si es torna vermella, la suma
+dels cues ha passat del màxim i el so s'ha retallat: abaixa aquella sortida, o els cues que sonen
+junts, i prem la xifra per tornar a començar.
 
 ## Escoltar als auriculars {#listening-in-your-headphones}
 

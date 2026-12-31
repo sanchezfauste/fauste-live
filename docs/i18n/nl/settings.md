@@ -2,6 +2,8 @@
 
 Elke wijziging werkt meteen, tenzij er iets anders staat. Elke computer bewaart zijn eigen.
 
+![Het venster van de instellingen](../../images/guide/settings.png)
+
 - **Taal:** die van het systeem, of een van elf. Engels is het origineel, en de andere zijn met AI vertaald.
 - **Een tweede GO negeren binnen:** de bescherming tegen dubbel drukken.
 - **Fade van de stops:** hoe lang **Uitfaden en alles stoppen** duurt.

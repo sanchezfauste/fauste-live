@@ -8,13 +8,14 @@ Przełącznik na pasku zmienia tryb jednym kliknięciem i niczego nie przerywa.
 |---|---|---|
 | GO, zatrzymania, panel | tak | tak |
 | Cue o danej godzinie | nie | tak |
-| Odtwarzanie dowolnego cue z jego wiersza | tak | nie |
+| Odtwarzanie dowolnego cue | tak | nie |
 | Przesuwanie się w tym, co brzmi | tak | nie |
 | Edycja, cofanie, otwieranie innego spektaklu | tak | nie |
 | Wyjścia i ustawienia | tak | tak |
 
-Podczas próby odtworzenie cue z jego wiersza zostawia następny cue tam, gdzie jest, więc kolejne GO to nadal to, które miało być. Jeśli trzeba coś poprawić w trakcie spektaklu, przejdź do Próby, popraw
-i wróć.
+Podczas próby odtworzenie cue z jego szczegółów lub z menu jego wiersza zostawia następny cue tam,
+gdzie jest, więc kolejne GO to nadal to, które miało być. Jeśli trzeba coś poprawić w trakcie
+spektaklu, przejdź do Próby, popraw i wróć.
 
 W trybie Spektakl komputer nie usypia sam. Jeśli system nie pozwala programowi temu zapobiec, mówi o tym powiadomienie.
 
@@ -26,6 +27,8 @@ Gdy w trybie Spektakl coś brzmi, żaden przebieg nie jest obliczany: komputer j
 
 **Sprawdź**, na pasku, wymienia to, co by zawiodło: brakujący plik, cue działający na inny, który usunięto, wyjście bez urządzenia, obraz bez ekranu. Każdy wiersz prowadzi do swojego miejsca. Przy przejściu do
 Spektaklu powiadomienie mówi, czy coś by zawiodło, ale nigdy cię nie zatrzymuje.
+
+![Sprawdzenie, z wyciszonym wyjściem](../../images/guide/check.png)
 
 **Przeczytaj każdy plik do końca** znajduje też uszkodzone pliki. Trwa to kilka minut: zrób to, zanim wejdzie publiczność.
 

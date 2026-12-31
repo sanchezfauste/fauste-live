@@ -2,9 +2,13 @@
 
 ## Le spectacle {#the-show}
 
-Le spectacle est un seul fichier `.fauste-live`. Il ne contient pas les sons : il sait où est chaque fichier. Les fichiers
-du dossier du spectacle, ou de ce qu'il contient, sont retrouvés quand tout le dossier est déplacé.
-[Enregistrer avec ses médias…](show.md#to-another-computer) les rassemble tous.
+Le spectacle est un seul fichier `.fshow` (`.fauste-live` jusqu'à la version 0.2.0 : ceux-là
+s'ouvrent toujours et sont enregistrés là où ils sont). Sous Windows, et sous Linux avec le paquet
+`.deb` ou `.rpm`, un double clic dessus ouvre l'application avec ce spectacle. Il s'ouvre en
+Répétition et quand rien ne sonne, donc il n'arrête jamais une représentation. Il ne contient pas
+les sons : il sait où est chaque fichier. Les fichiers du dossier du spectacle, ou de ce qu'il
+contient, sont retrouvés quand tout le dossier est déplacé. [Enregistrer avec ses
+médias…](show.md#to-another-computer) les rassemble tous.
 
 Il s'enregistre tout seul une seconde après chaque modification. Les dix versions précédentes sont à côté, de `.bak1` (la
 plus récente) à `.bak10`. Si le fichier est endommagé, la plus récente qui soit bonne s'ouvre et un avis le dit.

@@ -8,13 +8,14 @@ Le commutateur de la barre change le mode d'un clic, et n'interrompt rien.
 |---|---|---|
 | GO, les arrêts, le panneau | oui | oui |
 | Cues à une heure donnée | non | oui |
-| Jouer n'importe quel cue depuis sa ligne | oui | non |
+| Jouer n'importe quel cue | oui | non |
 | Se déplacer dans ce qui sonne | oui | non |
 | Modifier, annuler, ouvrir un autre spectacle | oui | non |
 | Sorties et paramètres | oui | oui |
 
-En répétition, jouer un cue depuis sa ligne laisse le cue prêt où il est, donc le GO suivant reste celui qui était
-prévu. S'il faut corriger quelque chose pendant le spectacle, passez en Répétition, corrigez et revenez.
+En répétition, jouer un cue depuis ses détails, ou depuis le menu de sa ligne, laisse le cue prêt
+où il est, donc le GO suivant reste celui qui était prévu. S'il faut corriger quelque chose
+pendant le spectacle, passez en Répétition, corrigez et revenez.
 
 En mode Spectacle l'ordinateur ne se met pas en veille tout seul. Si le système ne laisse pas le programme
 l'empêcher, un avis le dit.
@@ -30,6 +31,8 @@ son. Celles qui manquent montrent une barre simple.
 **Vérifier**, dans la barre, liste ce qui échouerait : un fichier absent, un cue qui agit sur un autre qui a été
 supprimé, une sortie sans périphérique, une image sans écran. Chaque ligne mène à son endroit. Quand vous passez en Spectacle, un avis dit
 si quelque chose échouerait, mais il ne vous arrête jamais.
+
+![La vérification, avec une sortie coupée](../../images/guide/check.png)
 
 **Lire chaque fichier jusqu'à la fin** trouve aussi les fichiers endommagés. Cela prend quelques minutes : faites-le avant l'entrée du
 public.

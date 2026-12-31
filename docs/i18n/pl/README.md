@@ -1,6 +1,6 @@
 # Fauste Live — Podręcznik użytkownika
 
-<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.2.0-34-gb65af24, commit b65af24) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
+<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.2.0-67-g3c89a53, commit 3c89a53) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
 
 Fauste Live uruchamia dźwiękowe cue spektaklu na żywo oraz obrazy i wideo z jego projektora. Przygotowujesz listę cue i naciskasz **GO**, aby zagrać następny.
 
@@ -10,7 +10,8 @@ Fauste Live uruchamia dźwiękowe cue spektaklu na żywo oraz obrazy i wideo z j
 
 ![Ekran główny](../../images/main-screen.png)
 
-Od góry do dołu okno ma **pasek** z menu i trybem, **sterowanie** z GO, **powiadomienia**, **listę** i to, co teraz **brzmi**. GO,
+Od góry do dołu okno ma **pasek** z menu i trybem, **sterowanie** z GO, **powiadomienia**,
+**listę** i poziom **wyjść**. To, co teraz **brzmi**, jest po prawej; w małym oknie pod listą. GO,
 zatrzymania i powiadomienia nigdy się nie przesuwają i nic ich nie zasłania.
 
 | Strona | O czym jest |
@@ -21,7 +22,7 @@ zatrzymania i powiadomienia nigdy się nie przesuwają i nic ich nie zasłania.
 | [Obrazy i wideo](projection.md) | Projektor, który słucha tego samego GO |
 | [Światła i inne urządzenia](messages.md) | Komunikaty przez MIDI i OSC, tym samym GO |
 | [Panel](panel.md) | Efekty uruchamiane w dowolnej chwili |
-| [Wyjścia](outputs.md) | Który dźwięk wychodzi którym kanałem |
+| [Wyjścia](outputs.md) | Który dźwięk wychodzi którym kanałem, i mikser |
 | [Pedały, pady i inne programy](control.md) | Sterowanie przez MIDI i OSC |
 | [Z innego urządzenia](remote.md) | Telefon lub inny komputer jako pilot |
 | [Dzień spektaklu](show.md) | Próba i Spektakl, sprawdzenie, przeniesienie na inny komputer, raport |

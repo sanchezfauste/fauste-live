@@ -1,6 +1,6 @@
 # Fauste Live — Guía de usuario
 
-<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.2.0-34-gb65af24, commit b65af24) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
+<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.2.0-67-g3c89a53, commit 3c89a53) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
 
 Fauste Live lanza los cues de sonido de un espectáculo en directo, y las imágenes y vídeos de su
 proyector. Preparas una
@@ -14,9 +14,10 @@ lista de cues y pulsas **GO** para que suene el siguiente.
 
 ![Pantalla principal](../../images/main-screen.png)
 
-De arriba abajo, la ventana tiene la **barra** con los menús y el modo, los
-**controles** con GO, los **avisos**, la **lista** y lo que **suena** ahora. GO, las
-paradas y los avisos no se mueven nunca y nada los tapa.
+De arriba abajo, la ventana tiene la **barra** con los menús y el modo, los **controles** con GO,
+los **avisos**, la **lista** y el nivel de las **salidas**. Lo que **suena** ahora está a la
+derecha; en una ventana pequeña, debajo de la lista. GO, las paradas y los avisos no se mueven
+nunca y nada los tapa.
 
 | Página | De qué trata |
 |---|---|
@@ -26,7 +27,7 @@ paradas y los avisos no se mueven nunca y nada los tapa.
 | [Imágenes y vídeos](projection.md) | Un proyector que sigue al mismo GO |
 | [Luces y otros equipos](messages.md) | Mensajes por MIDI y OSC, con el mismo GO |
 | [El panel](panel.md) | Efectos que se lanzan en cualquier momento |
-| [Las salidas](outputs.md) | Qué sonido sale por qué canal |
+| [Las salidas](outputs.md) | Qué sonido sale por qué canal, y el mezclador |
 | [Pedales, pads y otros programas](control.md) | Control por MIDI y OSC |
 | [Desde otro dispositivo](remote.md) | Un móvil u otro ordenador como mando |
 | [El día de la función](show.md) | Ensayo y Función, la comprobación, llevarlo a otro ordenador, el informe |

@@ -19,6 +19,8 @@ Al costat del nom de cada cue hi ha les seves notes, fins on hi caben, o només 
 full si no hi ha lloc. Després van els signes del que fa: la seva espera, els seus
 [bucles](sound.md#loops) amb les seves passades (∞ fins que en surtis) i el que ve després.
 
+![La llista: el cue vermell sona, i el verd està preparat](../../images/guide/list.png)
+
 ## Els tipus de cue {#the-kinds-of-cue}
 
 Prem **Afegeix**:
@@ -35,9 +37,28 @@ Prem **Afegeix**:
 | **Missatge a un altre equip** | Diu als [llums o a un altre programa](messages.md) què han de fer |
 | **Anar a** | Porta el cue preparat a un altre punt de la llista |
 
+Un fos, una aturada o una sortida de bucle nous actuen sobre el cue que tens seleccionat, i van
+just després d'ell, o del seu grup. **Actua sobre**, als detalls, ho canvia; també s'hi pot triar
+un grup, i llavors arriba a tots els seus cues. Sense cap cue seleccionat, una aturada ho fa
+callar tot. A la fila, si prems el nom de la dreta vas a aquell cue.
+
+El menú d'un cue, amb el botó dret, afegeix aquests cues just a sota seu.
+
+![El menú d'un cue](../../images/guide/cue-menu.png)
+
+Una **espera** endarrereix el cue que té darrere: GO, cinc segons, i entra el següent. Per
+endarrerir un sol cue és més senzilla la seva pròpia **Espera abans**.
+
 Selecciona un cue per veure'n els detalls: número, nom, notes, color, nivell, i quant en
 va a cada [sortida](outputs.md). Les notes del cue preparat es veuen al costat de GO:
 escriu-hi quan l'has de prémer.
+
+![Els detalls d'un cue](../../images/guide/details.png)
+
+**Configura…** obre la finestra d'un cue d'àudio: la seva [forma d'ona](sound.md), el nivell i les
+sortides, la imatge si és un vídeo, i què fa amb els altres. Mou-la o fes-la més gran: no tapa mai
+GO ni el que sona, i les tecles continuen funcionant. Selecciona un altre cue i la finestra mostra
+aquell.
 
 ## Cues que llancen cues {#cues-that-fire-cues}
 
@@ -48,20 +69,46 @@ A **Abans i després**, cada cue té:
   d'aquest; **Segueix**, comptant des del seu final; o, en un cue d'àudio, **Al GO**, que
   [el repeteix fins al GO](#music-that-waits).
 
-Un signe uneix les files d'una cadena. GO prepara el primer cue que ningú més no llançarà.
-El que ha de venir es veu a sota, a **EN ESPERA**, amb el temps que falta i un botó per
-cancel·lar-ho. Si atures un cue, el que el seguia no es llança.
+La llista té una columna per a cada temps: **Abans**, **Durada** i **Després**. El que està
+corrent es va omplint, amb el temps que ha passat a dins. La fletxa de **Després** diu si el cue
+següent entra comptant des de l'inici d'aquest (↓) o des del seu final (⤓).
+
+GO prepara el primer cue que ningú més no llançarà. El que ha de venir es veu amb el que sona, amb
+el temps que falta i un botó per cancel·lar-ho. Si atures un cue, el que el seguia no es llança.
+
+![El que sona: una imatge a la pantalla, la música i el cue que començarà sol](../../images/guide/sounding.png)
 
 Un cue d'una cadena que no pot sonar es deixa fora, amb un avís, i la cadena continua.
 
-Un **grup** llança els seus cues alhora, cadascun amb la seva espera. GO no els torna a
-llançar quan baixa per la llista.
+## Grups {#groups}
 
-Marca **Un darrere l'altre** als detalls del grup i cada cue entra quan acaba l'anterior: la
-música d'abans d'obrir portes. Pot tenir un **fos encadenat** entre dos sons, i repetir-se un
-nombre de vegades o fins que l'aturis. La fletxa del costat de cada cue canvia l'ordre. A la part
-del que sona, el grup té una fila pròpia, amb un botó per passar al cue següent i un altre per
-aturar-lo.
+Un **grup** llança diversos cues amb un sol GO. Els seus cues són les files que té a sota, unides
+per una línia a l'esquerra, i GO no els torna a llançar quan baixa per la llista.
+
+Per fer-ne un, [selecciona diversos cues](#scenes) i prem **Agrupa**. Després:
+
+- Arrossega un cue entre els del grup i hi és dins; arrossega'l a fora i ja no hi és. **Treu del
+  grup** fa el mateix.
+- Amb el grup seleccionat, el que afegeixes hi va a dins.
+- La fletxa de la seva fila el plega, per veure una llista llarga d'un cop d'ull. Plegat, diu
+  quants cues conté i si n'hi ha algun que sona.
+- **Desagrupa** deixa els cues a la llista. **Suprimeix el grup amb els seus cues** no.
+
+Als detalls, tria com els llança GO. La fila del grup porta el signe de cada manera:
+
+- **Tots alhora:** cadascun amb la seva espera. Per a un tro amb la seva pluja.
+- **Un darrere l'altre:** cada cue entra quan acaba l'anterior. Per a la música d'abans d'obrir
+  portes. Pot tenir un **fos encadenat** entre dos sons, i repetir-se un nombre de vegades o fins
+  que l'aturis. En el que sona, el grup té una fila pròpia, amb un botó per passar al seu cue
+  següent i un altre per aturar-lo.
+
+![Els detalls d'un grup](../../images/guide/group.png)
+
+En un espectacle fet amb la versió 0.2.0 o anterior, els cues d'un grup poden ser en una altra
+part de la llista. Els detalls del grup ho diuen, i **Porta els seus cues a dins** els posa a sota
+seu.
+
+**Afegeix un cue al grup**, als detalls, també admet els botons del panell, que es queden allà.
 
 ## Música que espera {#music-that-waits}
 
@@ -79,7 +126,7 @@ el final del bucle.
 
 ## Una música en lloc d'una altra {#one-music-in-place-of-another}
 
-**Atura els altres quan comença**, als detalls d'un cue d'àudio, fon la resta de la llista quan
+**Atura els altres quan comença**, a la finestra d'un cue d'àudio, fon la resta de la llista quan
 entra. El panell no es toca si no ho marques.
 
 ## Pausar {#pausing}
@@ -87,6 +134,10 @@ entra. El panell no es toca si no ho marques.
 **Pausa-ho tot**, o la tecla P, ho deixa tot on és, també el que espera per començar. El mateix
 botó ho reprèn. Cada cue que sona té la seva pausa a la fila. Mentre hi ha res en pausa, un avís
 ho diu, i GO continua llançant el cue següent. Res no es reprèn sol.
+
+Si l'escena dura més que la música, prem **una vegada més** (les fletxes amb un 1) en el que sona:
+quan arriba al final torna a començar, sense cap buit, i el botó es desmarca sol. Torna'l a prémer
+abans del final si ja no cal.
 
 ## Avui no {#not-tonight}
 
@@ -105,7 +156,8 @@ seguir-lo, per continuar l'espectacle.
 El rellotge de l'ordinador pot llançar un cue: marca **Llança'l a una hora del dia** als seus
 detalls. Passa un cop al dia i només a **Funció**.
 
-- El que ve es veu sempre a sota, amb el temps que falta i un botó per cancel·lar-lo aquell dia.
+- El que ve es veu sempre amb el que sona, amb el temps que falta i un botó per cancel·lar-lo
+  aquell dia.
 - Si és el cue preparat, es prepara el següent. Un GO en els dos segons posteriors s'ignora,
   perquè estaves a punt de prémer-lo.
 - Un que GO ja va llançar aquell dia no es torna a llançar.

@@ -1,6 +1,6 @@
 # Fauste Live — Guida per l'utente
 
-<div class="ai-notice" role="note">Questa guida è stata tradotta con l'IA a partire dalla guida in inglese (v0.2.0-34-gb65af24, commit b65af24) e può contenere errori. In caso di differenze, vale la versione in inglese. <a href="../index.html" hreflang="en">Leggi l'originale in inglese</a></div>
+<div class="ai-notice" role="note">Questa guida è stata tradotta con l'IA a partire dalla guida in inglese (v0.2.0-67-g3c89a53, commit 3c89a53) e può contenere errori. In caso di differenze, vale la versione in inglese. <a href="../index.html" hreflang="en">Leggi l'originale in inglese</a></div>
 
 Fauste Live lancia i cue sonori di uno spettacolo dal vivo, e le immagini e i video del suo
 proiettore. Prepari una lista di cue e premi
@@ -15,8 +15,9 @@ proiettore. Prepari una lista di cue e premi
 ![Schermata principale](../../images/main-screen.png)
 
 Dall'alto in basso, la finestra ha la **barra** con i menu e la modalità, i **controlli** con GO,
-gli **avvisi**, la **lista** e ciò che **suona** adesso. GO, gli arresti e gli avvisi non si
-muovono mai e nulla li copre.
+gli **avvisi**, la **lista** e il livello delle **uscite**. Ciò che **suona** adesso è a destra;
+in una finestra piccola, sotto la lista. GO, gli arresti e gli avvisi non si muovono mai e nulla
+li copre.
 
 | Pagina | Di cosa tratta |
 |---|---|
@@ -26,7 +27,7 @@ muovono mai e nulla li copre.
 | [Immagini e video](projection.md) | Un proiettore che segue lo stesso GO |
 | [Luci e altri dispositivi](messages.md) | Messaggi via MIDI e OSC, con lo stesso GO |
 | [Il pannello](panel.md) | Effetti che si lanciano in qualsiasi momento |
-| [Le uscite](outputs.md) | Quale suono esce da quale canale |
+| [Le uscite](outputs.md) | Quale suono esce da quale canale, e il mixer |
 | [Pedali, pad e altri programmi](control.md) | Controllo via MIDI e OSC |
 | [Da un altro dispositivo](remote.md) | Un telefono o un altro computer come telecomando |
 | [Il giorno dello spettacolo](show.md) | Prova e Spettacolo, la verifica, portarlo su un altro computer, il rapporto |

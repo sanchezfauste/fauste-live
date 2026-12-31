@@ -8,13 +8,15 @@ De schakelaar in de balk wisselt de modus met één klik, en onderbreekt niets.
 |---|---|---|
 | GO, de stops, het paneel | ja | ja |
 | Cues op een tijdstip | nee | ja |
-| Elke cue vanuit zijn rij afspelen | ja | nee |
+| Elke cue afspelen | ja | nee |
 | Bewegen in wat er klinkt | ja | nee |
 | Bewerken, ongedaan maken, een andere show openen | ja | nee |
 | Uitgangen en instellingen | ja | ja |
 
-In de repetitie laat het afspelen van een cue vanuit zijn rij de stand-by waar hij is, dus de volgende GO is nog steeds die aan de beurt was. Moet er tijdens de voorstelling iets worden
-gecorrigeerd, ga dan naar Repetitie, corrigeer het en kom terug.
+In de repetitie laat het afspelen van een cue vanuit zijn details, of vanuit het menu van zijn
+rij, de stand-by waar hij is, dus de volgende GO is nog steeds die aan de beurt was. Moet er
+tijdens de voorstelling iets worden gecorrigeerd, ga dan naar Repetitie, corrigeer het en kom
+terug.
 
 In Voorstelling gaat de computer niet vanzelf in slaapstand. Als het systeem het programma dat niet laat voorkomen, zegt een melding dat.
 
@@ -26,6 +28,8 @@ Terwijl er in Voorstelling iets klinkt, wordt geen golfvorm berekend: de compute
 
 **Controle**, in de balk, somt op wat er mis zou gaan: een bestand dat ontbreekt, een cue die werkt op een andere die is verwijderd, een uitgang zonder apparaat, een beeld zonder scherm. Elke regel leidt naar zijn
 plek. Als je naar Voorstelling gaat, zegt een melding of er iets mis zou gaan, maar het houdt je nooit tegen.
+
+![De controle, met een uitgang die gedempt is](../../images/guide/check.png)
 
 **Elk bestand tot het einde lezen** vindt ook beschadigde bestanden. Het duurt enkele minuten: doe het voordat het publiek binnenkomt.
 

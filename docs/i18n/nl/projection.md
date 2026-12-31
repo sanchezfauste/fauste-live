@@ -20,6 +20,8 @@ ketens, groepen en hetzelfde [paneel](panel.md).
 Het scherm hoort bij elke computer, en reist niet mee met de show. Er wordt niets geprojecteerd tot je er een kiest. De projectie bedekt het helemaal, zonder
 aanwijzer en zonder meldingen.
 
+![De instellingen van de projectie](../../images/guide/projection.png)
+
 ## Ze toevoegen {#adding-them}
 
 **Toevoegen**, **Beelden en video's…**, of sleep de bestanden naar de lijst.
@@ -39,6 +41,8 @@ Elk heeft in zijn details:
 - **Op het scherm:** helemaal, met zwart eromheen, of het hele scherm bedekkend, met verlies van zijn randen.
 - **Fade van het beeld:** hoelang het erover doet om over het vorige heen te komen. Met 0 is het een harde overgang.
 - **Aan het einde blijft**, bij een video: zwart, of zijn laatste beeld.
+
+![De details van een beeld](../../images/guide/picture.png)
 
 ### Teksten {#texts}
 
@@ -64,9 +68,11 @@ Een voorbeeld: een beeld terwijl het publiek binnenkomt, een video voor het onwe
 
 ## Tijdens de voorstelling {#during-the-show}
 
-Wat er geprojecteerd wordt staat altijd onderaan, naast wat er klinkt, met de knop **Zwart**. Zwart stopt het geluid niet.
+Wat er geprojecteerd wordt staat altijd bij wat er klinkt, met de knop **Zwart**. Zwart stopt het
+geluid niet.
 
-**Uitfaden en alles stoppen** en de onmiddellijke stop maken het scherm ook zwart. Stop de cue vanuit zijn rij om alleen de muziek te beëindigen.
+**Uitfaden en alles stoppen** en **NU STOPPEN** maken het scherm ook zwart. Om alleen de muziek te
+beëindigen, stop je haar cue in wat er klinkt.
 
 Als er iets misgaat, gaat het geluid door:
 

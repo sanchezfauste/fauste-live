@@ -2,6 +2,8 @@
 
 Chaque modification s'applique aussitôt, sauf indication contraire. Chaque ordinateur garde les siens.
 
+![La fenêtre des paramètres](../../images/guide/settings.png)
+
 - **Langue :** celle du système, ou l'une des onze. L'anglais est l'original, et les autres sont traduites par
   IA.
 - **Ignorer un second GO avant :** la protection contre un double appui.

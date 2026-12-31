@@ -20,6 +20,8 @@ Wartezeiten, Ketten, Gruppen und demselben [Panel](panel.md).
 Der Bildschirm gehört zu jedem Computer und reist nicht mit der Show. Solange keiner gewählt ist, wird nichts projiziert. Die Projektion bedeckt ihn
 ganz, ohne Mauszeiger und ohne Hinweise.
 
+![Die Einstellungen der Projektion](../../images/guide/projection.png)
+
 ## Hinzufügen {#adding-them}
 
 **Hinzufügen**, **Bilder und Videos…**, oder die Dateien auf der Liste ablegen.
@@ -39,6 +41,8 @@ Jeder hat in seinen Details:
 - **Auf der Leinwand:** ganz, mit Schwarz darum, oder so, dass es die Leinwand bedeckt und seine Ränder verliert.
 - **Blende des Bildes:** wie lange es braucht, um über das zu kommen, was da war. Mit 0 ist es ein Schnitt.
 - **Am Ende bleibt**, bei einem Video: Schwarz oder sein letztes Bild.
+
+![Die Details eines Bildes](../../images/guide/picture.png)
 
 ### Texte {#texts}
 
@@ -64,10 +68,11 @@ Ein Beispiel: ein Bild beim Einlass, ein Video für das Gewitter, und Schwarz.
 
 ## Während der Vorstellung {#during-the-show}
 
-Was projiziert wird, steht immer unten neben dem, was erklingt, mit der Schaltfläche **Schwarz**. Schwarz stoppt den Ton nicht.
+Was projiziert wird, steht immer bei dem, was erklingt, mit der Schaltfläche **Schwarz**. Schwarz
+stoppt den Ton nicht.
 
-**Ausblenden und alles stoppen** und der sofortige Stopp machen die Leinwand ebenfalls schwarz. Um nur die Musik zu beenden, ihren Cue in seiner Zeile
-stoppen.
+**Ausblenden und alles stoppen** und **JETZT STOPPEN** machen die Leinwand ebenfalls schwarz. Um
+nur die Musik zu beenden, ihren Cue bei dem stoppen, was erklingt.
 
 Versagt etwas, geht der Ton weiter:
 

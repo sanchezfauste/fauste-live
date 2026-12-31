@@ -1,8 +1,10 @@
 # La parte de un sonido
 
-En los detalles de un cue de audio, **Parte, fundidos y bucle…** abre su forma de
-onda. Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de onda, y
-**Verla entera** la vuelve a mostrar completa.
+En los detalles de un cue de audio, **Configurar…** abre su ventana, con su forma de onda.
+Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de onda, y **Verla entera** la
+vuelve a mostrar completa.
+
+![La ventana de un cue de audio: un bucle sobre la forma de onda, y la línea de su nivel](../../images/guide/cue-window.png)
 
 ## Inicio, fin y fundidos {#start-end-and-fades}
 
@@ -59,16 +61,29 @@ los demás, tal como se oye el volumen y no como miden sus picos. Lo que cuenta 
 reproduce el cue. Ningún pico pasa de la escala completa, así que un cue con picos altos puede
 quedar más bajo. Un sonido de menos de 0,4 segundos, o en silencio, se queda como está.
 
+Los audios que **añades** se igualan solos, en Ensayo, un momento después de entrar. No se toca un
+nivel que ya elegiste, ni los cues de un espectáculo que abres. Para añadirlos a 0 dB, desactívalo
+en **Ajustes**.
+
 Es un punto de partida: un trueno y un susurro no deberían sonar igual de fuertes. Iguálalos, y
 después baja de oído los que van detrás. Lo fuerte que suenan, y lo que cuenta como silencio,
 está en **Ajustes**.
 
+![Los ajustes de lo que se recorta y se iguala](../../images/guide/matching.png)
+
+## Los faders {#the-faders}
+
+Arrastra el mando, desde cualquier punto del fader: se mueve contigo desde donde estaba, y una
+pulsación sola no cambia nada. Se detiene en los extremos y en 0 dB. **Ctrl** o **Mayús** lo hacen
+diez veces más fino, dos clics en el mando lo devuelven a 0 dB, y la cifra de al lado se puede
+escribir.
+
 ## Archivos con más de dos canales {#files-with-more-than-two-channels}
 
-Una grabación puede llevar cada instrumento en su propio canal. En los detalles del cue,
-marca **Elegir los canales del archivo** e indica cuáles van al lado **Izquierdo** y
-cuáles al **Derecho**. Para oír uno en el centro, márcalo en los dos lados. Varios en un
-mismo lado se suman, así que baja el nivel del cue si es demasiado.
+Una grabación puede llevar cada instrumento en su propio canal. En la ventana del cue, en **Nivel
+y salidas**, marca **Elegir los canales del archivo** e indica cuáles van al lado **Izquierdo** y
+cuáles al **Derecho**. Para oír uno en el centro, márcalo en los dos lados. Varios en un mismo
+lado se suman, así que baja el nivel del cue si es demasiado.
 
 Si no eliges, el archivo se reduce a estéreo. Para enviar cada canal a su propia salida,
 añade el archivo una vez por canal, elige en cada cue su canal y su salida, y lánzalos
@@ -76,8 +91,9 @@ juntos con un grupo.
 
 ## Bajar los demás {#lowering-the-others}
 
-Para una voz sobre una música, abre los detalles del cue que **habla** y marca **Bajar
-los demás mientras suena**. Di cuánto, cuánto tardan en bajar y cuánto en volver.
+Para una voz sobre una música, abre la ventana del cue que **habla** y marca **Bajar los demás
+mientras suena**, en **Qué hace con los demás**. Di cuánto, cuánto tardan en bajar y cuánto en
+volver.
 
 Alcanza a todo lo que suena y a todo lo que empiece mientras tanto, y termina cuando el
 cue acaba o se detiene. Dos cues que bajan a los demás no se bajan entre sí, y si hay

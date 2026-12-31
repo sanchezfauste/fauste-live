@@ -19,6 +19,8 @@ Dans **Paramètres**, sous **Messages à d'autres appareils** :
 Donnez un nom à chacune, comme *Lumières*. Le spectacle ne garde que le nom : sur un autre
 ordinateur, vous dites une fois où est *Lumières* et tous les cues sont bons.
 
+![Une destination dans les paramètres](../../images/guide/destinations.png)
+
 ## Ajouter un message {#add-a-message}
 
 Appuyez sur **Ajouter**, **Message à un autre appareil**. Dans ses détails, choisissez :
@@ -27,6 +29,8 @@ Appuyez sur **Ajouter**, **Message à un autre appareil**. Dans ses détails, ch
   arguments. Par MIDI, une note, un changement de contrôle, un changement de programme, ou un
   message entier en hexadécimal, qui est la façon d'écrire le contrôle de spectacle.
 - **Destination :** une des vôtres.
+
+![Les détails d'un cue de message](../../images/guide/message.png)
 
 **Envoyer maintenant** l'essaie sans toucher à la liste. Il n'existe qu'en Répétition.
 

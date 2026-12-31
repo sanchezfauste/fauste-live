@@ -18,6 +18,8 @@ En **Ajustes**, en **Mensajes a otros equipos**:
 Pon un nombre a cada uno, como *Luces*. El espectáculo solo guarda el nombre, así que en otro
 ordenador dices una vez dónde está *Luces* y todos los cues quedan bien.
 
+![Un destino en los ajustes](../../images/guide/destinations.png)
+
 ## Añadir un mensaje {#add-a-message}
 
 Pulsa **Añadir**, **Mensaje a otro equipo**. En sus detalles elige:
@@ -26,6 +28,8 @@ Pulsa **Añadir**, **Mensaje a otro equipo**. En sus detalles elige:
   argumentos. Por MIDI, una nota, un cambio de control, un cambio de programa, o un mensaje
   entero en hexadecimal, que es como se escribe el control de espectáculos.
 - **Destino:** uno de los tuyos.
+
+![Los detalles de un cue de mensaje](../../images/guide/message.png)
 
 **Enviar ahora** lo prueba sin tocar la lista. Solo está en Ensayo.
 

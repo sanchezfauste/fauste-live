@@ -28,11 +28,26 @@ Marque **Ouvir OSC de outros programas** e envie para a porta UDP que mostra:
 | `/fauste/next`, `/fauste/previous` | Avança ou recua o próximo cue |
 | `/fauste/standby` com um número, como `2.1` | Põe esse cue como próximo |
 | `/fauste/panel/1` | O primeiro botão do painel, e assim por diante |
+| `/fauste/output/1/level` com um número, como `-6.0` | Nível da primeira saída, em decibéis. -60 ou menos é silêncio |
+| `/fauste/output/1/fader` com um número de 0 a 1 | O mesmo, como posição do fader |
+| `/fauste/output/1/mute` com 1 ou 0 | Silencia a primeira saída, ou deixa de o fazer. Sem número, muda |
 
-Um primeiro argumento de 0 é um botão que se larga, e não faz nada.
+Um primeiro argumento de 0 é um botão que se larga, e não faz nada. Nas saídas é um valor.
 
 Só são ouvidos os programas deste computador. **Também de outros dispositivos da rede** abre-o a todos, sem
 palavra-passe: use uma rede que só você controle.
+
+## O misturador {#the-mixer}
+
+Cada saída tem duas linhas em **Controlo a partir de fora**: o seu **nível**, para um fader ou um
+potenciómetro, e o seu **silêncio**, para um botão. Para ensinar um fader, prima o botão da sua
+linha e mova-o de baixo para cima.
+
+O fader do controlador pode não estar onde está o nível, porque o moveu no ecrã ou abriu outro
+espetáculo. Para que o som não dê um salto, não faz nada até passar pelo nível que há. A partir
+daí andam juntos.
+
+## Para outros equipamentos {#to-other-devices}
 
 Ao contrário, um cue pode [enviar mensagens](messages.md) para outros equipamentos.
 

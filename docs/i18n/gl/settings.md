@@ -2,6 +2,8 @@
 
 Cada cambio aplícase no instante salvo que se diga o contrario. Cada ordenador garda a súa.
 
+![A xanela da configuración](../../images/guide/settings.png)
+
 - **Idioma:** o do sistema, ou un de once. O inglés é o orixinal, e os outros están
   traducidos con IA.
 - **Ignorar un segundo GO antes de:** a protección contra unha pulsación dobre.

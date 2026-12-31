@@ -1,7 +1,10 @@
 # La partie d'un son
 
-Dans les détails d'un cue audio, **Partie, fondus et boucle…** ouvre sa forme d'onde. Faites glisser les marques ou
-saisissez les temps. La molette rapproche la forme d'onde, et **La voir en entier** la remet comme avant.
+Dans les détails d'un cue audio, **Configurer…** ouvre sa fenêtre, avec sa forme d'onde. Faites
+glisser les marques ou saisissez les temps. La molette rapproche la forme d'onde, et **La voir en
+entier** la remet comme avant.
+
+![La fenêtre d'un cue audio : une boucle sur la forme d'onde, et la ligne de son niveau](../../images/guide/cue-window.png)
 
 ## Début, fin et fondus {#start-end-and-fades}
 
@@ -59,16 +62,29 @@ tel que le volume s'entend et non tel que ses crêtes se mesurent. Ce qui compte
 joue. Aucune crête ne dépasse la pleine échelle, donc un cue aux crêtes hautes peut rester plus bas. Un son
 de moins de 0,4 seconde, ou silencieux, reste tel quel.
 
+Les sons que vous **ajoutez** sont égalisés tout seuls, en Répétition, un instant après leur
+arrivée. Un niveau que vous avez déjà choisi n'est pas touché, ni les cues d'un spectacle que vous
+ouvrez. Pour les ajouter à 0 dB, désactivez-le dans **Paramètres**.
+
 C'est un point de départ : un tonnerre et un murmure ne devraient pas sonner aussi fort. Égalisez-les, puis
 baissez à l'oreille ceux qui vont derrière. Le volume visé, et ce qui compte comme silence, sont dans
 **Paramètres**.
 
+![Les paramètres de ce qui est rogné et égalisé](../../images/guide/matching.png)
+
+## Les faders {#the-faders}
+
+Faites glisser le curseur, depuis n'importe où sur le fader : il bouge avec vous depuis l'endroit
+où il était, et un simple appui ne change rien. Il s'arrête aux extrémités et à 0 dB. **Ctrl** ou
+**Maj** le rendent dix fois plus fin, deux clics sur le curseur le ramènent à 0 dB, et le chiffre
+à côté peut être saisi.
+
 ## Fichiers de plus de deux canaux {#files-with-more-than-two-channels}
 
-Un enregistrement peut garder chaque instrument dans son propre canal. Dans les détails du cue, cochez
-**Choisir les canaux du fichier** et dites lesquels vont à **Gauche** et lesquels à **Droite**. Pour en
-entendre un au milieu, cochez-le des deux côtés. Plusieurs d'un même côté s'additionnent, donc baissez le
-niveau du cue si c'est trop.
+Un enregistrement peut garder chaque instrument dans son propre canal. Dans la fenêtre du cue,
+sous **Niveau et sorties**, cochez **Choisir les canaux du fichier** et dites lesquels vont à
+**Gauche** et lesquels à **Droite**. Pour en entendre un au milieu, cochez-le des deux côtés.
+Plusieurs d'un même côté s'additionnent, donc baissez le niveau du cue si c'est trop.
 
 Sans choix, le fichier est réduit à la stéréo. Pour envoyer chaque canal à sa propre sortie, ajoutez le
 fichier une fois pour chacune, choisissez le canal et la sortie de chaque cue, et lancez-les ensemble avec
@@ -76,8 +92,9 @@ un groupe.
 
 ## Baisser les autres {#lowering-the-others}
 
-Pour une voix sur une musique, ouvrez les détails du cue qui **parle** et cochez **Baisser les autres pendant qu'il sonne**. Dites de
-combien, en combien de temps ils baissent et en combien de temps ils reviennent.
+Pour une voix sur une musique, ouvrez la fenêtre du cue qui **parle** et cochez **Baisser les
+autres pendant qu'il sonne**, sous **Son effet sur les autres**. Dites de combien, en combien de
+temps ils baissent et en combien de temps ils reviennent.
 
 Cela touche tout ce qui sonne et tout ce qui démarre pendant ce temps, et se termine quand le cue finit ou
 est arrêté. Deux cues qui baissent ne se baissent pas l'un l'autre, et avec plusieurs à la fois c'est le

@@ -2,8 +2,13 @@
 
 ## Die Show {#the-show}
 
-Die Show ist eine einzige Datei `.fauste-live`. Sie enthält den Ton nicht: Sie weiß, wo jede Datei ist. Dateien im Ordner der Show oder darin werden
-wiedergefunden, wenn der ganze Ordner umzieht. [Mit ihren Medien speichern…](show.md#to-another-computer) sammelt sie alle.
+Die Show ist eine einzige Datei `.fshow` (`.fauste-live` bis Version 0.2.0: Diese lassen sich
+weiterhin öffnen und werden dort gespeichert, wo sie sind). Unter Windows, und unter Linux mit dem
+Paket `.deb` oder `.rpm`, öffnet ein Doppelklick darauf die Anwendung mit dieser Show. Sie öffnet
+sich in der Probe und solange nichts erklingt, sie stoppt also nie eine Vorstellung. Sie enthält
+den Ton nicht: Sie weiß, wo jede Datei ist. Dateien im Ordner der Show oder darin werden
+wiedergefunden, wenn der ganze Ordner umzieht. [Mit ihren Medien
+speichern…](show.md#to-another-computer) sammelt sie alle.
 
 Sie wird eine Sekunde nach jeder Änderung von selbst gespeichert. Die zehn Versionen davor liegen daneben, von `.bak1` (der neuesten) bis `.bak10`. Ist die
 Datei beschädigt, öffnet sich die neueste gute, und ein Hinweis sagt es.

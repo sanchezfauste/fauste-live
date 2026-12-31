@@ -2,10 +2,12 @@
 
 ## El espectáculo {#the-show}
 
-El espectáculo es un archivo `.fauste-live`. No contiene el audio: sabe dónde está cada
-archivo. Los que están en la carpeta del espectáculo, o dentro de ella, se encuentran
-aunque se mueva la carpeta entera.
-[Guardar con sus archivos…](show.md#to-another-computer) los reúne todos.
+El espectáculo es un archivo `.fshow` (`.fauste-live` hasta la versión 0.2.0: esos se siguen
+abriendo y se guardan donde están). En Windows, y en Linux con el paquete `.deb` o `.rpm`, un
+doble clic sobre él abre la aplicación con ese espectáculo. Se abre en Ensayo y mientras no suena
+nada, así que nunca detiene una función. No contiene el audio: sabe dónde está cada archivo. Los
+que están en la carpeta del espectáculo, o dentro de ella, se encuentran aunque se mueva la
+carpeta entera. [Guardar con sus archivos…](show.md#to-another-computer) los reúne todos.
 
 Se guarda solo un segundo después de cada cambio. Las diez versiones anteriores están a
 su lado, de `.bak1` (la más nueva) a `.bak10`. Si el archivo está dañado, se abre la más

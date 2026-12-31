@@ -2,6 +2,8 @@
 
 Każda zmiana działa od razu, chyba że napisano inaczej. Każdy komputer ma własne.
 
+![Okno ustawień](../../images/guide/settings.png)
+
 - **Język:** język systemu albo jeden z jedenastu. Angielski jest oryginałem, a pozostałe są tłumaczone przez AI.
 - **Ignoruj drugie GO w ciągu:** ochrona przed podwójnym naciśnięciem.
 - **Wyciszanie przy zatrzymaniu:** jak długo trwa **Wycisz i zatrzymaj wszystko**.

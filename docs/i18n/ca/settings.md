@@ -2,6 +2,8 @@
 
 Cada canvi s'aplica a l'instant si no es diu el contrari. Cada ordinador té la seva.
 
+![La finestra de la configuració](../../images/guide/settings.png)
+
 - **Idioma:** el del sistema, o un d'onze. L'anglès és l'original, i els altres
   estan traduïts amb IA.
 - **Ignora un segon GO abans de:** la protecció contra una doble premuda.

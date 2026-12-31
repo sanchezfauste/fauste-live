@@ -21,7 +21,9 @@ Die einzige Ausnahme ist ein Cue mit einer [Uhrzeit](cues.md#at-a-time-of-the-da
 ## Kein Ton {#no-sound}
 
 1. Steht etwas unter **ES ERKLINGEN**, und bewegt sich seine Anzeige? Wenn nicht, den Pegel des Cues ansehen.
-2. Bewegt sich die Anzeige des Ausgangs? Wenn nicht, geht der Cue nicht an diesen Ausgang.
+2. Bewegt sich die Anzeige des Ausgangs? Steht dort **stummgeschaltet**, das **Mischpult** öffnen
+   und **Stumm** drücken. Wenn nicht, geht der Cue nicht an diesen Ausgang, oder sein Fader ist
+   unten.
 3. Wenn sie sich bewegt, das Gerät und die Kanäle unter **Ausgänge** ansehen, dann die Lautstärke des Systems, das Kabel und das Mischpult.
 
 ## Knacken oder Aussetzer {#clicks-or-gaps}

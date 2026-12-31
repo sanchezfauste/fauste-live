@@ -8,14 +8,14 @@ L'interruttore nella barra cambia la modalità con un clic, e non interrompe nul
 |---|---|---|
 | GO, gli arresti, il pannello | sì | sì |
 | Cue a un'ora del giorno | no | sì |
-| Riprodurre qualsiasi cue dalla sua riga | sì | no |
+| Riprodurre qualsiasi cue | sì | no |
 | Muoversi dentro ciò che suona | sì | no |
 | Modificare, annullare, aprire un altro spettacolo | sì | no |
 | Uscite e impostazioni | sì | sì |
 
-In prova, riprodurre un cue dalla sua riga lascia lo standby dov'è, quindi il prossimo GO è ancora
-quello che toccava. Se bisogna correggere qualcosa durante lo spettacolo, passa a Prova, correggi e
-torna.
+In prova, riprodurre un cue dai suoi dettagli, o dal menu della sua riga, lascia lo standby dov'è,
+quindi il prossimo GO è ancora quello che toccava. Se bisogna correggere qualcosa durante lo
+spettacolo, passa a Prova, correggi e torna.
 
 In modalità Spettacolo il computer non si sospende da solo. Se il sistema non permette al programma di
 impedirlo, un avviso lo dice.
@@ -32,6 +32,8 @@ suono. Quelle che mancano mostrano una barra semplice.
 altro che è stato eliminato, un'uscita senza dispositivo, un'immagine senza
 schermo. Ogni riga porta al suo posto. Quando passi a
 Spettacolo, un avviso dice se qualcosa fallirebbe, ma non ti ferma mai.
+
+![La verifica, con un'uscita che è silenziata](../../images/guide/check.png)
 
 **Leggi ogni file fino alla fine** trova anche i file danneggiati. Richiede alcuni minuti: fallo prima che entri il
 pubblico.

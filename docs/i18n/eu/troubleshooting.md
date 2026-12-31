@@ -21,7 +21,8 @@ Salbuespen bakarra [eguneko ordu bat](cues.md#at-a-time-of-the-day) duen cue bat
 ## Soinurik ez {#no-sound}
 
 1. Badago zerbait **JOTZEN** atalean, eta mugitzen da haren neurgailua? Ez bada, begiratu cuearen maila.
-2. Mugitzen da irteeraren neurgailua? Ez bada, cuea ez doa irteera horretara.
+2. Mugitzen da irteeraren neurgailua? **Isilarazita** badio, ireki **Nahasgailua** eta sakatu
+   **Isilarazi**. Ez bada, cuea ez doa irteera horretara, edo haren faderra behean dago.
 3. Mugitzen bada, begiratu gailua eta kanalak **Irteerak** atalean, eta gero sistemaren bolumena, kablea eta mahaia.
 
 ## Klaskak edo etenak {#clicks-or-gaps}

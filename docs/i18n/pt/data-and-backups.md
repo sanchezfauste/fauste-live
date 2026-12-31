@@ -2,9 +2,12 @@
 
 ## O espetáculo {#the-show}
 
-O espetáculo é um só ficheiro `.fauste-live`. Não contém o áudio: sabe onde está cada ficheiro.
-Os ficheiros da pasta do espetáculo, ou de dentro dela, voltam a ser encontrados quando se move
-toda a pasta. [Guardar com os seus ficheiros…](show.md#to-another-computer) reúne-os todos.
+O espetáculo é um só ficheiro `.fshow` (`.fauste-live` até à versão 0.2.0: esses continuam a abrir
+e são guardados onde estão). No Windows, e no Linux com o pacote `.deb` ou `.rpm`, um duplo clique
+nele abre a aplicação com esse espetáculo. Abre em Ensaio e enquanto nada soa, por isso nunca para
+um espetáculo. Não contém o áudio: sabe onde está cada ficheiro. Os ficheiros da pasta do
+espetáculo, ou de dentro dela, voltam a ser encontrados quando se move toda a pasta. [Guardar com
+os seus ficheiros…](show.md#to-another-computer) reúne-os todos.
 
 É guardado sozinho um segundo depois de cada alteração. As dez versões anteriores estão ao seu
 lado, de `.bak1` (a mais recente) a `.bak10`. Se o ficheiro estiver danificado, abre-se a mais

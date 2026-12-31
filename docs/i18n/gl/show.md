@@ -8,14 +8,14 @@ O interruptor da barra cambia o modo cun clic, e non interrompe nada.
 |---|---|---|
 | GO, as paradas, o panel | si | si |
 | Cues a unha hora do día | non | si |
-| Reproducir calquera cue desde a súa fila | si | non |
+| Reproducir calquera cue | si | non |
 | Moverse dentro do que soa | si | non |
 | Editar, desfacer, abrir outro espectáculo | si | non |
 | Saídas e configuración | si | si |
 
-No ensaio, reproducir un cue desde a súa fila deixa o cue preparado onde está, así que o
-seguinte GO segue sendo o que tocaba. Se hai que corrixir algo durante a función, pasa a
-Ensaio, corríxeo e volve.
+No ensaio, reproducir un cue desde os seus detalles, ou desde o menú da súa fila, deixa o cue
+preparado onde está, así que o seguinte GO segue sendo o que tocaba. Se hai que corrixir algo
+durante a función, pasa a Ensaio, corríxeo e volve.
 
 En modo Función o ordenador non se suspende só. Se o sistema non deixa que o programa o
 impida, un aviso dío.
@@ -32,6 +32,8 @@ son. As que faltan mostran unha barra simple.
 outro que se eliminou, unha saída sen dispositivo, unha imaxe sen
 pantalla. Cada liña leva ao seu lugar. Ao pasar a
 Función, un aviso di se algo fallaría, pero nunca te detén.
+
+![A comprobación, cunha saída que está silenciada](../../images/guide/check.png)
 
 **Ler todos os ficheiros ata o final** tamén atopa ficheiros danados. Tarda uns minutos: faino antes de que entre o
 público.

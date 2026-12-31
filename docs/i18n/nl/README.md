@@ -1,6 +1,6 @@
 # Fauste Live — Gebruikershandleiding
 
-<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.2.0-34-gb65af24, commit b65af24) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
+<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.2.0-67-g3c89a53, commit 3c89a53) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
 
 Fauste Live start de geluidscues van een live show, en de beelden en video's van de projector. Je bereidt een lijst met cues voor en drukt op **GO** om de volgende
 af te spelen.
@@ -11,8 +11,10 @@ af te spelen.
 
 ![Hoofdscherm](../../images/main-screen.png)
 
-Van boven naar beneden heeft het venster de **balk** met de menu's en de modus, de **bediening** met GO, de **meldingen**, de
-**lijst** en wat er nu **klinkt**. GO, de stops en de meldingen verplaatsen zich nooit en niets bedekt ze.
+Van boven naar beneden heeft het venster de **balk** met de menu's en de modus, de **bediening**
+met GO, de **meldingen**, de **lijst** en het niveau van de **uitgangen**. Wat er nu **klinkt**
+staat rechts; in een klein venster onder de lijst. GO, de stops en de meldingen verplaatsen zich
+nooit en niets bedekt ze.
 
 | Pagina | Waarover het gaat |
 |---|---|
@@ -22,7 +24,7 @@ Van boven naar beneden heeft het venster de **balk** met de menu's en de modus, 
 | [Beelden en video's](projection.md) | Een projector die dezelfde GO volgt |
 | [Licht en andere apparaten](messages.md) | Berichten via MIDI en OSC, met dezelfde GO |
 | [Het paneel](panel.md) | Effecten die op elk moment worden gestart |
-| [De uitgangen](outputs.md) | Welk geluid door welk kanaal gaat |
+| [De uitgangen](outputs.md) | Welk geluid door welk kanaal gaat, en de mixer |
 | [Pedalen, pads en andere programma's](control.md) | Bediening met MIDI en OSC |
 | [Vanaf een ander apparaat](remote.md) | Een telefoon of andere computer als afstandsbediening |
 | [De dag van de voorstelling](show.md) | Repetitie en Voorstelling, de controle, meenemen naar een andere computer, het verslag |

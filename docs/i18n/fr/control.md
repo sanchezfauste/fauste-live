@@ -29,11 +29,27 @@ Cochez **Écouter l'OSC d'autres programmes** et envoyez vers le port UDP affich
 | `/fauste/next`, `/fauste/previous` | Passent au cue suivant ou précédent |
 | `/fauste/standby` avec un numéro, comme `2.1` | Prépare ce cue |
 | `/fauste/panel/1` | Le premier bouton du panneau, et ainsi de suite |
+| `/fauste/output/1/level` avec un nombre, comme `-6.0` | Niveau de la première sortie, en décibels. -60 ou moins, c'est le silence |
+| `/fauste/output/1/fader` avec un nombre de 0 à 1 | La même chose, comme position du fader |
+| `/fauste/output/1/mute` avec 1 ou 0 | Coupe la première sortie, ou la rétablit. Sans nombre, il change |
 
-Un premier argument de 0 est un bouton qu'on relâche, et ne fait rien.
+Un premier argument de 0 est un bouton qu'on relâche, et ne fait rien. Pour les sorties, c'est une
+valeur.
 
 Seuls les programmes de cet ordinateur sont écoutés. **Aussi depuis d'autres appareils du réseau** l'ouvre à tous, sans mot de passe :
 utilisez un réseau que vous seul contrôlez.
+
+## Le mixage {#the-mixer}
+
+Chaque sortie a deux lignes dans **Contrôle depuis l'extérieur** : son **niveau**, pour un fader
+ou un potentiomètre, et sa **coupure**, pour un bouton. Pour apprendre un fader, appuyez sur le
+bouton de sa ligne et déplacez-le de bas en haut.
+
+Le fader du contrôleur peut ne pas être là où est le niveau, parce que vous l'avez déplacé à
+l'écran ou que vous avez ouvert un autre spectacle. Pour que le son ne saute pas, il ne fait rien
+tant qu'il ne passe pas par le niveau en place. À partir de là, ils vont ensemble.
+
+## Vers d'autres appareils {#to-other-devices}
 
 Dans l'autre sens, un cue peut [envoyer des messages](messages.md) à d'autres appareils.
 

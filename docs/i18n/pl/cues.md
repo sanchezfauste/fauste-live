@@ -18,6 +18,8 @@ Obok nazwy każdego cue są jego notatki, o ile się mieszczą, albo tylko znak 
 miejsca. Dalej są znaki tego, co robi: jego oczekiwanie, jego [pętle](sound.md#loops) z liczbą
 powtórzeń (∞ do opuszczenia) i to, co następuje po nim.
 
+![Lista: czerwony cue brzmi, a zielony jest następny](../../images/guide/list.png)
+
 ## Rodzaje cue {#the-kinds-of-cue}
 
 Naciśnij **Dodaj**:
@@ -34,8 +36,26 @@ Naciśnij **Dodaj**:
 | **Komunikat do innego urządzenia** | Mówi [światłom lub innemu programowi](messages.md), co mają zrobić |
 | **Przejdź do** | Ustawia jako następny inny cue z listy |
 
+Nowe przejście, zatrzymanie lub wyjście z pętli działa na zaznaczony cue i trafia zaraz za niego
+albo za jego grupę. **Działa na**, w jego szczegółach, to zmienia; można też wybrać grupę, a wtedy
+obejmuje wszystkie jej cue. Gdy żaden cue nie jest zaznaczony, zatrzymanie ucisza wszystko. W
+wierszu naciśnięcie nazwy po prawej prowadzi do tego cue.
+
+Menu cue, pod prawym przyciskiem, dodaje te cue zaraz pod nim.
+
+![Menu cue](../../images/guide/cue-menu.png)
+
+**Czekanie** opóźnia cue, który jest po nim: GO, pięć sekund i wchodzi następny. Aby opóźnić jeden
+cue, prostsze jest jego własne **Czekanie przed**.
+
 Zaznacz cue, aby zobaczyć jego szczegóły: numer, nazwę, notatki, kolor, poziom i ile z niego trafia do każdego [wyjścia](outputs.md). Notatki
 następnego cue widać obok GO: zapisz tam, kiedy nacisnąć.
+
+![Szczegóły cue](../../images/guide/details.png)
+
+**Konfiguruj…** otwiera okno cue audio: jego [przebieg](sound.md), poziom i wyjścia, obraz, jeśli
+to wideo, i to, co robi z innymi. Przesuń je lub powiększ: nigdy nie zasłania GO ani tego, co
+brzmi, a klawisze nadal działają. Zaznacz inny cue, a okno pokaże właśnie jego.
 
 ## Cue uruchamiające cue {#cues-that-fire-cues}
 
@@ -45,16 +65,46 @@ W **Przed i po** każdy cue ma:
 - **Po nim:** nic; **Kontynuuj**, które uruchamia następny cue, licząc od początku tego; **Podążaj**, licząc od jego końca; albo,
   w cue audio, **Przy GO**, które [powtarza go aż do GO](#music-that-waits).
 
-Znak łączy wiersze łańcucha. GO ustawia jako następny pierwszy cue, którego nikt inny nie uruchomi. To, co ma nadejść, widać na dole, w
-**CZEKA**, z pozostałym czasem i przyciskiem do anulowania. Jeśli zatrzymasz cue, to, co po nim następowało, nie zostanie uruchomione.
+Lista ma kolumnę dla każdego czasu: **Przed**, **Czas** i **Po**. Ten, który biegnie, stopniowo
+się wypełnia, z upływającym czasem w środku. Strzałka w kolumnie **Po** mówi, czy następny cue
+wchodzi licząc od początku tego (↓), czy od jego końca (⤓).
+
+GO ustawia jako następny pierwszy cue, którego nikt inny nie uruchomi. To, co ma nadejść, widać
+razem z tym, co brzmi, z pozostałym czasem i przyciskiem do anulowania. Jeśli zatrzymasz cue, to,
+co po nim następowało, nie zostanie uruchomione.
+
+![Co brzmi: obraz na ekranie, muzyka i cue, który zacznie się sam](../../images/guide/sounding.png)
 
 Cue z łańcucha, który nie może zabrzmieć, zostaje pominięty, z powiadomieniem, a łańcuch trwa dalej.
 
-**Grupa** uruchamia swoje cue naraz, każdy z własnym czekaniem. GO nie uruchamia ich ponownie, idąc w dół listy.
+## Grupy {#groups}
 
-Zaznacz **Jeden po drugim** w szczegółach grupy, a każdy cue wejdzie, gdy skończy się poprzedni: muzyka przed otwarciem drzwi. Między dwoma dźwiękami
-może być **przenikanie**, a grupa może się powtarzać podaną liczbę razy albo do zatrzymania. Strzałka obok każdego cue zmienia kolejność. W tym, co
-brzmi, grupa ma własny wiersz, z przyciskiem przejścia do jej następnego cue i drugim do zatrzymania.
+**Grupa** uruchamia kilka cue jednym GO. Jej cue to wiersze pod nią, połączone linią po lewej, i
+GO nie uruchamia ich ponownie, idąc w dół listy.
+
+Aby ją utworzyć, [zaznacz kilka cue](#scenes) i naciśnij **Zgrupuj**. Potem:
+
+- Przeciągnij cue między cue grupy, a będzie w środku; wyciągnij go na zewnątrz, a już go tam nie
+  będzie. **Wyjmij z grupy** robi to samo.
+- Gdy grupa jest zaznaczona, to, co dodajesz, trafia do niej.
+- Strzałka w jej wierszu zwija ją, aby zobaczyć długą listę jednym spojrzeniem. Zwinięta mówi, ile
+  cue zawiera i czy któryś z nich brzmi.
+- **Rozgrupuj** zostawia cue na liście. **Usuń grupę z jej cue** już nie.
+
+W jej szczegółach wybierz, jak GO je uruchamia. Wiersz grupy ma znak każdego sposobu:
+
+- **Wszystkie naraz:** każdy z własnym czekaniem. Dla grzmotu z deszczem.
+- **Jeden po drugim:** każdy cue wchodzi, gdy kończy się poprzedni. Dla muzyki przed otwarciem
+  drzwi. Między dwoma dźwiękami może być **przenikanie**, a grupa może się powtarzać podaną liczbę
+  razy albo do zatrzymania. W tym, co brzmi, grupa ma własny wiersz, z przyciskiem przejścia do
+  jej następnego cue i drugim do zatrzymania.
+
+![Szczegóły grupy](../../images/guide/group.png)
+
+W spektaklu utworzonym w wersji 0.2.0 lub wcześniejszej cue grupy mogą być w innej części listy.
+Szczegóły grupy o tym mówią, a **Przenieś jego cue do środka** umieszcza je pod nią.
+
+**Dodaj cue do grupy**, w jej szczegółach, przyjmuje też przyciski panelu, które tam pozostają.
 
 ## Muzyka, która czeka {#music-that-waits}
 
@@ -71,12 +121,17 @@ pętli.
 
 ## Jedna muzyka zamiast drugiej {#one-music-in-place-of-another}
 
-**Zatrzymaj inne, gdy się zaczyna**, w szczegółach cue audio, wycisza resztę listy, gdy ten wchodzi. Panel pozostaje nietknięty, chyba że go zaznaczysz.
+**Zatrzymaj inne, gdy się zaczyna**, w oknie cue audio, wycisza resztę listy, gdy ten wchodzi.
+Panel pozostaje nietknięty, chyba że go zaznaczysz.
 
 ## Wstrzymywanie {#pausing}
 
 **Wstrzymaj wszystko** albo klawisz P zostawia wszystko tam, gdzie jest, także to, co czeka na początek. Ten sam przycisk wznawia. Każdy cue, który brzmi, ma
 w swoim wierszu własną pauzę. Dopóki coś jest wstrzymane, mówi o tym powiadomienie, a GO nadal uruchamia następny cue. Nic nie wznawia się samo.
+
+Jeśli scena trwa dłużej niż muzyka, naciśnij **jeszcze raz** (strzałki z cyfrą 1) w tym, co brzmi:
+po dojściu do końca zaczyna się od nowa, bez przerwy, a przycisk sam wraca do poprzedniego stanu.
+Naciśnij go ponownie przed końcem, jeśli nie jest już potrzebny.
 
 ## Nie dziś {#not-tonight}
 
@@ -92,7 +147,8 @@ podążając za nim, żeby iść dalej ze spektaklem.
 
 Zegar komputera może uruchomić cue: zaznacz **Uruchom o danej godzinie** w jego szczegółach. Dzieje się to raz dziennie i tylko w trybie **Spektakl**.
 
-- To, co nadchodzi, zawsze widać na dole, z pozostałym czasem i przyciskiem do anulowania na ten dzień.
+- To, co nadchodzi, zawsze widać razem z tym, co brzmi, z pozostałym czasem i przyciskiem do
+  anulowania na ten dzień.
 - Jeśli to następny cue, wybierany jest kolejny. GO w ciągu dwóch sekund potem jest ignorowane, bo właśnie miało być naciśnięte.
 - Cue, który GO już tego dnia uruchomiło, nie jest uruchamiany ponownie.
 - **Nigdy nie jest uruchamiany z opóźnieniem.** Jeśli jego plik nie był gotowy, wszystko było wstrzymane albo komputer spał, mówi o tym powiadomienie i decyzja

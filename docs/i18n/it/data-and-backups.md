@@ -2,7 +2,10 @@
 
 ## Lo spettacolo {#the-show}
 
-Lo spettacolo è un solo file `.fauste-live`. Non contiene l'audio: sa dov'è ogni file. I file nella
+Lo spettacolo è un solo file `.fshow` (`.fauste-live` fino alla versione 0.2.0: quelli si aprono
+ancora e si salvano dove sono). Su Windows, e su Linux con il pacchetto `.deb` o `.rpm`, un doppio
+clic su di esso apre l'applicazione con quello spettacolo. Si apre in Prova e mentre non suona
+nulla, quindi non ferma mai uno spettacolo. Non contiene l'audio: sa dov'è ogni file. I file nella
 cartella dello spettacolo, o al suo interno, si ritrovano quando si sposta tutta la cartella.
 [Salva con i suoi file…](show.md#to-another-computer) li raccoglie tutti.
 

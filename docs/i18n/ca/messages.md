@@ -19,6 +19,8 @@ A **Configuració**, a **Missatges a altres equips**:
 Posa un nom a cadascun, com *Llums*. L'espectacle només desa el nom, així que en un altre
 ordinador dius una vegada on és *Llums* i tots els cues queden bé.
 
+![Una destinació a la configuració](../../images/guide/destinations.png)
+
 ## Afegir un missatge {#add-a-message}
 
 Prem **Afegeix**, **Missatge a un altre equip**. Als seus detalls tria:
@@ -27,6 +29,8 @@ Prem **Afegeix**, **Missatge a un altre equip**. Als seus detalls tria:
   arguments. Per MIDI, una nota, un canvi de control, un canvi de programa, o un missatge
   sencer en hexadecimal, que és com s'escriu el control d'espectacles.
 - **Destinació:** una de les teves.
+
+![Els detalls d'un cue de missatge](../../images/guide/message.png)
 
 **Envia ara** el prova sense tocar la llista. Només hi és en Assaig.
 

@@ -10,6 +10,8 @@ esleitu txartelaren 1–2 eta 3–4 kanaletara.
 
 Esleitu gabeko irteera batek sistemaren gailuan jotzen du; beraz, ikuskizun bat edonon irekitzen da eta ez da ezer galtzen.
 
+![Ikuskizun baten irteerak](../../images/guide/outputs.png)
+
 ## Cue bat hainbat irteeratan {#a-cue-in-several-outputs}
 
 Audio cue baten xehetasunetan, aukeratu haren irteerak. Bakoitzak hau du:
@@ -17,6 +19,8 @@ Audio cue baten xehetasunetan, aukeratu haren irteerak. Bakoitzak hau du:
 - bere **maila**, ikuskizunak bat baino gehiago dituenean;
 - bere **balantzea**, bi alde baditu: alde baterantz, bestea jaitsi egiten da. Bi klikekin
   erdira itzultzen da.
+
+![Cue baten maila eta irteerak](../../images/guide/cue-outputs.png)
 
 ## Soinu bat mugitzea {#moving-a-sound}
 
@@ -30,6 +34,8 @@ batera doan musika.
 3. Kendu **Aldatu cuearen maila** aukeraren marka irteerak soilik aldatzen badira, eta
    **Gelditu amaieran** aukerarena jotzen jarraitzen badu.
 
+![Itzaltze baten xehetasunak](../../images/guide/fade.png)
+
 Aukeratzen ez duzuna dagoen bezala geratzen da. **Potentzia berdina** aukerarekin, soinua
 bidean bi muturretan bezain indartsua da.
 
@@ -37,11 +43,36 @@ bidean bi muturretan bezain indartsua da.
 
 Irteera bakoitzak **maila bat du ordenagailu honetan**, cue bakoitzarenaren gainetik. Jaitsi ikuskizun osoa, edo efektuak soilik, cue bat ere ukitu gabe: ez dago ikuskizunean; beraz, beste antzoki batek berea du. Emanaldian ere alda daiteke, jotzen ari den bitartean.
 
+Nahasgailukoaren maila bera da.
+
 **Probatu** botoiak tonu bat jotzen du irteera horretan, ezkerrean eta gero eskuinean: horrela dakizu bozgorailu bakoitza dagokion lekuan dagoela. Entseguan funtzionatzen du, eta gelditzeetako edozeinek amaitzen du. Haren maila eta iraupena **Ezarpenak** atalean daude.
+
+## Nahasgailua {#the-mixer}
+
+**Nahasgailua** aukerak, barran, zerrenda bat irekitzen du irteera bakoitzeko, bata bestearen
+ondoan nahasketa-mahai batean bezala:
+
+- haren **faderra**, dezibeletako eskalarekin. Arrastatu, sakatu bi aldiz 0 dB-ra itzultzeko, edo
+  idatzi azpian duen zenbakia;
+- haren **neurgailua**, eta gainean orain arteko gailurrik altuena. Sakatu zenbaki hori berriro
+  hasteko;
+- **Isilarazi**, irteera isiltzen duena eta haren maila gordetzen duena. Isilarazita dagoen
+  bitartean, leihoaren behealdeak esaten du, eta **Egiaztatu** aukerak ere bai.
+
+![Nahasgailua, bi irteerarekin](../../images/guide/mixer.png)
+
+Mugi dezakezun leiho bat da, eta GOk eta teklek funtzionatzen jarraitzen dute. Emanaldian erabil
+daiteke. Mailak eta isilarazteak ordenagailu honenak dira, ixtean gorde egiten dira eta ez daude
+ikuskizunean.
+
+Faderrak eta isilarazteak [MIDI kontroladore batetik edo OSC bidez ere mugi
+daitezke](control.md#the-mixer).
 
 ## Neurgailuak {#the-meters}
 
-Jotzen ari denaren azpian, irteera bakoitzak bere maila du, eskala osoaren azpiko dezibeletan. Marka zuriak azken gailurrari eusten dio, eta zenbakia orain arteko altuena da. Gorri jartzen bada, cueen batura eskala osotik pasatu da eta soinua moztu egin da: jaitsi irteera hori, edo batera
+Leihoaren behealdean, irteera bakoitzak bere maila du, eskala osoaren azpiko dezibeletan. Marka
+zuriak azken gailurrari eusten dio, eta zenbakia orain arteko altuena da. Gorri jartzen bada,
+cueen batura eskala osotik pasatu da eta soinua moztu egin da: jaitsi irteera hori, edo batera
 jotzen duten cueak, eta sakatu zenbakia berriro hasteko.
 
 ## Zure aurikularretan entzutea {#listening-in-your-headphones}

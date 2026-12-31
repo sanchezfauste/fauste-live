@@ -29,11 +29,26 @@ Marca **Escolta OSC d'altres programes** i envia al port UDP que mostra:
 | `/fauste/next`, `/fauste/previous` | Prepara el cue següent o l'anterior |
 | `/fauste/standby` amb un número, com `2.1` | Prepara aquell cue |
 | `/fauste/panel/1` | El primer botó del panell, i així successivament |
+| `/fauste/output/1/level` amb un número, com ara `-6.0` | Nivell de la primera sortida, en decibels. -60 o menys és silenci |
+| `/fauste/output/1/fader` amb un número de 0 a 1 | El mateix, com a posició del fader |
+| `/fauste/output/1/mute` amb 1 o 0 | Silencia la primera sortida, o deixa de fer-ho. Sense número, canvia |
 
-Un primer argument de 0 és un botó que es deixa anar, i no fa res.
+Un primer argument de 0 és un botó que es deixa anar, i no fa res. A les sortides és un valor.
 
 Només s'escolten els programes d'aquest ordinador. **També des d'altres dispositius de la xarxa** ho obre a tots,
 sense contrasenya: fes servir una xarxa que només controlis tu.
+
+## El mesclador {#the-mixer}
+
+Cada sortida té dues línies a **Control des de fora**: el seu **nivell**, per a un fader o un
+potenciòmetre, i el seu **silenci**, per a un botó. Per ensenyar un fader, prem el botó de la seva
+línia i mou-lo de baix a dalt.
+
+Pot ser que el fader del controlador no sigui on hi ha el nivell, perquè el vas moure a la
+pantalla o vas obrir un altre espectacle. Perquè el so no faci un salt, no fa res fins que passa
+pel nivell que hi ha. A partir d'aquí van junts.
+
+## Cap a altres equips {#to-other-devices}
 
 A l'inrevés, un cue pot [enviar missatges](messages.md) a altres equips.
 

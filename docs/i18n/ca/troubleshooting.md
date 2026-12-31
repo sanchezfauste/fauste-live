@@ -22,7 +22,8 @@ passat a Funció.
 ## No hi ha so {#no-sound}
 
 1. Hi ha alguna cosa a **SONANT**, i se'n mou el mesurador? Si no, mira el nivell del cue.
-2. Es mou el mesurador de la sortida? Si no, el cue no va a aquella sortida.
+2. Es mou el mesurador de la sortida? Si diu **silenciada**, obre el **Mesclador** i prem
+   **Silencia**. Si no, el cue no va a aquella sortida, o el seu fader està abaixat.
 3. Si es mou, mira el dispositiu i els canals a **Sortides**, i després el volum del
    sistema, el cable i la taula.
 

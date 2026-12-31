@@ -1,6 +1,6 @@
 # Fauste Live — Guía de usuario
 
-<div class="ai-notice" role="note">Esta guía traduciuse con IA a partir da guía en inglés (v0.2.0-34-gb65af24, commit b65af24) e pode conter erros. Ante calquera diferenza, vale a versión en inglés. <a href="../index.html" hreflang="en">Ler o orixinal en inglés</a></div>
+<div class="ai-notice" role="note">Esta guía traduciuse con IA a partir da guía en inglés (v0.2.0-67-g3c89a53, commit 3c89a53) e pode conter erros. Ante calquera diferenza, vale a versión en inglés. <a href="../index.html" hreflang="en">Ler o orixinal en inglés</a></div>
 
 Fauste Live dispara os cues de son dun espectáculo en directo, e as imaxes e vídeos do seu
 proxector. Preparas unha lista de cues e
@@ -15,8 +15,8 @@ premes **GO** para que soe o seguinte.
 ![Pantalla principal](../../images/main-screen.png)
 
 De arriba a abaixo, a xanela ten a **barra** cos menús e o modo, os **controis** con GO, os
-**avisos**, a **lista** e o que **soa** agora. GO, as paradas e os avisos non se moven nunca
-e nada os tapa.
+**avisos**, a **lista** e o nivel das **saídas**. O que **soa** agora está á dereita; nunha xanela
+pequena, debaixo da lista. GO, as paradas e os avisos non se moven nunca e nada os tapa.
 
 | Páxina | De que trata |
 |---|---|
@@ -26,7 +26,7 @@ e nada os tapa.
 | [Imaxes e vídeos](projection.md) | Un proxector que segue o mesmo GO |
 | [Luces e outros equipos](messages.md) | Mensaxes por MIDI e OSC, co mesmo GO |
 | [O panel](panel.md) | Efectos que se disparan en calquera momento |
-| [As saídas](outputs.md) | Que son sae por que canle |
+| [As saídas](outputs.md) | Que son sae por que canle, e o mesturador |
 | [Pedais, pads e outros programas](control.md) | Control por MIDI e OSC |
 | [Desde outro dispositivo](remote.md) | Un móbil ou outro ordenador como mando |
 | [O día da función](show.md) | Ensaio e Función, a comprobación, levalo a outro ordenador, o informe |

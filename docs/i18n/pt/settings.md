@@ -3,6 +3,8 @@
 Cada alteração aplica-se de imediato, salvo indicação em contrário. Cada computador guarda as
 suas.
 
+![A janela das definições](../../images/guide/settings.png)
+
 - **Idioma:** o do sistema, ou um de onze. O inglês é o original, e os outros são
   traduzidos com IA.
 - **Ignorar um segundo GO dentro de:** a proteção contra uma pressão dupla.

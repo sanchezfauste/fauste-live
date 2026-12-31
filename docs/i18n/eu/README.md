@@ -1,6 +1,6 @@
 # Fauste Live — Erabiltzailearen gida
 
-<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.2.0-34-gb65af24, b65af24 commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
+<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.2.0-67-g3c89a53, 3c89a53 commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
 
 Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren proiektorearen irudiak eta bideoak. Cue-zerrenda bat prestatzen duzu, eta **GO** sakatzen duzu hurrengoak jo dezan.
 
@@ -10,8 +10,10 @@ Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren pr
 
 ![Pantaila nagusia](../../images/main-screen.png)
 
-Goitik behera, leihoak **barra** du menuekin eta moduarekin, **kontrolak** GOrekin, **abisuak**, **zerrenda** eta orain **jotzen** ari dena. GO, gelditzeak eta abisuak ez dira
-inoiz mugitzen, eta ezerk ez ditu estaltzen.
+Goitik behera, leihoak **barra** du menuekin eta moduarekin, **kontrolak** GOrekin, **abisuak**,
+**zerrenda** eta **irteeren** maila. Orain **jotzen** ari dena eskuinean dago; leiho txiki batean,
+zerrendaren azpian. GO, gelditzeak eta abisuak ez dira inoiz mugitzen, eta ezerk ez ditu
+estaltzen.
 
 | Orria | Zeri buruzkoa den |
 |---|---|
@@ -21,7 +23,7 @@ inoiz mugitzen, eta ezerk ez ditu estaltzen.
 | [Irudiak eta bideoak](projection.md) | GO berari jarraitzen dion proiektore bat |
 | [Argiak eta beste gailuak](messages.md) | Mezuak MIDI eta OSC bidez, GO berarekin |
 | [Panela](panel.md) | Edozein unetan jaurtitzen diren efektuak |
-| [Irteerak](outputs.md) | Zein soinu zein kanaletatik ateratzen den |
+| [Irteerak](outputs.md) | Zein soinu zein kanaletatik ateratzen den, eta nahasgailua |
 | [Pedalak, padak eta beste programak](control.md) | MIDI eta OSC bidezko kontrola |
 | [Beste gailu batetik](remote.md) | Telefono bat edo beste ordenagailu bat urruneko aginte gisa |
 | [Emanaldiaren eguna](show.md) | Entsegua eta Emanaldia, egiaztapena, beste ordenagailu batera eramatea, txostena |

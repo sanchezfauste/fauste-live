@@ -22,7 +22,8 @@ Función.
 ## Sen son {#no-sound}
 
 1. Hai algo en **SOANDO**, e móvese o seu medidor? Se non, mira o nivel do cue.
-2. Móvese o medidor da saída? Se non, o cue non vai a esa saída.
+2. Móvese o medidor da saída? Se di **silenciada**, abre o **Mesturador** e preme **Silenciar**.
+   Se non, o cue non vai a esa saída, ou o seu fader está baixado.
 3. Se se move, mira o dispositivo e as canles en **Saídas**, e despois o volume do
    sistema, o cable e a mesa.
 

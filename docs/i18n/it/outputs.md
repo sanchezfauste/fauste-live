@@ -14,6 +14,8 @@ due uscite e assegnale ai canali 1–2 e 3–4 della scheda.
 Un'uscita non assegnata suona sul dispositivo del sistema, così uno spettacolo si apre ovunque e non
 si perde nulla.
 
+![Le uscite di uno spettacolo](../../images/guide/outputs.png)
+
 ## Un cue in più uscite {#a-cue-in-several-outputs}
 
 Nei dettagli di un cue audio, scegli le sue uscite. Ognuna ha:
@@ -21,6 +23,8 @@ Nei dettagli di un cue audio, scegli le sue uscite. Ognuna ha:
 - il suo **livello**, quando lo spettacolo ne ha più di una;
 - il suo **bilanciamento**, se ha due lati: verso un lato, l'altro si abbassa. Con due clic
   torna al centro.
+
+![Il livello e le uscite di un cue](../../images/guide/cue-outputs.png)
 
 ## Spostare un suono {#moving-a-sound}
 
@@ -34,6 +38,8 @@ sala a una radio in scena.
 3. Togli la spunta da **Cambia il livello del cue** se cambiano solo le uscite, e da **Fermalo
    alla fine** se continua a suonare.
 
+![I dettagli di una dissolvenza](../../images/guide/fade.png)
+
 Ciò che non scegli resta com'è. Con **Potenza costante** il suono è forte lungo il percorso
 quanto ai due estremi.
 
@@ -43,16 +49,37 @@ Ogni uscita ha un **livello su questo computer**, sopra quello di ogni cue. Abba
 spettacolo, o solo gli effetti, senza toccare un cue: non è nello spettacolo, quindi un altro teatro
 ha il suo. Si può cambiare anche durante lo spettacolo, mentre suona.
 
+È lo stesso livello di quello del mixer.
+
 **Provala** fa suonare un tono in quell'uscita, a sinistra e poi a destra: così sai che ogni
 altoparlante è dove deve essere. Funziona in prova, e qualsiasi arresto lo termina. Il suo livello e
 la sua durata sono in **Impostazioni**.
 
+## Il mixer {#the-mixer}
+
+**Mixer**, nella barra, apre una striscia per ogni uscita, una accanto all'altra come in un banco
+di missaggio:
+
+- il suo **fader**, con la scala in decibel. Trascinalo, premilo due volte per tornare a 0 dB o
+  scrivi la cifra che ha sotto;
+- il suo **indicatore**, e sopra il picco più alto finora. Premi quella cifra per ricominciare;
+- **Muto**, che fa tacere l'uscita e ne conserva il livello. Finché è silenziata lo dice la parte
+  bassa della finestra, e anche **Verifica**.
+
+![Il mixer, con due uscite](../../images/guide/mixer.png)
+
+È una finestra che puoi spostare, e GO e i tasti continuano a funzionare. Si può usare durante lo
+spettacolo. I livelli e i muti sono di questo computer, restano quando chiudi e non sono nello
+spettacolo.
+
+I fader e i muti si possono anche [muovere da un controller MIDI o via OSC](control.md#the-mixer).
+
 ## Gli indicatori {#the-meters}
 
-Sotto ciò che suona, ogni uscita ha il suo livello, in decibel sotto il fondo scala. Il segno bianco
-mantiene l'ultimo picco, e la cifra è il più alto finora. Se diventa rossa, la somma dei cue ha
-superato il fondo scala e il suono è stato tagliato: abbassa quell'uscita, o i cue che suonano
-insieme, e premi la cifra per ricominciare.
+In basso, nella finestra, ogni uscita ha il suo livello, in decibel sotto il fondo scala. Il segno
+bianco mantiene l'ultimo picco, e la cifra è il più alto finora. Se diventa rossa, la somma dei
+cue ha superato il fondo scala e il suono è stato tagliato: abbassa quell'uscita, o i cue che
+suonano insieme, e premi la cifra per ricominciare.
 
 ## Ascoltare in cuffia {#listening-in-your-headphones}
 

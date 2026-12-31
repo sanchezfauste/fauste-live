@@ -18,6 +18,8 @@ Em **Definições**, em **Mensagens para outros equipamentos**:
 Dê um nome a cada um, como *Luzes*. O espetáculo só guarda o nome, por isso noutro computador
 diz uma vez onde está *Luzes* e todos os cues ficam certos.
 
+![Um destino nas definições](../../images/guide/destinations.png)
+
 ## Adicionar uma mensagem {#add-a-message}
 
 Prima **Adicionar**, **Mensagem para outro equipamento**. Nos seus detalhes escolha:
@@ -26,6 +28,8 @@ Prima **Adicionar**, **Mensagem para outro equipamento**. Nos seus detalhes esco
   argumentos. Por MIDI, uma nota, uma mudança de controlo, uma mudança de programa, ou uma
   mensagem inteira em hexadecimal, que é como se escreve o controlo de espetáculos.
 - **Destino:** um dos seus.
+
+![Os detalhes de um cue de mensagem](../../images/guide/message.png)
 
 **Enviar agora** testa-a sem mexer na lista. Só existe em Ensaio.
 

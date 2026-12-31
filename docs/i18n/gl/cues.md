@@ -19,6 +19,8 @@ A carón do nome de cada cue están as súas notas, ata onde caben, ou só o sig
 non hai sitio. Despois van os signos do que fai: a súa espera, os seus [bucles](sound.md#loops)
 coas súas pasadas (∞ ata que saias del) e o que vén despois.
 
+![A lista: o cue vermello soa, e o verde está preparado](../../images/guide/list.png)
+
 ## Os tipos de cue {#the-kinds-of-cue}
 
 Preme **Engadir**:
@@ -35,9 +37,27 @@ Preme **Engadir**:
 | **Mensaxe a outro equipo** | Dilles ás [luces ou a outro programa](messages.md) que facer |
 | **Ir a** | Leva o cue preparado a outro punto da lista |
 
+Un fundido, unha parada ou unha saída de bucle novos actúan sobre o cue que tes seleccionado, e
+van xusto detrás del, ou do seu grupo. **Actúa sobre**, nos seus detalles, cámbiao; tamén se pode
+escoller un grupo, e entón chega a todos os seus cues. Sen ningún cue seleccionado, unha parada
+cala todo. Na fila, se premes o nome da dereita vas a ese cue.
+
+O menú dun cue, co botón dereito, engade estes cues xusto debaixo del.
+
+![O menú dun cue](../../images/guide/cue-menu.png)
+
+Unha **espera** atrasa o cue que ten detrás: GO, cinco segundos, e entra o seguinte. Para atrasar
+un só cue é máis sinxela a súa propia **Espera antes**.
+
 Selecciona un cue para ver os seus detalles: número, nome, notas, cor, nivel, e canto del vai
 a cada [saída](outputs.md). As notas do cue preparado vense ao lado de GO: escribe aí cando
 premelo.
+
+![Os detalles dun cue](../../images/guide/details.png)
+
+**Configurar…** abre a xanela dun cue de audio: a súa [forma de onda](sound.md), o seu nivel e as
+súas saídas, a súa imaxe se é un vídeo, e que fai cos demais. Móvea ou faina máis grande: nunca
+tapa GO nin o que soa, e as teclas seguen funcionando. Selecciona outro cue e a xanela mostra ese.
 
 ## Cues que disparan cues {#cues-that-fire-cues}
 
@@ -48,19 +68,45 @@ En **Antes e despois**, cada cue ten:
   deste; **Seguir**, contando desde o seu final; ou, nun cue de audio, **Co GO**, que
   [o repite ata o GO](#music-that-waits).
 
-Un signo une as filas dunha cadea. GO prepara o primeiro cue que ninguén máis vai disparar. O
-que está por vir vese abaixo, en **EN ESPERA**, co tempo que falta e un botón para cancelalo.
-Se paras un cue, o que o seguía non se dispara.
+A lista ten unha columna para cada tempo: **Antes**, **Duración** e **Despois**. O que está
+correndo vaise enchendo, co tempo que pasou dentro. A frecha de **Despois** di se o cue seguinte
+entra contando desde o inicio deste (↓) ou desde o seu final (⤓).
+
+GO prepara o primeiro cue que ninguén máis vai disparar. O que está por vir vese co que soa, co
+tempo que falta e un botón para cancelalo. Se paras un cue, o que o seguía non se dispara.
+
+![O que soa: unha imaxe na pantalla, a música e o cue que empezará só](../../images/guide/sounding.png)
 
 Un cue dunha cadea que non pode soar queda fóra, cun aviso, e a cadea segue.
 
-Un **grupo** dispara os seus cues á vez, cada un coa súa espera. GO non os volve disparar ao
-baixar pola lista.
+## Grupos {#groups}
 
-Marca **Un detrás doutro** nos detalles do grupo e cada cue entra cando remata o anterior: a música
-de antes de abrir as portas. Pode ter un **fundido encadeado** entre dous sons, e repetirse un
-número de veces ou ata que o pares. A frecha ao lado de cada cue cambia a orde. No que soa, o grupo
-ten a súa propia fila, cun botón para pasar ao seu cue seguinte e outro para paralo.
+Un **grupo** dispara varios cues cun só GO. Os seus cues son as filas que ten debaixo, unidas por
+unha liña á esquerda, e GO non os volve disparar ao baixar pola lista.
+
+Para facer un, [selecciona varios cues](#scenes) e preme **Agrupar**. Despois:
+
+- Arrastra un cue entre os do grupo e está dentro; arrástrao fóra e xa non o está. **Sacar do
+  grupo** fai o mesmo.
+- Co grupo seleccionado, o que engades vai dentro.
+- A frecha da súa fila prégao, para ver unha lista longa dunha ollada. Pregado, di cantos cues
+  contén e se algún soa.
+- **Desagrupar** deixa os cues na lista. **Eliminar o grupo cos seus cues** non.
+
+Nos seus detalles, escolle como os dispara GO. A fila do grupo leva o signo de cada maneira:
+
+- **Todos á vez:** cada un coa súa espera. Para un trono coa súa chuvia.
+- **Un detrás doutro:** cada cue entra cando remata o anterior. Para a música de antes de abrir as
+  portas. Pode ter un **fundido encadeado** entre dous sons, e repetirse un número de veces ou ata
+  que o pares. No que soa, o grupo ten a súa propia fila, cun botón para pasar ao seu cue seguinte
+  e outro para paralo.
+
+![Os detalles dun grupo](../../images/guide/group.png)
+
+Nun espectáculo feito coa versión 0.2.0 ou anterior, os cues dun grupo poden estar noutra parte da
+lista. Os detalles do grupo dino, e **Traer os seus cues dentro** ponos debaixo del.
+
+**Engadir un cue ao grupo**, nos seus detalles, tamén admite os botóns do panel, que quedan alí.
 
 ## Música que agarda {#music-that-waits}
 
@@ -78,7 +124,7 @@ bucle.
 
 ## Unha música en lugar doutra {#one-music-in-place-of-another}
 
-**Parar os demais cando empeza**, nos detalles dun cue de audio, funde o resto da lista cando entra.
+**Parar os demais cando empeza**, na xanela dun cue de audio, funde o resto da lista cando entra.
 O panel non se toca, salvo que o marques.
 
 ## Pausar {#pausing}
@@ -86,6 +132,10 @@ O panel non se toca, salvo que o marques.
 **Pausar todo**, ou a tecla P, deixa todo onde está, tamén o que agarda para empezar. O mesmo botón
 retómao. Cada cue que soa ten a súa pausa na fila. Mentres haxa algo en pausa, un aviso dio, e GO
 segue disparando o cue seguinte. Nada se retoma só.
+
+Se a escena dura máis que a música, preme **unha vez máis** (as frechas cun 1) no que soa: ao
+chegar ao final volve empezar, sen oco, e o botón desmárcase só. Prémeo outra vez antes do final
+se xa non fai falta.
 
 ## Hoxe non {#not-tonight}
 
@@ -104,7 +154,7 @@ espectáculo.
 O reloxo do ordenador pode disparar un cue: marca **Disparalo a unha hora do día** nos seus detalles.
 Ocorre unha vez ao día e só en **Función**.
 
-- O próximo vese sempre abaixo, co tempo que falta e un botón para cancelalo ese día.
+- O próximo vese sempre co que soa, co tempo que falta e un botón para cancelalo ese día.
 - Se é o cue preparado, prepárase o seguinte. Un GO nos dous segundos posteriores ignórase, porque
   estabas a piques de premelo.
 - Un que GO xa disparou ese día non se volve disparar.

@@ -1,8 +1,10 @@
 # La part d'un so
 
-Als detalls d'un cue d'àudio, **Part, fosos i bucle…** obre la seva forma d'ona. Arrossega les
-marques o escriu els temps. La roda acosta la forma d'ona, i **Mostra-la sencera** la torna a
-allunyar.
+Als detalls d'un cue d'àudio, **Configura…** n'obre la finestra, amb la seva forma d'ona.
+Arrossega les marques o escriu els temps. La roda acosta la forma d'ona, i **Mostra-la sencera**
+la torna a allunyar.
+
+![La finestra d'un cue d'àudio: un bucle sobre la forma d'ona, i la línia del seu nivell](../../images/guide/cue-window.png)
 
 ## Inici, final i fosos {#start-end-and-fades}
 
@@ -59,16 +61,28 @@ els altres, tal com se sent la sonoritat i no com en mesuren els pics. El que co
 part que el cue reprodueix. Cap pic no passa del màxim digital, així que un cue amb pics
 alts pot quedar més baix. Un so de menys de 0,4 segons, o silenciós, es deixa com està.
 
+Els àudios que **afegeixes** s'igualen sols, a Assaig, un moment després d'entrar. No es toca un
+nivell que ja vas triar, ni els cues d'un espectacle que obres. Per afegir-los a 0 dB,
+desactiva-ho a **Configuració**.
+
 És un punt de partida: un tro i un xiuxiueig no haurien de sonar igual de fort. Iguala'ls,
 i després abaixa d'oïda els que han d'anar al darrere. Com de fort, i què compta com a
 silenci, és a **Configuració**.
 
+![La configuració del que es retalla i s'iguala](../../images/guide/matching.png)
+
+## Els faders {#the-faders}
+
+Arrossega el comandament, des de qualsevol punt del fader: es mou amb tu des d'on era, i una
+pulsació sola no canvia res. S'atura als extrems i a 0 dB. **Ctrl** o **Maj** el fan deu vegades
+més fi, dos clics al comandament el tornen a 0 dB, i la xifra del costat es pot escriure.
+
 ## Fitxers amb més de dos canals {#files-with-more-than-two-channels}
 
-Una gravació pot tenir cada instrument en un canal propi. Als detalls del cue, marca
-**Tria els canals del fitxer** i digues quins van a l'**Esquerre** i quins al
-**Dret**. Per sentir-ne un al mig, marca'l als dos costats. Si n'hi ha diversos
-en un costat se sumen, així que abaixa el nivell del cue si és massa.
+Una gravació pot tenir cada instrument en un canal propi. A la finestra del cue, a **Nivell i
+sortides**, marca **Tria els canals del fitxer** i digues quins van a l'**Esquerre** i quins al
+**Dret**. Per sentir-ne un al mig, marca'l als dos costats. Si n'hi ha diversos en un costat se
+sumen, així que abaixa el nivell del cue si és massa.
 
 Sense triar res, el fitxer es redueix a estèreo. Per enviar cada canal a la seva sortida,
 afegeix el fitxer una vegada per a cada una, tria el canal i la sortida de cada cue, i
@@ -76,8 +90,8 @@ llança'ls junts amb un grup.
 
 ## Abaixar els altres {#lowering-the-others}
 
-Per a una veu sobre una música, obre els detalls del cue que **parla** i marca
-**Abaixa els altres mentre sona**. Digues quant, quant triguen a baixar i quant a tornar.
+Per a una veu sobre una música, obre la finestra del cue que **parla** i marca **Abaixa els altres
+mentre sona**, a **Què fa amb els altres**. Digues quant, quant triguen a baixar i quant a tornar.
 
 Afecta tot el que sona i tot el que comença mentrestant, i s'acaba quan el cue acaba o
 s'atura. Dos cues que abaixen no s'abaixen l'un a l'altre, i si n'hi ha diversos alhora

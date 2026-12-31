@@ -1,7 +1,10 @@
 # Der Ausschnitt eines Klangs
 
-In den Details eines Audio-Cues öffnet **Ausschnitt, Blenden und Loop…** seine Wellenform. Die Marken ziehen oder die Zeiten eingeben. Das
-Mausrad vergrößert die Wellenform, und **Ganz anzeigen** stellt sie zurück.
+In den Details eines Audio-Cues öffnet **Einrichten…** sein Fenster mit seiner Wellenform. Die
+Marken ziehen oder die Zeiten eingeben. Das Mausrad vergrößert die Wellenform, und **Ganz
+anzeigen** stellt sie zurück.
+
+![Das Fenster eines Audio-Cues: ein Loop über der Wellenform und die Linie seines Pegels](../../images/guide/cue-window.png)
 
 ## Start, Ende und Blenden {#start-end-and-fades}
 
@@ -56,22 +59,38 @@ kürzer und schneidet nie in einen Loop. **Rückgängig** nimmt es zurück, auch
 wird und nicht, wie seine Spitzen messen. Es zählt der Ausschnitt, den der Cue spielt. Keine Spitze geht über Vollaussteuerung,
 daher kann ein Cue mit hohen Spitzen leiser bleiben. Ein Klang, der kürzer als 0,4 Sekunden oder still ist, bleibt, wie er ist.
 
+Die Audiodateien, die Sie **hinzufügen**, werden von selbst angeglichen, in der Probe, einen
+Moment nach dem Hinzufügen. Ein Pegel, den Sie schon gewählt haben, wird nicht angerührt, auch
+nicht die Cues einer Show, die Sie öffnen. Um sie mit 0 dB hinzuzufügen, schalten Sie es in den
+**Einstellungen** aus.
+
 Es ist ein Ausgangspunkt: Donner und Flüstern sollten nicht gleich laut sein. Gleichen Sie an und senken Sie dann nach Gehör, was
 in den Hintergrund gehört. Wie laut, und was als Stille gilt, steht in den **Einstellungen**.
 
+![Die Einstellungen für das Kürzen und Angleichen](../../images/guide/matching.png)
+
+## Die Fader {#the-faders}
+
+Den Knopf ziehen, von jeder Stelle des Faders aus: Er bewegt sich mit Ihnen von dort, wo er war,
+und ein Druck allein ändert nichts. Er hält an den Enden und bei 0 dB. **Strg** oder **Umschalt**
+machen ihn zehnmal feiner, zwei Klicks auf den Knopf bringen ihn auf 0 dB zurück, und die Zahl
+daneben lässt sich eintippen.
+
 ## Dateien mit mehr als zwei Kanälen {#files-with-more-than-two-channels}
 
-Eine Aufnahme kann jedes Instrument in einem eigenen Kanal haben. In den Details des Cues **Kanäle der Datei wählen** ankreuzen und
-angeben, welche nach **Links** und welche nach **Rechts** gehen. Um einen in der Mitte zu hören, ihn auf beiden
-Seiten ankreuzen. Mehrere auf einer Seite addieren sich, also den Pegel des Cues senken, wenn es zu viel ist.
+Eine Aufnahme kann jedes Instrument in einem eigenen Kanal haben. Im Fenster des Cues unter
+**Pegel und Ausgänge** **Kanäle der Datei wählen** ankreuzen und angeben, welche nach **Links**
+und welche nach **Rechts** gehen. Um einen in der Mitte zu hören, ihn auf beiden Seiten ankreuzen.
+Mehrere auf einer Seite addieren sich, also den Pegel des Cues senken, wenn es zu viel ist.
 
 Ohne Wahl wird die Datei auf Stereo reduziert. Um jeden Kanal an seinen eigenen Ausgang zu senden, die Datei einmal für jeden
 hinzufügen, in jedem Cue Kanal und Ausgang wählen und sie mit einer Gruppe zusammen starten.
 
 ## Die anderen absenken {#lowering-the-others}
 
-Für eine Stimme über Musik die Details des Cues öffnen, der **spricht**, und **Die anderen absenken, solange er erklingt** ankreuzen. Angeben, um wie viel, wie
-lange sie zum Absenken brauchen und wie lange zum Zurückkehren.
+Für eine Stimme über Musik das Fenster des Cues öffnen, der **spricht**, und **Die anderen
+absenken, solange er erklingt** ankreuzen, unter **Was er mit den anderen macht**. Angeben, um wie
+viel, wie lange sie zum Absenken brauchen und wie lange zum Zurückkehren.
 
 Es wirkt auf alles, was erklingt und was inzwischen beginnt, und endet, wenn der Cue endet oder gestoppt wird. Zwei Cues, die
 absenken, senken einander nicht ab, und bei mehreren zugleich zählt der stärkste. Die Blenden der Musik laufen darunter weiter.

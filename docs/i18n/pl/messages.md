@@ -18,6 +18,8 @@ W **Ustawienia**, w części **Komunikaty do innych urządzeń**:
 Nadaj każdemu nazwę, na przykład *Światła*. Spektakl przechowuje tylko nazwę, więc na innym
 komputerze raz mówisz, gdzie są *Światła*, i wszystkie cue są w porządku.
 
+![Cel w ustawieniach](../../images/guide/destinations.png)
+
 ## Dodaj komunikat {#add-a-message}
 
 Naciśnij **Dodaj**, **Komunikat do innego urządzenia**. W jego szczegółach wybierz:
@@ -26,6 +28,8 @@ Naciśnij **Dodaj**, **Komunikat do innego urządzenia**. W jego szczegółach w
   potrzebne. Przez MIDI: nuta, zmiana kontrolera, zmiana programu albo cały komunikat
   szesnastkowo, bo tak zapisuje się sterowanie spektaklem.
 - **Cel:** jeden z twoich.
+
+![Szczegóły cue z komunikatem](../../images/guide/message.png)
 
 **Wyślij teraz** wypróbowuje go bez ruszania listy. Jest tylko w trybie Próba.
 
