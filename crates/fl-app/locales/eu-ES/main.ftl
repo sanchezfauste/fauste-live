@@ -326,7 +326,6 @@ panel-close = Itxi panela
 panel-add = Gehitu panelera
 panel-empty = Edozein unetan jaurtitzen diren cueak, botoi edo tekla batekin. GO ez da inoiz haietara iristen. Gehitu lehena + botoiarekin.
 panel-fire = Jaurti { $cue }
-panel-edit = { $cue }: xehetasunak
 panel-details = Xehetasunak…
 panel-earlier = Eraman aurrera
 panel-later = Eraman atzera

@@ -326,7 +326,6 @@ panel-close = Panel schließen
 panel-add = Zum Panel hinzufügen
 panel-empty = Cues, die jederzeit mit einer Schaltfläche oder Taste gestartet werden. GO erreicht sie nie. Den ersten mit + hinzufügen.
 panel-fire = { $cue } starten
-panel-edit = Details von { $cue }
 panel-details = Details…
 panel-earlier = Nach vorn
 panel-later = Nach hinten

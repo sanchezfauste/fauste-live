@@ -108,8 +108,19 @@ fn r47_a_group_and_a_fade_reach_the_panel() {
 }
 
 #[test]
-fn r49_a_press_starts_again_by_default() {
+fn r49_a_press_stops_it_by_default() {
     let (mut s, panel) = stage(vec![audio("horn")]);
+    let voice = started_voice(&s.apply(Command::Press(panel[0])));
+    s.wait(1000);
+    let fade_ms = s.config.stop.fade_ms;
+    let stopped = [Action::Stop { voice, fade_ms }];
+    assert_eq!(s.apply(Command::Press(panel[0])), stopped);
+}
+
+#[test]
+fn r49_a_press_may_start_it_again() {
+    let (mut s, panel) = stage(vec![audio("horn")]);
+    again(&mut s, panel[0], Again::Restart);
     let first = started_voice(&s.apply(Command::Press(panel[0])));
     let actions = s.apply(Command::Press(panel[0]));
     let cut = Action::Stop {

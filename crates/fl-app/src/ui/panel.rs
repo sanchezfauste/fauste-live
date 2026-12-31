@@ -1,6 +1,9 @@
 //! The panel: cues that are fired freely, in any order (U16).
 
-use egui::{Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::text::LayoutJob;
+use egui::{
+    Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
+};
 use egui_phosphor::regular as icon;
 use fl_engine::director::Looping;
 use fl_model::{Again, Button, Command, Cue, CueId, CueKind, Edit};
@@ -11,14 +14,11 @@ use super::view::name_of;
 use super::{theme, widgets};
 
 /// The least height of a button, and the most when there is room.
-const HEIGHT: f32 = 66.0;
-const TALLEST: f32 = 104.0;
-/// The narrowest button.
-const WIDTH: f32 = 160.0;
+const HEIGHT: f32 = 56.0;
+const TALLEST: f32 = 84.0;
+/// The least width of a button: the first with which all of them are seen.
+const WIDTHS: [f32; 3] = [126.0, 112.0, 100.0];
 const GAP: f32 = 8.0;
-/// The side of the control that opens the details, and the same for a finger.
-const EDIT: f32 = 28.0;
-const TOUCH_EDIT: f32 = 44.0;
 
 /// The least width of the list and of the panel, side by side.
 const LIST: f32 = 560.0;
@@ -80,6 +80,40 @@ fn look(cue: &Cue, sounds: bool, is_broken: bool, hovers: bool) -> Look {
         played: colour.gamma_multiply(0.42),
         wave: colour.gamma_multiply(wave),
     }
+}
+
+/// How many buttons go in a row, and the size of each one. They get smaller
+/// as there are more of them; those that do not fit even so are scrolled to.
+fn arranged(count: usize, room: Vec2) -> (usize, Vec2) {
+    let arrange = |least: f32| {
+        let columns = ((room.x + GAP) / (least + GAP)).floor().max(1.0);
+        let rows = count.div_ceil(columns as usize).max(1) as f32;
+        let height = ((room.y + GAP) / rows - GAP).floor();
+        (columns, height)
+    };
+    let mut all = WIDTHS.map(arrange).into_iter();
+    let fits = all.clone().find(|(_, height)| *height >= HEIGHT);
+    let (columns, height) = fits.or_else(|| all.next_back()).unwrap_or((1.0, HEIGHT));
+    let size = vec2(
+        (room.x + GAP) / columns - GAP,
+        height.clamp(HEIGHT, TALLEST),
+    );
+    (columns as usize, size)
+}
+
+/// The name of a button, in two lines if one is not enough.
+fn name_lines(painter: &egui::Painter, place: Rect, name: &str, colour: Color32) {
+    let job = |size: f32, rows: usize| {
+        let font = theme::semibold(size);
+        let mut job = LayoutJob::simple(name.to_owned(), font, colour, place.width());
+        job.wrap.max_rows = rows;
+        job.wrap.break_anywhere = false;
+        painter.layout_job(job)
+    };
+    let one = job(15.0, 1);
+    let lines = if one.elided { job(13.0, 2) } else { one };
+    let at = Align2::LEFT_CENTER.align_size_within_rect(lines.size(), place);
+    painter.galley(at.min, lines, colour);
 }
 
 /// How the list and the panel share the middle of the window.
@@ -185,13 +219,9 @@ impl Screen {
                 ui.spacing_mut().item_spacing = vec2(GAP, GAP);
                 // The bar that scrolls is over the right edge.
                 let width = ui.available_width() - 12.0;
-                let columns = ((width + GAP) / (WIDTH + GAP)).floor().max(1.0);
-                // They grow to fill the panel, up to where they look empty.
-                let rows = buttons.len().div_ceil(columns as usize).max(1) as f32;
-                let height = ((ui.available_height() + GAP) / rows - GAP).floor();
-                let height = height.clamp(HEIGHT, TALLEST);
-                let size = vec2((width + GAP) / columns - GAP, height);
-                for row in buttons.chunks(columns as usize) {
+                let room = vec2(width, ui.available_height());
+                let (columns, size) = arranged(buttons.len(), room);
+                for row in buttons.chunks(columns) {
                     ui.horizontal(|ui| {
                         for button in row {
                             self.panel_button(ui, size, button);
@@ -225,7 +255,7 @@ impl Screen {
         }
     }
 
-    fn panel_button(&mut self, ui: &mut Ui, size: egui::Vec2, button: &Button) {
+    fn panel_button(&mut self, ui: &mut Ui, size: Vec2, button: &Button) {
         let cue = &button.cue;
         let id = cue.id;
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
@@ -264,33 +294,17 @@ impl Screen {
         };
         painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
 
-        let side = if self.touch { TOUCH_EDIT } else { EDIT };
         // The name and what is under it stay together in the middle.
-        let inside =
-            Rect::from_center_size(rect.center(), vec2(rect.width() - 24.0, HEIGHT - 16.0));
-        let above = inside.with_max_y(inside.center().y);
-        let below = inside.with_min_y(inside.center().y);
-        let edits = self.view.rehearses();
-        let name_place = if edits {
-            above.with_max_x(rect.right() - side - 6.0)
-        } else {
-            above
-        };
+        let inside = Rect::from_center_size(rect.center(), vec2(rect.width() - 20.0, HEIGHT - 6.0));
+        let above = inside.with_max_y(inside.bottom() - 18.0);
+        let below = inside.with_min_y(above.bottom());
         let name = name_of(cue);
         let (left, right) = (Align2::LEFT_CENTER, Align2::RIGHT_CENTER);
-        let font = theme::semibold(15.0);
         let colour = match is_off && voice.is_none() {
             true => theme::NEUTRAL_500,
             false => theme::TEXT,
         };
-        let dot = Rect::from_center_size(
-            pos2(name_place.left() + 4.0, name_place.center().y),
-            vec2(8.0, 8.0),
-        );
-        let tone = cue.colour.map_or(theme::NEUTRAL_500, theme::colour);
-        painter.rect_filled(dot, 0.0, tone);
-        let name_place = name_place.with_min_x(name_place.left() + 16.0);
-        widgets::line(&painter, name_place, left, &name, font, colour);
+        name_lines(&painter, above, &name, colour);
         let time = match (&voice, &timer) {
             (Some(voice), _) if voice.looping == Looping::Yes => "∞".to_owned(),
             (None, Some(timer)) if timer.loading => icon::HOURGLASS.to_owned(),
@@ -356,43 +370,7 @@ impl Screen {
         spoken.retain(|part| !part.is_empty());
         super::controls::named(&response, &spoken.join(", "));
 
-        let corner = pos2(rect.right() - side, rect.top());
-        let corner = Rect::from_min_size(corner, vec2(side, side));
-        if edits {
-            let place = ui.scope_id().with(("button-edit", id));
-            let edit = ui.interact(corner, place, Sense::click());
-            let says = self.tr.ta("panel-edit", &[("cue", &name)]);
-            super::controls::named(&edit, &says);
-            let colour = if edit.hovered() || edit.has_focus() {
-                theme::TEXT
-            } else {
-                theme::NEUTRAL_400
-            };
-            let center = Align2::CENTER_CENTER;
-            let font = theme::font(15.0);
-            widgets::line(
-                ui.painter(),
-                corner,
-                center,
-                icon::PENCIL_SIMPLE,
-                font,
-                colour,
-            );
-            if edit.clicked() {
-                self.details = true;
-                self.select(ui, Selected::Cue(id));
-            }
-        }
-        // With the pencil over it, the button has no pointer of its own: the
-        // place comes from the pointer that presses.
-        let on_edit = edits
-            && ui.input(|i| {
-                let pointer = &i.pointer;
-                let acts = pointer.primary_pressed() || pointer.primary_released();
-                let at = pointer.interact_pos().filter(|_| acts);
-                at.is_some_and(|at| corner.contains(at))
-            });
-        if self.used(ui, &response) && !on_edit {
+        if self.used(ui, &response) {
             self.command(Command::Press(id));
         }
         Popup::context_menu(&response).show(|ui| {

@@ -326,7 +326,6 @@ panel-close = Close the panel
 panel-add = Add to the panel
 panel-empty = Cues that are fired at any moment, with a button or a key. GO never reaches them. Add the first one with +.
 panel-fire = Fire { $cue }
-panel-edit = Details of { $cue }
 panel-details = Details…
 panel-earlier = Move before
 panel-later = Move after

@@ -1815,6 +1815,17 @@ impl Stage {
         self.settle();
     }
 
+    /// Chooses in the menu of a button of the panel.
+    fn panel_menu(&mut self, button: &str, choice: &str) {
+        let button = format!("Fire {button}");
+        self.h.get_by_label_contains(&button).click_secondary();
+        self.settle();
+        self.click(choice);
+        for _ in 0..5 {
+            self.h.step();
+        }
+    }
+
     fn capture_key(&mut self, key: Key) {
         let (role, label) = (Role::Button, "Key");
         self.h.get_by_role_and_label(role, label).scroll_to_me();
@@ -1882,7 +1893,7 @@ fn u16_a_button_acts_when_it_is_pressed_in_both_modes() {
 fn u16_the_key_of_a_button_fires_it_once_and_is_never_one_of_the_show() {
     let mut s = Stage::new();
     let horn = s.button("Horn");
-    s.click("Details of Horn");
+    s.panel_menu("Horn", "Details…");
     for _ in 0..5 {
         s.h.step();
     }
@@ -1905,7 +1916,7 @@ fn u16_the_key_of_a_button_fires_it_once_and_is_never_one_of_the_show() {
 fn u16_a_button_is_edited_beside_the_panel_and_has_no_standby() {
     let mut s = Stage::new();
     let horn = s.button("Horn");
-    s.click("Details of Horn");
+    s.panel_menu("Horn", "Details…");
     for _ in 0..5 {
         s.h.step();
     }
@@ -3354,26 +3365,73 @@ fn u55_the_cards_do_not_cover_one_another() {
 }
 
 #[test]
-fn u54_the_pencil_of_a_button_does_not_fire_it() {
+fn u49_a_button_is_edited_from_its_menu_and_nothing_on_it_is_not_to_fire() {
     for touch in [false, true] {
         let mut s = Stage::on(show(2), vec2(1440.0, 860.0), touch);
-        s.button("Horn");
+        let horn = s.button("Horn");
         s.settle();
         s.commands();
-        let pencil = s.h.get_by_label("Details of Horn").rect().center();
-        s.h.hover_at(pencil);
-        s.settle();
-        for pressed in [true, false] {
-            s.h.event(egui::Event::PointerButton {
-                pos: pencil,
-                button: PointerButton::Primary,
-                pressed,
-                modifiers: Modifiers::NONE,
-            });
-            s.h.step();
-        }
-        s.settle();
+        let place = s.h.get_by_label_contains("Fire Horn").rect();
+        // The menu fires nothing, neither when it opens nor when it is used.
+        s.panel_menu("Horn", "Details…");
         assert_eq!(s.commands(), [], "touch: {touch}");
+        assert_eq!(s.field("Name").value().as_deref(), Some("Horn"));
+        // Also its corner fires it.
+        let corner = place.right_top() + vec2(-12.0, 12.0);
+        s.press(corner, true);
+        s.press(corner, false);
+        assert_eq!(s.commands(), [Command::Press(horn)], "touch: {touch}");
+    }
+}
+
+#[test]
+fn u49_a_finger_that_stays_on_a_button_opens_its_menu_and_does_not_fire_it() {
+    let mut s = Stage::on(show(2), vec2(1440.0, 860.0), true);
+    s.button("Horn");
+    s.settle();
+    s.commands();
+    let at = s.h.get_by_label_contains("Fire Horn").rect().center();
+    let touch = |s: &mut Stage, phase| {
+        s.h.event(egui::Event::Touch {
+            device_id: egui::TouchDeviceId(1),
+            id: egui::TouchId(1),
+            phase,
+            pos: at,
+            force: None,
+        });
+        s.press(at, phase == egui::TouchPhase::Start);
+    };
+    touch(&mut s, egui::TouchPhase::Start);
+    for _ in 0..90 {
+        s.h.step();
+    }
+    touch(&mut s, egui::TouchPhase::End);
+    assert!(s.sees("Details…"));
+    assert_eq!(s.commands(), []);
+}
+
+#[test]
+fn u49_the_buttons_get_smaller_until_all_of_them_are_seen() {
+    for (wide, count) in [(1440.0, 18), (1920.0, 30)] {
+        let mut s = Stage::on(show(2), vec2(wide, 860.0), false);
+        let mut sizes = Vec::new();
+        for n in 0..count {
+            s.button(&format!("Sound {n:02}"));
+            s.settle();
+            let one = s.h.get_by_label_contains("Fire Sound 00").rect();
+            sizes.push(one.size());
+        }
+        let (first, last) = (sizes[0], sizes[count - 1]);
+        assert!(first.x < 160.0 && first.y <= 84.0, "{sizes:?}");
+        assert!(last.x >= 100.0 && last.y >= 56.0, "{sizes:?}");
+        assert!(last.y < first.y, "{sizes:?}");
+        // One more never makes them wider.
+        let mut steps = sizes.windows(2);
+        assert!(steps.all(|two| two[1].x <= two[0].x + 0.5), "{sizes:?}");
+        let end = format!("Fire Sound {:02}", count - 1);
+        let end = s.h.get_by_label_contains(&end).rect();
+        let lowest = s.h.ctx.content_rect().bottom() - 46.0;
+        assert!(end.bottom() < lowest, "without moving them: {end}");
     }
 }
 

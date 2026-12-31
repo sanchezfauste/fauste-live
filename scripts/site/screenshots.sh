@@ -330,7 +330,8 @@ click 100 "$(row 0)"
 # A button of the panel.
 click 1049 309
 click "$panel" 19
-click 841 386
+click 700 400 3
+click 730 418
 sleep 1
 # What is only of a button is under the rest.
 run xdotool mousemove 250 720 click --repeat 12 5
