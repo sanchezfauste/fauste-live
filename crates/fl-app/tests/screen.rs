@@ -816,6 +816,47 @@ fn u6_an_answer_goes_away_by_itself_and_the_rest_can_be_closed() {
 }
 
 #[test]
+fn u60_what_comes_after_the_standby_is_seen() {
+    for (size, touch) in [
+        (vec2(1440.0, 860.0), false),
+        (UPRIGHT, true),
+        (SIDEWAYS, true),
+    ] {
+        let mut s = Stage::on(show(60), size, touch);
+        let standby = |s: &Stage| {
+            let name = s.live.show().cue(s.live.standby().unwrap()).unwrap();
+            s.row(&format!("{} {}", name.number, name.name)).rect()
+        };
+        let first = standby(&s);
+        let mut moves = 0;
+        let mut before = first.top();
+        for _ in 0..30 {
+            s.live.apply(Command::StandbyNext, s.now, &s.config);
+            s.tell();
+            s.settle();
+            let now = standby(&s);
+            // Only the rows that are seen are there.
+            let nodes = s.h.root().children_recursive();
+            let rows = nodes.filter(|node| node.accesskit_node().role() == Role::Row);
+            let after = rows.filter(|row| row.rect().top() > now.top()).count();
+            let least = if size == SIDEWAYS { 1 } else { 3 };
+            assert!(after >= least, "{after} after it on {size}");
+            moves += usize::from(now.top() < before);
+            before = now.top();
+        }
+        // It goes by stretches, and not at each GO, where there is room.
+        if size != SIDEWAYS {
+            assert!((1..20).contains(&moves), "{moves} on {size}");
+        }
+        // One that is only selected does not move the list.
+        let at = standby(&s).top();
+        s.row("2.30 ").click();
+        s.settle();
+        assert_eq!(standby(&s).top(), at);
+    }
+}
+
+#[test]
 fn u6_without_notices_their_room_is_of_the_list() {
     let wide = [vec2(1440.0, 860.0), vec2(1200.0, 820.0)];
     let sizes = wide.map(|size| (size, false)).into_iter();
@@ -4837,9 +4878,10 @@ fn u40_with_a_finger_each_touch_adds_a_row() {
     assert!(s.live.show().cues[0].off && s.live.show().cues[1].off);
     s.click("Close the details");
     assert!(s.selected().is_empty());
-    s.click_row("1.1");
-    s.click_row("1.2");
-    assert_eq!(s.selected(), ["1.2"], "each press selects one again");
+    // The standby went on to the first one that is not off.
+    s.click_row("2.1");
+    s.click_row("2.2");
+    assert_eq!(s.selected(), ["2.2"], "each press selects one again");
 }
 
 #[test]

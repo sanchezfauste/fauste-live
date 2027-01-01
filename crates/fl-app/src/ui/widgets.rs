@@ -7,6 +7,7 @@ use egui::{
 };
 use fl_model::Level;
 
+use super::signs::Sign;
 use super::theme;
 
 /// `03:20`, or `1:03:20`.
@@ -97,19 +98,31 @@ pub struct Look {
     pub hover: Color32,
     pub text: Color32,
     pub border: Color32,
+    pub sign: Option<Sign>,
 }
 
+/// What a big button says.
+pub struct Says<'a> {
+    pub title: &'a str,
+    pub font: FontId,
+    /// Smaller, under it.
+    pub caption: &'a str,
+    /// Its sign is enough, where there is no room for its title.
+    pub sign_alone: bool,
+}
+
+/// From this height on, the sign of a big button is over its title.
+const TALL: f32 = 92.0;
+/// The sign of a big button, and the room between the parts of one.
+const SIGN: f32 = 18.0;
+const LARGE_SIGN: f32 = 24.0;
+const APART: f32 = 6.0;
+
 /// One of the big controls of the show.
-pub fn big_button(
-    ui: &Ui,
-    rect: Rect,
-    title: (&str, FontId),
-    caption: &str,
-    look: &Look,
-) -> Response {
-    let id = ui.scope_id().with(title.0);
+pub fn big_button(ui: &Ui, rect: Rect, says: &Says<'_>, look: &Look) -> Response {
+    let id = ui.scope_id().with(says.title);
     let response = ui.interact(rect, id, Sense::click());
-    let name = title.0.to_owned();
+    let name = says.title.to_owned();
     response.widget_info(|| WidgetInfo::labeled(Role::Button, true, &name));
     let painter = ui.painter();
     let fill = if response.hovered() {
@@ -124,20 +137,46 @@ pub fn big_button(
         Stroke::new(1.0, look.border)
     };
     painter.rect_stroke(rect, 0.0, border, StrokeKind::Inside);
+    let centre = rect.center();
+    if let Some(sign) = look.sign.filter(|_| says.sign_alone) {
+        sign.paint(painter, centre, LARGE_SIGN, look.text);
+        return response;
+    }
+    let is_over = rect.height() >= TALL;
+    let beside = match look.sign {
+        Some(_) if !is_over => SIGN + 2.0 * APART,
+        _ => 0.0,
+    };
     let inside = rect.shrink2(egui::vec2(6.0, 12.0));
-    let font = whole_words(painter, title.0, title.1, inside.width());
-    let mut job = LayoutJob::simple(title.0.to_owned(), font, look.text, inside.width());
+    let width = inside.width() - beside;
+    let font = whole_words(painter, says.title, says.font.clone(), width);
+    let mut job = LayoutJob::simple(says.title.to_owned(), font, look.text, width);
     job.halign = egui::Align::Center;
     let title = painter.layout_job(job);
-    let small = painter.layout_no_wrap(caption.to_owned(), theme::font(13.0), look.text);
-    let height = match caption {
-        "" => title.size().y,
-        _ => title.size().y + 6.0 + small.size().y,
-    };
-    let top = rect.center().y - height / 2.0;
-    let below = top + title.size().y + 6.0;
-    painter.galley(pos2(rect.center().x, top), title, look.text);
-    let left = rect.center().x - small.size().x / 2.0;
+    let small = painter.layout_no_wrap(says.caption.to_owned(), theme::font(13.0), look.text);
+    let mut height = title.size().y;
+    if !says.caption.is_empty() {
+        height += APART + small.size().y;
+    }
+    if is_over && look.sign.is_some() {
+        height += LARGE_SIGN + 2.0 * APART;
+    }
+    let mut top = centre.y - height / 2.0;
+    let mut middle = centre.x;
+    if let Some(sign) = look.sign {
+        if is_over {
+            let place = pos2(centre.x, top + LARGE_SIGN / 2.0);
+            sign.paint(painter, place, LARGE_SIGN, look.text);
+            top += LARGE_SIGN + 2.0 * APART;
+        } else {
+            middle += beside / 2.0;
+            let left = middle - title.size().x / 2.0 - beside + SIGN / 2.0;
+            sign.paint(painter, pos2(left, centre.y), SIGN, look.text);
+        }
+    }
+    let below = top + title.size().y + APART;
+    painter.galley(pos2(middle, top), title, look.text);
+    let left = middle - small.size().x / 2.0;
     painter.galley(pos2(left, below), small, look.text);
     response
 }
@@ -145,18 +184,22 @@ pub fn big_button(
 /// `font`, or a smaller one if the longest word of `text` does not fit in
 /// `width`: a word cut in two is hard to read.
 fn whole_words(painter: &Painter, text: &str, font: FontId, width: f32) -> FontId {
-    let wide = |word: &str| {
-        let word = painter.layout_no_wrap(word.to_owned(), font.clone(), Color32::WHITE);
-        word.size().x
+    let widest = |size: f32| {
+        let words = text.split_whitespace().map(|word| {
+            let font = FontId {
+                size,
+                ..font.clone()
+            };
+            let word = painter.layout_no_wrap(word.to_owned(), font, Color32::WHITE);
+            word.size().x
+        });
+        words.fold(0.0, f32::max)
     };
-    let widest = text.split_whitespace().map(wide).fold(0.0, f32::max);
-    // A little less, as the sizes of the letters are rounded.
-    let fits = (font.size * width / widest.max(1.0) * 0.98).floor();
-    let size = if widest > width {
-        fits.max(8.0)
-    } else {
-        font.size
-    };
+    // The sizes of the letters are rounded, so each one is tried.
+    let mut size = font.size;
+    while size > 8.0 && widest(size) > width - 1.0 {
+        size -= 1.0;
+    }
     FontId { size, ..font }
 }
 

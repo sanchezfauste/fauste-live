@@ -34,7 +34,8 @@ of a show.
 3. The first cue is on **standby**, in green. Press **GO**, or the space bar: it
    sounds, and the next one goes on standby.
 4. **Fade and stop all**, or Escape, fades everything and stops it. Escape twice
-   stops at once.
+   stops at once. Each cue that sounds has its own stop, with the sign of what it will
+   do: first it fades, and while it fades, a square that cuts it.
 5. In the menu with the name of the show, **Save as…** gives it a place. From then
    on it is saved by itself after every change.
 

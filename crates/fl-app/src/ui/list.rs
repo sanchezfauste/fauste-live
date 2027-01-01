@@ -11,6 +11,7 @@ use fl_model::{
 use super::clocks::Clocks;
 use super::screen::{Place, Request, Screen, Selected};
 use super::several::ToAll;
+use super::signs::Sign;
 use super::view::{Folded, Folds, full_name, name_of, shown};
 use super::{theme, widgets};
 
@@ -311,7 +312,12 @@ impl Screen {
             let (offset, seen) = self.list_seen;
             // With the next one, that the operator also wants to see.
             let bottom = top + 2.0 * height;
-            if seen > 0.0 && top < offset {
+            let standby = self.view.state.standby.map(Selected::Cue);
+            let leads = self.looks_ahead && self.reveal == standby;
+            if leads && seen > 0.0 && (top < offset || bottom > offset + seen / 2.0) {
+                // Under the one before it, with all that comes after it.
+                scroll = scroll.vertical_scroll_offset((top - height).max(0.0));
+            } else if seen > 0.0 && top < offset {
                 scroll = scroll.vertical_scroll_offset(top);
             } else if seen > 0.0 && bottom > offset + seen {
                 scroll = scroll.vertical_scroll_offset(bottom - seen);
@@ -356,6 +362,7 @@ impl Screen {
         let is_in = |top: f32| top + 1.0 > offset && top + height < offset + seen + 1.0;
         if was_seen && revealed.is_none_or(|top| is_in(top) || seen < 2.0 * height) {
             self.reveal = None;
+            self.looks_ahead = false;
         } else if self.reveal.is_some() {
             ui.ctx().request_repaint();
         }
@@ -855,7 +862,13 @@ impl Screen {
             return;
         };
         let says = self.tr.ta(says, &[("cue", &full_name(cue))]);
-        let response = ui.button(sign).on_hover_text(&says);
+        let response = if sounds {
+            let stopping = self.view.voice(id).is_some_and(|voice| voice.stopping);
+            Sign::of_stop(self.view.config.stop.fade_ms, stopping).button(ui, "")
+        } else {
+            ui.button(sign)
+        };
+        let response = response.on_hover_text(&says);
         super::controls::named(&response, &says);
         let now = ui.input(|i| i.time);
         if sounds || asked {

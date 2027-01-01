@@ -35,6 +35,7 @@ mod several;
 pub mod shape;
 mod sheet;
 mod shows;
+mod signs;
 mod sounding;
 pub mod system;
 pub mod theme;

@@ -10,6 +10,7 @@ use super::compact::Size;
 use super::meters::{METER, fall, level_bars};
 use super::screen::Screen;
 use super::shape::Colours;
+use super::signs::{SMALL, Sign};
 use super::view::{Link, full_name, name_of};
 use super::{theme, widgets};
 
@@ -422,13 +423,14 @@ impl Screen {
 
     pub(super) fn stop_voice(&mut self, ui: &mut Ui, stop: Rect, voice: &Playing) {
         // The second press cuts it (R31).
-        let (sign, says) = if voice.stopping {
-            let sign = egui::RichText::new(icon::STOP).color(theme::AMBER_TEXT);
-            (sign, "voice-cut-cue")
+        let (colour, says) = if voice.stopping {
+            (theme::AMBER_TEXT, "voice-cut-cue")
         } else {
-            (egui::RichText::new(icon::STOP), "voice-stop-cue")
+            (theme::NEUTRAL_200, "voice-stop-cue")
         };
-        let response = ui.put(stop, egui::Button::new(sign));
+        let response = ui.put(stop, egui::Button::new(""));
+        let sign = Sign::of_stop(self.view.config.stop.fade_ms, voice.stopping);
+        sign.paint(ui.painter(), stop.center(), SMALL, colour);
         let cue = self.view.show.cue(voice.cue).map(full_name);
         let says = self.tr.ta(says, &[("cue", &cue.unwrap_or_default())]);
         super::controls::named(&response, &says);
@@ -441,13 +443,14 @@ impl Screen {
     pub(super) fn pause_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
         let (sign, says, command) = match voice.paused {
             true => (
-                icon::PLAY,
+                Sign::Play,
                 "voice-resume-cue",
                 Command::ResumeCue(voice.cue),
             ),
-            false => (icon::PAUSE, "voice-pause-cue", Command::PauseCue(voice.cue)),
+            false => (Sign::Pause, "voice-pause-cue", Command::PauseCue(voice.cue)),
         };
-        let response = ui.put(place, egui::Button::new(sign));
+        let response = ui.put(place, egui::Button::new(""));
+        sign.paint(ui.painter(), place.center(), SMALL, theme::NEUTRAL_200);
         let who = format!("{} {}", voice.number, voice.name);
         super::controls::named(&response, &self.tr.ta(says, &[("cue", who.trim())]));
         if self.used(ui, &response) {

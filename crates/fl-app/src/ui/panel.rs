@@ -10,6 +10,7 @@ use fl_model::{Again, Button, Command, Cue, CueId, CueKind, Edit};
 
 use super::screen::{Capturing, Place, Screen, Selected};
 use super::shape::Colours;
+use super::signs::Sign;
 use super::view::name_of;
 use super::{theme, widgets};
 
@@ -240,10 +241,14 @@ impl Screen {
         let cues = self.view.show.panel.iter().map(|button| button.cue.id);
         let going: Vec<CueId> = cues.filter(|cue| self.view.goes(*cue)).collect();
         let text = match going.len() {
-            0 => icon::STOP.to_owned(),
-            n => format!("{} {n}", icon::STOP),
+            0 => String::new(),
+            n => n.to_string(),
         };
-        let stop = ui.add_enabled(!going.is_empty(), egui::Button::new(text));
+        let fading = |cue: &CueId| self.view.voice(*cue).is_some_and(|voice| voice.stopping);
+        let cuts = !going.is_empty() && going.iter().all(fading);
+        let sign = Sign::of_stop(self.view.config.stop.fade_ms, cuts);
+        let stop = ui.add_enabled_ui(!going.is_empty(), |ui| sign.button(ui, &text));
+        let stop = stop.inner;
         let says = self.tr.t("panel-stop");
         let says = match going.len() {
             0 => says,

@@ -10,9 +10,10 @@ use super::compact::Size;
 use super::screen::{Page, Request, Screen};
 use super::shape::Colours;
 use super::sheet::Form;
+use super::signs::Sign;
 use super::theme;
 use super::view::{Link, name_of};
-use super::widgets::{self, Look};
+use super::widgets::{self, Look, Says};
 
 /// Where the standby cue starts, from the left of the controls.
 const CARD: f32 = 292.0;
@@ -282,9 +283,10 @@ impl Screen {
             hover: theme::AMBER_HOVER,
             text: theme::AMBER_TEXT,
             border: theme::AMBER,
+            sign: Some(Sign::FadeStop),
         };
         let title = self.tr.t("fade-stop");
-        let response = widgets::big_button(ui, stop, (&title, theme::semibold(18.0)), &key, &look);
+        let response = widgets::big_button(ui, stop, &says(&title, &key), &look);
         if widgets::pressed(ui, &response) {
             self.command(Command::FadeStopAll);
         }
@@ -293,14 +295,14 @@ impl Screen {
             hover: theme::ON_AIR_HOVER,
             text: egui::Color32::WHITE,
             border: theme::ON_AIR,
+            sign: Some(Sign::Stop),
         };
         let title = self.tr.t("panic");
         let twice = match self.touch {
             true => String::new(),
             false => self.tr.ta("panic-key", &[("key", &key)]),
         };
-        let response =
-            widgets::big_button(ui, panic, (&title, theme::semibold(18.0)), &twice, &look);
+        let response = widgets::big_button(ui, panic, &says(&title, &twice), &look);
         if widgets::pressed(ui, &response) {
             self.command(Command::Panic);
         }
@@ -329,6 +331,7 @@ impl Screen {
             } else {
                 theme::NEUTRAL_700
             },
+            sign: Some(if resumes { Sign::Play } else { Sign::Pause }),
         };
         let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
         let key = match self.touch || self.key_is_taken(super::keys::Action::Pause) {
@@ -336,14 +339,11 @@ impl Screen {
             false => self.key_name(&self.view.config.interface.keys.pause),
         };
         // On a small screen there is only room for its sign.
-        let (text, size) = match self.size {
-            Size::Wide => (title.as_str(), 18.0),
-            _ if resumes => (icon::PLAY, 26.0),
-            _ => (icon::PAUSE, 26.0),
+        let says = Says {
+            sign_alone: self.size != Size::Wide,
+            ..says(&title, &key)
         };
-        let font = theme::semibold(size);
-        let response = widgets::big_button(ui, rect, (text, font), &key, &look);
-        named(&response, &title);
+        let response = widgets::big_button(ui, rect, &says, &look);
         widgets::pressed(ui, &response)
     }
 
@@ -368,6 +368,7 @@ impl Screen {
                 hover: theme::STANDBY_OFF,
                 text: theme::NEUTRAL_500,
                 border: theme::NEUTRAL_800,
+                sign: None,
             }
         } else {
             Look {
@@ -375,11 +376,17 @@ impl Screen {
                 hover: theme::STANDBY_HOVER,
                 text: egui::Color32::WHITE,
                 border: theme::STANDBY,
+                sign: None,
             }
         };
         let size = (rect.height() * 0.42).min(64.0);
-        let response =
-            widgets::big_button(ui, rect, ("GO", theme::semibold(size)), &caption, &look);
+        let response = {
+            let says = Says {
+                font: theme::semibold(size),
+                ..says("GO", &caption)
+            };
+            widgets::big_button(ui, rect, &says, &look)
+        };
         // It goes to the engine even if it looks off: the engine decides.
         widgets::pressed(ui, &response)
     }
@@ -518,6 +525,15 @@ fn bar_menu(ui: &Ui, button: &Response, content: impl FnOnce(&mut Ui)) {
 }
 
 /// The name of a control whose text has an icon.
+fn says<'a>(title: &'a str, caption: &'a str) -> Says<'a> {
+    Says {
+        title,
+        font: theme::semibold(18.0),
+        caption,
+        sign_alone: false,
+    }
+}
+
 pub(super) fn named(response: &Response, name: &str) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
 }

@@ -197,6 +197,8 @@ pub struct Screen {
     pub(super) dragging: Option<Selected>,
     /// A row to be brought into view.
     pub(super) reveal: Option<Selected>,
+    /// It is the standby that moved: what comes after it is wanted too (U60).
+    pub(super) looks_ahead: bool,
     /// Where the list is, and how much of it is seen.
     pub(super) list_seen: (f32, f32),
     standby: Option<CueId>,
@@ -290,6 +292,7 @@ impl Screen {
             dropped: None,
             dragging: None,
             reveal: None,
+            looks_ahead: false,
             list_seen: (0.0, 0.0),
             standby: None,
             adding: false,
@@ -380,6 +383,7 @@ impl Screen {
         if self.standby != self.view.state.standby {
             self.standby = self.view.state.standby;
             self.reveal = self.standby.map(Selected::Cue);
+            self.looks_ahead = true;
         }
     }
 

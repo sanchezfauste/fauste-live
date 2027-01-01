@@ -4,7 +4,8 @@
 
 GO fires the cue on **standby** and puts the next one there. The arrows up and
 down choose another one, and **Put on standby** in its details does the same.
-Changing the standby never changes what sounds.
+Changing the standby never changes what sounds. The list follows it, so that you always see
+what comes next.
 
 GO is made not to surprise:
 
