@@ -7,9 +7,27 @@ Fauste Live na Androida to ten sam program, ułożony na mały ekran: te same cu
 - **GO** i oba zatrzymania są zawsze w tym samym miejscu i działają od razu po dotknięciu.
 - Dotknij wiersza, aby go zaznaczyć. Pod listą **Edytuj** otwiera jego szczegóły, a **Ustaw jako następny** go przygotowuje.
 - Trzy przyciski u góry to menu, to, co można dodać, i panel.
-- Aby zmienić kilka cue naraz, zaznacz jedno, naciśnij przycisk ze znacznikiem i dotknij
+- Przycisk z trzema kropkami ma wszystko inne, co można zrobić z tym wierszem: odtworzyć go,
+  powielić, dodać pod nim wyciszenie, przenieść, nadać mu kolor…
+- Aby zmienić kilka cue naraz, zaznacz jedno, wybierz tam **Zaznacz kilka** i dotknij
   pozostałych.
+- Cue, które brzmi, ma w swoim wierszu pozostały czas, w polu, które się wypełnia. Pod listą ma
+  swój przebieg, poziom i przyciski. Widać dwa naraz, a gdy jest ich więcej, przewija się je; w
+  próbie dotknij przebiegu, aby przejść do innego momentu.
+- Przycisk menu staje się bursztynowy, gdy **Sprawdź** znajdzie coś, co by zawiodło.
 - W poziomie sterowanie jest po lewej, a lista po prawej.
+- To, co otworzysz, na przykład mikser, ustawienia lub szczegóły cue, pojawia się nad listą i
+  zajmuje cały ekran oprócz **GO** i zatrzymań. Wiersz u góry mówi, co jest następne, ile brzmi
+  i ile czasu zostało, a nowe powiadomienie widać poniżej. Krzyżyk lub przycisk Wstecz telefonu
+  wraca do listy. Na tablecie mieści się wszystko naraz.
+- Ustawienia to lista sekcji: dotknij jednej, aby ją otworzyć, a strzałki, aby wrócić.
+
+## Palcami {#with-your-fingers}
+
+- Przeciągnij suwak wzdłuż jego szczeliny, z dowolnego miejsca: poziom zaczyna tam, gdzie był, i
+  nigdy nie skacze. Jeśli palec przejdzie w poprzek, strona się przewija, a poziom zostaje.
+- Dotknij liczby, aby ją wpisać. Przesunięcie po niej palcem jej nie zmienia.
+- Dwa palce przybliżają przebieg albo go oddalają.
 
 ## Twoje spektakle {#your-shows}
 

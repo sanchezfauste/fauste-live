@@ -4,7 +4,7 @@ Panelak edozein unetan jaurtitzen diren cueak ditu: txirrin bat, telefono bat, t
 
 Sakatu **Panela** erakusteko edo ezkutatzeko, eta **+** soinuak gehitzeko. Bakoitza botoi bat da,
 sakatzean berehala jokatzen duena; jotzen ari dela berriro sakatuz gero, itzaltzearekin gelditzen
-da. Goiko laukiak paneletik jotzen ari den guztia gelditzen du, orri guztietan, eta ez du zerrenda
+da. Goiko gelditzeko botoiak paneletik jotzen ari den guztia gelditzen du, orri guztietan, eta ez du zerrenda
 ukitzen.
 
 ![Panela, bi orrirekin](../../images/guide/panel.png)

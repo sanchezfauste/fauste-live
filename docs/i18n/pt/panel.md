@@ -4,7 +4,7 @@ O painel tem cues que se disparam a qualquer momento: uma campainha, um telefone
 Estão à parte da lista. O GO nunca chega a eles, e disparar um nunca muda o próximo cue.
 
 Prima **Painel** para o mostrar ou ocultar, e **+** para adicionar sons. Cada um é um botão, que
-atua ao ser premido; premido outra vez enquanto soa, para com um fade. O quadrado de cima para
+atua ao ser premido; premido outra vez enquanto soa, para com um fade. A paragem de cima para
 tudo o que soa do painel, em todas as páginas, e não mexe na lista.
 
 ![O painel, com duas páginas](../../images/guide/panel.png)

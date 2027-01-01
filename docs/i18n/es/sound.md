@@ -1,7 +1,7 @@
 # La parte de un sonido
 
 En los detalles de un cue de audio, **Configurar…** abre su ventana, con su forma de onda.
-Arrastra las marcas o escribe los tiempos. La rueda acerca la forma de onda, y **Verla entera** la
+Arrastra las marcas o escribe los tiempos. La rueda, o dos dedos en una pantalla táctil, acerca la forma de onda, y **Verla entera** la
 vuelve a mostrar completa.
 
 ![La ventana de un cue de audio: un bucle sobre la forma de onda, y la línea de su nivel](../../images/guide/cue-window.png)

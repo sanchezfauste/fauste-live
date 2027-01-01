@@ -1,7 +1,7 @@
 # A parte dun son
 
 Nos detalles dun cue de audio, **Configurar…** abre a súa xanela, coa súa forma de onda. Arrastra
-as marcas ou escribe os tempos. A roda achega a forma de onda, e **Vela enteira** devólvea.
+as marcas ou escribe os tempos. A roda, ou dous dedos nunha pantalla táctil, achega a forma de onda, e **Vela enteira** devólvea.
 
 ![A xanela dun cue de audio: un bucle sobre a forma de onda, e a liña do seu nivel](../../images/guide/cue-window.png)
 

@@ -29,6 +29,8 @@ Program nigdy nie aktualizuje się sam. Nie instaluj nowej wersji w dniu spektak
 2. Naciśnij **Dodaj**, **Pliki audio…** i wybierz kilka plików. Możesz też upuścić je na listę. Każdy jest jednym cue.
 3. Pierwszy cue jest **następny**, na zielono. Naciśnij **GO** albo spację: zabrzmi, a kolejny stanie się następnym.
 4. **Wycisz i zatrzymaj wszystko**, czyli Escape, wycisza wszystko i zatrzymuje. Escape dwa razy zatrzymuje od razu.
+   Każde cue, które brzmi, ma własne zatrzymanie ze znakiem tego, co zrobi: najpierw wycisza, a
+   podczas wyciszania kwadrat je ucina. Pas na przycisku pokazuje, ile wyciszania zostało.
 5. W menu z nazwą spektaklu **Zapisz jako…** nada mu miejsce. Od tej chwili zapisuje się sam po każdej zmianie.
 
 Dalej: [Cue i GO](cues.md).

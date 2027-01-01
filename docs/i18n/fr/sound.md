@@ -1,7 +1,7 @@
 # La partie d'un son
 
 Dans les détails d'un cue audio, **Configurer…** ouvre sa fenêtre, avec sa forme d'onde. Faites
-glisser les marques ou saisissez les temps. La molette rapproche la forme d'onde, et **La voir en
+glisser les marques ou saisissez les temps. La molette, ou deux doigts sur un écran tactile, rapproche la forme d'onde, et **La voir en
 entier** la remet comme avant.
 
 ![La fenêtre d'un cue audio : une boucle sur la forme d'onde, et la ligne de son niveau](../../images/guide/cue-window.png)

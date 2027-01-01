@@ -4,7 +4,7 @@ El panell té cues que es llancen en qualsevol moment: un timbre, un telèfon, u
 part de la llista. GO no hi arriba mai, i llançar-ne un no canvia mai el cue preparat.
 
 Prem **Panell** per mostrar-lo o amagar-lo, i **+** per afegir-hi sons. Cadascun és un botó, que
-actua en prémer-lo; si es prem un altre cop mentre sona, s'atura amb un fos. El quadrat de dalt
+actua en prémer-lo; si es prem un altre cop mentre sona, s'atura amb un fos. L'aturada de dalt
 atura tot el que sona del panell, a totes les pàgines, i no toca la llista.
 
 ![El panell, amb dues pàgines](../../images/guide/panel.png)

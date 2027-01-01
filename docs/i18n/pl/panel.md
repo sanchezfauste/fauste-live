@@ -5,7 +5,7 @@ jednego nigdy nie zmienia następnego cue.
 
 Naciśnij **Panel**, aby go pokazać lub ukryć, i **+**, aby dodać dźwięki. Każdy jest przyciskiem,
 który działa od razu po naciśnięciu; naciśnięty ponownie, gdy brzmi, zatrzymuje się z wyciszeniem.
-Kwadrat u góry zatrzymuje wszystko, co brzmi z panelu, na każdej stronie, i nie rusza listy.
+Zatrzymanie u góry zatrzymuje wszystko, co brzmi z panelu, na każdej stronie, i nie rusza listy.
 
 ![Panel z dwiema stronami](../../images/guide/panel.png)
 

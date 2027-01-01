@@ -4,6 +4,7 @@
 
 GO uruchamia **następny** cue i ustawia kolejny na jego miejscu. Strzałki w górę i w dół wybierają inny, a **Ustaw jako następny** w jego
 szczegółach robi to samo. Zmiana następnego cue nigdy nie zmienia tego, co brzmi.
+Lista za nim podąża, więc zawsze widać, co będzie dalej.
 
 GO jest zrobione tak, by nie zaskakiwać:
 

@@ -4,6 +4,7 @@
 
 GO start de cue die **stand-by** staat en zet de volgende daar. De pijlen omhoog en omlaag kiezen een andere, en
 **Stand-by zetten** in de details doet hetzelfde. De stand-by veranderen verandert nooit wat er klinkt.
+De lijst volgt hem, zodat je altijd ziet wat er hierna komt.
 
 GO is gemaakt om niet te verrassen:
 

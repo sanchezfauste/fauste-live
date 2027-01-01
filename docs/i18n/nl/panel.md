@@ -5,7 +5,7 @@ starten verplaatst nooit de stand-by.
 
 Druk op **Paneel** om het te tonen of te verbergen, en op **+** om geluiden toe te voegen. Elk is
 een knop, die werkt zodra je drukt; druk je opnieuw terwijl hij klinkt, dan stopt hij met een
-fade. Het vierkant bovenaan stopt alles wat er van het paneel klinkt, op elke pagina, en laat de
+fade. De stop bovenaan stopt alles wat er van het paneel klinkt, op elke pagina, en laat de
 lijst met rust.
 
 ![Het paneel, met twee pagina's](../../images/guide/panel.png)

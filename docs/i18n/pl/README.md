@@ -1,6 +1,6 @@
 # Fauste Live — Podręcznik użytkownika
 
-<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.3.0-11-gb3c2838, commit b3c2838) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
+<div class="ai-notice" role="note">Ten podręcznik został przetłumaczony przez AI z angielskiego podręcznika (v0.4.0-10-ga26f662, commit a26f662) i może zawierać błędy. W razie różnic obowiązuje wersja angielska. <a href="../index.html" hreflang="en">Przeczytaj oryginał po angielsku</a></div>
 
 Fauste Live uruchamia dźwiękowe cue spektaklu na żywo oraz obrazy i wideo z jego projektora. Przygotowujesz listę cue i naciskasz **GO**, aby zagrać następny.
 
@@ -10,9 +10,10 @@ Fauste Live uruchamia dźwiękowe cue spektaklu na żywo oraz obrazy i wideo z j
 
 ![Ekran główny](../../images/main-screen.png)
 
-Od góry do dołu okno ma **pasek** z menu i trybem, **sterowanie** z GO, **powiadomienia**,
-**listę** i poziom **wyjść**. To, co teraz **brzmi**, jest po prawej; w małym oknie pod listą. GO,
-zatrzymania i powiadomienia nigdy się nie przesuwają i nic ich nie zasłania.
+Od góry do dołu okno ma **pasek** z menu i trybem, **sterowanie** z GO, **listę** i poziom
+**wyjść**. To, co teraz **brzmi**, jest po prawej; w małym oknie pod listą. GO i zatrzymania nigdy
+się nie przesuwają i nic ich nie zasłania. Gdy jest coś do przekazania, **powiadomienie** zajmuje
+koniec listy, a nic powyżej się nie przesuwa.
 
 | Strona | O czym jest |
 |---|---|

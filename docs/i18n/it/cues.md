@@ -5,6 +5,7 @@
 GO lancia il cue in **standby** e ci mette il successivo. Le frecce su e giù ne scelgono un altro,
 e **Metti in standby**, nei suoi dettagli, fa lo stesso. Cambiare lo standby non cambia mai ciò
 che suona.
+La lista lo segue, così vedi sempre ciò che viene dopo.
 
 GO è fatto per non dare sorprese:
 

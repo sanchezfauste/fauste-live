@@ -33,6 +33,9 @@ spettacolo.
 3. Il primo cue è in **standby**, in verde. Premi **GO**, o la barra spaziatrice: suona, e il
    successivo va in standby.
 4. **Sfuma e ferma tutto**, o Esc, sfuma tutto e lo ferma. Esc due volte ferma all'istante.
+   Ogni cue che suona ha il suo arresto, con il simbolo di ciò che farà: prima sfuma e, mentre
+   sfuma, un quadrato che lo taglia. Una banda sul pulsante mostra quanto resta della
+   dissolvenza.
 5. Nel menu con il nome dello spettacolo, **Salva con nome…** gli dà un posto. Da quel momento
    viene salvato da solo dopo ogni modifica.
 

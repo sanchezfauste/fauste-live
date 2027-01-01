@@ -1,6 +1,6 @@
 # Fauste Live — Guia d'usuari
 
-<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.3.0-11-gb3c2838, commit b3c2838) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
+<div class="ai-notice" role="note">Aquesta guia s'ha traduït amb IA a partir de la guia en anglès (v0.4.0-10-ga26f662, commit a26f662) i pot contenir errors. En cas de qualsevol diferència, preval la versió en anglès. <a href="../index.html" hreflang="en">Llegeix l'original en anglès</a></div>
 
 Fauste Live llança els cues de so d'un espectacle en directe, i les imatges i vídeos del seu
 projector. Prepares una llista de
@@ -14,10 +14,10 @@ cues i prems **GO** perquè soni el següent.
 
 ![Pantalla principal](../../images/main-screen.png)
 
-De dalt a baix, la finestra té la **barra** amb els menús i el mode, els **controls** amb GO, els
-**avisos**, la **llista** i el nivell de les **sortides**. El que **sona** ara és a la dreta; en
-una finestra petita, a sota de la llista. GO, les aturades i els avisos no es mouen mai i res no
-els tapa.
+De dalt a baix, la finestra té la **barra** amb els menús i el mode, els **controls** amb GO, la
+**llista** i el nivell de les **sortides**. El que **sona** ara és a la dreta; en una finestra
+petita, a sota de la llista. GO i les aturades no es mouen mai i res no els tapa. Quan cal saber
+alguna cosa, un **avís** ocupa el final de la llista, i res del que té a sobre no es mou.
 
 | Pàgina | De què tracta |
 |---|---|

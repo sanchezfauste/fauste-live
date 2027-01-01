@@ -33,6 +33,8 @@ O programa nunca se actualiza só. Non instales unha versión nova o día dunha 
 3. O primeiro cue está **preparado**, en verde. Preme **GO**, ou a barra de espazo: soa, e
    prepárase o seguinte.
 4. **Fundido e parar todo**, ou Escape, funde todo e párao. Escape dúas veces para no instante.
+   Cada cue que soa ten a súa propia parada, co símbolo do que fará: primeiro funde e, mentres
+   funde, un cadrado que o corta. Unha banda sobre o botón mostra canto queda do fundido.
 5. No menú co nome do espectáculo, **Gardar como…** dálle un lugar. Desde ese momento
    gárdase só despois de cada cambio.
 

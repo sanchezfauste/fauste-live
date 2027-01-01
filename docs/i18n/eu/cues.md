@@ -6,6 +6,7 @@ GOk **prest** dagoen cuea jaurtitzen du eta hurrengoa jartzen du prest. Gora eta
 bera egiten du. Prest dagoen cuea aldatzeak ez du inoiz jotzen ari dena aldatzen.
 
 GO ustekaberik ez emateko egina dago:
+Zerrendak jarraitzen dio, eta horrela beti ikusten duzu hurrengoa.
 
 - Nahi gabeko bigarren sakatze bat, 0,3 segundo baino lehenago, ez da kontuan hartzen.
 - Cueak ezin badu jo, GOk ez du ezer egiten eta cuea hor geratzen da, nahi adina aldiz sakatuta ere. Abisu batek zergatia esaten du. Aurrera egiteko, jarri prest hurrengoa behera

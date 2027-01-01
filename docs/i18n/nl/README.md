@@ -1,6 +1,6 @@
 # Fauste Live — Gebruikershandleiding
 
-<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.3.0-11-gb3c2838, commit b3c2838) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
+<div class="ai-notice" role="note">Deze handleiding is met AI vertaald uit de Engelse handleiding (v0.4.0-10-ga26f662, commit a26f662) en kan fouten bevatten. Bij verschillen geldt de Engelse versie. <a href="../index.html" hreflang="en">Lees het Engelse origineel</a></div>
 
 Fauste Live start de geluidscues van een live show, en de beelden en video's van de projector. Je bereidt een lijst met cues voor en drukt op **GO** om de volgende
 af te spelen.
@@ -12,9 +12,9 @@ af te spelen.
 ![Hoofdscherm](../../images/main-screen.png)
 
 Van boven naar beneden heeft het venster de **balk** met de menu's en de modus, de **bediening**
-met GO, de **meldingen**, de **lijst** en het niveau van de **uitgangen**. Wat er nu **klinkt**
-staat rechts; in een klein venster onder de lijst. GO, de stops en de meldingen verplaatsen zich
-nooit en niets bedekt ze.
+met GO, de **lijst** en het niveau van de **uitgangen**. Wat er nu **klinkt** staat rechts; in een
+klein venster onder de lijst. GO en de stops verplaatsen zich nooit en niets bedekt ze. Als er iets
+te weten is, neemt een **melding** het einde van de lijst in, en niets erboven verplaatst zich.
 
 | Pagina | Waarover het gaat |
 |---|---|

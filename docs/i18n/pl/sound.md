@@ -1,7 +1,7 @@
 # Fragment dźwięku
 
 W szczegółach cue audio **Konfiguruj…** otwiera jego okno z przebiegiem. Przeciągnij znaczniki
-albo wpisz czasy. Kółko przybliża przebieg, a **Pokaż w całości** przywraca całość.
+albo wpisz czasy. Kółko albo dwa palce na ekranie dotykowym przybliżają przebieg, a **Pokaż w całości** przywraca całość.
 
 ![Okno cue audio: pętla na przebiegu i linia jego poziomu](../../images/guide/cue-window.png)
 

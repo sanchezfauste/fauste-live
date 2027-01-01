@@ -10,9 +10,27 @@ posterior.
 - Toca una fila per seleccionar-la. A sota de la llista, **Edita** n'obre els detalls i
   **Prepara'l** el prepara.
 - Els tres botons de dalt són el menú, el que es pot afegir i el panell.
-- Per canviar uns quants cues alhora, selecciona'n un, prem el botó amb una marca i toca els
-  altres.
+- El botó amb tres punts té tota la resta del que es pot fer amb aquella fila: reproduir-la,
+  duplicar-la, afegir un fos a sota, moure-la, posar-li un color…
+- Per canviar uns quants cues alhora, selecciona'n un, tria-hi **Selecciona'n uns quants** i
+  toca els altres.
+- Un cue que sona té el temps que queda a la seva fila, en un requadre que s'omple. A sota de la
+  llista té la forma d'ona, el nivell i els botons. Se'n veuen dos alhora, i si n'hi ha més et
+  desplaces per veure'ls; a l'assaig, toca la forma d'ona per anar a un altre moment.
+- El botó del menú es torna ambre quan **Comprova** troba alguna cosa que fallaria.
 - De costat, els controls són a l'esquerra i la llista a la dreta.
+- El que obres, com el mesclador, la configuració o els detalls d'un cue, va a sobre de la
+  llista i ocupa tota la pantalla, tret de **GO** i les aturades. Una línia a dalt diu què hi ha
+  preparat, quants en sonen i quant temps queda, i un avís que arriba es veu a sota. La creu, o
+  el botó Enrere del mòbil, torna a la llista. En una tauleta hi cap tot alhora.
+- La configuració és una llista de seccions: toca'n una per obrir-la, i la fletxa per tornar.
+
+## Amb els dits {#with-your-fingers}
+
+- Arrossega un fader al llarg de la seva guia, des de qualsevol punt: el nivell comença on era i
+  no salta mai. Si el dit el travessa, la pàgina es desplaça i el nivell es queda com estava.
+- Toca una xifra per escriure-la. Passar-hi el dit per sobre no la canvia.
+- Amb dos dits acostes la forma d'ona, o l'allunyes.
 
 ## Els teus espectacles {#your-shows}
 

@@ -1,7 +1,7 @@
 # Het deel van een geluid
 
 In de details van een audiocue opent **Instellen…** zijn venster, met zijn golfvorm. Sleep de
-markeringen of typ de tijden. Het wiel brengt de golfvorm dichterbij, en **Geheel tonen** zet hem
+markeringen of typ de tijden. Het wiel, of twee vingers op een aanraakscherm, brengt de golfvorm dichterbij, en **Geheel tonen** zet hem
 terug.
 
 ![Het venster van een audiocue: een loop over de golfvorm, en de lijn van zijn niveau](../../images/guide/cue-window.png)

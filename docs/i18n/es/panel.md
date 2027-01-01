@@ -5,7 +5,7 @@ trueno. Están aparte de la lista. GO nunca llega a ellos, y lanzar uno no cambi
 preparado.
 
 Pulsa **Panel** para mostrarlo u ocultarlo, y **+** para añadir sonidos. Cada uno es un botón, que
-actúa al pulsarlo; si se pulsa otra vez mientras suena, se para con un fundido. El cuadrado de
+actúa al pulsarlo; si se pulsa otra vez mientras suena, se para con un fundido. El botón de parar de
 arriba para todo lo que suena del panel, en todas las páginas, y no toca la lista.
 
 ![El panel, con dos páginas](../../images/guide/panel.png)

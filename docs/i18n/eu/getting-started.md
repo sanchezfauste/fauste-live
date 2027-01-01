@@ -29,6 +29,9 @@ Programa ez da inoiz bere kabuz eguneratzen. Ez instalatu bertsio berririk emana
 2. Sakatu **Gehitu**, **Audio-fitxategiak…** eta aukeratu batzuk. Zerrendaren gainean ere jaregin ditzakezu. Bakoitza cue bat da.
 3. Lehen cuea **prest** dago, berdez. Sakatu **GO**, edo zuriune-barra: jo egiten du, eta hurrengoa prest jartzen da.
 4. **Itzali eta gelditu dena** aukerak, edo Ihes teklak, dena itzali eta gelditzen du. Ihes bi aldiz sakatuta berehala gelditzen da.
+   Jotzen ari den cue bakoitzak bere gelditzeko botoia du, egingo duenaren ikurrarekin: lehenik
+   itzaltzen du, eta itzaltzen ari den bitartean, lauki batek moztu egiten du. Botoiaren gaineko
+   banda batek erakusten du zenbat geratzen den itzaltzetik.
 5. Ikuskizunaren izena duen menuan, **Gorde honela…** aukerak leku bat ematen dio. Hortik aurrera bere kabuz gordetzen da aldaketa bakoitzaren ondoren.
 
 Hurrengoa: [Cueak eta GO](cues.md).

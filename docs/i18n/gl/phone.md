@@ -9,8 +9,27 @@ cues, o mesmo GO, os mesmos ficheiros de espectáculo. Necesita Android 10 ou po
 - Toca unha fila para seleccionala. Debaixo da lista, **Editar** abre os seus detalles e
   **Preparar** prepáraa.
 - Os tres botóns de arriba son o menú, o que se pode engadir e o panel.
-- Para cambiar varios cues á vez, selecciona un, preme o botón cunha marca e toca os demais.
+- O botón con tres puntos ten todo o demais que se pode facer con esa fila: reproducila,
+  duplicala, engadir un fundido debaixo, movela, darlle unha cor…
+- Para cambiar varios cues á vez, selecciona un, escolle aí **Seleccionar varios** e toca os
+  demais.
+- Un cue que soa ten na súa fila o tempo que queda, nun recadro que se enche. Debaixo da lista
+  ten a súa forma de onda, o seu nivel e os seus botóns. Vense dous á vez e, se hai máis,
+  desprázaste por eles; no ensaio, toca a forma de onda para ir a outro momento.
+- O botón do menú ponse ámbar cando **Comprobar** atopa algo que fallaría.
 - De lado, os controis están á esquerda e a lista á dereita.
+- O que abres, como o mesturador, os axustes ou os detalles dun cue, vai enriba da lista e ocupa
+  toda a pantalla, agás **GO** e as paradas. Unha liña arriba di que está preparado, cantos soan
+  e canto queda, e un aviso que chega vese debaixo. A cruz, ou o botón Atrás do móbil, volve á
+  lista. Nunha tableta cabe todo á vez.
+- Os axustes son unha lista de seccións: toca unha para abrila, e a frecha para volver.
+
+## Cos dedos {#with-your-fingers}
+
+- Arrastra un fader pola súa guía, desde calquera punto: o nivel empeza onde estaba e nunca
+  salta. Se o dedo o cruza, a páxina desprázase e o nivel queda igual.
+- Toca unha cifra para escribila. Pasar o dedo por riba non a cambia.
+- Con dous dedos achegas a forma de onda, ou afástala.
 
 ## Os teus espectáculos {#your-shows}
 

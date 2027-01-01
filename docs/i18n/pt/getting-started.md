@@ -33,6 +33,9 @@ O programa nunca se atualiza sozinho. Não instale uma versão nova no dia de um
 3. O primeiro cue está **em espera de GO**, a verde. Prima **GO**, ou a barra de espaço: soa, e
    o seguinte fica em espera.
 4. **Fade e parar tudo**, ou Escape, faz um fade de tudo e para. Escape duas vezes para de imediato.
+   Cada cue que soa tem a sua própria paragem, com o símbolo do que fará: primeiro faz um fade
+   e, durante o fade, um quadrado que o corta. Uma banda sobre o botão mostra quanto falta do
+   fade.
 5. No menu com o nome do espetáculo, **Guardar como…** dá-lhe um lugar. A partir daí é
    guardado sozinho depois de cada alteração.
 

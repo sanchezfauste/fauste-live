@@ -8,9 +8,32 @@ Android 10 oder neuer.
 - **GO** und die beiden Stopps sind immer an derselben Stelle und wirken beim Berühren.
 - Eine Zeile berühren, um sie auszuwählen. Unter der Liste öffnet **Bearbeiten** ihre Details, und **Auf Standby setzen** bereitet sie vor.
 - Die drei Schaltflächen oben sind das Menü, was sich hinzufügen lässt, und das Panel.
-- Um mehrere Cues zugleich zu ändern, einen auswählen, die Schaltfläche mit dem Häkchen drücken
-  und die anderen berühren.
+- Die Schaltfläche mit den drei Punkten hat alles Übrige, was sich mit dieser Zeile tun lässt:
+  sie abspielen, duplizieren, darunter eine Blende hinzufügen, sie verschieben, ihr eine Farbe
+  geben …
+- Um mehrere Cues zugleich zu ändern, einen auswählen, dort **Mehrere auswählen** wählen und die
+  anderen berühren.
+- Ein Cue, der erklingt, zeigt in seiner Zeile die verbleibende Zeit, in einem Feld, das sich
+  füllt. Unter der Liste stehen seine Wellenform, sein Pegel und seine Schaltflächen. Zwei sind
+  zugleich zu sehen, bei mehr wird gescrollt; in der Probe die Wellenform berühren, um zu einer
+  anderen Stelle zu gehen.
+- Die Schaltfläche des Menüs wird bernsteinfarben, wenn **Prüfen** etwas findet, das scheitern
+  würde.
 - Im Querformat ist die Bedienung links und die Liste rechts.
+- Was Sie öffnen, etwa das Mischpult, die Einstellungen oder die Details eines Cues, liegt über
+  der Liste und nutzt den ganzen Bildschirm außer **GO** und den Stopps. Eine Zeile darüber
+  sagt, was auf Standby ist, wie viel erklingt und wie lange noch, und ein neuer Hinweis
+  erscheint darunter. Das Kreuz oder die Zurück-Taste des Telefons führt zur Liste zurück. Ein
+  Tablet hat Platz für alles zugleich.
+- Die Einstellungen sind eine Liste von Bereichen: einen berühren, um ihn zu öffnen, und den
+  Pfeil, um zurückzugehen.
+
+## Mit den Fingern {#with-your-fingers}
+
+- Einen Fader entlang seiner Bahn ziehen, von jeder Stelle aus: Der Pegel beginnt dort, wo er
+  war, und springt nie. Geht der Finger quer darüber, scrollt die Seite und der Pegel bleibt.
+- Eine Zahl berühren, um sie einzugeben. Mit dem Finger darüberzustreichen ändert sie nicht.
+- Zwei Finger vergrößern die Wellenform oder verkleinern sie.
 
 ## Ihre Shows {#your-shows}
 

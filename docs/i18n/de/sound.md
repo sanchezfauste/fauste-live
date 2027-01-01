@@ -1,7 +1,7 @@
 # Der Ausschnitt eines Klangs
 
 In den Details eines Audio-Cues öffnet **Einrichten…** sein Fenster mit seiner Wellenform. Die
-Marken ziehen oder die Zeiten eingeben. Das Mausrad vergrößert die Wellenform, und **Ganz
+Marken ziehen oder die Zeiten eingeben. Das Mausrad, oder zwei Finger auf einem Touchscreen, vergrößert die Wellenform, und **Ganz
 anzeigen** stellt sie zurück.
 
 ![Das Fenster eines Audio-Cues: ein Loop über der Wellenform und die Linie seines Pegels](../../images/guide/cue-window.png)

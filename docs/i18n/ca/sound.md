@@ -1,7 +1,7 @@
 # La part d'un so
 
 Als detalls d'un cue d'àudio, **Configura…** n'obre la finestra, amb la seva forma d'ona.
-Arrossega les marques o escriu els temps. La roda acosta la forma d'ona, i **Mostra-la sencera**
+Arrossega les marques o escriu els temps. La roda, o dos dits en una pantalla tàctil, acosta la forma d'ona, i **Mostra-la sencera**
 la torna a allunyar.
 
 ![La finestra d'un cue d'àudio: un bucle sobre la forma d'ona, i la línia del seu nivell](../../images/guide/cue-window.png)

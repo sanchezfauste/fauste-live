@@ -4,7 +4,7 @@ O panel ten cues que se disparan en calquera momento: un timbre, un teléfono, u
 á parte da lista. GO nunca chega a eles, e disparar un nunca cambia o cue preparado.
 
 Preme **Panel** para mostralo ou agochalo, e **+** para engadir sons. Cada un é un botón, que
-actúa ao premelo; se se preme outra vez mentres soa, para cun fundido. O cadrado de arriba para
+actúa ao premelo; se se preme outra vez mentres soa, para cun fundido. A parada de arriba para
 todo o que soa do panel, en todas as páxinas, e non toca a lista.
 
 ![O panel, con dúas páxinas](../../images/guide/panel.png)

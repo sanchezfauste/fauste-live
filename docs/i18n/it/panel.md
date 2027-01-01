@@ -4,8 +4,8 @@ Il pannello ha cue che si lanciano in qualsiasi momento: un campanello, un telef
 separati dalla lista. GO non li raggiunge mai, e lanciarne uno non sposta mai lo standby.
 
 Premi **Pannello** per mostrarlo o nasconderlo, e **+** per aggiungere suoni. Ognuno è un
-pulsante, che agisce quando lo premi; premuto di nuovo mentre suona, si ferma in dissolvenza. Il
-quadrato in alto ferma tutto ciò che suona del pannello, su ogni pagina, e lascia stare la lista.
+pulsante, che agisce quando lo premi; premuto di nuovo mentre suona, si ferma in dissolvenza. L'arresto
+in alto ferma tutto ciò che suona del pannello, su ogni pagina, e lascia stare la lista.
 
 ![Il pannello, con due pagine](../../images/guide/panel.png)
 

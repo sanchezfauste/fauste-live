@@ -5,6 +5,7 @@
 GO lanza el cue **preparado** y prepara el siguiente. Las flechas arriba y abajo
 eligen otro, igual que **Preparar** en sus detalles. Cambiar el cue preparado nunca
 cambia lo que suena.
+La lista lo sigue, así que siempre ves lo que viene después.
 
 GO está hecho para no dar sorpresas:
 
