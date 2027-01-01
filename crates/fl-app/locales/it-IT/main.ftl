@@ -24,6 +24,7 @@ menu-close = Chiudi
 bar-menu = Menu
 row-edit = Modifica
 row-leave = Esci dalla selezione
+row-more = Altre azioni
 bar-add = Aggiungi
 bar-outputs = Uscite
 bar-mixer = Mixer
@@ -316,7 +317,7 @@ point-remove = Togli il punto { $n }
 part-fit = Vedila intera
 part-play = Riproduci
 part-invalid = Alcuni di questi valori non si possono riprodurre e vengono ignorati: controlla che l'inizio sia prima della fine e che ogni loop sia tra i due, senza sovrapporsi a un altro, e non duri meno di 0,05 s.
-part-help = Trascina i segni, o scrivi i tempi. La rotella ingrandisce. Ciò che già suona non cambia finché non viene rilanciato. In prova, un clic porta lì il cue in riproduzione.
+part-help = Trascina i segni, o scrivi i tempi. La rotella, o due dita, ingrandiscono. Ciò che già suona non cambia finché non viene rilanciato. In prova, un clic porta lì il cue in riproduzione.
 
 ## The panel
 panel-title = Pannello
@@ -371,7 +372,6 @@ output-lost = senza suono
 output-muted = silenziata
 
 ## Notices
-no-notices = Nessun avviso
 notices-all = { $n ->
     [one] Vedilo
    *[other] Vedine { $n }

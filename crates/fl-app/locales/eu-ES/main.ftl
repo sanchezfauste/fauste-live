@@ -24,6 +24,7 @@ menu-close = Itxi
 bar-menu = Menua
 row-edit = Editatu
 row-leave = Utzi hautapena
+row-more = Ekintza gehiago
 bar-add = Gehitu
 bar-outputs = Irteerak
 bar-mixer = Nahasgailua
@@ -316,7 +317,7 @@ point-remove = Kendu { $n }. puntua
 part-fit = Ikusi osorik
 part-play = Jo
 part-invalid = Balio hauetako batzuk ezin dira jo eta ez dira kontuan hartzen: egiaztatu hasiera amaiera baino lehen dagoela, eta begizta bakoitza bien artean dagoela, beste bat zapaldu gabe, eta ez dela 0,05 s baino laburragoa.
-part-help = Arrastatu markak, edo idatzi denborak. Gurpilak hurbiltzen du. Dagoeneko jotzen ari dena ez da aldatzen berriro jaurti arte. Entseguan, klik batek hara eramaten du jotzen ari den cuea.
+part-help = Arrastatu markak, edo idatzi denborak. Gurpilak edo bi hatzek hurbiltzen dute. Dagoeneko jotzen ari dena ez da aldatzen berriro jaurti arte. Entseguan, klik batek hara eramaten du jotzen ari den cuea.
 
 ## The panel
 panel-title = Panela
@@ -371,7 +372,6 @@ output-lost = soinurik gabe
 output-muted = isilarazita
 
 ## Notices
-no-notices = Abisurik ez
 notices-all = { $n ->
     [one] Ikusi
    *[other] Ikusi { $n }

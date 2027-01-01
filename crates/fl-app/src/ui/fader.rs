@@ -3,8 +3,8 @@
 
 use egui::accesskit::{Action, ActionData};
 use egui::{
-    Align2, Color32, DragValue, EventFilter, Id, Key, Pos2, Rect, Response, Sense, Stroke,
-    StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2,
+    Align, Align2, Color32, DragValue, EventFilter, Id, Key, Layout, Pos2, Rect, Response, Sense,
+    Stroke, StrokeKind, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 use fl_model::{Balance, Desk, Level};
 
@@ -20,6 +20,14 @@ const FINE: f32 = 0.1;
 const FIGURE: f32 = 82.0;
 const SLOT: f32 = 4.0;
 const MARKS: f32 = 12.0;
+/// For a finger, where there is less room than this its figure is over it.
+const ROOMY: f32 = 560.0;
+/// For a finger: how tall one on its side is, and its cap.
+const TALL: f32 = 48.0;
+const CAP: Vec2 = vec2(30.0, 46.0);
+/// What the figures of an upright one need beside its cap, and its widest cap.
+const BESIDE: f32 = 23.0;
+const WIDEST: f32 = 56.0;
 /// How far apart its ticks may be, in decibels.
 pub(super) const STEPS: [f32; 4] = [1.0, 2.0, 5.0, 10.0];
 
@@ -118,18 +126,40 @@ struct Fader<'a> {
 struct Held {
     at: f32,
     pointer: f32,
+    /// A finger that went across it: it scrolls, and moves no level (U58).
+    scrolls: bool,
 }
 
 impl Fader<'_> {
     /// Returns the new value when it changes.
-    fn show(&self, ui: &mut Ui, label: Id, value: f32) -> Option<f32> {
-        let new = ui.horizontal_top(|ui| {
-            let moved = self.slot(ui, label, value);
-            let (figure, typed) = self.typed(ui, value);
-            let _ = figure.labelled_by(label);
-            moved.or(typed)
-        });
-        new.inner.filter(|new| new.to_bits() != value.to_bits())
+    fn show(&self, ui: &mut Ui, label: &str, value: f32) -> Option<f32> {
+        let is_over = theme::is_for_fingers(ui.ctx()) && ui.available_width() < ROOMY;
+        let new = if is_over {
+            let right = Layout::right_to_left(Align::Center);
+            let top = ui.horizontal(|ui| {
+                let top = ui.with_layout(right, |ui| {
+                    let (figure, typed) = self.typed(ui, value);
+                    // A long name takes more lines, and the figure stays.
+                    let left = Layout::top_down(Align::Min);
+                    let label = ui.with_layout(left, |ui| widgets::field_label(ui, label));
+                    let _ = figure.labelled_by(label.inner);
+                    (label.inner, typed)
+                });
+                top.inner
+            });
+            let (label, typed) = top.inner;
+            self.slot(ui, label, value, 0.0).or(typed)
+        } else {
+            let label = widgets::field_label(ui, label);
+            let row = ui.horizontal_top(|ui| {
+                let moved = self.slot(ui, label, value, FIGURE);
+                let (figure, typed) = self.typed(ui, value);
+                let _ = figure.labelled_by(label);
+                moved.or(typed)
+            });
+            row.inner
+        };
+        new.filter(|new| new.to_bits() != value.to_bits())
     }
 
     /// The figure, which is also typed.
@@ -140,16 +170,21 @@ impl Fader<'_> {
             .speed(self.step)
             .custom_formatter(|value, _| (self.figure)(value))
             .custom_parser(self.parse);
-        let figure = ui.add(figure);
+        let figure = widgets::number(ui, figure);
         let typed = figure.changed().then_some(typed);
         (figure, typed)
     }
 
-    fn slot(&self, ui: &mut Ui, label: Id, value: f32) -> Option<f32> {
-        let tall = ui.spacing().interact_size.y;
-        // The cap grows with the other controls when they are for fingers.
-        let cap = vec2((tall * 0.5).round(), tall - 2.0);
-        let size = vec2((ui.available_width() - FIGURE).max(80.0), tall + MARKS);
+    /// `beside`: the room that it leaves at its right.
+    fn slot(&self, ui: &mut Ui, label: Id, value: f32, beside: f32) -> Option<f32> {
+        let (tall, cap) = match theme::is_for_fingers(ui.ctx()) {
+            true => (TALL, CAP),
+            false => {
+                let tall = ui.spacing().interact_size.y;
+                (tall, vec2((tall * 0.5).round(), tall - 2.0))
+            }
+        };
+        let size = vec2((ui.available_width() - beside).max(80.0), tall + MARKS);
         let (rect, response) = ui.allocate_exact_size(size, Sense::click_and_drag());
         let slot = Slot {
             rect: Rect::from_min_max(
@@ -164,7 +199,7 @@ impl Fader<'_> {
 
     /// Upright, in all of `rect`, with its marks at the left.
     fn upright(&self, ui: &mut Ui, rect: Rect, name: &str, value: f32) -> Option<f32> {
-        let cap = upright_cap(ui);
+        let cap = upright_cap(ui, rect.width());
         let response = ui.allocate_rect(rect, Sense::click_and_drag());
         let slot = Slot {
             rect: travel(ui, rect).with_min_x(rect.right() - cap.x),
@@ -223,14 +258,24 @@ impl Fader<'_> {
             ui.data_mut(|data| data.remove::<Held>(response.id));
             return None;
         }
-        let pointer = slot.along(ui.input(|i| i.pointer.latest_pos())?);
+        let place = ui.input(|i| i.pointer.latest_pos())?;
+        let pointer = slot.along(place);
         let held = ui.data(|data| data.get_temp::<Held>(response.id));
-        let mut held = held.unwrap_or_else(|| Held {
-            at: now,
-            pointer: ui
-                .input(|i| i.pointer.press_origin())
-                .map_or(pointer, |origin| slot.along(origin)),
+        let mut held = held.unwrap_or_else(|| {
+            let origin = ui.input(|i| i.pointer.press_origin()).unwrap_or(place);
+            let went = place - origin;
+            let (along, across) = slot.turned(went);
+            Held {
+                at: now,
+                pointer: slot.along(origin),
+                scrolls: theme::is_for_fingers(ui.ctx()) && across.abs() > along.abs(),
+            }
         });
+        if held.scrolls {
+            ui.data_mut(|data| data.insert_temp(response.id, held));
+            widgets::scroll(ui, response.drag_delta());
+            return None;
+        }
         let went = pointer - held.pointer;
         let fine = ui.input(|i| i.modifiers.command || i.modifiers.shift);
         held.at += went * if fine { FINE } else { 1.0 } / slot.long();
@@ -387,13 +432,16 @@ pub(super) fn level(ui: &mut Ui, label: &str, level: Level) -> Option<Level> {
 }
 
 pub(super) fn level_up_to(ui: &mut Ui, label: &str, level: Level, most: f32) -> Option<Level> {
-    let label = widgets::field_label(ui, label);
     let marks = marks(most);
     let new = desk(&marks, most).show(ui, label, level.db().max(LOW));
     new.map(level_of)
 }
 
-fn upright_cap(ui: &Ui) -> Vec2 {
+/// In a place so wide.
+fn upright_cap(ui: &Ui, wide: f32) -> Vec2 {
+    if theme::is_for_fingers(ui.ctx()) {
+        return vec2((wide - BESIDE).clamp(28.0, WIDEST), 30.0);
+    }
     let tall = ui.spacing().interact_size.y;
     vec2(tall.max(28.0), (tall * 0.5).max(16.0).round())
 }
@@ -401,7 +449,7 @@ fn upright_cap(ui: &Ui) -> Vec2 {
 /// From the lowest to the highest place of the cap of an upright fader in
 /// `rect`: its meter goes between them too.
 pub(super) fn travel(ui: &Ui, rect: Rect) -> Rect {
-    rect.shrink2(vec2(0.0, upright_cap(ui).y / 2.0))
+    rect.shrink2(vec2(0.0, upright_cap(ui, 0.0).y / 2.0))
 }
 
 /// The fader of a strip in all of `rect`, and its figure in `figure` (U57).
@@ -420,6 +468,7 @@ pub(super) fn strip(
     let centred = egui::Layout::centered_and_justified(egui::Direction::LeftToRight);
     let place = egui::UiBuilder::new().max_rect(figure).layout(centred);
     let typed = ui.scope_builder(place, |ui| {
+        ui.spacing_mut().button_padding.x = 4.0;
         let (figure, typed) = desk.typed(ui, value);
         super::controls::named(&figure, name);
         typed
@@ -466,7 +515,6 @@ fn desk(marks: &[f32], most: f32) -> Fader<'_> {
 
 /// In hundredths: to the left with a minus, to the right with a plus.
 pub(super) fn balance(ui: &mut Ui, label: &str, balance: Balance) -> Option<Balance> {
-    let label = widgets::field_label(ui, label);
     let side = |side: f64| match side {
         0.0 => "0".to_owned(),
         side => format!("{side:+.0}"),

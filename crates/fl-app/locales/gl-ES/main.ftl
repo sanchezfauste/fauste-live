@@ -24,6 +24,7 @@ menu-close = Pechar
 bar-menu = Menú
 row-edit = Editar
 row-leave = Quitar a selección
+row-more = Máis accións
 bar-add = Engadir
 bar-outputs = Saídas
 bar-mixer = Mesturador
@@ -316,7 +317,7 @@ point-remove = Quitar o punto { $n }
 part-fit = Vela enteira
 part-play = Reproducir
 part-invalid = Algúns destes valores non se poden reproducir e ignóranse: comproba que o inicio está antes do final e que cada bucle está entre os dous, sen pisar outro, e non dura menos de 0,05 s.
-part-help = Arrastra as marcas ou escribe os tempos. A roda achega. O que xa soa non cambia ata que se dispare de novo. No ensaio, un clic leva alí o cue que soa.
+part-help = Arrastra as marcas ou escribe os tempos. A roda, ou dous dedos, achegan. O que xa soa non cambia ata que se dispare de novo. No ensaio, un clic leva alí o cue que soa.
 
 ## The panel
 panel-title = Panel
@@ -371,7 +372,6 @@ output-lost = sen son
 output-muted = silenciada
 
 ## Notices
-no-notices = Sen avisos
 notices-all = { $n ->
     [one] Velo
    *[other] Ver { $n }

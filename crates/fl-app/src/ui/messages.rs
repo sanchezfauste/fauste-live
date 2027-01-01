@@ -196,7 +196,7 @@ impl Screen {
             let number = DragValue::new(value)
                 .range(range)
                 .update_while_editing(false);
-            ui.add(number).labelled_by(label);
+            widgets::number(ui, number).labelled_by(label);
         });
     }
 
@@ -287,7 +287,7 @@ impl Screen {
                     let port = DragValue::new(port)
                         .range(1..=65_535)
                         .update_while_editing(false);
-                    ui.add(port).labelled_by(label);
+                    widgets::number(ui, port).labelled_by(label);
                 });
             }
             Address::Midi { port } => {

@@ -159,6 +159,28 @@ fn r31_one_cue_stops_with_a_fade_and_then_at_once() {
 }
 
 #[test]
+fn u61_what_is_left_of_a_stop_is_known() {
+    let mut s = Stage::with(2);
+    s.config.stop.fade_ms = 1000;
+    s.go();
+    s.go();
+    let left = |s: &Stage, place: usize| s.live.voices()[place].stop_left(s.now);
+    assert_eq!((left(&s, 0), s.live.stop_all_left(s.now)), (None, None));
+    s.apply(Command::StopCue(s.ids()[0]));
+    s.wait(250);
+    assert_eq!(left(&s, 0), Some(0.75));
+    assert_eq!(left(&s, 1), None);
+    assert_eq!(s.live.stop_all_left(s.now), None, "only one stops");
+    s.apply(Command::FadeStopAll);
+    s.wait(500);
+    assert_eq!(left(&s, 0), Some(0.25), "it goes on as it was");
+    assert_eq!(left(&s, 1), Some(0.5));
+    assert_eq!(s.live.stop_all_left(s.now), Some(0.5));
+    s.wait(500);
+    assert_eq!(s.live.stop_all_left(s.now), None);
+}
+
+#[test]
 fn r11_twice_is_a_panic() {
     let mut s = Stage::with(1);
     s.go();

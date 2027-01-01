@@ -39,7 +39,6 @@ impl Screen {
 
     /// Where the operator chooses the other computer.
     pub(super) fn remote_page(&mut self, ui: &mut Ui) {
-        self.page_title(ui, &self.tr.t("remote-title"));
         widgets::note(ui, &self.tr.t("remote-how"));
         ui.add_space(8.0);
         for (key, is_code) in [("remote-address", false), ("remote-code", true)] {
@@ -129,7 +128,7 @@ impl Screen {
                 let port = DragValue::new(&mut remote.port)
                     .range(1024..=65_535)
                     .update_while_editing(false);
-                ui.add(port).labelled_by(label);
+                widgets::number(ui, port).labelled_by(label);
             });
         }
         self.change_config(|config| config.remote = remote);

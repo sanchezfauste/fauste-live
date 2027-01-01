@@ -24,6 +24,7 @@ menu-close = Close
 bar-menu = Menu
 row-edit = Edit
 row-leave = Leave the selection
+row-more = More actions
 bar-add = Add
 bar-outputs = Outputs
 bar-mixer = Mixer
@@ -316,7 +317,7 @@ point-remove = Remove point { $n }
 part-fit = See it whole
 part-play = Play
 part-invalid = Some of these values cannot be played and are ignored: check that the start is before the end, and that each loop is between both, over no other one, and not shorter than 0.05 s.
-part-help = Drag the marks, or type the times. The wheel brings it near. What sounds already does not change until it is fired again. In rehearsal, a click takes the cue that sounds there.
+part-help = Drag the marks, or type the times. The wheel, or two fingers, bring it near. What sounds already does not change until it is fired again. In rehearsal, a click takes the cue that sounds there.
 
 ## The panel
 panel-title = Panel
@@ -371,7 +372,6 @@ output-lost = no sound
 output-muted = muted
 
 ## Notices
-no-notices = No notices
 notices-all = { $n ->
     [one] See it
    *[other] See { $n }

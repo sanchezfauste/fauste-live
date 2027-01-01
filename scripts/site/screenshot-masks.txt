@@ -4,11 +4,11 @@
 # After a layout change, run screenshots.sh --out twice and compare the two
 # sets: nothing may differ.
 main-screen.png 1344,6,94,26 # the clock
-main-screen.png 468,478,164,34 # 2.2: what was played, and what is left to go on
-main-screen.png 1335,400,96,28 # its card: what is left, the playhead and the meter
-main-screen.png 1115,428,320,44
-main-screen.png 1115,472,165,28
-main-screen.png 1335,520,96,28 # 2.3: what is left to come in
+main-screen.png 468,420,164,34 # 2.2: what was played, and what is left to go on
+main-screen.png 1335,342,96,28 # its card: what is left, the playhead and the meter
+main-screen.png 1115,370,320,44
+main-screen.png 1115,414,165,28
+main-screen.png 1335,462,96,28 # 2.3: what is left to come in
 main-screen.png 60,804,1380,30 # the meters of the outputs
 
 guide/list.png 666,200,228,36
@@ -17,5 +17,5 @@ guide/sounding.png 15,143,310,42
 guide/sounding.png 15,188,170,32
 guide/sounding.png 245,230,85,34
 
-guide/mixer.png 78,102,32,292 # the peaks, and the meters
-guide/mixer.png 205,102,40,292
+guide/mixer.png 78,102,32,306 # the peaks, and the meters
+guide/mixer.png 205,102,40,306

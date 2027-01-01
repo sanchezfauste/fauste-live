@@ -24,6 +24,7 @@ menu-close = Zamknij
 bar-menu = Menu
 row-edit = Edytuj
 row-leave = Opuść zaznaczenie
+row-more = Więcej działań
 bar-add = Dodaj
 bar-outputs = Wyjścia
 bar-mixer = Mikser
@@ -319,7 +320,7 @@ point-remove = Usuń punkt { $n }
 part-fit = Pokaż w całości
 part-play = Odtwórz
 part-invalid = Niektórych z tych wartości nie da się odtworzyć i są ignorowane: sprawdź, czy początek jest przed końcem, a każda pętla leży między nimi, nie nachodzi na inną i nie jest krótsza niż 0,05 s.
-part-help = Przeciągnij znaczniki albo wpisz czasy. Kółko przybliża. To, co już brzmi, nie zmieni się do ponownego uruchomienia. Podczas próby kliknięcie przenosi tam cue, który brzmi.
+part-help = Przeciągnij znaczniki albo wpisz czasy. Kółko albo dwa palce przybliżają. To, co już brzmi, nie zmieni się do ponownego uruchomienia. Podczas próby kliknięcie przenosi tam cue, który brzmi.
 
 ## The panel
 panel-title = Panel
@@ -374,7 +375,6 @@ output-lost = brak dźwięku
 output-muted = wyciszone
 
 ## Notices
-no-notices = Brak powiadomień
 notices-all = { $n ->
     [one] Zobacz
     [few] Zobacz { $n }

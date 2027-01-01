@@ -24,6 +24,7 @@ menu-close = Fechar
 bar-menu = Menu
 row-edit = Editar
 row-leave = Sair da seleção
+row-more = Mais ações
 bar-add = Adicionar
 bar-outputs = Saídas
 bar-mixer = Misturador
@@ -316,7 +317,7 @@ point-remove = Remover o ponto { $n }
 part-fit = Ver inteira
 part-play = Reproduzir
 part-invalid = Alguns destes valores não podem ser reproduzidos e são ignorados: verifique que o início é antes do fim e que cada loop está entre os dois, sem se sobrepor a outro, e não dura menos de 0,05 s.
-part-help = Arraste as marcas, ou escreva os tempos. A roda aproxima. O que já soa não muda até ser disparado de novo. No ensaio, um clique leva até lá o cue que soa.
+part-help = Arraste as marcas, ou escreva os tempos. A roda, ou dois dedos, aproximam. O que já soa não muda até ser disparado de novo. No ensaio, um clique leva até lá o cue que soa.
 
 ## The panel
 panel-title = Painel
@@ -371,7 +372,6 @@ output-lost = sem som
 output-muted = silenciada
 
 ## Notices
-no-notices = Sem avisos
 notices-all = { $n ->
     [one] Ver
    *[other] Ver { $n }

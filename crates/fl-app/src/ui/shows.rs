@@ -30,7 +30,6 @@ impl Screen {
     }
 
     pub(super) fn shows_page(&mut self, ui: &mut Ui) {
-        self.page_title(ui, &self.tr.t("shows-title"));
         let mut asked = None;
         self.when_open(ui, |s, ui| {
             ui.horizontal_wrapped(|ui| {

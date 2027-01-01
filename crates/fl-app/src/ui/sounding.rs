@@ -6,10 +6,12 @@ use fl_engine::director::{Looping, TimerState, VoiceState};
 use fl_engine::listen::ListenState;
 use fl_model::{Command, CueId, Going, NextTime, Then, VoiceId};
 
+use super::cards::SMALL_CARD;
 use super::compact::Size;
 use super::meters::{METER, fall, level_bars};
 use super::screen::Screen;
 use super::shape::Colours;
+use super::signs::{SMALL, Sign};
 use super::view::{Link, full_name, name_of};
 use super::{theme, widgets};
 
@@ -18,7 +20,7 @@ const ROW: f32 = 32.0;
 const PLAYED: f32 = 118.0;
 /// The same for a finger.
 const TOUCH_ROW: f32 = 46.0;
-/// A narrower strip has no meter for each cue.
+/// In a narrower strip each cue is a card (U62).
 const NARROW: f32 = 560.0;
 
 pub(super) const SOUNDS: Colours = Colours {
@@ -47,6 +49,7 @@ pub(super) struct Playing {
     /// It is about to end (U21), and whether this half second is lit.
     pub ending: Option<bool>,
     pub stopping: bool,
+    pub stop_left: Option<f32>,
     pub paused: bool,
     /// It is heard once more when it ends (U51).
     pub repeats: bool,
@@ -90,7 +93,11 @@ impl Screen {
         self.fall_of_voices(ui);
         let mut title = Rect::from_min_size(inside.min, vec2(inside.width(), 16.0));
         // Where there is no room, the levels are beside the title.
-        let is_low = inside.height() < self.strip_row() + 40.0;
+        let row = match inside.width() < NARROW {
+            true => 2.0 * SMALL_CARD,
+            false => self.strip_row(),
+        };
+        let is_low = inside.height() < row + 40.0;
         if is_low {
             title.max.x = inside.center().x - 8.0;
         }
@@ -115,6 +122,18 @@ impl Screen {
         // What is projected goes first, where it is always seen (U32).
         let shown = self.view.projected();
         let above = usize::from(shown.is_some());
+        if list.width() < NARROW {
+            // There is more under the two that are seen.
+            let all = voices.len() + others + usize::from(listening.is_some()) + above;
+            if all > 2 {
+                let (align, font) = (Align2::RIGHT_CENTER, theme::font(14.0));
+                let sign = icon::CARET_DOUBLE_DOWN;
+                widgets::line(ui.painter(), title, align, sign, font, theme::NEUTRAL_200);
+            }
+            self.small_cards(ui, list, &voices);
+            self.meters(ui, meters);
+            return;
+        }
         ui.scope_builder(egui::UiBuilder::new().max_rect(list), |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             ScrollArea::vertical()
@@ -250,6 +269,7 @@ impl Screen {
                 }),
                 ending: self.ending(voice),
                 stopping: voice.stopping,
+                stop_left: voice.stop_left,
                 paused: voice.paused && !voice.stopping,
                 repeats: voice.repeats,
                 // The next GO brings what comes at its end (R83).
@@ -270,10 +290,20 @@ impl Screen {
         (left < before).then_some((left * 2.0) as u64 % 2 == 1)
     }
 
+    /// The one that will end first, of those that end by themselves.
+    pub(super) fn ends_first(&self) -> Option<Playing> {
+        let left = |voice: &Playing| {
+            let (from, to) = voice.span?;
+            Some((to - from) * f64::from(1.0 - voice.done?))
+        };
+        let voices = self.playing().into_iter();
+        let ends = voices.filter(|v| v.looping != Looping::Yes && left(v).is_some());
+        ends.min_by(|a, b| left(a).unwrap_or(0.0).total_cmp(&left(b).unwrap_or(0.0)))
+    }
+
     fn voice(&mut self, ui: &mut Ui, voice: &Playing) {
         let height = self.strip_row();
         let size = vec2(ui.available_width(), height);
-        let is_narrow = size.x < NARROW;
         let (row, response) = ui.allocate_exact_size(size, Sense::hover());
         // Once more, pause and stop, always in the same places.
         let side = if self.touch { 44.0 } else { 38.0 };
@@ -283,21 +313,10 @@ impl Screen {
         let again = pause.translate(vec2(-side - 6.0, 0.0));
         let button = again;
         let time = Rect::from_min_max(
-            pos2(
-                button.left() - if is_narrow { 74.0 } else { 100.0 },
-                row.top(),
-            ),
-            pos2(
-                button.left() - if is_narrow { 8.0 } else { 14.0 },
-                row.bottom(),
-            ),
+            pos2(button.left() - 100.0, row.top()),
+            pos2(button.left() - 14.0, row.bottom()),
         );
-        let names = match is_narrow {
-            // The progress is under the name, and the way out of a loop beside.
-            true if voice.looping == Looping::No => time.left() - row.left(),
-            true => time.left() - row.left() - 58.0,
-            false => (row.width() * 0.26).min(300.0),
-        };
+        let names = (row.width() * 0.26).min(300.0);
         let mut name = Rect::from_min_size(row.min, vec2(names - 12.0, height));
         let painter = ui.painter();
         let left = Align2::LEFT_CENTER;
@@ -318,7 +337,7 @@ impl Screen {
             pos2(row.left() + names, row.center().y - 7.0),
             vec2(METER.min(row.width() * 0.14), 14.0),
         );
-        if let Some(levels) = self.voice_meters.get(&voice.voice).filter(|_| !is_narrow) {
+        if let Some(levels) = self.voice_meters.get(&voice.voice) {
             let who = format!("{} {}", voice.number, voice.name);
             let id = ui.scope_id().with(("meter", voice.voice));
             let response = ui.interact(meter, id, Sense::hover());
@@ -330,7 +349,7 @@ impl Screen {
         );
         // What it played, of how much. Its place does not depend on the time.
         let mut bar = bar;
-        if let Some(played) = voice.played.as_deref().filter(|_| !is_narrow) {
+        if let Some(played) = voice.played.as_deref() {
             // The light behind a time that ends goes over its edge.
             let right = time.left() - 12.0;
             let place =
@@ -339,19 +358,7 @@ impl Screen {
             widgets::line(ui.painter(), place, align, played, font, theme::NEUTRAL_200);
             bar.max.x = place.left() - 6.0;
         }
-        let bar = if is_narrow {
-            if voice.looping != Looping::No && !voice.stopping {
-                let place = Rect::from_min_max(
-                    pos2(row.left() + names - 4.0, row.top() + 3.0),
-                    pos2(time.left(), row.bottom() - 3.0),
-                );
-                self.leave_loop(ui, place, icon::SIGN_OUT, voice);
-            }
-            Rect::from_min_max(
-                pos2(row.left(), row.bottom() - 4.0),
-                pos2(row.left() + names - 12.0, row.bottom() - 1.0),
-            )
-        } else if voice.looping == Looping::No || voice.stopping {
+        let bar = if voice.looping == Looping::No || voice.stopping {
             bar
         } else {
             self.leave_button(ui, row, bar, voice)
@@ -364,14 +371,14 @@ impl Screen {
         let tall = Rect::from_x_y_ranges(bar.x_range(), row.y_range().shrink(3.0));
         let done = voice.done.unwrap_or(0.0);
         let edge = bar.left() + bar.width() * done;
-        if !is_narrow && self.draw_shape(&painter, tall, voice.cue, done, colours) {
+        if self.draw_shape(&painter, tall, voice.cue, done, colours) {
             painter.vline(edge, tall.y_range(), Stroke::new(1.0, theme::TEXT));
         } else {
             painter.rect_filled(bar, 0.0, theme::NEUTRAL_800);
             painter.rect_filled(bar.with_max_x(edge), 0.0, colour);
         }
         // A finger is too wide for it, and it would be by accident.
-        let span = voice.span.filter(|_| !voice.stopping && !is_narrow);
+        let span = voice.span.filter(|_| !voice.stopping);
         if let Some(span) = span.filter(|_| self.view.rehearses()) {
             self.seek(ui, bar, voice, span);
         }
@@ -422,13 +429,18 @@ impl Screen {
 
     pub(super) fn stop_voice(&mut self, ui: &mut Ui, stop: Rect, voice: &Playing) {
         // The second press cuts it (R31).
-        let (sign, says) = if voice.stopping {
-            let sign = egui::RichText::new(icon::STOP).color(theme::AMBER_TEXT);
-            (sign, "voice-cut-cue")
+        let (colour, says) = if voice.stopping {
+            (theme::AMBER_TEXT, "voice-cut-cue")
         } else {
-            (egui::RichText::new(icon::STOP), "voice-stop-cue")
+            (theme::NEUTRAL_200, "voice-stop-cue")
         };
-        let response = ui.put(stop, egui::Button::new(sign));
+        let response = ui.put(stop, egui::Button::new(""));
+        widgets::sweep(ui.painter(), stop, voice.stop_left, theme::AMBER_TEXT);
+        let sign = Sign::of_stop(
+            self.view.config.stop.fade_ms,
+            voice.stopping || voice.paused,
+        );
+        sign.paint(ui.painter(), stop.center(), SMALL, colour);
         let cue = self.view.show.cue(voice.cue).map(full_name);
         let says = self.tr.ta(says, &[("cue", &cue.unwrap_or_default())]);
         super::controls::named(&response, &says);
@@ -441,13 +453,23 @@ impl Screen {
     pub(super) fn pause_voice(&mut self, ui: &mut Ui, place: Rect, voice: &Playing) {
         let (sign, says, command) = match voice.paused {
             true => (
-                icon::PLAY,
+                Sign::Play,
                 "voice-resume-cue",
                 Command::ResumeCue(voice.cue),
             ),
-            false => (icon::PAUSE, "voice-pause-cue", Command::PauseCue(voice.cue)),
+            false => (Sign::Pause, "voice-pause-cue", Command::PauseCue(voice.cue)),
         };
-        let response = ui.put(place, egui::Button::new(sign));
+        let mut button = egui::Button::new("");
+        let mut colour = theme::NEUTRAL_200;
+        if voice.paused {
+            colour = theme::AMBER;
+            if widgets::blink(ui) {
+                colour = theme::AMBER_TEXT;
+                button = button.fill(theme::AMBER_BG);
+            }
+        }
+        let response = ui.put(place, button);
+        sign.paint(ui.painter(), place.center(), SMALL, colour);
         let who = format!("{} {}", voice.number, voice.name);
         super::controls::named(&response, &self.tr.ta(says, &[("cue", who.trim())]));
         if self.used(ui, &response) {

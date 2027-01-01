@@ -24,6 +24,7 @@ menu-close = Tanca
 bar-menu = Menú
 row-edit = Edita
 row-leave = Treu la selecció
+row-more = Més accions
 bar-add = Afegeix
 bar-outputs = Sortides
 bar-mixer = Mesclador
@@ -316,7 +317,7 @@ point-remove = Treu el punt { $n }
 part-fit = Mostra-la sencera
 part-play = Reprodueix
 part-invalid = Alguns d'aquests valors no es poden reproduir i s'ignoren: comprova que l'inici és abans que el final i que cada bucle és entre tots dos, sense trepitjar-ne cap altre, i no dura menys de 0,05 s.
-part-help = Arrossega les marques o escriu els temps. La roda l'acosta. El que ja sona no canvia fins que es torni a llançar. A l'assaig, un clic hi porta el cue que sona.
+part-help = Arrossega les marques o escriu els temps. La roda, o dos dits, l'acosten. El que ja sona no canvia fins que es torni a llançar. A l'assaig, un clic hi porta el cue que sona.
 
 ## The panel
 panel-title = Panell
@@ -371,7 +372,6 @@ output-lost = sense so
 output-muted = silenciada
 
 ## Notices
-no-notices = Sense avisos
 notices-all = { $n ->
     [one] Mostra'l
    *[other] Mostra'n { $n }

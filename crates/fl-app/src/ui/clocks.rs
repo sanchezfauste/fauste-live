@@ -79,6 +79,8 @@ pub(super) struct Cell {
     pub text: String,
     /// The same where there is little room.
     pub short: String,
+    /// What is left, where there is room for only one figure (U62).
+    pub left: String,
     /// What has passed, from 0 to 1, if it runs.
     pub done: Option<f32>,
 }
@@ -87,6 +89,7 @@ impl Cell {
     fn still(text: String) -> Self {
         Self {
             short: text.clone(),
+            left: text.clone(),
             text,
             done: None,
         }
@@ -97,6 +100,7 @@ impl Cell {
         Self {
             text: format!("{now} / {}", widgets::time(whole)),
             short: now,
+            left: widgets::remaining(whole, passed),
             done: Some((passed / whole.max(0.001)).clamp(0.0, 1.0) as f32),
         }
     }
@@ -117,14 +121,25 @@ impl Cell {
             widgets::line(painter, rect, Align2::RIGHT_CENTER, text, font, still);
             return;
         };
-        let bar = rect.expand2(egui::vec2(4.0, 0.0));
-        let bar = bar.shrink2(egui::vec2(0.0, 4.0));
-        painter.rect_filled(bar, 0.0, theme::BG);
-        let passed = bar.with_max_x(bar.left() + bar.width() * done);
-        painter.rect_filled(passed, 0.0, theme::ACCENT.gamma_multiply(0.55));
-        let font = theme::semibold(14.0);
-        widgets::line(painter, bar, Align2::CENTER_CENTER, text, font, theme::TEXT);
+        running_box(ui, rect.shrink2(egui::vec2(0.0, 4.0)), text, done);
     }
+
+    /// The same with what is left, in a list that is narrow (U62).
+    pub fn draw_left(&self, ui: &Ui, rect: Rect) {
+        let rect = rect.shrink2(egui::vec2(0.0, 8.0));
+        running_box(ui, rect, &self.left, self.done.unwrap_or(0.0));
+    }
+}
+
+/// A time that runs, which fills as it goes.
+fn running_box(ui: &Ui, rect: Rect, text: &str, done: f32) {
+    let painter = ui.painter();
+    let bar = rect.expand2(egui::vec2(4.0, 0.0));
+    painter.rect_filled(bar, 0.0, theme::BG);
+    let passed = bar.with_max_x(bar.left() + bar.width() * done);
+    painter.rect_filled(passed, 0.0, theme::ACCENT.gamma_multiply(0.55));
+    let font = theme::semibold(14.0);
+    widgets::line(painter, bar, Align2::CENTER_CENTER, text, font, theme::TEXT);
 }
 
 /// The three of a cue.
@@ -133,6 +148,14 @@ pub(super) struct Clocks {
     pub before: Cell,
     pub lasts: Cell,
     pub after: Cell,
+}
+
+impl Clocks {
+    /// Those that run, its own first.
+    pub fn running(&self) -> impl Iterator<Item = &Cell> {
+        let all = [&self.lasts, &self.before, &self.after];
+        all.into_iter().filter(|cell| cell.done.is_some())
+    }
 }
 
 impl Screen {
@@ -148,6 +171,7 @@ impl Screen {
                 let mut cell = Cell::running(passed, to - from);
                 if voice.looping == Looping::Yes {
                     cell.text = format!("{} / ∞", cell.short);
+                    cell.left = "∞".to_owned();
                 }
                 cell
             }
@@ -179,6 +203,7 @@ impl Screen {
                 }
                 Part::Lasts => clocks.lasts = cell,
                 Part::After => {
+                    cell.left = format!("{sign} {}", cell.left);
                     cell.text = format!("{sign} {}", cell.short);
                     cell.short.clone_from(&cell.text);
                     clocks.after = cell;

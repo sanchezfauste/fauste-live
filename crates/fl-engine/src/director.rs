@@ -115,6 +115,9 @@ pub struct VoiceState {
     pub cue: CueId,
     pub position_secs: f64,
     pub stopping: bool,
+    /// How much is left of that stop, from 1 to 0 (U61).
+    #[serde(default)]
+    pub stop_left: Option<f32>,
     /// It waits where it is (R88).
     #[serde(default)]
     pub paused: bool,
@@ -238,6 +241,9 @@ pub struct State {
     /// The next GO ends the pass of this one, and fires nothing yet (R83).
     #[serde(default)]
     pub holding: Option<CueId>,
+    /// How much is left of a **Fade stop all**, from 1 to 0 (U61).
+    #[serde(default)]
+    pub stop_all_left: Option<f32>,
     pub outputs: Vec<OutputState>,
     pub last_go: Option<GoTiming>,
     /// Blocks in which a file did not arrive in time, since the start.
@@ -952,6 +958,7 @@ impl Director {
                 device,
             }
         };
+        let time = self.time(now);
         let voice_state = |sounding: &Sounding| {
             let voice = self.live.voices().iter().find(|v| v.id == sounding.voice);
             VoiceState {
@@ -959,13 +966,13 @@ impl Director {
                 cue: sounding.cue,
                 position_secs: sounding.position_secs(),
                 stopping: voice.is_none_or(|v| v.stops_at.is_some()),
+                stop_left: voice.and_then(|v| v.stop_left(time)),
                 paused: voice.is_some_and(|v| v.paused),
                 looping: sounding.looping(),
                 repeats: voice.is_some_and(|v| v.repeats),
                 peaks: sounding.take_peaks(),
             }
         };
-        let time = self.time(now);
         let timers = self.live.timers().into_iter().map(|waiting| TimerState {
             cue: waiting.cue,
             left_secs: waiting.left(time).as_secs_f64(),
@@ -993,6 +1000,7 @@ impl Director {
             going: self.live.going(),
             screen: self.screen_state(),
             holding: self.live.holding(),
+            stop_all_left: self.live.stop_all_left(time),
             outputs: show.outputs.iter().map(output_state).collect(),
             last_go: self.go_timing,
             starved: self.starved,

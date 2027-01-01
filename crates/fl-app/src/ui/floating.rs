@@ -8,6 +8,7 @@ use super::controls::named;
 use super::mixer::STRIP;
 use super::screen::{DETAILS, Page, Screen, Selected};
 use super::theme;
+use super::view::full_name;
 
 const USUAL: Vec2 = vec2(760.0, 560.0);
 const SETTINGS: Vec2 = vec2(900.0, 640.0);
@@ -112,6 +113,25 @@ impl Screen {
             .show(ctx, |ui| self.editor(ui));
     }
 
+    /// What is open, in words.
+    pub(super) fn open_name(&self) -> String {
+        match self.page {
+            Page::List | Page::Closing => String::new(),
+            Page::Part(id) => {
+                let name = self.view.show.cue(id).map(full_name).unwrap_or_default();
+                self.tr.ta("part-title", &[("cue", &name)])
+            }
+            Page::Outputs => self.tr.t("outputs-title"),
+            Page::Settings => self.tr.t("settings-title"),
+            Page::Mixer => self.tr.t("bar-mixer"),
+            Page::Check => self.tr.t("check-title"),
+            Page::Portable => self.tr.t("portable-title"),
+            Page::Shows => self.tr.t("shows-title"),
+            Page::Remote => self.tr.t("remote-title"),
+            Page::About => "Fauste Live".to_owned(),
+        }
+    }
+
     /// The window of what is open, if it is not the list.
     pub(super) fn page_window(&mut self, ctx: &egui::Context, free: egui::Rect) {
         let mut room = Room {
@@ -120,7 +140,7 @@ impl Screen {
             least: LEAST,
             is_centred: true,
         };
-        let (name, title) = match self.page {
+        let name = match self.page {
             Page::List | Page::Closing => return,
             Page::Part(_) => return self.part_window(ctx, free),
             // They are one window, with its sections at the left.
@@ -135,14 +155,15 @@ impl Screen {
                 let strips = self.view.show.outputs.len() as f32;
                 room.size = vec2(strips * (STRIP + 8.0) + 40.0, 520.0).max(vec2(440.0, 0.0));
                 room.least.y = 330.0;
-                ("mixer-window", self.tr.t("bar-mixer"))
+                "mixer-window"
             }
-            Page::Check => ("check-window", self.tr.t("check-title")),
-            Page::Portable => ("portable-window", self.tr.t("portable-title")),
-            Page::Shows => ("shows-window", self.tr.t("shows-title")),
-            Page::Remote => ("remote-window", self.tr.t("remote-title")),
-            Page::About => ("about-window", "Fauste Live".to_owned()),
+            Page::Check => "check-window",
+            Page::Portable => "portable-window",
+            Page::Shows => "shows-window",
+            Page::Remote => "remote-window",
+            Page::About => "about-window",
         };
+        let title = self.open_name();
         self.floating(ctx, name, &title, &room, Self::page);
     }
 }

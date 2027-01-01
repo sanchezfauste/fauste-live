@@ -5,11 +5,12 @@ use egui::{
     Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use egui_phosphor::regular as icon;
-use fl_engine::director::Looping;
+use fl_engine::director::{Looping, VoiceState};
 use fl_model::{Again, Button, Command, Cue, CueId, CueKind, Edit};
 
 use super::screen::{Capturing, Place, Screen, Selected};
 use super::shape::Colours;
+use super::signs::Sign;
 use super::view::name_of;
 use super::{theme, widgets};
 
@@ -219,7 +220,9 @@ impl Screen {
                 ui.spacing_mut().item_spacing = vec2(GAP, GAP);
                 // The bar that scrolls is over the right edge.
                 let width = ui.available_width() - 12.0;
-                let room = vec2(width, ui.available_height());
+                // As if there was a notice: no button moves when one comes.
+                let tall = ui.available_height() - self.notices_room();
+                let room = vec2(width, tall);
                 let (columns, size) = arranged(buttons.len(), room);
                 for row in buttons.chunks(columns) {
                     ui.horizontal(|ui| {
@@ -238,10 +241,23 @@ impl Screen {
         let cues = self.view.show.panel.iter().map(|button| button.cue.id);
         let going: Vec<CueId> = cues.filter(|cue| self.view.goes(*cue)).collect();
         let text = match going.len() {
-            0 => icon::STOP.to_owned(),
-            n => format!("{} {n}", icon::STOP),
+            0 => String::new(),
+            n => n.to_string(),
         };
-        let stop = ui.add_enabled(!going.is_empty(), egui::Button::new(text));
+        let is =
+            |cue: &CueId, what: fn(&VoiceState) -> bool| self.view.voice(*cue).is_some_and(what);
+        let cuts = going
+            .iter()
+            .all(|cue| is(cue, |voice| voice.stopping || voice.paused));
+        let cuts = cuts && !going.is_empty();
+        let sign = Sign::of_stop(self.view.config.stop.fade_ms, cuts);
+        let stop = ui.add_enabled_ui(!going.is_empty(), |ui| sign.button(ui, &text));
+        let stop = stop.inner;
+        if going.iter().all(|cue| is(cue, |voice| voice.stopping)) {
+            let of = |cue: &CueId| self.view.voice(*cue)?.stop_left;
+            let left = going.iter().filter_map(of).reduce(f32::max);
+            widgets::sweep(ui.painter(), stop.rect, left, theme::AMBER_TEXT);
+        }
         let says = self.tr.t("panel-stop");
         let says = match going.len() {
             0 => says,

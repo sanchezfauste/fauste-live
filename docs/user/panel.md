@@ -5,7 +5,7 @@ They are apart from the list. GO never reaches them, and firing one never moves
 the standby.
 
 Press **Panel** to show or hide it, and **+** to add sounds. Each one is a button,
-which acts when it is pressed; pressed again while it sounds, it stops with a fade. The square at the top stops all that sounds of the panel, on
+which acts when it is pressed; pressed again while it sounds, it stops with a fade. The stop at the top stops all that sounds of the panel, on
 every page, and leaves the list alone.
 
 ![The panel, with two pages](../images/guide/panel.png)

@@ -42,7 +42,6 @@ impl Screen {
     }
 
     pub(super) fn portable_page(&mut self, ui: &mut Ui) {
-        self.page_title(ui, &self.tr.t("portable-title"));
         match self.copying.clone() {
             Some(Copying::Going(done, total)) => {
                 let part = if total == 0 {

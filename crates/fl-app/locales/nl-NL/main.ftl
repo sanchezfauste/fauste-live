@@ -24,6 +24,7 @@ menu-close = Sluiten
 bar-menu = Menu
 row-edit = Bewerken
 row-leave = Selectie verlaten
+row-more = Meer acties
 bar-add = Toevoegen
 bar-outputs = Uitgangen
 bar-mixer = Mixer
@@ -316,7 +317,7 @@ point-remove = Punt { $n } verwijderen
 part-fit = Geheel tonen
 part-play = Afspelen
 part-invalid = Sommige van deze waarden zijn niet speelbaar en worden genegeerd: controleer of het begin vóór het einde ligt en of elke loop daartussen ligt, geen andere overlapt en niet korter is dan 0,05 s.
-part-help = Sleep de markeringen, of typ de tijden. Het wiel zoomt in. Wat al klinkt, verandert pas als het opnieuw wordt gestart. In de repetitie brengt een klik de cue die klinkt daarheen.
+part-help = Sleep de markeringen, of typ de tijden. Het wiel of twee vingers zoomen in. Wat al klinkt, verandert pas als het opnieuw wordt gestart. In de repetitie brengt een klik de cue die klinkt daarheen.
 
 ## The panel
 panel-title = Paneel
@@ -371,7 +372,6 @@ output-lost = geen geluid
 output-muted = gedempt
 
 ## Notices
-no-notices = Geen meldingen
 notices-all = { $n ->
     [one] Bekijken
    *[other] { $n } bekijken

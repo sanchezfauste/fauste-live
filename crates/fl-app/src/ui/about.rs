@@ -51,7 +51,6 @@ pub fn find_notices(program: &Path) -> Option<PathBuf> {
 
 impl Screen {
     pub(super) fn about(&mut self, ui: &mut Ui) {
-        self.page_title(ui, "Fauste Live");
         let version = env!("CARGO_PKG_VERSION");
         ui.label(self.tr.ta("about-version", &[("version", version)]));
         ui.add_space(6.0);

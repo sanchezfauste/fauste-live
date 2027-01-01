@@ -197,6 +197,8 @@ pub struct Screen {
     pub(super) dragging: Option<Selected>,
     /// A row to be brought into view.
     pub(super) reveal: Option<Selected>,
+    /// It is the standby that moved: what comes after it is wanted too (U60).
+    pub(super) looks_ahead: bool,
     /// Where the list is, and how much of it is seen.
     pub(super) list_seen: (f32, f32),
     standby: Option<CueId>,
@@ -230,11 +232,18 @@ pub struct Screen {
     pub(super) other: super::remote::Other,
     pub(super) size: Size,
     /// Where the list and the pages were in the last frame.
-    pub(super) middle_seen: egui::Rect,
+    /// Where the menus of a small screen may be.
+    pub(super) menu_room: egui::Rect,
     /// What is seen of how a cue is configured (U42).
     pub(super) tab: super::part::Tab,
     /// Of the window of the settings.
     pub(super) section: super::settings::Section,
+    /// On a phone: the section is open, and not the list of them.
+    pub(super) in_section: bool,
+    /// A notice is seen.
+    pub(super) is_noticed: bool,
+    /// On a small screen: what goes before and after the cue is seen.
+    pub(super) in_chain: bool,
     /// Whether the details take the place of the list, on a small screen.
     pub(super) details: bool,
     /// The time of the window library, in seconds.
@@ -283,6 +292,7 @@ impl Screen {
             dropped: None,
             dragging: None,
             reveal: None,
+            looks_ahead: false,
             list_seen: (0.0, 0.0),
             standby: None,
             adding: false,
@@ -304,9 +314,12 @@ impl Screen {
             shows: super::shows::Shelf::default(),
             other: super::remote::Other::default(),
             size: Size::Wide,
-            middle_seen: egui::Rect::NOTHING,
+            menu_room: egui::Rect::NOTHING,
             tab: super::part::Tab::Part,
             section: super::settings::Section::default(),
+            in_section: false,
+            is_noticed: false,
+            in_chain: false,
             details: false,
             now: 0.0,
         }
@@ -370,6 +383,7 @@ impl Screen {
         if self.standby != self.view.state.standby {
             self.standby = self.view.state.standby;
             self.reveal = self.standby.map(Selected::Cue);
+            self.looks_ahead = true;
         }
     }
 
@@ -976,11 +990,6 @@ impl Screen {
             .show_separator_line(false)
             .frame(plain(12, 12))
             .show(ui, |ui| self.controls(ui));
-        Panel::top("notices")
-            .exact_size(58.0)
-            .show_separator_line(false)
-            .frame(plain(12, 0))
-            .show(ui, |ui| self.notices(ui));
         let boxed = Frame::new().fill(theme::PANEL).stroke(line);
         if let Some(width) = column {
             Panel::bottom("masters")
@@ -1010,6 +1019,7 @@ impl Screen {
         } else {
             self.sounding_strip(ui);
         }
+        self.notices_panel(ui);
         let free = ui.available_rect_before_wrap();
         // With the panel open there is no room for the details at its side.
         let floats = column.is_some()
@@ -1136,7 +1146,6 @@ impl Screen {
 
     /// What is in the middle: the list, or what takes its place.
     pub(super) fn in_middle(&mut self, ui: &mut egui::Ui) {
-        self.middle_seen = ui.max_rect();
         match self.shows_list() {
             true => self.list(ui),
             false => self.page(ui),
@@ -1150,11 +1159,14 @@ impl Screen {
                 egui::ScrollArea::vertical()
                     .id_salt("part")
                     .auto_shrink(false)
-                    .show(ui, |ui| self.part_page(ui, cue));
+                    .show(ui, |ui| {
+                        self.leave_bar(ui);
+                        self.part_page(ui, cue);
+                    });
             }
             Page::Outputs => self.scroll(ui, "outputs", Self::outputs),
             Page::Mixer => self.mixer(ui),
-            Page::Settings => self.scroll(ui, "settings", Self::settings),
+            Page::Settings => self.settings(ui),
             Page::Check => self.scroll(ui, "check", Self::check_page),
             Page::Portable => self.scroll(ui, "portable", Self::portable_page),
             Page::Shows => self.scroll(ui, "shows", Self::shows_page),
@@ -1164,32 +1176,21 @@ impl Screen {
         }
     }
 
+    /// On a small screen, what scrolls is not under the bar that says so.
+    pub(super) fn leave_bar(&self, ui: &mut egui::Ui) {
+        if self.size != Size::Wide {
+            ui.set_max_width(ui.available_width() - 8.0);
+        }
+    }
+
     fn scroll(&mut self, ui: &mut egui::Ui, name: &str, page: fn(&mut Self, &mut egui::Ui)) {
         egui::ScrollArea::vertical()
             .id_salt(name)
             .auto_shrink(false)
-            .show(ui, |ui| page(self, ui));
-    }
-
-    /// The title of a page and the way back to the list.
-    pub(super) fn page_title(&mut self, ui: &mut egui::Ui, title: &str) {
-        // A window has its own.
-        if self.is_window() {
-            return;
-        }
-        ui.horizontal(|ui| {
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(self.tr.t("page-back")).clicked() {
-                    self.page = Page::List;
-                    self.capturing = None;
-                }
-                // A long title takes more lines, and the button stays.
-                ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| {
-                    widgets::heading(ui, title);
-                });
+            .show(ui, |ui| {
+                self.leave_bar(ui);
+                page(self, ui);
             });
-        });
-        ui.add_space(8.0);
     }
 
     fn closing(&mut self, ui: &mut egui::Ui) {

@@ -1,7 +1,7 @@
 //! The bar of the show, and its controls: GO, the standby cue and the stops
 //! (U3).
 
-use egui::{Align, Align2, Layout, Rect, Response, RichText, Ui, pos2, vec2};
+use egui::{Align, Align2, Color32, Layout, Rect, Response, RichText, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{Command, Edit, Mode};
@@ -10,9 +10,10 @@ use super::compact::Size;
 use super::screen::{Page, Request, Screen};
 use super::shape::Colours;
 use super::sheet::Form;
+use super::signs::Sign;
 use super::theme;
 use super::view::{Link, name_of};
-use super::widgets::{self, Look};
+use super::widgets::{self, Look, Says};
 
 /// Where the standby cue starts, from the left of the controls.
 const CARD: f32 = 292.0;
@@ -165,6 +166,7 @@ impl Screen {
     pub(super) fn open(&mut self, page: Page) {
         self.capturing = None;
         self.page = page;
+        self.in_section = false;
         if page == Page::Outputs {
             self.ask(Request::Engine(ToEngine::Devices));
         }
@@ -276,14 +278,18 @@ impl Screen {
             true => String::new(),
             false => self.key_name(&keys.stop),
         };
+        let left = self.view.state.stop_all_left;
         let look = Look {
             fill: theme::AMBER_BG,
             hover: theme::AMBER_HOVER,
             text: theme::AMBER_TEXT,
             border: theme::AMBER,
+            // Pressed again, it cuts (R11).
+            sign: Some(Sign::of_stop(self.view.config.stop.fade_ms, left.is_some())),
+            left,
         };
         let title = self.tr.t("fade-stop");
-        let response = widgets::big_button(ui, stop, (&title, theme::semibold(18.0)), &key, &look);
+        let response = widgets::big_button(ui, stop, &says(&title, &key), &look);
         if widgets::pressed(ui, &response) {
             self.command(Command::FadeStopAll);
         }
@@ -292,14 +298,15 @@ impl Screen {
             hover: theme::ON_AIR_HOVER,
             text: egui::Color32::WHITE,
             border: theme::ON_AIR,
+            sign: Some(Sign::Stop),
+            left: None,
         };
         let title = self.tr.t("panic");
         let twice = match self.touch {
             true => String::new(),
             false => self.tr.ta("panic-key", &[("key", &key)]),
         };
-        let response =
-            widgets::big_button(ui, panic, (&title, theme::semibold(18.0)), &twice, &look);
+        let response = widgets::big_button(ui, panic, &says(&title, &twice), &look);
         if widgets::pressed(ui, &response) {
             self.command(Command::Panic);
         }
@@ -307,8 +314,9 @@ impl Screen {
 
     fn pause_button(&self, ui: &Ui, rect: Rect) -> bool {
         let resumes = self.pause_or_resume() == Command::ResumeAll;
+        let lit = resumes && widgets::blink(ui);
         let look = Look {
-            fill: if resumes {
+            fill: if resumes && lit {
                 theme::AMBER_BG
             } else {
                 theme::SURFACE
@@ -319,7 +327,8 @@ impl Screen {
                 theme::NEUTRAL_800
             },
             text: match (resumes, self.view.can_pause()) {
-                (true, _) => theme::AMBER_TEXT,
+                (true, _) if lit => theme::AMBER_TEXT,
+                (true, _) => theme::AMBER,
                 (false, true) => theme::TEXT,
                 (false, false) => theme::NEUTRAL_500,
             },
@@ -328,6 +337,8 @@ impl Screen {
             } else {
                 theme::NEUTRAL_700
             },
+            sign: Some(if resumes { Sign::Play } else { Sign::Pause }),
+            left: None,
         };
         let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
         let key = match self.touch || self.key_is_taken(super::keys::Action::Pause) {
@@ -335,14 +346,11 @@ impl Screen {
             false => self.key_name(&self.view.config.interface.keys.pause),
         };
         // On a small screen there is only room for its sign.
-        let (text, size) = match self.size {
-            Size::Wide => (title.as_str(), 18.0),
-            _ if resumes => (icon::PLAY, 26.0),
-            _ => (icon::PAUSE, 26.0),
+        let says = Says {
+            sign_alone: self.size != Size::Wide,
+            ..says(&title, &key)
         };
-        let font = theme::semibold(size);
-        let response = widgets::big_button(ui, rect, (text, font), &key, &look);
-        named(&response, &title);
+        let response = widgets::big_button(ui, rect, &says, &look);
         widgets::pressed(ui, &response)
     }
 
@@ -367,6 +375,8 @@ impl Screen {
                 hover: theme::STANDBY_OFF,
                 text: theme::NEUTRAL_500,
                 border: theme::NEUTRAL_800,
+                sign: None,
+                left: None,
             }
         } else {
             Look {
@@ -374,31 +384,68 @@ impl Screen {
                 hover: theme::STANDBY_HOVER,
                 text: egui::Color32::WHITE,
                 border: theme::STANDBY,
+                sign: None,
+                left: None,
             }
         };
         let size = (rect.height() * 0.42).min(64.0);
-        let response =
-            widgets::big_button(ui, rect, ("GO", theme::semibold(size)), &caption, &look);
+        let response = {
+            let says = Says {
+                font: theme::semibold(size),
+                ..says("GO", &caption)
+            };
+            widgets::big_button(ui, rect, &says, &look)
+        };
         // It goes to the engine even if it looks off: the engine decides.
         widgets::pressed(ui, &response)
+    }
+
+    fn standby_state(&self, is_broken: bool) -> (String, Color32) {
+        if is_broken {
+            return (self.tr.t("standby-broken"), theme::AMBER);
+        }
+        match self.view.enters_in() {
+            Some(left) => {
+                let left = widgets::time(left.ceil());
+                let enters = self.tr.ta("standby-enters", &[("time", &left)]);
+                (enters, theme::STANDBY_LIGHT)
+            }
+            None => (self.tr.t("standby"), theme::STANDBY_TEXT),
+        }
+    }
+
+    /// What GO fires and how much sounds, over what is open on a phone (U58).
+    pub(super) fn standby_line(&mut self, ui: &mut Ui, rect: Rect) {
+        let show = self.view.show.clone();
+        let cue = self.view.state.standby.and_then(|id| show.cue(id));
+        let is_broken = cue.is_some_and(|cue| self.view.broken(cue.id).is_some());
+        let (label, colour) = self.standby_state(is_broken);
+        let (mut left, mut right) = (rect, rect);
+        if !self.view.state.voices.is_empty() {
+            right.min.x = rect.right() - rect.width() * 0.45;
+            left.max.x = right.left() - 8.0;
+            // The one that ends first (U62).
+            if let Some(voice) = self.ends_first() {
+                let time = right.with_min_x(right.right() - 72.0);
+                self.time_left(ui, time, &voice);
+                right.max.x = time.left() - 10.0;
+            }
+            self.sounding_title(ui, right);
+        }
+        let painter = ui.painter_at(left);
+        let (align, font) = (Align2::LEFT_CENTER, theme::semibold(12.0));
+        left.min.x += widgets::line(&painter, left, align, &label, font, colour) + 8.0;
+        let name = cue.map(super::view::full_name).unwrap_or_default();
+        let font = theme::semibold(15.0);
+        widgets::line(&painter, left, align, &name, font, theme::TEXT);
+        widgets::say(ui, left, "standby", &format!("{label}: {name}"));
     }
 
     pub(super) fn standby_card(&mut self, ui: &mut Ui, rect: Rect) {
         let show = self.view.show.clone();
         let cue = self.view.state.standby.and_then(|id| show.cue(id));
         let broken = cue.and_then(|cue| self.view.broken(cue.id));
-        let (label, colour) = if broken.is_some() {
-            (self.tr.t("standby-broken"), theme::AMBER)
-        } else {
-            match self.view.enters_in() {
-                Some(left) => {
-                    let left = widgets::time(left.ceil());
-                    let enters = self.tr.ta("standby-enters", &[("time", &left)]);
-                    (enters, theme::STANDBY_LIGHT)
-                }
-                None => (self.tr.t("standby"), theme::STANDBY_TEXT),
-            }
-        };
+        let (label, colour) = self.standby_state(broken.is_some());
         let mut spoken = label.clone();
         let painter = ui.painter_at(rect);
         let mut top = rect.top();
@@ -493,6 +540,15 @@ fn bar_menu(ui: &Ui, button: &Response, content: impl FnOnce(&mut Ui)) {
 }
 
 /// The name of a control whose text has an icon.
+fn says<'a>(title: &'a str, caption: &'a str) -> Says<'a> {
+    Says {
+        title,
+        font: theme::semibold(18.0),
+        caption,
+        sign_alone: false,
+    }
+}
+
 pub(super) fn named(response: &Response, name: &str) {
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));
 }

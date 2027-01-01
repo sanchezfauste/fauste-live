@@ -225,6 +225,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: self.position,
                     stopping: voice.stops_at.is_some(),
+                    stop_left: voice.stop_left(self.now),
                     paused: voice.paused,
                     looping: self.looping,
                     repeats: self.repeats,
@@ -243,6 +244,7 @@ impl Stage {
                     after: timer.after,
                 })
                 .collect(),
+            stop_all_left: self.live.stop_all_left(self.now),
             outputs: show
                 .outputs
                 .iter()
@@ -788,7 +790,6 @@ fn u6_a_notice_moves_nothing() {
         .collect::<Vec<_>>()
     };
     let before = places(&s);
-    assert!(s.sees("No notices"));
     s.lost = true;
     s.tell();
     s.notice(LinkNotice::Repaired(vec!["a value".into()]));
@@ -813,7 +814,288 @@ fn u6_an_answer_goes_away_by_itself_and_the_rest_can_be_closed() {
         s.h.input_mut().time = Some(s.h.ctx.input(|i| i.time) + 0.2);
         s.h.step();
     }
-    assert!(s.sees("No notices"));
+    assert_eq!(s.h.query_all_by_role(Role::Alert).count(), 0);
+}
+
+/// The rectangles of a colour that are painted inside `place`.
+fn filled(s: &Stage, place: egui::Rect, colour: egui::Color32) -> Vec<egui::Rect> {
+    fn look(shape: &egui::Shape, colour: egui::Color32, found: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|one| look(one, colour, found)),
+            egui::Shape::Rect(rect) if rect.fill == colour => found.push(rect.rect),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for shape in &s.h.output().shapes {
+        look(&shape.shape, colour, &mut found);
+    }
+    found.retain(|rect| place.expand(1.0).contains_rect(*rect));
+    found
+}
+
+#[test]
+fn u61_a_fade_sweeps_the_button_that_began_it() {
+    let band = egui::Color32::from_rgb(0xfc, 0xd1, 0x76).gamma_multiply(0.35);
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.commands();
+    let all = s.place("Fade and stop all");
+    let fade = Duration::from_millis(s.config.stop.fade_ms.into());
+    assert_eq!(filled(&s, all, band), []);
+
+    s.live
+        .apply(Command::StopCue(s.cues()[0]), s.now, &s.config);
+    s.now += fade / 4;
+    s.tell();
+    s.settle();
+    let one = s.place("Cut 1.1 Overture");
+    let [left] = filled(&s, one, band)[..] else {
+        panic!("one band");
+    };
+    assert!((left.width() / one.width() - 0.75).abs() < 0.02, "{left}");
+    assert_eq!(left.right(), one.right(), "its edge goes to the right");
+    assert_eq!(filled(&s, all, band), [], "it began no fade");
+
+    s.live.apply(Command::FadeStopAll, s.now, &s.config);
+    s.now += fade / 2;
+    s.tell();
+    s.settle();
+    let [left] = filled(&s, all, band)[..] else {
+        panic!("one band");
+    };
+    assert!((left.width() / all.width() - 0.5).abs() < 0.02, "{left}");
+}
+
+#[test]
+fn u61_what_is_paused_blinks() {
+    let lit = egui::Color32::from_rgb(0x43, 0x2f, 0x07);
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.live.apply(Command::PauseAll, s.now, &s.config);
+    s.tell();
+    s.settle();
+    // The highest one is the control, and the other is in the notice.
+    let all = s.h.get_all_by_label("Resume").map(|one| one.rect());
+    let control = all.reduce(|a, b| if a.top() < b.top() { a } else { b });
+    let places = [control.unwrap(), s.place("Resume 1.1 Overture")];
+    for place in places {
+        let mut seen = Vec::new();
+        for _ in 0..8 {
+            seen.push(!filled(&s, place, lit).is_empty());
+            s.h.input_mut().time = Some(s.h.ctx.input(|i| i.time) + 0.25);
+            s.h.step();
+        }
+        assert!(seen.contains(&true) && seen.contains(&false), "{seen:?}");
+    }
+}
+
+#[test]
+fn u62_a_phone_shows_of_what_sounds_the_same_as_a_computer() {
+    // A tablet has the columns and the strip of a computer.
+    for size in SCREENS.into_iter().filter(|size| *size != TABLET) {
+        let mut s = Stage::on(show(12), size, true);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        s.peaks = vec![0.5, 0.3];
+        s.position = 80.0;
+        s.tell();
+        s.settle();
+        // In its row, what is left, in a box that fills.
+        let row = s.row("1.1 Overture").rect();
+        let shapes = &s.h.output().shapes;
+        let times = shapes
+            .iter()
+            .filter_map(|one| painted(&one.shape, "-02:00"));
+        let times: Vec<_> = times.collect();
+        assert!(times.iter().any(|time| row.contains_rect(*time)), "{size}");
+        assert_eq!(times.len(), 2, "and with what sounds, on {size}");
+        // Its card has all that the column of a computer has.
+        let played = shapes
+            .iter()
+            .any(|one| painted(&one.shape, "01:20 / 03:20").is_some());
+        assert!(played, "what it played on {size}");
+        for name in [
+            "Position of 1.1 Overture",
+            "Pause 1.1 Overture",
+            "Stop 1.1 Overture",
+        ] {
+            let place = s.place(name);
+            assert!(place.height() >= 30.0, "{name} on {size}: {place}");
+        }
+        assert_eq!(s.outside("sounding"), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn u62_two_that_sound_are_seen_whole_and_none_moves() {
+    for size in SCREENS {
+        let mut s = Stage::on(show(12), size, true);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        let alone = s.place("Stop 1.1 Overture");
+        s.now += Duration::from_secs(1);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        assert_eq!(s.live.voices().len(), 2);
+        assert_eq!(s.place("Stop 1.1 Overture"), alone, "on {size}");
+        let go = s.place("GO");
+        for who in ["1.1 Overture", "1.2 Rain"] {
+            for what in ["Stop", "Pause"] {
+                let button = s.place(&format!("{what} {who}"));
+                assert!(
+                    button.width() >= 39.5 && button.height() >= 39.5,
+                    "{button}"
+                );
+                if size != SIDEWAYS {
+                    assert!(button.bottom() <= go.top(), "{what} {who} on {size}");
+                }
+            }
+        }
+        let [one, two] = ["1.1 Overture", "1.2 Rain"].map(|who| s.place(&format!("Stop {who}")));
+        assert!(one.bottom() < two.top(), "one under the other");
+        // Nothing is hidden by the end of the list of what sounds.
+        let mut ends =
+            s.h.output().shapes.iter().filter_map(|shape| {
+                painted(&shape.shape, "1.2").map(|text| (text, shape.clip_rect))
+            });
+        assert!(ends.any(|(text, clip)| text.top() > alone.top() && clip.bottom() >= two.bottom() - 1.0), "{size}");
+    }
+}
+
+#[test]
+fn u62_over_what_is_open_on_a_phone_the_time_goes_on() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.h.get_by_role_and_label(Role::Button, "GO").click();
+    s.settle();
+    s.position = 80.0;
+    s.tell();
+    s.choose_in("Menu", "Mixer");
+    let shapes = &s.h.output().shapes;
+    assert!(
+        shapes
+            .iter()
+            .any(|one| painted(&one.shape, "-02:00").is_some())
+    );
+}
+
+#[test]
+fn u18_a_button_has_all_that_can_be_done_with_the_row() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.click_row("1.1");
+        let before = s.live.show().cues.len();
+        s.choose_in("More actions", "Duplicate");
+        assert_eq!(s.live.show().cues.len(), before + 1, "{size}");
+    }
+}
+
+#[test]
+fn u60_what_comes_after_the_standby_is_seen() {
+    for (size, touch) in [
+        (vec2(1440.0, 860.0), false),
+        (UPRIGHT, true),
+        (SIDEWAYS, true),
+    ] {
+        let mut s = Stage::on(show(60), size, touch);
+        let standby = |s: &Stage| {
+            let name = s.live.show().cue(s.live.standby().unwrap()).unwrap();
+            s.row(&format!("{} {}", name.number, name.name)).rect()
+        };
+        let first = standby(&s);
+        let mut moves = 0;
+        let mut before = first.top();
+        for _ in 0..30 {
+            s.live.apply(Command::StandbyNext, s.now, &s.config);
+            s.tell();
+            s.settle();
+            let now = standby(&s);
+            // Only the rows that are seen are there.
+            let nodes = s.h.root().children_recursive();
+            let rows = nodes.filter(|node| node.accesskit_node().role() == Role::Row);
+            let after = rows.filter(|row| row.rect().top() > now.top()).count();
+            let least = if size == SIDEWAYS { 1 } else { 3 };
+            assert!(after >= least, "{after} after it on {size}");
+            moves += usize::from(now.top() < before);
+            before = now.top();
+        }
+        // It goes by stretches, and not at each GO, where there is room.
+        if size != SIDEWAYS {
+            assert!((1..20).contains(&moves), "{moves} on {size}");
+        }
+        // One that is only selected does not move the list.
+        let at = standby(&s).top();
+        s.row("2.30 ").click();
+        s.settle();
+        assert_eq!(standby(&s).top(), at);
+    }
+}
+
+#[test]
+fn u6_without_notices_their_room_is_of_the_list() {
+    let wide = [vec2(1440.0, 860.0), vec2(1200.0, 820.0)];
+    let sizes = wide.map(|size| (size, false)).into_iter();
+    for (size, touch) in sizes.chain(SCREENS.map(|size| (size, true))) {
+        let mut s = Stage::on(show(40), size, touch);
+        let rows = |s: &Stage| {
+            let nodes = s.h.root().children_recursive();
+            let rows = nodes.filter(|node| node.accesskit_node().role() == Role::Row);
+            rows.map(|node| node.rect()).collect::<Vec<_>>()
+        };
+        let quiet = rows(&s);
+        // Nothing is between the controls and the list.
+        let top = quiet[0].top();
+        let above = match size {
+            _ if size == SIDEWAYS => 48.0,
+            _ if touch => 48.0 + 78.0,
+            _ => 38.0 + 176.0,
+        };
+        assert!(top <= above + 48.0, "{top} on {size}");
+        s.lost = true;
+        s.tell();
+        s.settle();
+        let alert = s.h.get_by_role(Role::Alert).rect();
+        let screen = s.h.ctx.content_rect();
+        assert!(screen.contains_rect(alert), "{alert} on {size}");
+        // It takes the end of the list, and no row moves.
+        let loud = rows(&s);
+        assert!(loud.len() < quiet.len(), "{size}");
+        assert_eq!(quiet[..loud.len()], loud[..], "{size}");
+        // The end of the list may cut the last ones.
+        let under = loud.iter().filter(|row| row.intersects(alert)).count();
+        assert!(under <= 2, "{under} under {alert} on {size}");
+    }
+}
+
+#[test]
+fn u6_a_notice_moves_no_button_of_the_panel() {
+    for (size, touch) in [(vec2(1440.0, 860.0), false), (UPRIGHT, true), (SMALL, true)] {
+        let mut s = Stage::on(show(2), size, touch);
+        for n in 0..14 {
+            let wait = CueKind::Wait(fl_model::WaitCue { duration_ms: 1000 });
+            let add = Edit::AddButton {
+                index: n,
+                cue: NewCue::new(&format!("Door{n}"), wait),
+                page: String::new(),
+            };
+            s.live.apply(Command::Edit(add), s.now, &s.config);
+        }
+        s.tell();
+        s.settle();
+        if touch {
+            s.click("Show or hide the panel");
+        }
+        let places = |s: &Stage| {
+            let all = s.h.get_all_by_label_contains("Fire Door");
+            all.map(|node| node.rect()).collect::<Vec<_>>()
+        };
+        let before = places(&s);
+        assert_eq!(before.len(), 14);
+        s.lost = true;
+        s.tell();
+        s.settle();
+        assert_eq!(places(&s), before, "{size}");
+    }
 }
 
 #[test]
@@ -2416,6 +2698,175 @@ fn u57_the_fader_and_the_meter_of_a_strip_are_as_tall() {
     }
 }
 
+/// A finger that goes from one place to another in several steps.
+fn swipe(s: &mut Stage, from: egui::Pos2, by: egui::Vec2) {
+    s.h.drag_at(from);
+    s.h.step();
+    for step in 1..=10 {
+        s.h.hover_at(from + by * step as f32 / 10.0);
+        s.h.step();
+    }
+    s.h.drop_at(from + by);
+    s.settle();
+}
+
+#[test]
+fn u58_on_a_phone_what_opens_covers_all_but_the_controls() {
+    for size in [UPRIGHT, SMALL, SIDEWAYS] {
+        let mut s = Stage::phone(size);
+        let before = s.controls();
+        let list = s.row("1.1").rect().top();
+        s.choose_in("Menu", "Mixer");
+        assert_eq!(s.controls(), before, "{size}");
+        // It begins over the list, where the bar was.
+        let close = s.rect_of("Back to the list");
+        assert!(close.top() < 48.0 && close.top() < list, "{close} {size}");
+        assert!(close.width() >= 40.0 && close.height() >= 40.0, "{close}");
+        // What GO would fire is always said.
+        assert!(s.sees("Overture"), "{size}");
+        // A notice that arrives is seen over it.
+        s.lost = true;
+        s.tell();
+        s.settle();
+        assert_eq!(s.h.get_all_by_role(Role::Alert).count(), 1, "{size}");
+        assert_eq!(s.controls(), before, "{size}");
+        s.click("Back to the list");
+        assert_eq!(s.row("1.1").rect().top(), list, "{size}");
+        s.lost = false;
+        s.tell();
+        s.settle();
+        s.click_row("1.1");
+        s.click("Edit");
+        assert!(s.place("Close the details").top() < 48.0, "{size}");
+        assert_eq!(s.controls(), before, "{size}");
+    }
+}
+
+#[test]
+fn u58_the_faders_are_for_a_finger() {
+    for (size, least) in [
+        (UPRIGHT, 260.0),
+        (SMALL, 130.0),
+        (SIDEWAYS, 110.0),
+        (TABLET, 400.0),
+    ] {
+        let mut s = Stage::phone(size);
+        s.choose_in("Menu", "Mixer");
+        let fader = s.h.get_by_role_and_label(Role::Slider, "Level of Main");
+        let fader = fader.rect();
+        assert!(fader.height() >= least, "{fader} on {size}");
+        assert!(fader.width() >= 56.0, "{fader} on {size}");
+        s.click("Back to the list");
+        s.click_row("1.1");
+        s.click("Edit");
+        let fader = s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+        assert!(fader.height() >= 56.0, "{fader} on {size}");
+        if size.x < 560.0 {
+            // All the width: its figure is over it.
+            assert!(fader.width() >= size.x - 60.0, "{fader} on {size}");
+        }
+        s.click("Configure…");
+        for tab in ["Level and outputs", "What it does to the others"] {
+            s.click(tab);
+            s.fits(tab);
+        }
+    }
+}
+
+#[test]
+fn u58_a_finger_that_scrolls_moves_no_level() {
+    let mut s = Stage::phone(SMALL);
+    s.click_row("1.1");
+    s.click("Edit");
+    let level = |s: &Stage| match &s.live.show().cues[0].kind {
+        CueKind::Audio(audio) => audio.level,
+        _ => panic!("not audio"),
+    };
+    let slider = |s: &Stage| s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+    let before = slider(&s);
+    swipe(&mut s, before.center(), vec2(18.0, -90.0));
+    assert_eq!(level(&s), Level::UNITY);
+    let after = slider(&s);
+    assert!(after.top() < before.top() - 40.0, "{before} {after}");
+    // Along it, it is a fader.
+    swipe(&mut s, after.center(), vec2(-80.0, 10.0));
+    assert!(level(&s).db() < -3.0);
+    // Nor does a figure change under a finger that goes over it.
+    let now = level(&s);
+    let figure = s.h.get_by_role_and_label(Role::SpinButton, "Level").rect();
+    swipe(&mut s, figure.center(), vec2(20.0, 60.0));
+    assert_eq!(level(&s), now);
+}
+
+#[test]
+fn u58_the_settings_of_a_phone_are_one_section_at_a_time() {
+    for size in [UPRIGHT, SMALL, SIDEWAYS] {
+        let mut s = Stage::phone(size);
+        s.choose_in("Menu", "Settings");
+        assert!(!s.sees("Fade of the stops"), "{size}");
+        let section = s.rect_of("GO and times");
+        assert!(section.height() >= 48.0, "{section}");
+        s.reach("GO and times");
+        assert!(s.sees("Fade of the stops"), "{size}");
+        // One step back, by the key of the system or by the arrow.
+        assert!(s.h.state_mut().back());
+        s.settle();
+        assert!(!s.sees("Fade of the stops"), "{size}");
+        s.reach("GO and times");
+        s.click("Settings");
+        s.reach("Files");
+        s.fits("files");
+        s.click("Back to the list");
+        assert!(s.sees("Overture"));
+    }
+}
+
+#[test]
+fn u58_two_fingers_bring_the_waveform_near() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Edit");
+    s.click("Configure…");
+    let wave = s.place("Waveform");
+    let end = |s: &Stage| s.h.query_by_label_contains("End: ").is_some();
+    assert!(end(&s));
+    let touch = |s: &mut Stage, id: u64, phase, x: f32| {
+        s.h.event(egui::Event::Touch {
+            device_id: egui::TouchDeviceId(1),
+            id: egui::TouchId(id),
+            phase,
+            pos: pos2(wave.left() + x, wave.center().y),
+            force: None,
+        });
+    };
+    touch(&mut s, 1, egui::TouchPhase::Start, 40.0);
+    touch(&mut s, 2, egui::TouchPhase::Start, 80.0);
+    s.h.step();
+    for step in 1..=10 {
+        touch(&mut s, 1, egui::TouchPhase::Move, 40.0 - step as f32 * 3.0);
+        touch(&mut s, 2, egui::TouchPhase::Move, 80.0 + step as f32 * 12.0);
+        s.h.step();
+    }
+    assert!(!end(&s), "the end is out of what is seen");
+}
+
+#[test]
+fn u19_the_marks_of_the_waveform_are_for_a_finger() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Edit");
+    s.click("Configure…");
+    for mark in ["Start: ", "End: "] {
+        let hands = s.h.get_all_by_role(Role::Slider);
+        let named = |node: &egui_kittest::Node<'_>| {
+            let label = node.accesskit_node().label();
+            label.is_some_and(|label| label.starts_with(mark))
+        };
+        let hand = hands.filter(named).map(|node| node.rect()).next().unwrap();
+        assert!(hand.width() >= 40.0 && hand.height() >= 40.0, "{hand}");
+    }
+}
+
 #[test]
 fn u17_the_levels_of_the_outputs_are_over_the_controls() {
     for size in SCREENS {
@@ -3487,6 +3938,28 @@ fn cut_words(shape: &egui::Shape, found: &mut Vec<String>) {
             }
         }
         _ => {}
+    }
+}
+
+#[test]
+fn u5_the_names_of_the_stops_are_inside_of_them() {
+    for locale in LOCALES {
+        for size in SCREENS {
+            let mut s = Stage::phone(size);
+            s.config.interface.language = locale.tag.into();
+            s.send(ToInterface::Config(Box::new(s.config.clone())));
+            s.settle();
+            let tr = fl_app::ui::i18n::I18n::new(locale.tag);
+            for name in ["fade-stop", "panic"].map(|key| tr.t(key)) {
+                let button = s.h.get_by_label(&name).rect();
+                let mut shapes = s.h.output().shapes.iter();
+                let text = shapes.find_map(|one| painted(&one.shape, &name)).unwrap();
+                assert!(
+                    button.contains_rect(text),
+                    "{name} on {size}: {text} in {button}"
+                );
+            }
+        }
     }
 }
 
@@ -4590,7 +5063,7 @@ fn r51_several_are_not_changed_in_show() {
 fn u40_with_a_finger_each_touch_adds_a_row() {
     let mut s = Stage::phone(UPRIGHT);
     s.click_row("1.1");
-    s.click("Select several");
+    s.choose_in("More actions", "Select several");
     s.click_row("1.2");
     assert_eq!(s.selected(), ["1.1", "1.2"]);
     assert!(s.sees("2 cues"));
@@ -4602,9 +5075,10 @@ fn u40_with_a_finger_each_touch_adds_a_row() {
     assert!(s.live.show().cues[0].off && s.live.show().cues[1].off);
     s.click("Close the details");
     assert!(s.selected().is_empty());
-    s.click_row("1.1");
-    s.click_row("1.2");
-    assert_eq!(s.selected(), ["1.2"], "each press selects one again");
+    // The standby went on to the first one that is not off.
+    s.click_row("2.1");
+    s.click_row("2.2");
+    assert_eq!(s.selected(), ["2.2"], "each press selects one again");
 }
 
 #[test]
@@ -4613,7 +5087,7 @@ fn u40_selecting_several_fits_every_phone() {
         let mut s = Stage::phone(size);
         s.click_row("1.1");
         assert_eq!(s.outside("one"), Vec::<String>::new());
-        s.click("Select several");
+        s.choose_in("More actions", "Select several");
         assert_eq!(s.outside("several"), Vec::<String>::new());
     }
 }

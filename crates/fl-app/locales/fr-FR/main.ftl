@@ -24,6 +24,7 @@ menu-close = Fermer
 bar-menu = Menu
 row-edit = Modifier
 row-leave = Quitter la sélection
+row-more = Plus d’actions
 bar-add = Ajouter
 bar-outputs = Sorties
 bar-mixer = Mixage
@@ -316,7 +317,7 @@ point-remove = Retirer le point { $n }
 part-fit = La voir en entier
 part-play = Jouer
 part-invalid = Certaines de ces valeurs ne peuvent pas être jouées et sont ignorées : vérifiez que le début est avant la fin et que chaque boucle est entre les deux, sans en chevaucher une autre, et ne dure pas moins de 0,05 s.
-part-help = Faites glisser les marques, ou saisissez les temps. La molette rapproche. Ce qui sonne déjà ne change pas avant d'être relancé. En répétition, un clic y amène le cue qui sonne.
+part-help = Faites glisser les marques, ou saisissez les temps. La molette, ou deux doigts, rapprochent. Ce qui sonne déjà ne change pas avant d'être relancé. En répétition, un clic y amène le cue qui sonne.
 
 ## The panel
 panel-title = Panneau
@@ -371,7 +372,6 @@ output-lost = pas de son
 output-muted = coupée
 
 ## Notices
-no-notices = Aucun avis
 notices-all = { $n ->
     [one] Le voir
    *[other] En voir { $n }

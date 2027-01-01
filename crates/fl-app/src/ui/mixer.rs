@@ -1,7 +1,7 @@
 //! The mixer: a strip for each output, with its fader, its meter and its mute
 //! (U57). They are the levels of this computer, and never of the show.
 
-use egui::{Rect, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use egui::{Rect, RichText, ScrollArea, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{Output, OutputId, Patch, Strip};
@@ -16,16 +16,19 @@ const GAP: f32 = 8.0;
 const INSIDE: f32 = 10.0;
 /// The fader with its marks, and the meter with its scale.
 const FADER: f32 = 52.0;
+/// The widest strip, for fingers: they share the room there is (U58).
+const WIDEST: f32 = 170.0;
+const NARROWEST: f32 = 108.0;
 const METER: f32 = 42.0;
 /// No strip is shorter: the fader could not be used.
 const LEAST: f32 = 200.0;
+/// With less than this, the figure and the mute are in one row.
+const LOW: f32 = 340.0;
 /// With less than this, all the height is for the strips.
 const ROOMY: f32 = 400.0;
 
 impl Screen {
     pub(super) fn mixer(&mut self, ui: &mut Ui) {
-        let title = self.tr.t("bar-mixer");
-        self.page_title(ui, &title);
         if ui.available_height() >= ROOMY {
             widgets::note(ui, &self.tr.t("mixer-text"));
             ui.add_space(6.0);
@@ -37,17 +40,23 @@ impl Screen {
             .show(ui, |ui| {
                 // The bar of the scroll is under the strips.
                 let tall = (ui.available_height() - 8.0).max(LEAST);
+                let count = outputs.len().max(1) as f32;
+                let wide = match self.touch {
+                    true => (ui.available_width() + GAP) / count - GAP,
+                    false => STRIP,
+                };
+                let size = vec2(wide.floor().clamp(NARROWEST, WIDEST), tall);
                 ui.horizontal_top(|ui| {
                     ui.spacing_mut().item_spacing.x = GAP;
                     for output in &outputs {
-                        ui.push_id(output.id, |ui| self.strip(ui, output, tall));
+                        ui.push_id(output.id, |ui| self.strip(ui, output, size));
                     }
                 });
             });
     }
 
-    fn strip(&mut self, ui: &mut Ui, output: &Output, tall: f32) {
-        let (rect, _) = ui.allocate_exact_size(vec2(STRIP, tall), Sense::hover());
+    fn strip(&mut self, ui: &mut Ui, output: &Output, size: Vec2) {
+        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
         let muted = self.view.patch.is_muted(output.id);
         let edge = if muted {
             theme::AMBER
@@ -60,10 +69,16 @@ impl Screen {
             .rect_stroke(rect, 4.0, edge, egui::StrokeKind::Inside);
         let inside = rect.shrink(INSIDE);
         let row = ui.spacing().interact_size.y;
-        let mute = inside.with_min_y(inside.bottom() - row);
-        let figure = mute.translate(vec2(0.0, -row - 6.0));
-        let top = inside.with_max_y(inside.top() + 42.0);
-        let body = Rect::from_min_max(top.left_bottom(), figure.right_top());
+        let is_low = self.touch && size.y < LOW;
+        let mut mute = inside.with_min_y(inside.bottom() - row);
+        let mut figure = mute.translate(vec2(0.0, -row - 6.0));
+        if is_low {
+            figure = mute.with_max_x(mute.right() - row - 4.0);
+            mute.min.x = mute.right() - row;
+        }
+        let title = if self.touch { 22.0 } else { 42.0 };
+        let top = inside.with_max_y(inside.top() + title);
+        let body = Rect::from_min_max(top.left_bottom(), pos2(inside.right(), figure.top()));
         let body = body.shrink2(vec2(0.0, 6.0));
 
         ui.scope_builder(egui::UiBuilder::new().max_rect(top), |ui| {
@@ -88,7 +103,11 @@ impl Screen {
         });
 
         let says = self.tr.ta("mixer-level", &[("output", &output.name)]);
-        let place = body.with_max_x(body.left() + FADER);
+        let fader = match self.touch {
+            true => body.width() - METER,
+            false => FADER,
+        };
+        let place = body.with_max_x(body.left() + fader);
         let level = self.view.patch.level(output.id);
         if let Some(level) = fader::strip(ui, place, figure, &says, level) {
             self.change_strip(output.id, Strip::Level(level));
@@ -105,7 +124,11 @@ impl Screen {
             true => icon::SPEAKER_SLASH,
             false => icon::SPEAKER_HIGH,
         };
-        let text = RichText::new(format!("{sign} {}", self.tr.t("mixer-mute")));
+        // Where there is no room, the sign alone.
+        let text = match place.width() < 60.0 {
+            true => RichText::new(sign),
+            false => RichText::new(format!("{sign} {}", self.tr.t("mixer-mute"))),
+        };
         let button = match muted {
             true => egui::Button::new(text.color(theme::BG)).fill(theme::AMBER),
             false => egui::Button::new(text),

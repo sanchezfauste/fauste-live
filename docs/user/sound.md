@@ -1,7 +1,7 @@
 # The part of a sound
 
 In the details of an audio cue, **Configure…** opens its window, with its waveform.
-Drag the marks or type the times. The wheel brings the waveform near, and **See it
+Drag the marks or type the times. The wheel, or two fingers on a screen that is touched, bring the waveform near, and **See it
 whole** takes it back.
 
 ![The window of an audio cue: a loop over the waveform, and the line of its level](../images/guide/cue-window.png)
