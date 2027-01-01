@@ -371,7 +371,6 @@ output-lost = geen geluid
 output-muted = gedempt
 
 ## Notices
-no-notices = Geen meldingen
 notices-all = { $n ->
     [one] Bekijken
    *[other] { $n } bekijken

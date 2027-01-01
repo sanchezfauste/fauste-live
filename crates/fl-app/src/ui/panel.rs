@@ -219,7 +219,9 @@ impl Screen {
                 ui.spacing_mut().item_spacing = vec2(GAP, GAP);
                 // The bar that scrolls is over the right edge.
                 let width = ui.available_width() - 12.0;
-                let room = vec2(width, ui.available_height());
+                // As if there was a notice: no button moves when one comes.
+                let tall = ui.available_height() - self.notices_room();
+                let room = vec2(width, tall);
                 let (columns, size) = arranged(buttons.len(), room);
                 for row in buttons.chunks(columns) {
                     ui.horizontal(|ui| {

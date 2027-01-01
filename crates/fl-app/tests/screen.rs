@@ -788,7 +788,6 @@ fn u6_a_notice_moves_nothing() {
         .collect::<Vec<_>>()
     };
     let before = places(&s);
-    assert!(s.sees("No notices"));
     s.lost = true;
     s.tell();
     s.notice(LinkNotice::Repaired(vec!["a value".into()]));
@@ -813,7 +812,74 @@ fn u6_an_answer_goes_away_by_itself_and_the_rest_can_be_closed() {
         s.h.input_mut().time = Some(s.h.ctx.input(|i| i.time) + 0.2);
         s.h.step();
     }
-    assert!(s.sees("No notices"));
+    assert_eq!(s.h.query_all_by_role(Role::Alert).count(), 0);
+}
+
+#[test]
+fn u6_without_notices_their_room_is_of_the_list() {
+    let wide = [vec2(1440.0, 860.0), vec2(1200.0, 820.0)];
+    let sizes = wide.map(|size| (size, false)).into_iter();
+    for (size, touch) in sizes.chain(SCREENS.map(|size| (size, true))) {
+        let mut s = Stage::on(show(40), size, touch);
+        let rows = |s: &Stage| {
+            let nodes = s.h.root().children_recursive();
+            let rows = nodes.filter(|node| node.accesskit_node().role() == Role::Row);
+            rows.map(|node| node.rect()).collect::<Vec<_>>()
+        };
+        let quiet = rows(&s);
+        // Nothing is between the controls and the list.
+        let top = quiet[0].top();
+        let above = match size {
+            _ if size == SIDEWAYS => 48.0,
+            _ if touch => 48.0 + 78.0,
+            _ => 38.0 + 176.0,
+        };
+        assert!(top <= above + 48.0, "{top} on {size}");
+        s.lost = true;
+        s.tell();
+        s.settle();
+        let alert = s.h.get_by_role(Role::Alert).rect();
+        let screen = s.h.ctx.content_rect();
+        assert!(screen.contains_rect(alert), "{alert} on {size}");
+        // It takes the end of the list, and no row moves.
+        let loud = rows(&s);
+        assert!(loud.len() < quiet.len(), "{size}");
+        assert_eq!(quiet[..loud.len()], loud[..], "{size}");
+        // The end of the list may cut the last ones.
+        let under = loud.iter().filter(|row| row.intersects(alert)).count();
+        assert!(under <= 2, "{under} under {alert} on {size}");
+    }
+}
+
+#[test]
+fn u6_a_notice_moves_no_button_of_the_panel() {
+    for (size, touch) in [(vec2(1440.0, 860.0), false), (UPRIGHT, true), (SMALL, true)] {
+        let mut s = Stage::on(show(2), size, touch);
+        for n in 0..14 {
+            let wait = CueKind::Wait(fl_model::WaitCue { duration_ms: 1000 });
+            let add = Edit::AddButton {
+                index: n,
+                cue: NewCue::new(&format!("Door{n}"), wait),
+                page: String::new(),
+            };
+            s.live.apply(Command::Edit(add), s.now, &s.config);
+        }
+        s.tell();
+        s.settle();
+        if touch {
+            s.click("Show or hide the panel");
+        }
+        let places = |s: &Stage| {
+            let all = s.h.get_all_by_label_contains("Fire Door");
+            all.map(|node| node.rect()).collect::<Vec<_>>()
+        };
+        let before = places(&s);
+        assert_eq!(before.len(), 14);
+        s.lost = true;
+        s.tell();
+        s.settle();
+        assert_eq!(places(&s), before, "{size}");
+    }
 }
 
 #[test]

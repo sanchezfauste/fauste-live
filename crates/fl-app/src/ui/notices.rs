@@ -1,8 +1,8 @@
-//! The notices, in a place of their own that is always there (U6).
+//! The notices, at the end of the list while there is one (U6).
 
-use egui::{Align2, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Align2, Panel, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use fl_engine::director::EngineNotice;
+use fl_engine::director::{EngineNotice, OutputState};
 use fl_engine::listen::ListenNotice;
 use fl_link::{Device, LinkNotice, ToEngine};
 use fl_model::{Command, CueId, DeviceRef, Notice, Unsent};
@@ -12,6 +12,10 @@ use super::compact::Size;
 use super::screen::{Request, Screen};
 use super::view::{Link, News};
 use super::{theme, widgets};
+
+/// How tall they are, with the gap over them.
+const NOTICES: f32 = 58.0;
+const GAP: f32 = 7.0;
 
 /// In order: the gravest one first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -409,15 +413,36 @@ impl Screen {
         }
     }
 
-    pub(super) fn has_notices(&self) -> bool {
-        !self.all_notices().is_empty()
+    /// At the end of the list, or of what is open over it, and only while there
+    /// is something to say: what is above does not move (U6).
+    pub(super) fn notices_panel(&mut self, ui: &mut Ui) {
+        let all = self.all_notices();
+        self.is_noticed = !all.is_empty();
+        if all.is_empty() {
+            return;
+        }
+        let side = if self.size == Size::Wide { 12 } else { 8 };
+        Panel::bottom("notices")
+            .exact_size(NOTICES)
+            .show_separator_line(false)
+            .frame(super::screen::plain(side, 0))
+            .show(ui, |ui| {
+                let place = ui.max_rect();
+                let place = place.with_min_y(place.top() + GAP);
+                let builder = egui::UiBuilder::new().max_rect(place);
+                ui.scope_builder(builder, |ui| self.notices(ui, &all));
+            });
     }
 
-    pub(super) fn notices(&mut self, ui: &mut Ui) {
+    /// The room that a notice would take and now is not taken, for what must
+    /// not move when it comes.
+    pub(super) fn notices_room(&self) -> f32 {
+        if self.is_noticed { 0.0 } else { NOTICES }
+    }
+
+    fn notices(&mut self, ui: &mut Ui, all: &[Shown]) {
         let rect = ui.max_rect();
-        let all = self.all_notices();
         let Some(first) = all.first() else {
-            self.quiet(ui, rect);
             return;
         };
         let (fill, border, sign) = match first.gravity {
@@ -457,7 +482,7 @@ impl Screen {
                         self.action(ui, action, &mut asked);
                     }
                 }
-                let rest = if is_wide { all.get(1..) } else { Some(&*all) };
+                let rest = if is_wide { all.get(1..) } else { Some(all) };
                 if let Some(more) = rest.filter(|more| !more.is_empty()) {
                     let text = match is_wide {
                         true => self.tr.tn("notices-more", more.len()),
@@ -536,45 +561,15 @@ impl Screen {
         }
     }
 
-    /// With nothing to say, where the sound goes.
-    fn quiet(&self, ui: &Ui, rect: Rect) {
-        let painter = ui.painter();
-        painter.rect_filled(rect, 0.0, theme::PANEL);
-        let stroke = Stroke::new(1.0, theme::NEUTRAL_800);
-        painter.rect_stroke(rect, 0.0, stroke, StrokeKind::Inside);
-        let mut places: Vec<(String, Vec<String>)> = Vec::new();
-        for state in &self.view.state.outputs {
-            let mut outputs = self.view.show.outputs.iter();
-            let Some(output) = outputs.find(|output| output.id == state.output) else {
-                continue;
-            };
-            let name = if state.assigned {
-                output.name.clone()
-            } else {
-                self.tr.ta("output-unassigned", &[("output", &output.name)])
-            };
-            let device = self.device_name(&state.device, &state.device_name);
-            match places.iter_mut().find(|(known, _)| *known == device) {
-                Some((_, names)) => names.push(name),
-                None => places.push((device, vec![name])),
-            }
-        }
-        let mut text = self.tr.t("no-notices");
-        for (device, names) in places {
-            let args = [("outputs", &*names.join(", ")), ("device", &*device)];
-            text = format!("{text} · {}", self.tr.ta("outputs-on", &args));
-        }
-        let inside = rect.shrink2(vec2(15.0, 0.0));
-        let left = Align2::LEFT_CENTER;
-        widgets::line(
-            painter,
-            inside,
-            left,
-            &text,
-            theme::font(15.0),
-            theme::NEUTRAL_500,
-        );
-        widgets::say(ui, rect, "notice", &text);
+    /// Where an output leaves.
+    pub(super) fn place_of(&self, state: &OutputState, name: &str) -> String {
+        let name = match state.assigned {
+            true => name.to_owned(),
+            false => self.tr.ta("output-unassigned", &[("output", name)]),
+        };
+        let device = self.device_name(&state.device, &state.device_name);
+        let args = [("outputs", &*name), ("device", &*device)];
+        self.tr.ta("outputs-on", &args)
     }
 
     fn action(&self, ui: &mut Ui, action: &Action, asked: &mut Option<Asked>) {

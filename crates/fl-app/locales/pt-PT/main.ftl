@@ -371,7 +371,6 @@ output-lost = sem som
 output-muted = silenciada
 
 ## Notices
-no-notices = Sem avisos
 notices-all = { $n ->
     [one] Ver
    *[other] Ver { $n }

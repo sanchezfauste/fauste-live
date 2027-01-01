@@ -371,7 +371,6 @@ output-lost = senza suono
 output-muted = silenziata
 
 ## Notices
-no-notices = Nessun avviso
 notices-all = { $n ->
     [one] Vedilo
    *[other] Vedine { $n }

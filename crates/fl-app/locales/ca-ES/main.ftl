@@ -371,7 +371,6 @@ output-lost = sense so
 output-muted = silenciada
 
 ## Notices
-no-notices = Sense avisos
 notices-all = { $n ->
     [one] Mostra'l
    *[other] Mostra'n { $n }

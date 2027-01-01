@@ -80,6 +80,8 @@ impl Levels {
 struct Meter {
     output: OutputId,
     name: String,
+    /// Where it leaves.
+    place: String,
     lost: bool,
     muted: bool,
     levels: Levels,
@@ -100,9 +102,11 @@ impl Screen {
         let shown: Vec<Meter> = outputs
             .map(|state| {
                 let before = self.meters.get(&state.output);
+                let name = names.get(&state.output).cloned().unwrap_or_default();
                 Meter {
                     output: state.output,
-                    name: names.get(&state.output).cloned().unwrap_or_default(),
+                    place: self.place_of(state, &name),
+                    name,
                     lost: state.lost,
                     muted: self.view.patch.is_muted(state.output),
                     levels: Levels::after(before, &state.peaks, dt, self.now, hold),
@@ -154,7 +158,7 @@ impl Screen {
             (name.clone(), theme::NEUTRAL_200)
         };
         let text = egui::RichText::new(text).font(theme::font(13.0));
-        ui.label(text.color(colour));
+        ui.label(text.color(colour)).on_hover_text(&meter.place);
         let height = ui.available_height();
         // The figures of the scale are under the bars, where they fit.
         let has_scale = height >= BARS + LONG + FIGURE_TALL;

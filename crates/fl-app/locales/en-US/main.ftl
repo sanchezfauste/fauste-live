@@ -371,7 +371,6 @@ output-lost = no sound
 output-muted = muted
 
 ## Notices
-no-notices = No notices
 notices-all = { $n ->
     [one] See it
    *[other] See { $n }

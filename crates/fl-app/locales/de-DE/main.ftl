@@ -371,7 +371,6 @@ output-lost = kein Ton
 output-muted = stummgeschaltet
 
 ## Notices
-no-notices = Keine Hinweise
 notices-all = { $n ->
     [one] Ansehen
    *[other] { $n } ansehen

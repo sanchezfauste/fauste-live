@@ -371,7 +371,6 @@ output-lost = sen son
 output-muted = silenciada
 
 ## Notices
-no-notices = Sen avisos
 notices-all = { $n ->
     [one] Velo
    *[other] Ver { $n }

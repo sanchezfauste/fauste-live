@@ -238,6 +238,8 @@ pub struct Screen {
     pub(super) section: super::settings::Section,
     /// On a phone: the section is open, and not the list of them.
     pub(super) in_section: bool,
+    /// A notice is seen.
+    pub(super) is_noticed: bool,
     /// On a small screen: what goes before and after the cue is seen.
     pub(super) in_chain: bool,
     /// Whether the details take the place of the list, on a small screen.
@@ -313,6 +315,7 @@ impl Screen {
             tab: super::part::Tab::Part,
             section: super::settings::Section::default(),
             in_section: false,
+            is_noticed: false,
             in_chain: false,
             details: false,
             now: 0.0,
@@ -983,11 +986,6 @@ impl Screen {
             .show_separator_line(false)
             .frame(plain(12, 12))
             .show(ui, |ui| self.controls(ui));
-        Panel::top("notices")
-            .exact_size(58.0)
-            .show_separator_line(false)
-            .frame(plain(12, 0))
-            .show(ui, |ui| self.notices(ui));
         let boxed = Frame::new().fill(theme::PANEL).stroke(line);
         if let Some(width) = column {
             Panel::bottom("masters")
@@ -1017,6 +1015,7 @@ impl Screen {
         } else {
             self.sounding_strip(ui);
         }
+        self.notices_panel(ui);
         let free = ui.available_rect_before_wrap();
         // With the panel open there is no room for the details at its side.
         let floats = column.is_some()

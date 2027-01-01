@@ -279,7 +279,7 @@ fi
 
 # ------------------------------------------------------------------ scene
 # The rows of the list are 34 points high, in the order of the demo.
-row() { echo $((328 + 34 * $1)); }
+row() { echo $((270 + 34 * $1)); }
 read -r check mixer _ panel settings <<<"$buttons"
 
 # The forest on the screen, the overture, and the rain that waits. What moves
@@ -289,18 +289,18 @@ sleep 3
 park
 capture main-screen.png
 [[ $only == main ]] && exit 0
-capture guide/panel.png 438x294+645+282
-capture guide/sounding.png 335x310+1094+282
+capture guide/panel.png 438x352+645+224
+capture guide/sounding.png 335x368+1094+224
 click "$panel" 19
 park
-capture guide/list.png 1071x498+12+282
+capture guide/list.png 1071x556+12+224
 click "$mixer" 19
 park
 capture_window guide/mixer.png 700 330 6
 click "$mixer" 19
 
 # The details of a cue at the side, its menu, and those of other kinds.
-readonly DETAILS=352x528+731+282
+readonly DETAILS=352x586+731+224
 details() {
     click 400 "$(row "$2")"
     sleep 1
@@ -315,15 +315,15 @@ run xdotool key Escape
 sleep 0.5
 
 # Its window: the part, and then the level and the outputs.
-click 791 342
+click 791 284
 sleep 1
 park
 capture_window guide/cue-window.png 500 700 6
-read -r _ levels _ < <(labels 24 690 340 355) || die "no pages in the window of the cue"
-click "$levels" 347
+read -r _ levels _ < <(labels 24 690 282 297) || die "no pages in the window of the cue"
+click "$levels" 289
 park
 capture_window guide/cue-outputs.png 500 700 6
-click 653 309
+click 653 251
 
 details group 7
 details fade 10
@@ -334,10 +334,10 @@ details message 12
 click 100 "$(row 0)"
 
 # A button of the panel.
-click 1049 309
+click 1049 251
 click "$panel" 19
-click 700 400 3
-click 730 418
+click 700 342 3
+click 730 360
 sleep 1
 # What is only of a button is under the rest.
 run xdotool mousemove 250 720 click --repeat 12 5
@@ -349,7 +349,7 @@ click "$panel" 19
 # The settings: each section in its place of the list.
 click "$settings" 19
 section() {
-    click 200 $((347 + 29 * $2))
+    click 200 $((289 + 29 * $2))
     park
     capture_window "guide/$1.png" 200 700 6
 }
@@ -365,7 +365,7 @@ click "$settings" 19
 click "$mixer" 19
 park
 window 700 330 6
-click $((left + 60)) $((top + 437))
+click $((left + 60)) $((top + 451))
 click "$mixer" 19
 click "$check" 19
 sleep 2

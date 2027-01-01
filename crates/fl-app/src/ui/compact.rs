@@ -21,7 +21,6 @@ const PAUSE: f32 = 48.0;
 const STANDBY: f32 = 78.0;
 /// On a low screen: without the line that says what it is.
 const STANDBY_LOW: f32 = 56.0;
-const NOTICES: f32 = 52.0;
 /// The standby in one line, over what is open.
 const LINE: f32 = 26.0;
 /// From this height on, nothing of the show is covered by what is open.
@@ -85,7 +84,6 @@ impl Screen {
                 .show_separator_line(false)
                 .frame(plain(10, 4))
                 .show(ui, |ui| self.standby_card(ui, ui.max_rect()));
-            self.notices_panel(ui);
         }
         Panel::bottom("controls")
             .exact_size(go)
@@ -119,14 +117,8 @@ impl Screen {
                 }
                 let all = ui.available_rect_before_wrap().shrink2(vec2(8.0, 6.0));
                 let standby = all.with_max_y(all.top() + STANDBY);
-                let notices = Rect::from_min_size(
-                    standby.left_bottom() + vec2(0.0, 4.0),
-                    vec2(all.width(), NOTICES),
-                );
                 self.standby_card(ui, standby);
-                let place = egui::UiBuilder::new().max_rect(notices);
-                ui.scope_builder(place, |ui| self.notices(ui));
-                let rest = all.with_min_y(notices.bottom() + GAP);
+                let rest = all.with_min_y(standby.bottom() + GAP);
                 let place = egui::UiBuilder::new().max_rect(rest);
                 ui.scope_builder(place, |ui| self.compact_controls(ui));
             });
@@ -145,14 +137,6 @@ impl Screen {
             .show(ui, |ui| self.compact_bar(ui));
     }
 
-    fn notices_panel(&mut self, ui: &mut Ui) {
-        Panel::top("notices")
-            .exact_size(NOTICES)
-            .show_separator_line(false)
-            .frame(plain(8, 0))
-            .show(ui, |ui| self.notices(ui));
-    }
-
     fn sounding_panel(&mut self, ui: &mut Ui, height: f32) {
         Panel::bottom("sounding")
             .exact_size(height)
@@ -168,6 +152,7 @@ impl Screen {
             return;
         }
         self.selected_bar(ui);
+        self.notices_panel(ui);
         let frame = egui::Frame::new().fill(theme::PANEL).outer_margin(Margin {
             left: 8,
             right: 8,
@@ -188,8 +173,7 @@ impl Screen {
             });
     }
 
-    /// What is open, over the list. `alone`: nothing else says what GO fires,
-    /// nor what there is to know.
+    /// What is open, over the list. `alone`: nothing else says what GO fires.
     fn sheet(&mut self, ui: &mut Ui, alone: bool) {
         if alone {
             Panel::top("sheet-standby")
@@ -197,10 +181,8 @@ impl Screen {
                 .show_separator_line(false)
                 .frame(plain(10, 0))
                 .show(ui, |ui| self.standby_line(ui, ui.max_rect()));
-            if self.has_notices() {
-                self.notices_panel(ui);
-            }
         }
+        self.notices_panel(ui);
         let frame = egui::Frame::new()
             .fill(theme::SURFACE)
             .stroke(Stroke::new(1.0, theme::ACCENT_300))

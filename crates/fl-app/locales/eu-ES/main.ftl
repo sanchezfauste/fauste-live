@@ -371,7 +371,6 @@ output-lost = soinurik gabe
 output-muted = isilarazita
 
 ## Notices
-no-notices = Abisurik ez
 notices-all = { $n ->
     [one] Ikusi
    *[other] Ikusi { $n }

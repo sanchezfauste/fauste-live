@@ -374,7 +374,6 @@ output-lost = brak dźwięku
 output-muted = wyciszone
 
 ## Notices
-no-notices = Brak powiadomień
 notices-all = { $n ->
     [one] Zobacz
     [few] Zobacz { $n }

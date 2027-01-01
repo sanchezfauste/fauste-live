@@ -11,9 +11,10 @@ projector. You prepare a list of cues and press **GO** to play the next one.
 ![Main screen](../images/main-screen.png)
 
 From top to bottom, the window has the **bar** with the menus and the mode, the
-**controls** with GO, the **notices**, the **list**, and the level of the **outputs**. What
+**controls** with GO, the **list**, and the level of the **outputs**. What
 **sounds** now is at the right; in a small window, it is under the list.
-GO, the stops and the notices never move and nothing covers them.
+GO and the stops never move and nothing covers them. When there is something to know, a
+**notice** takes the end of the list, and nothing above it moves.
 
 | Page | What it covers |
 |---|---|
