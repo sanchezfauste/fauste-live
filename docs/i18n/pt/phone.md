@@ -9,9 +9,28 @@ mesmo GO, os mesmos ficheiros de espetáculo. Precisa do Android 10 ou posterior
 - Toque numa linha para a selecionar. Por baixo da lista, **Editar** abre os seus detalhes e
   **Pôr como próximo** prepara-a.
 - Os três botões de cima são o menu, o que se pode adicionar e o painel.
-- Para alterar vários cues ao mesmo tempo, selecione um, prima o botão com um visto e toque nos
-  outros.
+- O botão com três pontos tem tudo o resto que se pode fazer com essa linha: reproduzi-la,
+  duplicá-la, adicionar um fade por baixo, movê-la, dar-lhe uma cor…
+- Para alterar vários cues ao mesmo tempo, selecione um, escolha aí **Selecionar vários** e
+  toque nos outros.
+- Um cue que soa tem na sua linha o tempo que falta, numa caixa que se enche. Por baixo da lista
+  tem a sua forma de onda, o seu nível e os seus botões. Veem-se dois ao mesmo tempo e, se
+  houver mais, desloca-se por eles; no ensaio, toque na forma de onda para ir para outro
+  momento.
+- O botão do menu fica âmbar quando **Verificar** encontra algo que falharia.
 - De lado, os controlos ficam à esquerda e a lista à direita.
+- O que abrir, como o misturador, as definições ou os detalhes de um cue, fica sobre a lista e
+  ocupa todo o ecrã, exceto o **GO** e as paragens. Uma linha em cima diz o que está em espera
+  de GO, quantos soam e quanto tempo falta, e um aviso que chegue vê-se por baixo. A cruz, ou o
+  botão Voltar do telemóvel, regressa à lista. Num tablet cabe tudo ao mesmo tempo.
+- As definições são uma lista de secções: toque numa para a abrir, e na seta para voltar.
+
+## Com os dedos {#with-your-fingers}
+
+- Arraste um fader ao longo da sua calha, a partir de qualquer ponto: o nível começa onde estava
+  e nunca salta. Se o dedo o atravessar, a página desloca-se e o nível fica.
+- Toque num número para o escrever. Passar o dedo por cima não o altera.
+- Dois dedos aproximam a forma de onda, ou afastam-na.
 
 ## Os seus espetáculos {#your-shows}
 

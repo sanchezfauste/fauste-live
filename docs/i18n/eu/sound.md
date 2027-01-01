@@ -1,7 +1,7 @@
 # Soinu baten zatia
 
 Audio-cue baten xehetasunetan, **Konfiguratu…** aukerak haren leihoa irekitzen du,
-uhin-formarekin. Arrastatu markak edo idatzi denborak. Gurpilak uhin-forma hurbiltzen du, eta
+uhin-formarekin. Arrastatu markak edo idatzi denborak. Gurpilak, edo ukipen-pantaila batean bi hatzek, uhin-forma hurbiltzen du, eta
 **Ikusi osorik** aukerak lehengora itzultzen du.
 
 ![Audio-cue baten leihoa: begizta bat uhin-formaren gainean, eta haren mailaren lerroa](../../images/guide/cue-window.png)

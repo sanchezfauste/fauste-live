@@ -1,6 +1,6 @@
 # Fauste Live — Erabiltzailearen gida
 
-<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.3.0-11-gb3c2838, b3c2838 commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
+<div class="ai-notice" role="note">Gida hau AA bidez itzuli da ingelesezko gidatik (v0.4.0-10-ga26f662, a26f662 commit-a), eta akatsak izan ditzake. Desberdintasunik badago, ingelesezko bertsioak balio du. <a href="../index.html" hreflang="en">Irakurri ingelesezko jatorrizkoa</a></div>
 
 Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren proiektorearen irudiak eta bideoak. Cue-zerrenda bat prestatzen duzu, eta **GO** sakatzen duzu hurrengoak jo dezan.
 
@@ -10,10 +10,11 @@ Fauste Live-k zuzeneko ikuskizun baten soinu-cueak jaurtitzen ditu, eta haren pr
 
 ![Pantaila nagusia](../../images/main-screen.png)
 
-Goitik behera, leihoak **barra** du menuekin eta moduarekin, **kontrolak** GOrekin, **abisuak**,
-**zerrenda** eta **irteeren** maila. Orain **jotzen** ari dena eskuinean dago; leiho txiki batean,
-zerrendaren azpian. GO, gelditzeak eta abisuak ez dira inoiz mugitzen, eta ezerk ez ditu
-estaltzen.
+Goitik behera, leihoak **barra** du menuekin eta moduarekin, **kontrolak** GOrekin, **zerrenda**
+eta **irteeren** maila. Orain **jotzen** ari dena eskuinean dago; leiho txiki batean, zerrendaren
+azpian. GO eta gelditzeak ez dira inoiz mugitzen, eta ezerk ez ditu estaltzen. Zerbait jakin behar
+denean, **abisu** batek zerrendaren amaiera hartzen du, eta haren gainean dagoen ezer ez da
+mugitzen.
 
 | Orria | Zeri buruzkoa den |
 |---|---|

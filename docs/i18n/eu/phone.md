@@ -7,9 +7,29 @@ Android-erako Fauste Live programa bera da, pantaila txiki baterako antolatuta: 
 - **GO** eta bi gelditzeak beti leku berean daude, eta ukitzean berehala jokatzen dute.
 - Ukitu errenkada bat hautatzeko. Zerrendaren azpian, **Editatu** botoiak haren xehetasunak irekitzen ditu, eta **Jarri prest** botoiak prestatu egiten du.
 - Goiko hiru botoiak menua, gehi daitekeena eta panela dira.
-- Hainbat cue batera aldatzeko, hautatu bat, sakatu egiaztapen-marka duen botoia eta ukitu
-  besteak.
+- Hiru puntuko botoiak errenkada horrekin egin daitekeen gainerako guztia du: erreproduzitu,
+  bikoiztu, azpian itzaltze bat gehitu, mugitu, kolore bat eman…
+- Hainbat cue batera aldatzeko, hautatu bat, aukeratu hor **Hautatu hainbat** eta ukitu besteak.
+- Jotzen ari den cue batek geratzen den denbora du bere errenkadan, betetzen doan lauki batean.
+  Zerrendaren azpian uhin-forma, maila eta botoiak ditu. Bi ikusten dira batera, eta gehiago
+  badaude korritu egiten dituzu; entseguan, ukitu uhin-forma beste une batera joateko.
+- Menuaren botoia anbar kolorekoa jartzen da **Egiaztatu** aukerak huts egingo lukeen zerbait
+  aurkitzen duenean.
 - Etzanda, kontrolak ezkerrean daude eta zerrenda eskuinean.
+- Irekitzen duzuna, hala nola nahasgailua, ezarpenak edo cue baten xehetasunak, zerrendaren
+  gainean jartzen da eta pantaila osoa hartzen du, **GO** eta gelditzeak izan ezik. Goiko lerro
+  batek dio zer dagoen prest, zenbat ari diren jotzen eta zenbat geratzen den, eta iristen den
+  abisua azpian ikusten da. Gurutzeak, edo telefonoaren Atzera botoiak, zerrendara itzultzen du.
+  Tableta batean dena batera sartzen da.
+- Ezarpenak atalen zerrenda bat dira: ukitu bat irekitzeko, eta gezia itzultzeko.
+
+## Hatzekin {#with-your-fingers}
+
+- Arrastatu fader bat bere bidean zehar, edozein puntutatik: maila zegoen lekutik hasten da eta
+  ez du inoiz jauzirik egiten. Hatzak zeharkatzen badu, orria korritzen da eta maila bere
+  horretan geratzen da.
+- Ukitu zifra bat idazteko. Hatza gainetik pasatzeak ez du aldatzen.
+- Bi hatzekin uhin-forma hurbiltzen edo urruntzen duzu.
 
 ## Zure ikuskizunak {#your-shows}
 

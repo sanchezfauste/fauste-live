@@ -4,6 +4,7 @@
 
 GO startet den Cue auf **Standby** und setzt den nächsten dorthin. Die Pfeile nach oben und unten wählen einen anderen, und
 **Auf Standby setzen** in seinen Details tut dasselbe. Den Standby zu ändern, ändert nie, was erklingt.
+Die Liste folgt ihm, sodass immer zu sehen ist, was als Nächstes kommt.
 
 GO ist so gemacht, dass es nicht überrascht:
 

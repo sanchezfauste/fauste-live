@@ -34,6 +34,9 @@ spectacle.
 3. Le premier cue est **prêt**, en vert. Appuyez sur **GO**, ou sur la barre d'espace : il sonne, et
    le suivant devient prêt.
 4. **Fondu et arrêt général**, ou Échap, fait un fondu de tout et l'arrête. Échap deux fois arrête immédiatement.
+   Chaque cue qui sonne a son propre arrêt, avec le signe de ce qu'il fera : d'abord un fondu
+   et, pendant le fondu, un carré qui le coupe. Une bande sur le bouton montre ce qu'il reste du
+   fondu.
 5. Dans le menu qui porte le nom du spectacle, **Enregistrer sous…** lui donne un emplacement. Dès lors il
    s'enregistre tout seul après chaque modification.
 

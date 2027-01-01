@@ -5,6 +5,7 @@
 GO llança el cue **preparat** i en prepara el següent. Les fletxes amunt i avall en trien
 un altre, i **Prepara'l**, als seus detalls, fa el mateix. Canviar el cue preparat
 no canvia mai el que sona.
+La llista el segueix, de manera que sempre veus el que ve després.
 
 GO està fet per no donar sorpreses:
 

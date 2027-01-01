@@ -1,7 +1,7 @@
 # La parte di un suono
 
 Nei dettagli di un cue audio, **Configura…** apre la sua finestra, con la sua forma d'onda.
-Trascina i segni o scrivi i tempi. La rotella ingrandisce la forma d'onda, e **Vedila intera** la
+Trascina i segni o scrivi i tempi. La rotella, o due dita su uno schermo tattile, ingrandisce la forma d'onda, e **Vedila intera** la
 riporta com'era.
 
 ![La finestra di un cue audio: un loop sulla forma d'onda, e la linea del suo livello](../../images/guide/cue-window.png)

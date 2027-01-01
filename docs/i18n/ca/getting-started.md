@@ -34,6 +34,8 @@ El programa no s'actualitza mai sol. No instal·lis una versió nova el dia d'un
    prepara el següent.
 4. **Fos i atura-ho tot**, o Escape, fa un fos de tot i ho atura. Escape dos cops ho atura a
    l'instant.
+   Cada cue que sona té la seva pròpia aturada, amb el signe del que farà: primer fa un fos i,
+   mentre el fa, un quadrat que el talla. Una banda sobre el botó mostra quant queda del fos.
 5. Al menú amb el nom de l'espectacle, **Desa com a…** li dona un lloc. A partir
    d'aleshores es desa sol després de cada canvi.
 

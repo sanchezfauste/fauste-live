@@ -29,6 +29,9 @@ Het programma werkt zichzelf nooit bij. Installeer geen nieuwe versie op de dag 
 2. Druk op **Toevoegen**, **Audiobestanden…** en kies er een paar. Je kunt ze ook op de lijst neerzetten. Elk ervan is een cue.
 3. De eerste cue staat **stand-by**, in het groen. Druk op **GO**, of op de spatiebalk: hij klinkt, en de volgende gaat stand-by.
 4. **Uitfaden en alles stoppen**, of Escape, fadet alles uit en stopt het. Tweemaal Escape stopt meteen.
+   Elke cue die klinkt heeft zijn eigen stop, met het teken van wat die zal doen: eerst een fade
+   en, tijdens de fade, een vierkant dat hem afkapt. Een band over de knop toont hoeveel er van
+   de fade over is.
 5. In het menu met de naam van de show geeft **Opslaan als…** hem een plek. Vanaf dan wordt hij na elke wijziging vanzelf
    opgeslagen.
 

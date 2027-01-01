@@ -5,6 +5,7 @@
 O GO dispara o cue que está **em espera de GO** e põe lá o seguinte. As setas para cima e para
 baixo escolhem outro, e **Pôr como próximo**, nos seus detalhes, faz o mesmo. Mudar o próximo
 cue nunca altera o que soa.
+A lista segue-o, por isso vê sempre o que vem a seguir.
 
 O GO é feito para não dar surpresas:
 

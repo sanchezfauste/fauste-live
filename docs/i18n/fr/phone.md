@@ -9,9 +9,30 @@ fichiers de spectacle. Il demande Android 10 ou ultérieur.
 - Touchez une ligne pour la sélectionner. Sous la liste, **Modifier** ouvre ses détails et
   **Mettre en attente de GO** la prépare.
 - Les trois boutons du haut sont le menu, ce que l'on peut ajouter, et le panneau.
-- Pour modifier plusieurs cues à la fois, sélectionnez-en un, appuyez sur le bouton avec une
-  coche et touchez les autres.
+- Le bouton à trois points a tout le reste de ce que l'on peut faire avec cette ligne : la lire,
+  la dupliquer, ajouter un fondu dessous, la déplacer, lui donner une couleur…
+- Pour modifier plusieurs cues à la fois, sélectionnez-en un, choisissez-y **En sélectionner
+  plusieurs** et touchez les autres.
+- Un cue qui sonne a dans sa ligne le temps qui reste, dans un cadre qui se remplit. Sous la
+  liste, il a sa forme d'onde, son niveau et ses boutons. On en voit deux à la fois et, s'il y
+  en a plus, on les fait défiler ; en répétition, touchez la forme d'onde pour aller à un autre
+  moment.
+- Le bouton du menu devient ambre quand **Vérifier** trouve quelque chose qui échouerait.
 - À l'horizontale, les commandes sont à gauche et la liste à droite.
+- Ce que vous ouvrez, comme le mixage, les paramètres ou les détails d'un cue, se place sur la
+  liste et occupe tout l'écran, sauf **GO** et les arrêts. Une ligne au-dessus dit ce qui est
+  prêt, combien sonnent et combien de temps il reste, et un avis qui arrive se voit dessous. La
+  croix, ou le bouton Retour du téléphone, ramène à la liste. Une tablette a de la place pour
+  tout à la fois.
+- Les paramètres sont une liste de sections : touchez-en une pour l'ouvrir, et la flèche pour
+  revenir.
+
+## Avec les doigts {#with-your-fingers}
+
+- Faites glisser un fader le long de sa glissière, depuis n'importe quel point : le niveau part
+  d'où il était et ne saute jamais. Si le doigt le traverse, la page défile et le niveau reste.
+- Touchez un chiffre pour le saisir. Passer le doigt dessus ne le change pas.
+- Deux doigts rapprochent la forme d'onde, ou l'éloignent.
 
 ## Vos spectacles {#your-shows}
 

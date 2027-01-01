@@ -1,6 +1,6 @@
 # Fauste Live — Guía de usuario
 
-<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.3.0-11-gb3c2838, commit b3c2838) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
+<div class="ai-notice" role="note">Esta guía se ha traducido con IA a partir de la guía en inglés (v0.4.0-10-ga26f662, commit a26f662) y puede contener errores. Ante cualquier diferencia, vale la versión en inglés. <a href="../index.html" hreflang="en">Leer el original en inglés</a></div>
 
 Fauste Live lanza los cues de sonido de un espectáculo en directo, y las imágenes y vídeos de su
 proyector. Preparas una
@@ -15,9 +15,10 @@ lista de cues y pulsas **GO** para que suene el siguiente.
 ![Pantalla principal](../../images/main-screen.png)
 
 De arriba abajo, la ventana tiene la **barra** con los menús y el modo, los **controles** con GO,
-los **avisos**, la **lista** y el nivel de las **salidas**. Lo que **suena** ahora está a la
-derecha; en una ventana pequeña, debajo de la lista. GO, las paradas y los avisos no se mueven
-nunca y nada los tapa.
+la **lista** y el nivel de las **salidas**. Lo que **suena** ahora está a la derecha; en una
+ventana pequeña, debajo de la lista. GO y las paradas no se mueven nunca y nada los tapa. Cuando
+hay algo que saber, un **aviso** ocupa el final de la lista, y nada de lo que tiene encima se
+mueve.
 
 | Página | De qué trata |
 |---|---|

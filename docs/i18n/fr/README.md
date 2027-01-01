@@ -1,6 +1,6 @@
 # Fauste Live — Guide de l'utilisateur
 
-<div class="ai-notice" role="note">Ce guide a été traduit par IA à partir du guide en anglais (v0.3.0-11-gb3c2838, commit b3c2838) et peut contenir des erreurs. En cas de différence, la version anglaise fait foi. <a href="../index.html" hreflang="en">Lire l'original en anglais</a></div>
+<div class="ai-notice" role="note">Ce guide a été traduit par IA à partir du guide en anglais (v0.4.0-10-ga26f662, commit a26f662) et peut contenir des erreurs. En cas de différence, la version anglaise fait foi. <a href="../index.html" hreflang="en">Lire l'original en anglais</a></div>
 
 Fauste Live lance les cues sonores d'un spectacle vivant, et les images et vidéos de son
 projecteur. Vous préparez une liste de cues et
@@ -15,9 +15,10 @@ appuyez sur **GO** pour jouer le suivant.
 ![Écran principal](../../images/main-screen.png)
 
 De haut en bas, la fenêtre a la **barre** avec les menus et le mode, les **commandes** avec GO,
-les **avis**, la **liste** et le niveau des **sorties**. Ce qui **sonne** maintenant est à droite
-; dans une petite fenêtre, sous la liste. GO, les arrêts et les avis ne bougent jamais et rien ne
-les couvre.
+la **liste** et le niveau des **sorties**. Ce qui **sonne** maintenant est à droite ; dans une
+petite fenêtre, sous la liste. GO et les arrêts ne bougent jamais et rien ne les couvre. Quand il y
+a quelque chose à savoir, un **avis** occupe la fin de la liste, et rien de ce qui est au-dessus ne
+bouge.
 
 | Page | De quoi elle parle |
 |---|---|

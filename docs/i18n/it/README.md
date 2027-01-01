@@ -1,6 +1,6 @@
 # Fauste Live — Guida per l'utente
 
-<div class="ai-notice" role="note">Questa guida è stata tradotta con l'IA a partire dalla guida in inglese (v0.3.0-11-gb3c2838, commit b3c2838) e può contenere errori. In caso di differenze, vale la versione in inglese. <a href="../index.html" hreflang="en">Leggi l'originale in inglese</a></div>
+<div class="ai-notice" role="note">Questa guida è stata tradotta con l'IA a partire dalla guida in inglese (v0.4.0-10-ga26f662, commit a26f662) e può contenere errori. In caso di differenze, vale la versione in inglese. <a href="../index.html" hreflang="en">Leggi l'originale in inglese</a></div>
 
 Fauste Live lancia i cue sonori di uno spettacolo dal vivo, e le immagini e i video del suo
 proiettore. Prepari una lista di cue e premi
@@ -15,9 +15,9 @@ proiettore. Prepari una lista di cue e premi
 ![Schermata principale](../../images/main-screen.png)
 
 Dall'alto in basso, la finestra ha la **barra** con i menu e la modalità, i **controlli** con GO,
-gli **avvisi**, la **lista** e il livello delle **uscite**. Ciò che **suona** adesso è a destra;
-in una finestra piccola, sotto la lista. GO, gli arresti e gli avvisi non si muovono mai e nulla
-li copre.
+la **lista** e il livello delle **uscite**. Ciò che **suona** adesso è a destra; in una finestra
+piccola, sotto la lista. GO e gli arresti non si muovono mai e nulla li copre. Quando c'è qualcosa
+da sapere, un **avviso** occupa la fine della lista, e nulla di ciò che ha sopra si muove.
 
 | Pagina | Di cosa tratta |
 |---|---|

@@ -5,6 +5,7 @@
 GO dispara o cue **preparado** e prepara o seguinte. As frechas arriba e abaixo escollen
 outro, e **Preparar**, nos seus detalles, fai o mesmo. Cambiar o cue preparado nunca
 cambia o que soa.
+A lista ségueo, así que sempre ves o que vén despois.
 
 GO está feito para non dar sorpresas:
 

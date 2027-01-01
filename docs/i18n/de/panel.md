@@ -5,7 +5,7 @@ erreicht sie nie, und einen zu starten bewegt nie den Standby.
 
 **Panel** drücken, um es zu zeigen oder zu verbergen, und **+**, um Klänge hinzuzufügen. Jeder ist
 eine Schaltfläche, die beim Drücken wirkt; erneut gedrückt, während sie erklingt, stoppt sie mit
-einer Blende. Das Quadrat oben stoppt alles, was vom Panel erklingt, auf jeder Seite, und lässt
+einer Blende. Der Stopp oben stoppt alles, was vom Panel erklingt, auf jeder Seite, und lässt
 die Liste in Ruhe.
 
 ![Das Panel mit zwei Seiten](../../images/guide/panel.png)

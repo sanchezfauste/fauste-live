@@ -5,7 +5,7 @@ de la liste. GO ne les atteint jamais, et en lancer un ne change jamais le cue p
 
 Appuyez sur **Panneau** pour l'afficher ou le masquer, et sur **+** pour ajouter des sons. Chacun
 est un bouton, qui agit dès qu'on appuie dessus ; si on appuie encore pendant qu'il sonne, il
-s'arrête en fondu. Le carré du haut arrête tout ce qui sonne du panneau, sur toutes les pages, et
+s'arrête en fondu. L'arrêt du haut arrête tout ce qui sonne du panneau, sur toutes les pages, et
 ne touche pas à la liste.
 
 ![Le panneau, avec deux pages](../../images/guide/panel.png)

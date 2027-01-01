@@ -35,6 +35,9 @@ función.
    suena, y se prepara el siguiente.
 4. **Fundir y parar todo**, o Escape, baja todo con un fundido y lo para. Escape dos
    veces para al momento.
+   Cada cue que suena tiene su propio botón de parar, con el símbolo de lo que hará: primero
+   funde y, mientras funde, un cuadrado que lo corta. Una banda sobre el botón muestra cuánto
+   queda del fundido.
 5. En el menú con el nombre del espectáculo, **Guardar como…** le da un sitio. Desde
    entonces se guarda solo después de cada cambio.
 

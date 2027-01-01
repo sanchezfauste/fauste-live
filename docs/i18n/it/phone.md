@@ -9,9 +9,27 @@ stesso GO, gli stessi file di spettacolo. Richiede Android 10 o successivo.
 - Tocca una riga per selezionarla. Sotto la lista, **Modifica** apre i suoi dettagli e
   **Metti in standby** la prepara.
 - I tre pulsanti in alto sono il menu, ciò che si può aggiungere e il pannello.
-- Per cambiare più cue insieme, selezionane uno, premi il pulsante con il segno di spunta e
-  tocca gli altri.
+- Il pulsante con tre punti ha tutto il resto che si può fare con quella riga: riprodurla,
+  duplicarla, aggiungere sotto una dissolvenza, spostarla, darle un colore…
+- Per cambiare più cue insieme, selezionane uno, scegli lì **Selezionane più di uno** e tocca
+  gli altri.
+- Un cue che suona ha nella sua riga il tempo che resta, in un riquadro che si riempie. Sotto la
+  lista ha la sua forma d'onda, il suo livello e i suoi pulsanti. Se ne vedono due insieme e, se
+  sono di più, si scorrono; in prova, tocca la forma d'onda per andare a un altro momento.
+- Il pulsante del menu diventa ambra quando **Verifica** trova qualcosa che fallirebbe.
 - In orizzontale, i controlli sono a sinistra e la lista a destra.
+- Ciò che apri, come il mixer, le impostazioni o i dettagli di un cue, va sopra la lista e
+  occupa tutto lo schermo, tranne **GO** e gli arresti. Una riga in alto dice che cosa è in
+  standby, quanti suonano e quanto resta, e un avviso che arriva si vede sotto. La croce, o il
+  tasto Indietro del telefono, torna alla lista. Su un tablet c'è posto per tutto insieme.
+- Le impostazioni sono una lista di sezioni: toccane una per aprirla, e la freccia per tornare.
+
+## Con le dita {#with-your-fingers}
+
+- Trascina un fader lungo la sua guida, da qualsiasi punto: il livello parte da dov'era e non
+  salta mai. Se il dito lo attraversa, la pagina scorre e il livello resta.
+- Tocca una cifra per scriverla. Passarci sopra il dito non la cambia.
+- Due dita avvicinano la forma d'onda, o la allontanano.
 
 ## I tuoi spettacoli {#your-shows}
 

@@ -5,6 +5,7 @@
 GO lance le cue **prêt** et prépare le suivant. Les flèches haut et bas en choisissent un autre, et
 **Mettre en attente de GO**, dans ses détails, fait de même. Changer le cue prêt ne change jamais ce qui
 sonne.
+La liste le suit, si bien que vous voyez toujours ce qui vient ensuite.
 
 GO est fait pour ne pas surprendre :
 

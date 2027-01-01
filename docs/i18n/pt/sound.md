@@ -1,7 +1,7 @@
 # A parte de um som
 
 Nos detalhes de um cue de áudio, **Configurar…** abre a sua janela, com a sua forma de onda.
-Arraste as marcas ou escreva os tempos. A roda aproxima a forma de onda, e **Ver inteira**
+Arraste as marcas ou escreva os tempos. A roda, ou dois dedos num ecrã tátil, aproxima a forma de onda, e **Ver inteira**
 repõe-na.
 
 ![A janela de um cue de áudio: um loop sobre a forma de onda, e a linha do seu nível](../../images/guide/cue-window.png)

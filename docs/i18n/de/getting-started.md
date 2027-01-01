@@ -31,6 +31,9 @@ Das Programm aktualisiert sich nie von selbst. Installieren Sie keine neue Versi
 3. Der erste Cue ist auf **Standby**, in Grün. **GO** oder die Leertaste drücken: Er erklingt, und der nächste geht auf
    Standby.
 4. **Ausblenden und alles stoppen** oder Escape blendet alles aus und stoppt es. Zweimal Escape stoppt sofort.
+   Jeder Cue, der erklingt, hat seinen eigenen Stopp mit dem Zeichen dessen, was er tun wird:
+   zuerst blendet er aus, und während der Blende schneidet ein Quadrat ihn ab. Ein Band über der
+   Schaltfläche zeigt, wie viel von der Blende noch bleibt.
 5. Im Menü mit dem Namen der Show gibt **Speichern unter…** ihr einen Ort. Von da an wird sie nach jeder Änderung von selbst
    gespeichert.
 

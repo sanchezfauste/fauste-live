@@ -1,6 +1,6 @@
 # Fauste Live — Benutzerhandbuch
 
-<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.3.0-11-gb3c2838, Commit b3c2838) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
+<div class="ai-notice" role="note">Dieses Handbuch wurde mit KI aus dem englischen Handbuch übersetzt (v0.4.0-10-ga26f662, Commit a26f662) und kann Fehler enthalten. Bei Abweichungen gilt die englische Fassung. <a href="../index.html" hreflang="en">Das englische Original lesen</a></div>
 
 Fauste Live startet die Ton-Cues einer Live-Show und die Bilder und Videos ihres Projektors. Sie bereiten eine Liste von Cues vor und drücken **GO**, um den
 nächsten abzuspielen.
@@ -12,9 +12,10 @@ nächsten abzuspielen.
 ![Hauptfenster](../../images/main-screen.png)
 
 Von oben nach unten hat das Fenster die **Leiste** mit den Menüs und dem Modus, die **Bedienung**
-mit GO, die **Hinweise**, die **Liste** und den Pegel der **Ausgänge**. Was gerade **erklingt**,
-steht rechts; in einem kleinen Fenster unter der Liste. GO, die Stopps und die Hinweise bewegen
-sich nie, und nichts verdeckt sie.
+mit GO, die **Liste** und den Pegel der **Ausgänge**. Was gerade **erklingt**, steht rechts; in
+einem kleinen Fenster unter der Liste. GO und die Stopps bewegen sich nie, und nichts verdeckt
+sie. Gibt es etwas zu wissen, nimmt ein **Hinweis** das Ende der Liste ein, und nichts darüber
+bewegt sich.
 
 | Seite | Worum es geht |
 |---|---|

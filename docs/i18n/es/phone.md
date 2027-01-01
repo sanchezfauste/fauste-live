@@ -10,9 +10,27 @@ mismos cues, el mismo GO, los mismos archivos. Necesita Android 10 o posterior.
 - Toca una fila para seleccionarla. Debajo de la lista, **Editar** abre sus detalles y
   **Preparar** la deja a punto.
 - Los tres botones de arriba son el menú, lo que se puede añadir y el panel.
-- Para cambiar varios cues a la vez, selecciona uno, pulsa el botón con una marca y toca los
+- El botón con tres puntos tiene todo lo demás que se puede hacer con esa fila: reproducirla,
+  duplicarla, añadir un fundido debajo, moverla, darle un color…
+- Para cambiar varios cues a la vez, selecciona uno, elige ahí **Seleccionar varios** y toca los
   demás.
+- Un cue que suena tiene en su fila el tiempo que queda, en un recuadro que se llena. Debajo de
+  la lista tiene su forma de onda, su nivel y sus botones. Se ven dos a la vez y, si hay más, te
+  desplazas por ellos; en el ensayo, toca la forma de onda para ir a otro momento.
+- El botón del menú se pone ámbar cuando **Comprobar** encuentra algo que fallaría.
 - En horizontal, los controles están a la izquierda y la lista a la derecha.
+- Lo que abres, como el mezclador, los ajustes o los detalles de un cue, va encima de la lista y
+  ocupa toda la pantalla, salvo **GO** y los botones de parar. Una línea arriba dice qué está
+  preparado, cuántos suenan y cuánto queda, y un aviso que llega se ve debajo. La cruz, o el
+  botón Atrás del móvil, vuelve a la lista. En una tableta cabe todo a la vez.
+- Los ajustes son una lista de secciones: toca una para abrirla, y la flecha para volver.
+
+## Con los dedos {#with-your-fingers}
+
+- Arrastra un fader por su guía, desde cualquier punto: el nivel empieza donde estaba y nunca
+  salta. Si el dedo lo cruza, la página se desplaza y el nivel se queda igual.
+- Toca una cifra para escribirla. Pasar el dedo por encima no la cambia.
+- Con dos dedos acercas la forma de onda, o la alejas.
 
 ## Tus espectáculos {#your-shows}
 

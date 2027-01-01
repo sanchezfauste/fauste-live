@@ -7,9 +7,29 @@ Fauste Live voor Android is hetzelfde programma, ingedeeld voor een klein scherm
 - **GO** en de twee stops staan altijd op dezelfde plek, en werken zodra je ze aanraakt.
 - Raak een rij aan om hem te selecteren. Onder de lijst opent **Bewerken** zijn details, en **Stand-by zetten** bereidt hem voor.
 - De drie knoppen bovenaan zijn het menu, wat je kunt toevoegen, en het paneel.
-- Om meerdere cues tegelijk te wijzigen, selecteer je er een, druk je op de knop met het vinkje
-  en raak je de andere aan.
+- De knop met drie puntjes heeft al het andere dat je met die rij kunt doen: afspelen,
+  dupliceren, er een fade onder toevoegen, verplaatsen, een kleur geven…
+- Om meerdere cues tegelijk te wijzigen, selecteer je er een, kies je daar **Meerdere
+  selecteren** en raak je de andere aan.
+- Een cue die klinkt heeft in zijn rij de tijd die over is, in een vak dat zich vult. Onder de
+  lijst staan zijn golfvorm, zijn niveau en zijn knoppen. Je ziet er twee tegelijk, en zijn het
+  er meer, dan scrol je; raak in de repetitie de golfvorm aan om naar een ander moment te gaan.
+- De knop van het menu wordt amber als **Controle** iets vindt dat zou mislukken.
 - Liggend staat de bediening links en de lijst rechts.
+- Wat je opent, zoals de mixer, de instellingen of de details van een cue, komt over de lijst en
+  gebruikt het hele scherm, behalve **GO** en de stops. Een regel erboven zegt wat er stand-by
+  staat, hoeveel er klinkt en hoelang nog, en een melding die binnenkomt zie je eronder. Het
+  kruis, of de terugknop van de telefoon, gaat terug naar de lijst. Een tablet heeft plaats voor
+  alles tegelijk.
+- De instellingen zijn een lijst met onderdelen: raak er een aan om het te openen, en de pijl om
+  terug te gaan.
+
+## Met je vingers {#with-your-fingers}
+
+- Sleep een fader langs zijn sleuf, vanaf elk punt: het niveau begint waar het was en springt
+  nooit. Gaat je vinger er dwars overheen, dan scrolt de pagina en blijft het niveau.
+- Raak een getal aan om het te typen. Er met een vinger overheen gaan verandert het niet.
+- Met twee vingers haal je de golfvorm dichterbij, of verder weg.
 
 ## Je shows {#your-shows}
 
