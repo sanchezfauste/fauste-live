@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.5.0](https://github.com/sanchezfauste/fauste-live/compare/v0.4.0...v0.5.0) (2027-01-01)
+
+
+### Features
+
+* **ui:** a fade sweeps the button that began it, and what is paused blinks ([7312236](https://github.com/sanchezfauste/fauste-live/commit/7312236c4a6345b0d7f51668cc008018cae9b084))
+* **ui:** a phone shows of what sounds the same as a computer ([ae570bf](https://github.com/sanchezfauste/fauste-live/commit/ae570bf4319cc59be28a353dd388afe13c1d1d8b))
+* **ui:** a phone shows two sounds at once ([7b6e928](https://github.com/sanchezfauste/fauste-live/commit/7b6e928fb314c47eb5a300de2b0eaa8753d31a44))
+* **ui:** filled signs for pause and stop, and a list that looks ahead ([140cfb5](https://github.com/sanchezfauste/fauste-live/commit/140cfb5e8308f511ccbbe1f4807547015ce22c9a))
+* **ui:** phone screens for a finger, notices without a box and clearer stops ([a26f662](https://github.com/sanchezfauste/fauste-live/commit/a26f662e568aa88b19f39298e25281b32b3c7f6f))
+* **ui:** the notices take no room while there is none ([dbe79b1](https://github.com/sanchezfauste/fauste-live/commit/dbe79b1436007713c83f4dc5c5674c1fa1a8e1bb))
+* **ui:** what opens on a phone is over the list, with faders for a finger ([b983453](https://github.com/sanchezfauste/fauste-live/commit/b983453e59bdd76cbace32e30641ce46529aa2c3))
+
+
+### Bug Fixes
+
+* **deps:** zbus 5.19.3, without a deadlock of its services ([4854991](https://github.com/sanchezfauste/fauste-live/commit/48549910bbb1c84c9e8524feeab764d061a7d95c))
+
+
+### Documentation
+
+* the translations of the guide follow the English one ([9e662d2](https://github.com/sanchezfauste/fauste-live/commit/9e662d2d0a6fa0b39309d2b4caaa47c27fbdf7a9))
+* the translations of the guide follow the English one ([e823461](https://github.com/sanchezfauste/fauste-live/commit/e8234618d938add7552b7374c784bd4785c8b1c5))
+
 ## [0.4.0](https://github.com/sanchezfauste/fauste-live/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 
