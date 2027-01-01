@@ -627,7 +627,7 @@ impl Screen {
             None if line.asked => icon::HOURGLASS,
             None if line.shown => icon::PROJECTOR_SCREEN,
             // Where there is no column for the kind.
-            None if rect.width() < NARROW => fold_sign(line).unwrap_or(""),
+            None if rect.width() < NARROW && !is_scene => fold_sign(line).unwrap_or(line.sign),
             None => "",
         };
         // It keeps its place, but it does not count.
@@ -670,13 +670,23 @@ impl Screen {
             name.min.x += 18.0;
         }
         let is_narrow = rect.width() < NARROW;
+        // Where there are no columns, what runs is beside the time.
+        let mut running = line.clocks.running().filter(|_| is_narrow);
+        let (first, second) = (running.next(), running.next());
+        if let Some(second) = second {
+            let place = columns
+                .time
+                .translate(vec2(-columns.time.width() - 14.0, 0.0));
+            second.draw_left(ui, place);
+            name.max.x = place.left() - 10.0;
+        }
         let mut signs = match &line.chain {
             Some(chain) if is_narrow => chain.whole.clone(),
             Some(chain) => chain.rest.clone(),
             None => String::new(),
         };
         // On what it acts is seen also where its column is not.
-        if line.leads.is_some() && !is_narrow && rect.width() < ROOMY {
+        if line.leads.is_some() && rect.width() < ROOMY {
             signs = format!("{} {signs}", line.target.0).trim_end().to_owned();
         }
         if !signs.is_empty() {
@@ -715,6 +725,10 @@ impl Screen {
         if let Some(Some(folded)) = line.scene.or(line.group) {
             name.min.x += width + 14.0;
             self.draw_folded(ui, name, folded);
+        }
+        if let Some(first) = first {
+            first.draw_left(ui, columns.time);
+            return;
         }
         if is_narrow {
             let right = Align2::RIGHT_CENTER;
@@ -901,6 +915,29 @@ impl Screen {
     fn play(&mut self, cue: CueId, now: f64) {
         self.played = Some((cue, now));
         self.command(Command::Play(cue));
+    }
+
+    /// All that can be done with a row, for the button that opens it on a
+    /// phone (U18).
+    pub(super) fn more_menu(&mut self, ui: &mut Ui, selected: Selected) {
+        let show = self.view.show.clone();
+        let line = match selected {
+            Selected::Cue(id) => show.cue(id).map(|cue| {
+                let mut line = self.cue_line(cue, 0, (0, None));
+                let is_folded = self.folded_groups.contains(&id);
+                let is_group = matches!(cue.kind, CueKind::Group(_));
+                line.group = is_group.then(|| is_folded.then(Folded::default));
+                line
+            }),
+            Selected::Scene(id) => show.scene(id).map(|scene| scene_line(scene, None)),
+        };
+        let mut asked = Vec::new();
+        if let Some(line) = line {
+            self.row_menu(ui, &line, &mut asked);
+        }
+        for asked in asked {
+            self.attend_menu(ui, asked);
+        }
     }
 
     fn row_menu(&self, ui: &mut Ui, line: &Line, asked: &mut Vec<MenuItem>) {

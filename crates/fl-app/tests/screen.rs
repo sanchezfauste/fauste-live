@@ -891,6 +891,70 @@ fn u61_what_is_paused_blinks() {
 }
 
 #[test]
+fn u62_a_phone_shows_of_what_sounds_the_same_as_a_computer() {
+    // A tablet has the columns and the strip of a computer.
+    for size in SCREENS.into_iter().filter(|size| *size != TABLET) {
+        let mut s = Stage::on(show(12), size, true);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        s.peaks = vec![0.5, 0.3];
+        s.position = 80.0;
+        s.tell();
+        s.settle();
+        // In its row, what is left, in a box that fills.
+        let row = s.row("1.1 Overture").rect();
+        let shapes = &s.h.output().shapes;
+        let times = shapes
+            .iter()
+            .filter_map(|one| painted(&one.shape, "-02:00"));
+        let times: Vec<_> = times.collect();
+        assert!(times.iter().any(|time| row.contains_rect(*time)), "{size}");
+        assert_eq!(times.len(), 2, "and with what sounds, on {size}");
+        // Its card has all that the column of a computer has.
+        let played = shapes
+            .iter()
+            .any(|one| painted(&one.shape, "01:20 / 03:20").is_some());
+        assert!(played, "what it played on {size}");
+        for name in [
+            "Position of 1.1 Overture",
+            "Pause 1.1 Overture",
+            "Stop 1.1 Overture",
+        ] {
+            let place = s.place(name);
+            assert!(place.height() >= 30.0, "{name} on {size}: {place}");
+        }
+        assert_eq!(s.outside("sounding"), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn u62_over_what_is_open_on_a_phone_the_time_goes_on() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.h.get_by_role_and_label(Role::Button, "GO").click();
+    s.settle();
+    s.position = 80.0;
+    s.tell();
+    s.choose_in("Menu", "Mixer");
+    let shapes = &s.h.output().shapes;
+    assert!(
+        shapes
+            .iter()
+            .any(|one| painted(&one.shape, "-02:00").is_some())
+    );
+}
+
+#[test]
+fn u18_a_button_has_all_that_can_be_done_with_the_row() {
+    for size in SCREENS {
+        let mut s = Stage::phone(size);
+        s.click_row("1.1");
+        let before = s.live.show().cues.len();
+        s.choose_in("More actions", "Duplicate");
+        assert_eq!(s.live.show().cues.len(), before + 1, "{size}");
+    }
+}
+
+#[test]
 fn u60_what_comes_after_the_standby_is_seen() {
     for (size, touch) in [
         (vec2(1440.0, 860.0), false),
@@ -3842,6 +3906,28 @@ fn cut_words(shape: &egui::Shape, found: &mut Vec<String>) {
 }
 
 #[test]
+fn u5_the_names_of_the_stops_are_inside_of_them() {
+    for locale in LOCALES {
+        for size in SCREENS {
+            let mut s = Stage::phone(size);
+            s.config.interface.language = locale.tag.into();
+            s.send(ToInterface::Config(Box::new(s.config.clone())));
+            s.settle();
+            let tr = fl_app::ui::i18n::I18n::new(locale.tag);
+            for name in ["fade-stop", "panic"].map(|key| tr.t(key)) {
+                let button = s.h.get_by_label(&name).rect();
+                let mut shapes = s.h.output().shapes.iter();
+                let text = shapes.find_map(|one| painted(&one.shape, &name)).unwrap();
+                assert!(
+                    button.contains_rect(text),
+                    "{name} on {size}: {text} in {button}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn u5_no_word_is_cut_in_two() {
     let of = |tag: &'static str| {
         let mut found = Vec::new();
@@ -4941,7 +5027,7 @@ fn r51_several_are_not_changed_in_show() {
 fn u40_with_a_finger_each_touch_adds_a_row() {
     let mut s = Stage::phone(UPRIGHT);
     s.click_row("1.1");
-    s.click("Select several");
+    s.choose_in("More actions", "Select several");
     s.click_row("1.2");
     assert_eq!(s.selected(), ["1.1", "1.2"]);
     assert!(s.sees("2 cues"));
@@ -4965,7 +5051,7 @@ fn u40_selecting_several_fits_every_phone() {
         let mut s = Stage::phone(size);
         s.click_row("1.1");
         assert_eq!(s.outside("one"), Vec::<String>::new());
-        s.click("Select several");
+        s.choose_in("More actions", "Select several");
         assert_eq!(s.outside("several"), Vec::<String>::new());
     }
 }

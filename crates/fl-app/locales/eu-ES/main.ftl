@@ -24,6 +24,7 @@ menu-close = Itxi
 bar-menu = Menua
 row-edit = Editatu
 row-leave = Utzi hautapena
+row-more = Ekintza gehiago
 bar-add = Gehitu
 bar-outputs = Irteerak
 bar-mixer = Nahasgailua

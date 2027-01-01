@@ -422,8 +422,14 @@ impl Screen {
         let (label, colour) = self.standby_state(is_broken);
         let (mut left, mut right) = (rect, rect);
         if !self.view.state.voices.is_empty() {
-            right.min.x = rect.right() - rect.width() * 0.34;
+            right.min.x = rect.right() - rect.width() * 0.45;
             left.max.x = right.left() - 8.0;
+            // The one that ends first (U62).
+            if let Some(voice) = self.ends_first() {
+                let time = right.with_min_x(right.right() - 72.0);
+                self.time_left(ui, time, &voice);
+                right.max.x = time.left() - 10.0;
+            }
             self.sounding_title(ui, right);
         }
         let painter = ui.painter_at(left);

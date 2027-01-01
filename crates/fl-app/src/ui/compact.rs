@@ -5,6 +5,7 @@ use egui::{Align, Layout, Margin, Panel, Popup, Rect, Response, RichText, Stroke
 use egui_phosphor::regular as icon;
 use fl_model::{Command, Mode};
 
+use super::cards::SMALL_CARD;
 use super::controls::named;
 use super::screen::{Page, Screen, Selected, plain};
 use super::view::full_name;
@@ -27,6 +28,11 @@ const LINE: f32 = 26.0;
 const TABLET: f32 = 1000.0;
 /// From this width on, the sections of the settings are at its left.
 const TWO: f32 = 640.0;
+
+/// What sounds, with one card and its title.
+const SOUNDING_LOW: f32 = SMALL_CARD + 36.0;
+/// The levels of the outputs under it.
+const LEVELS: f32 = 32.0;
 
 /// How the parts are laid out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -94,7 +100,16 @@ impl Screen {
             self.sheet(ui, true);
             return;
         }
-        self.sounding_panel(ui, if is_low { 84.0 } else { 122.0 });
+        // A card, with the levels beside its title or under it (U62).
+        let sounding = if is_low {
+            SOUNDING_LOW
+        } else if screen.width() < TWO {
+            SOUNDING_LOW + LEVELS
+        } else {
+            // In one line each.
+            122.0
+        };
+        self.sounding_panel(ui, sounding);
         self.compact_middle(ui);
     }
 
@@ -126,7 +141,7 @@ impl Screen {
             self.sheet(ui, false);
             return;
         }
-        self.sounding_panel(ui, 84.0);
+        self.sounding_panel(ui, SOUNDING_LOW);
         self.compact_middle(ui);
     }
 
@@ -257,14 +272,26 @@ impl Screen {
     fn compact_bar(&mut self, ui: &mut Ui) {
         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
-            let menu = ui.button(icon::LIST);
+            // What the check found is seen without opening it (U62).
+            let fails = self.view.fails();
+            let (colour, says) = match fails {
+                _ if self.view.controls.is_some() => (theme::TEXT, String::new()),
+                0 => (theme::TEXT, String::new()),
+                fails => (theme::AMBER_TEXT, self.tr.tn("check-fails", fails)),
+            };
+            let menu = ui.button(RichText::new(icon::LIST).color(colour));
             named(&menu, &self.tr.t("bar-menu"));
-            self.compact_menu(ui, &menu, Self::whole_menu);
+            let menu = match says.is_empty() {
+                true => menu,
+                false => menu.on_hover_text(says),
+            };
+            let top = ui.max_rect().bottom() + 2.0;
+            self.compact_menu(&menu, top, Self::whole_menu);
             let own = self.view.controls.is_none();
             if own {
                 let add = ui.button(icon::PLUS);
                 named(&add, &self.tr.t("bar-add"));
-                self.compact_menu(ui, &add, |s, ui| s.when_open(ui, Self::add_menu));
+                self.compact_menu(&add, top, |s, ui| s.when_open(ui, Self::add_menu));
             }
             let panel = ui.button(icon::SQUARES_FOUR);
             named(&panel, &self.tr.t("panel-toggle"));
@@ -297,12 +324,11 @@ impl Screen {
     /// A menu of the bar, over the middle, where it covers no control.
     fn compact_menu(
         &mut self,
-        ui: &Ui,
         button: &Response,
+        top: f32,
         content: impl FnOnce(&mut Self, &mut Ui),
     ) {
         let (left, bottom) = (self.menu_room.left(), self.menu_room.bottom());
-        let top = ui.max_rect().bottom() + 2.0;
         Popup::menu(button).at_position(pos2(left, top)).show(|ui| {
             let height = (bottom - top - 24.0).max(120.0);
             // A menu is not as tall as it could be, unless it is told.
@@ -325,7 +351,13 @@ impl Screen {
             ("bar-settings", Page::Settings),
             ("menu-remote", Page::Remote),
         ] {
-            if ui.button(self.tr.t(key)).clicked() {
+            let mut text = RichText::new(self.tr.t(key));
+            let fails = self.view.fails();
+            if matches!(page, Page::Check) && fails > 0 {
+                let what = format!("{}  {} {fails}", text.text(), icon::WARNING);
+                text = RichText::new(what).color(theme::AMBER_TEXT);
+            }
+            if ui.button(text).clicked() {
                 match page {
                     Page::Check => self.open_check(),
                     page => self.open(page),
@@ -356,16 +388,14 @@ impl Screen {
                     }
                     if let Selected::Cue(cue) = selected
                         && !marking
+                        && ui.button(self.tr.t("cue-to-standby")).clicked()
                     {
-                        if ui.button(self.tr.t("cue-to-standby")).clicked() {
-                            self.command(Command::Standby(cue));
-                        }
-                        let mark = ui.button(icon::CHECK_SQUARE);
-                        named(&mark, &self.tr.t("cue-mark"));
-                        if mark.clicked() {
-                            self.start_marking(ui, cue);
-                        }
+                        self.command(Command::Standby(cue));
                     }
+                    let more = ui.button(icon::DOTS_THREE);
+                    named(&more, &self.tr.t("row-more"));
+                    let top = self.menu_room.top() + BAR + 2.0;
+                    self.compact_menu(&more, top, |s, ui| s.more_menu(ui, selected));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let close = ui.button(icon::X);
                         named(&close, &self.tr.t("row-leave"));

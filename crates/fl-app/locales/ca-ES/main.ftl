@@ -24,6 +24,7 @@ menu-close = Tanca
 bar-menu = Menú
 row-edit = Edita
 row-leave = Treu la selecció
+row-more = Més accions
 bar-add = Afegeix
 bar-outputs = Sortides
 bar-mixer = Mesclador

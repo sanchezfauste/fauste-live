@@ -24,6 +24,7 @@ menu-close = Sluiten
 bar-menu = Menu
 row-edit = Bewerken
 row-leave = Selectie verlaten
+row-more = Meer acties
 bar-add = Toevoegen
 bar-outputs = Uitgangen
 bar-mixer = Mixer

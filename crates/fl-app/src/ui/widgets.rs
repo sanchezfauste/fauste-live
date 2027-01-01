@@ -171,10 +171,25 @@ pub fn big_button(ui: &Ui, rect: Rect, says: &Says<'_>, look: &Look) -> Response
     };
     let inside = rect.shrink2(egui::vec2(6.0, 12.0));
     let width = inside.width() - beside;
-    let font = whole_words(painter, says.title, says.font.clone(), width);
-    let mut job = LayoutJob::simple(says.title.to_owned(), font, look.text, width);
-    job.halign = egui::Align::Center;
-    let title = painter.layout_job(job);
+    let mut font = whole_words(painter, says.title, says.font.clone(), width);
+    let lay = |font: FontId| {
+        let mut job = LayoutJob::simple(says.title.to_owned(), font, look.text, width);
+        job.halign = egui::Align::Center;
+        painter.layout_job(job)
+    };
+    let mut title = lay(font.clone());
+    // All its lines are inside of it, with what goes over and under them.
+    let mut room = rect.height() - 4.0;
+    if is_over && look.sign.is_some() {
+        room -= LARGE_SIGN + 2.0 * APART;
+    }
+    if !says.caption.is_empty() {
+        room -= APART + 16.0;
+    }
+    while title.size().y > room && font.size > 8.0 {
+        font.size -= 1.0;
+        title = lay(font.clone());
+    }
     let small = painter.layout_no_wrap(says.caption.to_owned(), theme::font(13.0), look.text);
     let mut height = title.size().y;
     if !says.caption.is_empty() {

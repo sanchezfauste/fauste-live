@@ -9,11 +9,18 @@ cues, the same GO, the same show files. It needs Android 10 or later.
 - Touch a row to select it. Below the list, **Edit** opens its details and **Put on
   standby** prepares it.
 - The three buttons at the top are the menu, what can be added, and the panel.
-- To change several cues at once, select one, press the button with a tick and touch the others.
+- The button with three dots has all the rest that can be done with that row: play it,
+  duplicate it, add a fade below, move it, give it a colour…
+- To change several cues at once, select one, choose **Select several** there and touch
+  the others.
+- A cue that sounds has the time that is left in its row, in a box that fills. Under the
+  list it has its waveform, its level and its buttons; in Rehearsal, touch the waveform to
+  go to another moment.
+- The button of the menu turns amber when **Check** finds something that would fail.
 - On its side, the controls are on the left and the list on the right.
 - What you open, such as the mixer, the settings or the details of a cue, goes over the
   list and uses the whole screen, except **GO** and the stops. A line above it says what is
-  on standby and how much sounds, and a notice that arrives is seen under it. The cross,
+  on standby, how much sounds and how long is left, and a notice that arrives is seen under it. The cross,
   or the Back of the phone, returns to the list. A tablet has room for everything at once.
 - The settings are a list of sections: touch one to open it, and the arrow to go back.
 
