@@ -94,7 +94,7 @@ impl Screen {
         let mut title = Rect::from_min_size(inside.min, vec2(inside.width(), 16.0));
         // Where there is no room, the levels are beside the title.
         let row = match inside.width() < NARROW {
-            true => SMALL_CARD,
+            true => 2.0 * SMALL_CARD,
             false => self.strip_row(),
         };
         let is_low = inside.height() < row + 40.0;
@@ -123,6 +123,13 @@ impl Screen {
         let shown = self.view.projected();
         let above = usize::from(shown.is_some());
         if list.width() < NARROW {
+            // There is more under the two that are seen.
+            let all = voices.len() + others + usize::from(listening.is_some()) + above;
+            if all > 2 {
+                let (align, font) = (Align2::RIGHT_CENTER, theme::font(14.0));
+                let sign = icon::CARET_DOUBLE_DOWN;
+                widgets::line(ui.painter(), title, align, sign, font, theme::NEUTRAL_200);
+            }
             self.small_cards(ui, list, &voices);
             self.meters(ui, meters);
             return;

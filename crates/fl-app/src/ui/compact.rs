@@ -29,8 +29,9 @@ const TABLET: f32 = 1000.0;
 /// From this width on, the sections of the settings are at its left.
 const TWO: f32 = 640.0;
 
-/// What sounds, with one card and its title.
-const SOUNDING_LOW: f32 = SMALL_CARD + 36.0;
+/// What sounds, with two cards and their title. It is as tall with one or
+/// none, so that no button moves when a sound begins.
+const SOUNDING_LOW: f32 = 2.0 * SMALL_CARD + 36.0;
 /// The levels of the outputs under it.
 const LEVELS: f32 = 32.0;
 
@@ -100,14 +101,14 @@ impl Screen {
             self.sheet(ui, true);
             return;
         }
-        // A card, with the levels beside its title or under it (U62).
+        // Two cards, with the levels beside its title or under it (U62).
         let sounding = if is_low {
             SOUNDING_LOW
         } else if screen.width() < TWO {
             SOUNDING_LOW + LEVELS
         } else {
-            // In one line each.
-            122.0
+            // Two also, in one line each.
+            SOUNDING_LOW + LEVELS + 8.0
         };
         self.sounding_panel(ui, sounding);
         self.compact_middle(ui);

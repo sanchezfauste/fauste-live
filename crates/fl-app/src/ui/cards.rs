@@ -17,8 +17,10 @@ const ROOM: f32 = 1260.0;
 pub(super) const MASTERS: f32 = 52.0;
 
 /// A cue that sounds, on a phone: who it is over its waveform, and its
-/// controls.
-pub(super) const SMALL_CARD: f32 = 76.0;
+/// controls beside.
+pub(super) const SMALL_CARD: f32 = 46.0;
+const SMALL_BUTTON: f32 = 40.0;
+const SMALL_METER: f32 = 5.0;
 
 const GAP: f32 = 6.0;
 const PAD: f32 = 9.0;
@@ -206,17 +208,30 @@ impl Screen {
             true => &STOPS,
             false => &SOUNDS,
         };
-        // Who it is, what it played, and what is left.
-        let title = card.with_max_y(card.top() + 26.0);
-        let time = title.with_min_x(title.right() - 74.0);
-        self.time_left(ui, time, voice);
-        let mut name = title.with_max_x(time.left() - 10.0);
-        if let Some(played) = &voice.played {
-            let (align, font) = (Align2::RIGHT_CENTER, theme::font(13.0));
-            let painter = ui.painter();
-            let width = widgets::line(painter, name, align, played, font, theme::NEUTRAL_200);
-            name.max.x -= width + 8.0;
+        // The controls, always in the same places.
+        let row = card.shrink2(vec2(0.0, 3.0));
+        let place = |n: f32| {
+            let x = row.right() - SMALL_BUTTON * n - 6.0 * (n - 1.0);
+            Rect::from_min_size(pos2(x, row.top()), vec2(SMALL_BUTTON, row.height()))
+        };
+        let (stop, pause, again) = (place(1.0), place(2.0), place(3.0));
+        if !voice.stopping {
+            self.repeat_voice(ui, again, voice);
+            self.pause_voice(ui, pause, voice);
         }
+        self.stop_voice(ui, stop, voice);
+        let mut free = row.with_max_x(again.left() - 8.0);
+        if voice.looping != Looping::No && !voice.stopping {
+            let leave = free.with_min_x(free.right() - SMALL_BUTTON);
+            self.leave_loop(ui, leave, icon::SIGN_OUT, voice);
+            free.max.x = leave.left() - 8.0;
+        }
+
+        // Who it is, and what is left.
+        let title = free.with_max_y(free.top() + 18.0);
+        let time = title.with_min_x(title.right() - 62.0);
+        self.time_left(ui, time, voice);
+        let mut name = title.with_max_x(time.left() - 8.0);
         let (left, font) = (Align2::LEFT_CENTER, theme::semibold(15.0));
         if !voice.number.is_empty() {
             let (painter, number) = (ui.painter(), &voice.number);
@@ -227,30 +242,17 @@ impl Screen {
         widgets::line(ui.painter(), name, left, &voice.name, font, theme::TEXT);
         self.tell_voice(&response, voice);
 
-        // The controls, always in the same places.
-        let row = Rect::from_min_max(
-            pos2(card.left(), title.bottom() + 2.0),
-            pos2(card.right(), card.bottom() - 4.0),
-        );
-        let place = |n: f32| {
-            let x = row.right() - 44.0 * n - 6.0 * (n - 1.0);
-            Rect::from_min_size(pos2(x, row.top()), vec2(44.0, row.height()))
-        };
-        let (stop, pause, again) = (place(1.0), place(2.0), place(3.0));
-        if !voice.stopping {
-            self.repeat_voice(ui, again, voice);
-            self.pause_voice(ui, pause, voice);
+        // How far it is, what it played, and its level.
+        let mut under = free.with_min_y(title.bottom() + 1.0);
+        if let Some(played) = &voice.played
+            && under.width() >= 150.0
+        {
+            let (align, font) = (Align2::RIGHT_CENTER, theme::font(12.0));
+            let painter = ui.painter();
+            let width = widgets::line(painter, under, align, played, font, theme::NEUTRAL_200);
+            under.max.x -= width + 8.0;
         }
-        self.stop_voice(ui, stop, voice);
-        let mut free = row.with_max_x(again.left() - 8.0);
-        if voice.looping != Looping::No && !voice.stopping {
-            let leave = free.with_min_x(free.right() - 44.0);
-            self.leave_loop(ui, leave, icon::SIGN_OUT, voice);
-            free.max.x = leave.left() - 8.0;
-        }
-
-        // How far it is, and its level.
-        let bar = free.with_max_y(free.bottom() - METER - 2.0);
+        let bar = under.with_max_y(under.bottom() - SMALL_METER - 1.0);
         let painter = ui.painter().clone();
         painter.rect_filled(bar, 0.0, theme::BG);
         let done = voice.done.unwrap_or(0.0);
@@ -264,7 +266,7 @@ impl Screen {
             self.seek(ui, bar, voice, span);
         }
         if let Some(levels) = self.voice_meters.get(&voice.voice) {
-            let meter = free.with_min_y(free.bottom() - METER);
+            let meter = under.with_min_y(under.bottom() - SMALL_METER);
             let who = format!("{} {}", voice.number, voice.name);
             let id = ui.scope_id().with(("meter", voice.voice));
             let response = ui.interact(meter, id, Sense::hover());

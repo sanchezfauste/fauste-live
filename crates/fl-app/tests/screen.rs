@@ -928,6 +928,42 @@ fn u62_a_phone_shows_of_what_sounds_the_same_as_a_computer() {
 }
 
 #[test]
+fn u62_two_that_sound_are_seen_whole_and_none_moves() {
+    for size in SCREENS {
+        let mut s = Stage::on(show(12), size, true);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        let alone = s.place("Stop 1.1 Overture");
+        s.now += Duration::from_secs(1);
+        s.h.get_by_role_and_label(Role::Button, "GO").click();
+        s.settle();
+        assert_eq!(s.live.voices().len(), 2);
+        assert_eq!(s.place("Stop 1.1 Overture"), alone, "on {size}");
+        let go = s.place("GO");
+        for who in ["1.1 Overture", "1.2 Rain"] {
+            for what in ["Stop", "Pause"] {
+                let button = s.place(&format!("{what} {who}"));
+                assert!(
+                    button.width() >= 39.5 && button.height() >= 39.5,
+                    "{button}"
+                );
+                if size != SIDEWAYS {
+                    assert!(button.bottom() <= go.top(), "{what} {who} on {size}");
+                }
+            }
+        }
+        let [one, two] = ["1.1 Overture", "1.2 Rain"].map(|who| s.place(&format!("Stop {who}")));
+        assert!(one.bottom() < two.top(), "one under the other");
+        // Nothing is hidden by the end of the list of what sounds.
+        let mut ends =
+            s.h.output().shapes.iter().filter_map(|shape| {
+                painted(&shape.shape, "1.2").map(|text| (text, shape.clip_rect))
+            });
+        assert!(ends.any(|(text, clip)| text.top() > alone.top() && clip.bottom() >= two.bottom() - 1.0), "{size}");
+    }
+}
+
+#[test]
 fn u62_over_what_is_open_on_a_phone_the_time_goes_on() {
     let mut s = Stage::phone(UPRIGHT);
     s.h.get_by_role_and_label(Role::Button, "GO").click();

@@ -14,7 +14,8 @@ cues, the same GO, the same show files. It needs Android 10 or later.
 - To change several cues at once, select one, choose **Select several** there and touch
   the others.
 - A cue that sounds has the time that is left in its row, in a box that fills. Under the
-  list it has its waveform, its level and its buttons; in Rehearsal, touch the waveform to
+  list it has its waveform, its level and its buttons. Two are seen at once, and with more
+  you scroll them; in Rehearsal, touch the waveform to
   go to another moment.
 - The button of the menu turns amber when **Check** finds something that would fail.
 - On its side, the controls are on the left and the list on the right.
