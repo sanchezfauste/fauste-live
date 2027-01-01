@@ -409,6 +409,10 @@ impl Screen {
         }
     }
 
+    pub(super) fn has_notices(&self) -> bool {
+        !self.all_notices().is_empty()
+    }
+
     pub(super) fn notices(&mut self, ui: &mut Ui) {
         let rect = ui.max_rect();
         let all = self.all_notices();

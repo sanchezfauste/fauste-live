@@ -13,9 +13,7 @@ use super::{theme, widgets};
 
 impl Screen {
     pub(super) fn outputs(&mut self, ui: &mut Ui) {
-        let title = self.tr.t("outputs-title");
         ui.set_max_width(ui.available_width().min(760.0));
-        self.page_title(ui, &title);
         let (label, name) = (self.tr.t("field-show-name"), self.view.show.name.clone());
         self.text_field(ui, Field::ShowName, &label, &name, 1);
         let place = match &self.view.path {

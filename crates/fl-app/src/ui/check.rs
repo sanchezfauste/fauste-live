@@ -51,7 +51,6 @@ impl Screen {
     }
 
     pub(super) fn check_page(&mut self, ui: &mut Ui) {
-        self.page_title(ui, &self.tr.t("check-title"));
         let problems = self.view.problems.clone();
         let fails = problems.iter().filter(|problem| problem.fails()).count();
         let (sign, text, colour) = match (fails, problems.len()) {

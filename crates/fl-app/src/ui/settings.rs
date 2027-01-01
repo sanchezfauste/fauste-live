@@ -4,6 +4,7 @@ use egui::{ComboBox, DragValue, Ui};
 use egui_phosphor::regular as icon;
 use fl_model::{Config, ControlAction, ControlConfig, Place, ScreenRef, Trigger};
 
+use super::compact::Size;
 use super::i18n::LOCALES;
 use super::keys::Action;
 use super::screen::{Capturing, Page, Screen};
@@ -163,6 +164,7 @@ impl Screen {
     pub(super) fn open_section(&mut self, section: Section) {
         self.section = section;
         self.open(Page::Settings);
+        self.in_section = true;
     }
 
     fn has_section(&self, section: Section) -> bool {
@@ -177,6 +179,8 @@ impl Screen {
     /// The window of the settings: its sections, and the one that is chosen.
     /// The outputs are the first of them.
     pub(super) fn sections(&mut self, ui: &mut Ui) {
+        // There is nothing to go back from: both are seen.
+        self.in_section = false;
         let line = egui::Stroke::new(1.0, theme::NEUTRAL_800);
         egui::Panel::left("sections")
             .exact_size(SECTIONS)
@@ -192,7 +196,7 @@ impl Screen {
                 egui::ScrollArea::vertical()
                     .id_salt("sections")
                     .auto_shrink(false)
-                    .show(ui, |ui| self.section_list(ui));
+                    .show(ui, |ui| self.section_list(ui, true));
             });
         egui::CentralPanel::default()
             .frame(egui::Frame::new().inner_margin(egui::Margin {
@@ -214,8 +218,13 @@ impl Screen {
             });
     }
 
-    fn section_list(&mut self, ui: &mut Ui) {
-        let tall = if self.touch { 40.0 } else { 27.0 };
+    /// `marks`: the one that is seen beside them.
+    fn section_list(&mut self, ui: &mut Ui, marks: bool) {
+        let tall = match self.size {
+            Size::Wide if self.touch => 40.0,
+            Size::Wide => 27.0,
+            _ => 48.0,
+        };
         let one = |ui: &mut Ui, is_seen: bool, sign: &str, text: &str| {
             let button = egui::Button::selectable(is_seen, format!("{sign}  {text}"))
                 .truncate()
@@ -231,23 +240,36 @@ impl Screen {
             self.open(Page::Outputs);
         }
         for (section, sign, text) in Section::ALL {
-            let is_seen = !is_outputs && self.section == section;
+            let is_seen = marks && !is_outputs && self.section == section;
             if self.has_section(section) && one(ui, is_seen, sign, &self.tr.t(text)) {
                 self.open_section(section);
             }
         }
     }
 
-    /// All of them, one after another, on a small screen.
+    /// On a phone: the list of them, and then the one that is chosen (U58).
     pub(super) fn settings(&mut self, ui: &mut Ui) {
-        let title = self.tr.t("settings-title");
-        ui.set_max_width(ui.available_width().min(560.0));
-        self.page_title(ui, &title);
-        for (section, _, _) in Section::ALL {
-            if self.has_section(section) {
-                self.section(ui, section);
-            }
-        }
+        let id = match self.in_section {
+            true => ("section", self.section as u8),
+            false => ("sections", 0),
+        };
+        egui::ScrollArea::vertical()
+            .id_salt(id)
+            .auto_shrink(false)
+            .show(ui, |ui| {
+                self.leave_bar(ui);
+                match self.in_section {
+                    true => self.section(ui, self.section),
+                    false => self.section_list(ui, false),
+                }
+            });
+    }
+
+    /// Its name, if one is open on a phone.
+    pub(super) fn open_section_name(&self) -> Option<String> {
+        let mut all = Section::ALL.iter();
+        let (_, _, name) = all.find(|(section, _, _)| *section == self.section)?;
+        (self.page == Page::Settings && self.in_section).then(|| self.tr.t(name))
     }
 
     fn section(&mut self, ui: &mut Ui, section: Section) {
@@ -421,7 +443,7 @@ impl Screen {
                 let port = DragValue::new(&mut control.osc_port)
                     .range(1024..=65_535)
                     .update_while_editing(false);
-                ui.add(port).labelled_by(label);
+                widgets::number(ui, port).labelled_by(label);
             });
             ui.checkbox(&mut control.osc_network, self.tr.t("control-network"));
             if control.osc_network {
@@ -548,7 +570,7 @@ impl Screen {
                     .range(range.clone())
                     .suffix(*unit)
                     .update_while_editing(false);
-                ui.add(number).labelled_by(label);
+                widgets::number(ui, number).labelled_by(label);
             });
             let value = *place(&mut config);
             self.change_config(|config| *place(config) = value);

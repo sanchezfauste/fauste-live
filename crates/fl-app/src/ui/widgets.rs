@@ -2,8 +2,8 @@
 
 use egui::text::{LayoutJob, TextWrapping};
 use egui::{
-    Align2, Color32, FontId, Painter, PointerButton, Rect, Response, Role, Sense, Stroke,
-    StrokeKind, Ui, WidgetInfo, pos2,
+    Align2, Color32, DragValue, FontId, Painter, PointerButton, Rect, Response, Role, Sense,
+    Stroke, StrokeKind, Ui, WidgetInfo, pos2,
 };
 use fl_model::Level;
 
@@ -165,6 +165,78 @@ fn whole_words(painter: &Painter, text: &str, font: FontId, width: f32) -> FontI
 pub fn say(ui: &Ui, rect: Rect, part: &str, text: &str) {
     let response = ui.interact(rect, ui.scope_id().with(part), Sense::hover());
     response.widget_info(|| WidgetInfo::labeled(Role::Label, true, text));
+}
+
+/// A number that is typed, or dragged with the pointer. A finger that goes over
+/// it scrolls, and never changes it (U58).
+pub fn number(ui: &mut Ui, value: DragValue<'_>) -> Response {
+    if !theme::is_for_fingers(ui.ctx()) {
+        return ui.add(value);
+    }
+    let response = ui.add(value.speed(0.0));
+    if response.dragged() {
+        scroll(ui, response.drag_delta());
+    }
+    response
+}
+
+/// Takes what scrolls with the finger.
+pub fn scroll(ui: &Ui, by: egui::Vec2) {
+    ui.scroll_with_delta_animation(by, egui::style::ScrollAnimation::none());
+}
+
+/// A button with a sign alone, never narrower than it is tall.
+pub fn sign(ui: &Ui, sign: &str) -> egui::Button<'static> {
+    let side = ui.spacing().interact_size.y;
+    egui::Button::new(sign.to_owned()).min_size(egui::Vec2::splat(side))
+}
+
+/// Some choices side by side, as wide as all the room: a long text takes more
+/// lines. Returns the one that is chosen now.
+pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, now: T, all: &[(T, String)]) -> Option<T> {
+    const GAP: f32 = 4.0;
+    let count = all.len().max(1) as f32;
+    let wide = ((ui.available_width() - GAP * (count - 1.0)) / count).floor();
+    let painter = ui.painter().clone();
+    let texts = all.iter().map(|(tab, text)| {
+        let colour = if *tab == now {
+            theme::TEXT
+        } else {
+            theme::NEUTRAL_200
+        };
+        let font = whole_words(&painter, text, theme::font(13.0), wide - 10.0);
+        let mut job = LayoutJob::simple(text.clone(), font, colour, wide - 10.0);
+        job.halign = egui::Align::Center;
+        painter.layout_job(job)
+    });
+    let texts: Vec<_> = texts.collect();
+    let tall = texts.iter().map(|text| text.size().y).fold(0.0, f32::max);
+    let size = egui::vec2(wide, (tall + 14.0).max(44.0));
+    let mut chosen = None;
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = GAP;
+        for ((tab, name), text) in all.iter().zip(texts) {
+            let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+            let is_now = *tab == now;
+            response.widget_info(|| WidgetInfo::selected(Role::Button, true, is_now, name));
+            let (fill, line) = match is_now {
+                true => (theme::ACCENT_900, theme::ACCENT_300),
+                false => (theme::NEUTRAL_900, theme::NEUTRAL_700),
+            };
+            painter.rect_filled(rect, 0.0, fill);
+            let line = match response.has_focus() {
+                true => Stroke::new(2.0, theme::ACCENT_300),
+                false => Stroke::new(1.0, line),
+            };
+            painter.rect_stroke(rect, 0.0, line, StrokeKind::Inside);
+            let top = rect.center().y - text.size().y / 2.0;
+            painter.galley(pos2(rect.center().x, top), text, theme::TEXT);
+            if response.clicked() {
+                chosen = Some(*tab);
+            }
+        }
+    });
+    chosen
 }
 
 /// The small title over a field.

@@ -2416,6 +2416,175 @@ fn u57_the_fader_and_the_meter_of_a_strip_are_as_tall() {
     }
 }
 
+/// A finger that goes from one place to another in several steps.
+fn swipe(s: &mut Stage, from: egui::Pos2, by: egui::Vec2) {
+    s.h.drag_at(from);
+    s.h.step();
+    for step in 1..=10 {
+        s.h.hover_at(from + by * step as f32 / 10.0);
+        s.h.step();
+    }
+    s.h.drop_at(from + by);
+    s.settle();
+}
+
+#[test]
+fn u58_on_a_phone_what_opens_covers_all_but_the_controls() {
+    for size in [UPRIGHT, SMALL, SIDEWAYS] {
+        let mut s = Stage::phone(size);
+        let before = s.controls();
+        let list = s.row("1.1").rect().top();
+        s.choose_in("Menu", "Mixer");
+        assert_eq!(s.controls(), before, "{size}");
+        // It begins over the list, where the bar was.
+        let close = s.rect_of("Back to the list");
+        assert!(close.top() < 48.0 && close.top() < list, "{close} {size}");
+        assert!(close.width() >= 40.0 && close.height() >= 40.0, "{close}");
+        // What GO would fire is always said.
+        assert!(s.sees("Overture"), "{size}");
+        // A notice that arrives is seen over it.
+        s.lost = true;
+        s.tell();
+        s.settle();
+        assert_eq!(s.h.get_all_by_role(Role::Alert).count(), 1, "{size}");
+        assert_eq!(s.controls(), before, "{size}");
+        s.click("Back to the list");
+        assert_eq!(s.row("1.1").rect().top(), list, "{size}");
+        s.lost = false;
+        s.tell();
+        s.settle();
+        s.click_row("1.1");
+        s.click("Edit");
+        assert!(s.place("Close the details").top() < 48.0, "{size}");
+        assert_eq!(s.controls(), before, "{size}");
+    }
+}
+
+#[test]
+fn u58_the_faders_are_for_a_finger() {
+    for (size, least) in [
+        (UPRIGHT, 260.0),
+        (SMALL, 130.0),
+        (SIDEWAYS, 110.0),
+        (TABLET, 400.0),
+    ] {
+        let mut s = Stage::phone(size);
+        s.choose_in("Menu", "Mixer");
+        let fader = s.h.get_by_role_and_label(Role::Slider, "Level of Main");
+        let fader = fader.rect();
+        assert!(fader.height() >= least, "{fader} on {size}");
+        assert!(fader.width() >= 56.0, "{fader} on {size}");
+        s.click("Back to the list");
+        s.click_row("1.1");
+        s.click("Edit");
+        let fader = s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+        assert!(fader.height() >= 56.0, "{fader} on {size}");
+        if size.x < 560.0 {
+            // All the width: its figure is over it.
+            assert!(fader.width() >= size.x - 60.0, "{fader} on {size}");
+        }
+        s.click("Configure…");
+        for tab in ["Level and outputs", "What it does to the others"] {
+            s.click(tab);
+            s.fits(tab);
+        }
+    }
+}
+
+#[test]
+fn u58_a_finger_that_scrolls_moves_no_level() {
+    let mut s = Stage::phone(SMALL);
+    s.click_row("1.1");
+    s.click("Edit");
+    let level = |s: &Stage| match &s.live.show().cues[0].kind {
+        CueKind::Audio(audio) => audio.level,
+        _ => panic!("not audio"),
+    };
+    let slider = |s: &Stage| s.h.get_by_role_and_label(Role::Slider, "Level").rect();
+    let before = slider(&s);
+    swipe(&mut s, before.center(), vec2(18.0, -90.0));
+    assert_eq!(level(&s), Level::UNITY);
+    let after = slider(&s);
+    assert!(after.top() < before.top() - 40.0, "{before} {after}");
+    // Along it, it is a fader.
+    swipe(&mut s, after.center(), vec2(-80.0, 10.0));
+    assert!(level(&s).db() < -3.0);
+    // Nor does a figure change under a finger that goes over it.
+    let now = level(&s);
+    let figure = s.h.get_by_role_and_label(Role::SpinButton, "Level").rect();
+    swipe(&mut s, figure.center(), vec2(20.0, 60.0));
+    assert_eq!(level(&s), now);
+}
+
+#[test]
+fn u58_the_settings_of_a_phone_are_one_section_at_a_time() {
+    for size in [UPRIGHT, SMALL, SIDEWAYS] {
+        let mut s = Stage::phone(size);
+        s.choose_in("Menu", "Settings");
+        assert!(!s.sees("Fade of the stops"), "{size}");
+        let section = s.rect_of("GO and times");
+        assert!(section.height() >= 48.0, "{section}");
+        s.reach("GO and times");
+        assert!(s.sees("Fade of the stops"), "{size}");
+        // One step back, by the key of the system or by the arrow.
+        assert!(s.h.state_mut().back());
+        s.settle();
+        assert!(!s.sees("Fade of the stops"), "{size}");
+        s.reach("GO and times");
+        s.click("Settings");
+        s.reach("Files");
+        s.fits("files");
+        s.click("Back to the list");
+        assert!(s.sees("Overture"));
+    }
+}
+
+#[test]
+fn u58_two_fingers_bring_the_waveform_near() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Edit");
+    s.click("Configure…");
+    let wave = s.place("Waveform");
+    let end = |s: &Stage| s.h.query_by_label_contains("End: ").is_some();
+    assert!(end(&s));
+    let touch = |s: &mut Stage, id: u64, phase, x: f32| {
+        s.h.event(egui::Event::Touch {
+            device_id: egui::TouchDeviceId(1),
+            id: egui::TouchId(id),
+            phase,
+            pos: pos2(wave.left() + x, wave.center().y),
+            force: None,
+        });
+    };
+    touch(&mut s, 1, egui::TouchPhase::Start, 40.0);
+    touch(&mut s, 2, egui::TouchPhase::Start, 80.0);
+    s.h.step();
+    for step in 1..=10 {
+        touch(&mut s, 1, egui::TouchPhase::Move, 40.0 - step as f32 * 3.0);
+        touch(&mut s, 2, egui::TouchPhase::Move, 80.0 + step as f32 * 12.0);
+        s.h.step();
+    }
+    assert!(!end(&s), "the end is out of what is seen");
+}
+
+#[test]
+fn u19_the_marks_of_the_waveform_are_for_a_finger() {
+    let mut s = Stage::phone(UPRIGHT);
+    s.click_row("1.1");
+    s.click("Edit");
+    s.click("Configure…");
+    for mark in ["Start: ", "End: "] {
+        let hands = s.h.get_all_by_role(Role::Slider);
+        let named = |node: &egui_kittest::Node<'_>| {
+            let label = node.accesskit_node().label();
+            label.is_some_and(|label| label.starts_with(mark))
+        };
+        let hand = hands.filter(named).map(|node| node.rect()).next().unwrap();
+        assert!(hand.width() >= 40.0 && hand.height() >= 40.0, "{hand}");
+    }
+}
+
 #[test]
 fn u17_the_levels_of_the_outputs_are_over_the_controls() {
     for size in SCREENS {

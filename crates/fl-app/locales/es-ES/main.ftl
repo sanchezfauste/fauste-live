@@ -316,7 +316,7 @@ point-remove = Quitar el punto { $n }
 part-fit = Verla entera
 part-play = Reproducir
 part-invalid = Algunos de estos valores no se pueden reproducir y se ignoran: comprueba que el inicio va antes que el fin y que cada bucle está entre los dos, sin pisar otro, y no dura menos de 0,05 s.
-part-help = Arrastra las marcas o escribe los tiempos. La rueda acerca y aleja. Lo que ya suena no cambia hasta que se vuelva a lanzar. En ensayo, un clic lleva ahí al cue que suena.
+part-help = Arrastra las marcas o escribe los tiempos. La rueda, o dos dedos, acercan y alejan. Lo que ya suena no cambia hasta que se vuelva a lanzar. En ensayo, un clic lleva ahí al cue que suena.
 
 ## The panel
 panel-title = Panel

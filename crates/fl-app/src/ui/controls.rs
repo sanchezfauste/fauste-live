@@ -1,7 +1,7 @@
 //! The bar of the show, and its controls: GO, the standby cue and the stops
 //! (U3).
 
-use egui::{Align, Align2, Layout, Rect, Response, RichText, Ui, pos2, vec2};
+use egui::{Align, Align2, Color32, Layout, Rect, Response, RichText, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_link::ToEngine;
 use fl_model::{Command, Edit, Mode};
@@ -165,6 +165,7 @@ impl Screen {
     pub(super) fn open(&mut self, page: Page) {
         self.capturing = None;
         self.page = page;
+        self.in_section = false;
         if page == Page::Outputs {
             self.ask(Request::Engine(ToEngine::Devices));
         }
@@ -383,22 +384,46 @@ impl Screen {
         widgets::pressed(ui, &response)
     }
 
+    fn standby_state(&self, is_broken: bool) -> (String, Color32) {
+        if is_broken {
+            return (self.tr.t("standby-broken"), theme::AMBER);
+        }
+        match self.view.enters_in() {
+            Some(left) => {
+                let left = widgets::time(left.ceil());
+                let enters = self.tr.ta("standby-enters", &[("time", &left)]);
+                (enters, theme::STANDBY_LIGHT)
+            }
+            None => (self.tr.t("standby"), theme::STANDBY_TEXT),
+        }
+    }
+
+    /// What GO fires and how much sounds, over what is open on a phone (U58).
+    pub(super) fn standby_line(&mut self, ui: &mut Ui, rect: Rect) {
+        let show = self.view.show.clone();
+        let cue = self.view.state.standby.and_then(|id| show.cue(id));
+        let is_broken = cue.is_some_and(|cue| self.view.broken(cue.id).is_some());
+        let (label, colour) = self.standby_state(is_broken);
+        let (mut left, mut right) = (rect, rect);
+        if !self.view.state.voices.is_empty() {
+            right.min.x = rect.right() - rect.width() * 0.34;
+            left.max.x = right.left() - 8.0;
+            self.sounding_title(ui, right);
+        }
+        let painter = ui.painter_at(left);
+        let (align, font) = (Align2::LEFT_CENTER, theme::semibold(12.0));
+        left.min.x += widgets::line(&painter, left, align, &label, font, colour) + 8.0;
+        let name = cue.map(super::view::full_name).unwrap_or_default();
+        let font = theme::semibold(15.0);
+        widgets::line(&painter, left, align, &name, font, theme::TEXT);
+        widgets::say(ui, left, "standby", &format!("{label}: {name}"));
+    }
+
     pub(super) fn standby_card(&mut self, ui: &mut Ui, rect: Rect) {
         let show = self.view.show.clone();
         let cue = self.view.state.standby.and_then(|id| show.cue(id));
         let broken = cue.and_then(|cue| self.view.broken(cue.id));
-        let (label, colour) = if broken.is_some() {
-            (self.tr.t("standby-broken"), theme::AMBER)
-        } else {
-            match self.view.enters_in() {
-                Some(left) => {
-                    let left = widgets::time(left.ceil());
-                    let enters = self.tr.ta("standby-enters", &[("time", &left)]);
-                    (enters, theme::STANDBY_LIGHT)
-                }
-                None => (self.tr.t("standby"), theme::STANDBY_TEXT),
-            }
-        };
+        let (label, colour) = self.standby_state(broken.is_some());
         let mut spoken = label.clone();
         let painter = ui.painter_at(rect);
         let mut top = rect.top();

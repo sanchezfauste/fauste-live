@@ -167,4 +167,13 @@ pub fn for_fingers(ctx: &egui::Context) {
         style.spacing.icon_width = 22.0;
         style.interaction.interact_radius = 8.0;
     });
+    ctx.data_mut(|data| data.insert_temp(egui::Id::unique(FINGERS), true));
+}
+
+const FINGERS: &str = "for-fingers";
+
+/// Whether [`for_fingers`] was applied.
+pub fn is_for_fingers(ctx: &egui::Context) -> bool {
+    let id = egui::Id::unique(FINGERS);
+    ctx.data(|data| data.get_temp(id)).unwrap_or(false)
 }

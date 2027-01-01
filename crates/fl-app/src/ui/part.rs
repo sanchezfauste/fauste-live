@@ -1,6 +1,6 @@
 //! The part of a file that a cue plays, on its waveform (U14).
 
-use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, CursorIcon, DragValue, Rect, Sense, Stroke, Ui, Vec2, pos2, vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
     Command, CueId, CueKind, DRAWN_SILENCE_DB, Level, Loop, MOST_LOOPS, Part, Point,
@@ -9,12 +9,12 @@ use fl_model::{
 
 use crate::shapes::Subject;
 
+use super::compact::Size;
 use super::controls::named;
 use super::editor::time_field;
 use super::fader;
 use super::floating::Room;
 use super::screen::{Page, Screen, Selected};
-use super::view::full_name;
 use super::{theme, widgets};
 
 const HEIGHT: f32 = 190.0;
@@ -162,8 +162,7 @@ impl Screen {
             return;
         }
         self.page = Page::Part(id);
-        let name = self.view.show.cue(id).map(full_name).unwrap_or_default();
-        let title = self.tr.ta("part-title", &[("cue", &name)]);
+        let title = self.open_name();
         let room = Room {
             free,
             // The details stay in view, at its right.
@@ -186,6 +185,14 @@ impl Screen {
         ];
         if self.tab == Tab::Picture && !is_video {
             self.tab = Tab::Part;
+        }
+        if self.size != Size::Wide {
+            let tabs = tabs.into_iter();
+            let tabs = tabs.filter(|(tab, _)| *tab != Tab::Picture || is_video);
+            let tabs: Vec<_> = tabs.map(|(tab, key)| (tab, self.tr.t(key))).collect();
+            self.tab = widgets::tabs(ui, self.tab, &tabs).unwrap_or(self.tab);
+            ui.add_space(8.0);
+            return;
         }
         ui.horizontal_wrapped(|ui| {
             for (tab, key) in tabs {
@@ -217,16 +224,12 @@ impl Screen {
                 ..Seen::default()
             };
         }
-        if !self.is_window() {
-            let title = self.tr.ta("part-title", &[("cue", &full_name(&cue))]);
-            self.page_title(ui, &title);
-        }
         let is_video = audio.picture.is_some() || fl_video::is_video(&audio.file);
         self.part_tabs(ui, is_video);
         if self.tab != Tab::Part {
             self.when_open(ui, |s, ui| {
                 // A level is not easier to take on a longer line.
-                ui.set_max_width(560.0);
+                ui.set_max_width(ui.available_width().min(560.0));
                 match s.tab {
                     Tab::Outputs => s.outputs_editor(ui, id, audio),
                     Tab::Picture => s.picture_editor(ui, id, audio),
@@ -264,7 +267,12 @@ impl Screen {
     fn waveform(&mut self, ui: &mut Ui, id: CueId, old: &Part, part: &Part, length: f64) {
         // The bar that scrolls the page is over its right edge, and would take
         // the marks of the end.
-        let size = vec2((ui.available_width() - 16.0).max(1.0), HEIGHT);
+        let tall = match self.size {
+            // The half of what is seen, so that its figures are too.
+            Size::Sideways => HEIGHT.min(ui.clip_rect().height() * 0.5).max(110.0),
+            _ => HEIGHT,
+        };
+        let size = vec2((ui.available_width() - 16.0).max(1.0), tall);
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
         let name = self.tr.t("part-wave");
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Image, true, &name));
@@ -397,7 +405,10 @@ impl Screen {
             let tab = Rect::from_min_size(pos2(left, y), vec2(14.0, STRIP));
             painter.rect_filled(tab, 0.0, colour);
             let hand = ui.interact(
-                tab.expand2(vec2(4.0, 0.0)),
+                match self.touch {
+                    true => tab.expand2(vec2(14.0, 11.0)),
+                    false => tab.expand2(vec2(4.0, 0.0)),
+                },
                 ui.scope_id().with(("mark", mark)),
                 if self.view.is_locked() {
                     Sense::hover()
@@ -440,6 +451,17 @@ impl Screen {
             }
             let aside = f64::from(scroll.x / rect.width()) * (to - from);
             (from, to) = (from - aside, to - aside);
+        }
+        // Two fingers bring it near, and take it aside.
+        let fingers = ui.input(|i| i.multi_touch());
+        if let Some(fingers) = fingers.filter(|fingers| rect.contains(fingers.center_pos)) {
+            let wide = to - from;
+            let part = f64::from((fingers.center_pos.x - rect.left()) / rect.width());
+            let new = wide / f64::from(fingers.zoom_delta.max(0.01));
+            let new = new.clamp(CLOSEST, length);
+            from += (wide - new) * part;
+            from -= f64::from(fingers.translation_delta.x / rect.width()) * new;
+            to = from + new;
         }
         let wide = (to - from).clamp(CLOSEST, length);
         from = from.clamp(0.0, length - wide);
@@ -535,8 +557,8 @@ impl Screen {
                     }
                     if let Some(times) = &mut looped.times {
                         let label = widgets::field_label(ui, &name("loop-times"));
-                        ui.add(DragValue::new(times).range(1..=9999).speed(0.05))
-                            .labelled_by(label);
+                        let times = DragValue::new(times).range(1..=9999).speed(0.05);
+                        widgets::number(ui, times).labelled_by(label);
                     }
                 });
                 let remove = ui.button(icon::X);
@@ -613,7 +635,8 @@ impl Screen {
                 true => Sense::hover(),
                 false => Sense::drag(),
             };
-            let area = Rect::from_center_size(center, vec2(18.0, 18.0));
+            let area =
+                Rect::from_center_size(center, Vec2::splat(if self.touch { 40.0 } else { 18.0 }));
             let hand = ui.interact(area, ui.scope_id().with(("point", index)), sense);
             let n = (index + 1).to_string();
             let name = self.tr.ta("point-at", &[("n", &n)]);

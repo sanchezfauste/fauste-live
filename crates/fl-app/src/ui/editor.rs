@@ -1,6 +1,6 @@
 //! The details of the row that is selected (U2).
 
-use egui::{ComboBox, DragValue, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
+use egui::{ComboBox, DragValue, RichText, Sense, Stroke, StrokeKind, Ui, Vec2};
 use egui_phosphor::regular as icon;
 use fl_model::{
     AtEnd, AudioCue, Button, Channels, Clears, Colour, Command, Cue, CueId, CueKind, Curve, Duck,
@@ -8,6 +8,7 @@ use fl_model::{
     Scene, ScreenText, Send, StillCue, StopCue, StopTarget, TextPlace, Then, WaitCue,
 };
 
+use super::compact::Size;
 use super::controls::named;
 use super::screen::{Field, Request, Screen, Selected};
 use super::view::full_name;
@@ -39,7 +40,7 @@ impl Screen {
             };
             ui.label(RichText::new(title).font(theme::semibold(16.0)));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let close = ui.button(icon::X);
+                let close = ui.add(widgets::sign(ui, icon::X));
                 named(&close, &self.tr.t("editor-close"));
                 if close.clicked() {
                     self.selected = None;
@@ -65,20 +66,24 @@ impl Screen {
         if let Some(cues) = several {
             let area = egui::ScrollArea::vertical().id_salt("several");
             area.auto_shrink(false).show(ui, |ui| {
+                self.leave_bar(ui);
                 self.when_open(ui, |s, ui| s.several_editor(ui, &cues));
             });
             return;
         }
         let area = egui::ScrollArea::vertical().id_salt(("editor", selected));
-        area.auto_shrink(false).show(ui, |ui| match selected {
-            Selected::Cue(id) => {
-                if let Some(cue) = self.view.show.cue(id).cloned() {
-                    self.cue_editor(ui, &cue);
+        area.auto_shrink(false).show(ui, |ui| {
+            self.leave_bar(ui);
+            match selected {
+                Selected::Cue(id) => {
+                    if let Some(cue) = self.view.show.cue(id).cloned() {
+                        self.cue_editor(ui, &cue);
+                    }
                 }
-            }
-            Selected::Scene(id) => {
-                if let Some(scene) = self.view.show.scene(id).cloned() {
-                    self.when_open(ui, |s, ui| s.scene_editor(ui, &scene));
+                Selected::Scene(id) => {
+                    if let Some(scene) = self.view.show.scene(id).cloned() {
+                        self.when_open(ui, |s, ui| s.scene_editor(ui, &scene));
+                    }
                 }
             }
         });
@@ -89,6 +94,10 @@ impl Screen {
         let button = self.view.show.button(id).cloned();
         let in_panel = button.is_some();
         ui.horizontal_wrapped(|ui| {
+            if self.size != Size::Wide {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.spacing_mut().button_padding.x = 8.0;
+            }
             // Its file is in the other computer.
             let own = self.view.controls.is_none();
             if own && cue.file().is_some() {
@@ -114,8 +123,15 @@ impl Screen {
             } else {
                 "cue-remove"
             };
-            let remove = egui::Button::new(self.tr.t(says));
-            if ui.add_enabled(silent, remove).clicked() {
+            let text = self.tr.t(says);
+            // On a small screen all of them are in one row.
+            let remove = match self.size == Size::Wide || is_group {
+                true => egui::Button::new(&text),
+                false => widgets::sign(ui, icon::TRASH),
+            };
+            let remove = ui.add_enabled(silent, remove);
+            named(&remove, &text);
+            if remove.clicked() {
                 self.remove_cue(id);
             }
             if is_group && !in_panel {
@@ -136,6 +152,27 @@ impl Screen {
     fn cue_fields(&mut self, ui: &mut Ui, cue: &Cue, button: Option<&Button>) {
         let id = cue.id;
         ui.add_space(4.0);
+        // On a small screen in two parts, each with little to scroll (U58).
+        let all = self.size == Size::Wide;
+        if !all {
+            let parts = [(false, "editor-cue"), (true, "field-chain")];
+            let parts = parts.map(|(part, key)| (part, self.tr.t(key)));
+            let chosen = widgets::tabs(ui, self.in_chain, &parts);
+            self.in_chain = chosen.unwrap_or(self.in_chain);
+        }
+        if all || !self.in_chain {
+            self.own_fields(ui, cue, button);
+        }
+        if all || self.in_chain {
+            if !matches!(cue.kind, CueKind::GoTo(_)) {
+                self.chain_editor(ui, cue, button.is_some());
+            }
+            self.settings_editor(ui, Some(id), &[id]);
+        }
+    }
+
+    fn own_fields(&mut self, ui: &mut Ui, cue: &Cue, button: Option<&Button>) {
+        let id = cue.id;
         let number = (Field::CueNumber(id), &*cue.number);
         self.title_fields(ui, number, (Field::CueName(id), &cue.name));
         // The level is what is touched most.
@@ -173,10 +210,6 @@ impl Screen {
         if turn.on_hover_text(self.tr.t("field-off-more")).changed() {
             self.change_cue(id, |cue| cue.off = off);
         }
-        if !matches!(cue.kind, CueKind::GoTo(_)) {
-            self.chain_editor(ui, cue, button.is_some());
-        }
-        self.settings_editor(ui, Some(id), &[id]);
     }
 
     /// The number and the name, side by side.
@@ -199,7 +232,7 @@ impl Screen {
             (icon::ARROW_UP, "move-up", true),
             (icon::ARROW_DOWN, "move-down", false),
         ] {
-            let button = ui.button(sign);
+            let button = ui.add(widgets::sign(ui, sign));
             named(&button, &self.tr.t(key));
             if button.clicked() {
                 if let Selected::Cue(cue) = selected {
@@ -219,12 +252,17 @@ impl Screen {
     ) -> Option<Option<Colour>> {
         let mut new = None;
         widgets::field_label(ui, &self.tr.t("field-colour"));
+        // For a finger, as large as all of them in one row can be.
+        let side = match self.touch {
+            true => ((ui.available_width() - 9.0 * 4.0) / 10.0).clamp(24.0, 40.0),
+            false => 24.0,
+        };
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 6.0;
+            ui.spacing_mut().item_spacing.x = if self.touch { 4.0 } else { 6.0 };
             let none = (None, "colour-none");
             let all = COLOURS.iter().map(|(colour, key)| (Some(*colour), *key));
             for (colour, key) in std::iter::once(none).chain(all) {
-                let (rect, response) = ui.allocate_exact_size(vec2(24.0, 24.0), Sense::click());
+                let (rect, response) = ui.allocate_exact_size(Vec2::splat(side), Sense::click());
                 let chosen = now == Some(colour);
                 let name = self.tr.t(key);
                 response.widget_info(|| {
@@ -358,7 +396,7 @@ impl Screen {
         if let Some(words) = new.text.as_mut().filter(|_| still.file.is_none()) {
             let label = widgets::field_label(ui, &self.tr.t("text-size"));
             let size = DragValue::new(&mut words.size).range(ScreenText::SIZES);
-            ui.add(size.suffix(" %").speed(0.1).update_while_editing(false))
+            widgets::number(ui, size.suffix(" %").speed(0.1).update_while_editing(false))
                 .labelled_by(label);
             let places = [
                 (TextPlace::Top, "place-top"),
@@ -643,7 +681,10 @@ impl Screen {
 
     /// What it waits, and what comes after it (R41, R42).
     fn chain_editor(&mut self, ui: &mut Ui, cue: &Cue, in_panel: bool) {
-        widgets::subheading(ui, &self.tr.t("field-chain"));
+        // On a small screen it is the name of its part.
+        if self.size == Size::Wide {
+            widgets::subheading(ui, &self.tr.t("field-chain"));
+        }
         let label = self.tr.t("field-wait");
         if let Some(ms) = seconds(ui, &label, cue.wait_ms) {
             self.change_cue(cue.id, |cue| cue.wait_ms = ms);
@@ -726,7 +767,7 @@ impl Screen {
                         .speed(0.1)
                         .custom_formatter(|value, _| format!("{value:02}"))
                         .update_while_editing(false);
-                    named(&ui.add(field), &self.tr.t(key));
+                    named(&widgets::number(ui, field), &self.tr.t(key));
                 }
             });
             *at = hours * 3600 + minutes * 60 + secs;
@@ -853,8 +894,8 @@ impl Screen {
         }
         if order.times > 0 {
             let name = widgets::field_label(ui, &self.tr.t("group-times"));
-            ui.add(DragValue::new(&mut order.times).range(1..=9999).speed(0.05))
-                .labelled_by(name);
+            let times = DragValue::new(&mut order.times);
+            widgets::number(ui, times.range(1..=9999).speed(0.05)).labelled_by(name);
         }
     }
 
@@ -972,7 +1013,7 @@ fn seconds_up_to(ui: &mut Ui, label: &str, ms: u32, most: f64, decimals: usize) 
         .max_decimals(decimals)
         .suffix(" s")
         .update_while_editing(false);
-    let response = ui.add(value).labelled_by(label);
+    let response = widgets::number(ui, value).labelled_by(label);
     // It is in range, and has no fraction of a millisecond that matters.
     response.changed().then(|| (secs * 1000.0).round() as u32)
 }

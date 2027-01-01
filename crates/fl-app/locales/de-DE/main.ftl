@@ -316,7 +316,7 @@ point-remove = Punkt { $n } entfernen
 part-fit = Ganz anzeigen
 part-play = Abspielen
 part-invalid = Einige dieser Werte sind nicht spielbar und werden ignoriert: Der Start muss vor dem Ende liegen und jeder Loop zwischen beiden, ohne einen anderen zu überlappen und nicht kürzer als 0,05 s.
-part-help = Die Marken ziehen oder die Zeiten eingeben. Das Mausrad vergrößert. Was schon erklingt, ändert sich erst beim nächsten Start. In der Probe bringt ein Klick den laufenden Cue dorthin.
+part-help = Die Marken ziehen oder die Zeiten eingeben. Das Mausrad oder zwei Finger vergrößern. Was schon erklingt, ändert sich erst beim nächsten Start. In der Probe bringt ein Klick den laufenden Cue dorthin.
 
 ## The panel
 panel-title = Panel
