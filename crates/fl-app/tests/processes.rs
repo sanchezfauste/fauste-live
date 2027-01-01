@@ -14,6 +14,8 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use fl_link::{Client, Kind, LinkNotice, ToEngine, ToInterface};
+use fl_model::Mode;
+use fl_store::Session;
 
 /// No machine needs this long.
 const LONG: Duration = Duration::from_secs(40);
@@ -177,6 +179,12 @@ impl Home {
         paths.sort();
         let read = |path: &PathBuf| fs::read_to_string(path).unwrap();
         paths.iter().map(read).collect()
+    }
+
+    /// What the engine would find if it died now.
+    fn session(&self) -> Session {
+        let file = fs::read(self.path().join("data/session.json")).unwrap_or_default();
+        serde_json::from_slice(&file).unwrap_or_default()
     }
 
     /// The processes that the engine started, in order.
@@ -649,8 +657,14 @@ fn p6_after_the_engine_dies_the_show_is_as_it_was_and_silent() {
     console.say("go");
     let state = console.hear(&["sounding=[\""]);
     let standby = state.split_whitespace().nth(1).unwrap().to_owned();
-    // What was seen is on its way to the disk.
-    std::thread::sleep(Duration::from_millis(500));
+    // Another thread writes it: the engine does not wait for the disk.
+    wait("the show and the session in their files", || {
+        let files = fs::read_dir(home.path().join("data/drafts")).ok()?;
+        let mut shows = files.filter_map(|file| fs::read_to_string(file.ok()?.path()).ok());
+        let show = shows.any(|show| show.contains("c.wav"));
+        let session = format!("standby={:?}", home.session().standby.map(|id| id.0));
+        (show && session == standby).then_some(())
+    });
     engine.kill().unwrap();
     engine.wait().unwrap();
     console.hear(&["the engine ended"]);
@@ -676,7 +690,10 @@ fn p6_an_engine_that_dies_in_the_last_cue_comes_back_at_the_end() {
     // In a show it comes back in Show, where only GO plays (R32).
     console.say("mode show");
     console.hear(&["mode=Show"]);
-    std::thread::sleep(Duration::from_millis(1500));
+    wait("the session in its file", || {
+        let session = home.session();
+        (session.standby.is_none() && session.mode == Mode::Show).then_some(())
+    });
     engine.kill().unwrap();
     engine.wait().unwrap();
     console.hear(&["show", "cues=1"]);
