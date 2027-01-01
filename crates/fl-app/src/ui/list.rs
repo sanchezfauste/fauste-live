@@ -863,8 +863,13 @@ impl Screen {
         };
         let says = self.tr.ta(says, &[("cue", &full_name(cue))]);
         let response = if sounds {
-            let stopping = self.view.voice(id).is_some_and(|voice| voice.stopping);
-            Sign::of_stop(self.view.config.stop.fade_ms, stopping).button(ui, "")
+            let voice = self.view.voice(id);
+            let cuts = voice.is_some_and(|voice| voice.stopping || voice.paused);
+            let left = voice.and_then(|voice| voice.stop_left);
+            let sign = Sign::of_stop(self.view.config.stop.fade_ms, cuts);
+            let response = sign.button(ui, "");
+            widgets::sweep(ui.painter(), response.rect, left, theme::AMBER_TEXT);
+            response
         } else {
             ui.button(sign)
         };

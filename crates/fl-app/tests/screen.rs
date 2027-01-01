@@ -225,6 +225,7 @@ impl Stage {
                     cue: voice.cue,
                     position_secs: self.position,
                     stopping: voice.stops_at.is_some(),
+                    stop_left: voice.stop_left(self.now),
                     paused: voice.paused,
                     looping: self.looping,
                     repeats: self.repeats,
@@ -243,6 +244,7 @@ impl Stage {
                     after: timer.after,
                 })
                 .collect(),
+            stop_all_left: self.live.stop_all_left(self.now),
             outputs: show
                 .outputs
                 .iter()
@@ -813,6 +815,79 @@ fn u6_an_answer_goes_away_by_itself_and_the_rest_can_be_closed() {
         s.h.step();
     }
     assert_eq!(s.h.query_all_by_role(Role::Alert).count(), 0);
+}
+
+/// The rectangles of a colour that are painted inside `place`.
+fn filled(s: &Stage, place: egui::Rect, colour: egui::Color32) -> Vec<egui::Rect> {
+    fn look(shape: &egui::Shape, colour: egui::Color32, found: &mut Vec<egui::Rect>) {
+        match shape {
+            egui::Shape::Vec(shapes) => shapes.iter().for_each(|one| look(one, colour, found)),
+            egui::Shape::Rect(rect) if rect.fill == colour => found.push(rect.rect),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for shape in &s.h.output().shapes {
+        look(&shape.shape, colour, &mut found);
+    }
+    found.retain(|rect| place.expand(1.0).contains_rect(*rect));
+    found
+}
+
+#[test]
+fn u61_a_fade_sweeps_the_button_that_began_it() {
+    let band = egui::Color32::from_rgb(0xfc, 0xd1, 0x76).gamma_multiply(0.35);
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.commands();
+    let all = s.place("Fade and stop all");
+    let fade = Duration::from_millis(s.config.stop.fade_ms.into());
+    assert_eq!(filled(&s, all, band), []);
+
+    s.live
+        .apply(Command::StopCue(s.cues()[0]), s.now, &s.config);
+    s.now += fade / 4;
+    s.tell();
+    s.settle();
+    let one = s.place("Cut 1.1 Overture");
+    let [left] = filled(&s, one, band)[..] else {
+        panic!("one band");
+    };
+    assert!((left.width() / one.width() - 0.75).abs() < 0.02, "{left}");
+    assert_eq!(left.right(), one.right(), "its edge goes to the right");
+    assert_eq!(filled(&s, all, band), [], "it began no fade");
+
+    s.live.apply(Command::FadeStopAll, s.now, &s.config);
+    s.now += fade / 2;
+    s.tell();
+    s.settle();
+    let [left] = filled(&s, all, band)[..] else {
+        panic!("one band");
+    };
+    assert!((left.width() / all.width() - 0.5).abs() < 0.02, "{left}");
+}
+
+#[test]
+fn u61_what_is_paused_blinks() {
+    let lit = egui::Color32::from_rgb(0x43, 0x2f, 0x07);
+    let mut s = Stage::new();
+    s.key(Key::Space);
+    s.live.apply(Command::PauseAll, s.now, &s.config);
+    s.tell();
+    s.settle();
+    // The highest one is the control, and the other is in the notice.
+    let all = s.h.get_all_by_label("Resume").map(|one| one.rect());
+    let control = all.reduce(|a, b| if a.top() < b.top() { a } else { b });
+    let places = [control.unwrap(), s.place("Resume 1.1 Overture")];
+    for place in places {
+        let mut seen = Vec::new();
+        for _ in 0..8 {
+            seen.push(!filled(&s, place, lit).is_empty());
+            s.h.input_mut().time = Some(s.h.ctx.input(|i| i.time) + 0.25);
+            s.h.step();
+        }
+        assert!(seen.contains(&true) && seen.contains(&false), "{seen:?}");
+    }
 }
 
 #[test]

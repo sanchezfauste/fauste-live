@@ -35,7 +35,8 @@ of a show.
    sounds, and the next one goes on standby.
 4. **Fade and stop all**, or Escape, fades everything and stops it. Escape twice
    stops at once. Each cue that sounds has its own stop, with the sign of what it will
-   do: first it fades, and while it fades, a square that cuts it.
+   do: first it fades, and while it fades, a square that cuts it. A band over the button
+   shows how much of the fade is left.
 5. In the menu with the name of the show, **Save as…** gives it a place. From then
    on it is saved by itself after every change.
 

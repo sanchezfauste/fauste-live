@@ -278,12 +278,15 @@ impl Screen {
             true => String::new(),
             false => self.key_name(&keys.stop),
         };
+        let left = self.view.state.stop_all_left;
         let look = Look {
             fill: theme::AMBER_BG,
             hover: theme::AMBER_HOVER,
             text: theme::AMBER_TEXT,
             border: theme::AMBER,
-            sign: Some(Sign::FadeStop),
+            // Pressed again, it cuts (R11).
+            sign: Some(Sign::of_stop(self.view.config.stop.fade_ms, left.is_some())),
+            left,
         };
         let title = self.tr.t("fade-stop");
         let response = widgets::big_button(ui, stop, &says(&title, &key), &look);
@@ -296,6 +299,7 @@ impl Screen {
             text: egui::Color32::WHITE,
             border: theme::ON_AIR,
             sign: Some(Sign::Stop),
+            left: None,
         };
         let title = self.tr.t("panic");
         let twice = match self.touch {
@@ -310,8 +314,9 @@ impl Screen {
 
     fn pause_button(&self, ui: &Ui, rect: Rect) -> bool {
         let resumes = self.pause_or_resume() == Command::ResumeAll;
+        let lit = resumes && widgets::blink(ui);
         let look = Look {
-            fill: if resumes {
+            fill: if resumes && lit {
                 theme::AMBER_BG
             } else {
                 theme::SURFACE
@@ -322,7 +327,8 @@ impl Screen {
                 theme::NEUTRAL_800
             },
             text: match (resumes, self.view.can_pause()) {
-                (true, _) => theme::AMBER_TEXT,
+                (true, _) if lit => theme::AMBER_TEXT,
+                (true, _) => theme::AMBER,
                 (false, true) => theme::TEXT,
                 (false, false) => theme::NEUTRAL_500,
             },
@@ -332,6 +338,7 @@ impl Screen {
                 theme::NEUTRAL_700
             },
             sign: Some(if resumes { Sign::Play } else { Sign::Pause }),
+            left: None,
         };
         let title = self.tr.t(if resumes { "resume-all" } else { "pause-all" });
         let key = match self.touch || self.key_is_taken(super::keys::Action::Pause) {
@@ -369,6 +376,7 @@ impl Screen {
                 text: theme::NEUTRAL_500,
                 border: theme::NEUTRAL_800,
                 sign: None,
+                left: None,
             }
         } else {
             Look {
@@ -377,6 +385,7 @@ impl Screen {
                 text: egui::Color32::WHITE,
                 border: theme::STANDBY,
                 sign: None,
+                left: None,
             }
         };
         let size = (rect.height() * 0.42).min(64.0);

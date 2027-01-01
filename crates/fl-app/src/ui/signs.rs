@@ -19,10 +19,10 @@ pub(super) enum Sign {
 }
 
 impl Sign {
-    /// What the stop of a cue does when it is pressed: it fades, and cuts one
-    /// that already fades (R31).
-    pub fn of_stop(fade_ms: u32, stopping: bool) -> Self {
-        if stopping || fade_ms == 0 {
+    /// What a stop does when it is pressed: it fades, and cuts what already
+    /// fades (R31) or is paused (R90).
+    pub fn of_stop(fade_ms: u32, cuts: bool) -> Self {
+        if cuts || fade_ms == 0 {
             Self::Stop
         } else {
             Self::FadeStop

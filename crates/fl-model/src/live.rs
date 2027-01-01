@@ -233,6 +233,8 @@ pub struct Voice {
     pub duck: Level,
     /// When a stop in progress ends. A voice with it never comes back.
     pub stops_at: Option<Duration>,
+    /// When that stop began.
+    pub(crate) stops_from: Duration,
     /// The GO that fired it: one for each.
     pub(crate) chain: u64,
     /// The next GO ends its pass, and does not fire at once (R83).
@@ -241,6 +243,24 @@ pub struct Voice {
     pub paused: bool,
     /// It is heard once more when it ends (R160).
     pub repeats: bool,
+}
+
+impl Voice {
+    /// How much of the stop in progress is left, from 1 to 0 (U61).
+    pub fn stop_left(&self, now: Duration) -> Option<f32> {
+        self.stops_at.map(|end| left_of(self.stops_from, end, now))
+    }
+}
+
+/// How much is left of what goes from one moment to another, from 1 to 0.
+fn left_of(from: Duration, end: Duration, now: Duration) -> f32 {
+    let whole = end.saturating_sub(from).as_secs_f32();
+    let left = end.saturating_sub(now).as_secs_f32();
+    if whole > 0.0 {
+        (left / whole).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 /// A group in order that is going (R100).
@@ -295,8 +315,8 @@ pub struct Live {
     by_time: BTreeMap<CueId, u64>,
     /// Its time fires this one now.
     timed: Option<CueId>,
-    /// When a **Fade stop all** in progress ends (R11).
-    stop_all_until: Option<Duration>,
+    /// When a **Fade stop all** in progress began, and when it ends (R11).
+    stop_all: Option<(Duration, Duration)>,
     undo: VecDeque<Show>,
     redo: Vec<Show>,
     /// The cue whose levels changed last, and when (R16).
@@ -329,7 +349,7 @@ impl Live {
             guard: None,
             by_time: BTreeMap::new(),
             timed: None,
-            stop_all_until: None,
+            stop_all: None,
             undo: VecDeque::new(),
             turning: None,
             redo: Vec::new(),
@@ -534,6 +554,13 @@ impl Live {
     /// What a GO asked for and enters at the end of a pass (R84).
     pub fn entering(&self) -> Option<Entering> {
         self.entering
+    }
+
+    /// How much is left of a **Fade stop all**, from 1 to 0 (U61). While there
+    /// is some, another one cuts (R11).
+    pub fn stop_all_left(&self, now: Duration) -> Option<f32> {
+        let (from, end) = self.stop_all.filter(|(_, end)| now < *end)?;
+        (!self.voices.is_empty()).then(|| left_of(from, end, now))
     }
 
     /// What waits for its moment, the soonest first (R41).
@@ -1557,6 +1584,7 @@ impl Live {
         for voice in self.voices.iter_mut().filter(|v| v.id == voice) {
             voice.level = Level::OFF;
             voice.stops_at = Some(now + millis(fade_ms));
+            voice.stops_from = now;
         }
         vec![Action::Fade {
             voice,
@@ -1612,6 +1640,7 @@ impl Live {
             sends: audio.sends.clone(),
             duck,
             stops_at: None,
+            stops_from: Duration::ZERO,
             chain: link.chain,
             holds: false,
             paused: false,
@@ -1782,6 +1811,7 @@ impl Live {
             let end = now + millis(fade_ms);
             if voice.stops_at.is_none_or(|current| end < current) {
                 voice.stops_at = Some(end);
+                voice.stops_from = now;
                 let voice = &*voice;
                 // One that is stopped fires nothing (R42).
                 self.chains.discard(|entry| entry.is_of(voice.id));
@@ -1811,11 +1841,11 @@ impl Live {
         if self.voices.is_empty() {
             return Vec::new();
         }
-        if self.stop_all_until.is_some_and(|end| now < end) {
+        if self.stop_all.is_some_and(|(_, end)| now < end) {
             return self.panic();
         }
         let fade_ms = config.stop.fade_ms;
-        self.stop_all_until = Some(now + Duration::from_millis(fade_ms.into()));
+        self.stop_all = Some((now, now + millis(fade_ms)));
         self.stop_voices(|_| true, fade_ms, now)
     }
 
@@ -1906,7 +1936,7 @@ impl Live {
         self.asked = None;
         self.times.take_late();
         self.guard = None;
-        self.stop_all_until = None;
+        self.stop_all = None;
         self.entering = None;
         self.chains.clear();
         self.voices.clear();

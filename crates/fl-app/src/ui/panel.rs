@@ -5,7 +5,7 @@ use egui::{
     Align2, Color32, Popup, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
 };
 use egui_phosphor::regular as icon;
-use fl_engine::director::Looping;
+use fl_engine::director::{Looping, VoiceState};
 use fl_model::{Again, Button, Command, Cue, CueId, CueKind, Edit};
 
 use super::screen::{Capturing, Place, Screen, Selected};
@@ -244,11 +244,20 @@ impl Screen {
             0 => String::new(),
             n => n.to_string(),
         };
-        let fading = |cue: &CueId| self.view.voice(*cue).is_some_and(|voice| voice.stopping);
-        let cuts = !going.is_empty() && going.iter().all(fading);
+        let is =
+            |cue: &CueId, what: fn(&VoiceState) -> bool| self.view.voice(*cue).is_some_and(what);
+        let cuts = going
+            .iter()
+            .all(|cue| is(cue, |voice| voice.stopping || voice.paused));
+        let cuts = cuts && !going.is_empty();
         let sign = Sign::of_stop(self.view.config.stop.fade_ms, cuts);
         let stop = ui.add_enabled_ui(!going.is_empty(), |ui| sign.button(ui, &text));
         let stop = stop.inner;
+        if going.iter().all(|cue| is(cue, |voice| voice.stopping)) {
+            let of = |cue: &CueId| self.view.voice(*cue)?.stop_left;
+            let left = going.iter().filter_map(of).reduce(f32::max);
+            widgets::sweep(ui.painter(), stop.rect, left, theme::AMBER_TEXT);
+        }
         let says = self.tr.t("panel-stop");
         let says = match going.len() {
             0 => says,

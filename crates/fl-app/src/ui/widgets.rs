@@ -99,6 +99,8 @@ pub struct Look {
     pub text: Color32,
     pub border: Color32,
     pub sign: Option<Sign>,
+    /// How much is left of what it began, from 1 to 0 (U61).
+    pub left: Option<f32>,
 }
 
 /// What a big button says.
@@ -118,6 +120,25 @@ const SIGN: f32 = 18.0;
 const LARGE_SIGN: f32 = 24.0;
 const APART: f32 = 6.0;
 
+/// What is left of a fade, over the button that began it: a band whose edge
+/// goes from left to right, as in the rest of the family (U61).
+pub fn sweep(painter: &Painter, rect: Rect, left: Option<f32>, colour: Color32) {
+    if let Some(left) = left {
+        let wide = rect.width() * left.clamp(0.0, 1.0);
+        let band = rect.with_min_x(rect.right() - wide);
+        painter.rect_filled(band, 0.0, colour.gamma_multiply(0.35));
+    }
+}
+
+/// Whether what is paused is lit now: half of each second (U61).
+pub fn blink(ui: &Ui) -> bool {
+    let time = ui.input(|i| i.time);
+    let left = 0.5 - time.rem_euclid(0.5);
+    let wait = std::time::Duration::from_secs_f64(left.max(0.02));
+    ui.ctx().request_repaint_after(wait);
+    ((time * 2.0) as u64).is_multiple_of(2)
+}
+
 /// One of the big controls of the show.
 pub fn big_button(ui: &Ui, rect: Rect, says: &Says<'_>, look: &Look) -> Response {
     let id = ui.scope_id().with(says.title);
@@ -131,6 +152,7 @@ pub fn big_button(ui: &Ui, rect: Rect, says: &Says<'_>, look: &Look) -> Response
         look.fill
     };
     painter.rect_filled(rect, 0.0, fill);
+    sweep(painter, rect, look.left, look.text);
     let border = if response.has_focus() {
         Stroke::new(2.0, theme::ACCENT_300)
     } else {
